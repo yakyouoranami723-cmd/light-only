@@ -38,6 +38,7 @@ These tests are offline simulations. They do not contact Firebase or Cloudflare.
 - [ ] Preserve old UI and audit all old userKey↔UID mappings
 - [ ] Validate privacy A boundaries across UI, Rules and Worker
 - [ ] Backup/restore and account lifecycle
+- [x] Final ZIP exported, re-extracted, 27 tests and static checks rerun; SHA-256 verified
 - [ ] Draft PR review before any main merge
 - [ ] No main merge or Pages switch without explicit decision
 
