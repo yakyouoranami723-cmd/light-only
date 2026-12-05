@@ -1,0 +1,15 @@
+Phase 2追加検証（2026-12-05）
+
+- Read-only UID bridge pure function tests: 17/17 PASS
+- Existing Worker mock tests: 27/27 PASS
+- Existing static audit: PASS
+- ZIP integrity: PASS
+- Firestore Rules Emulator: NOT RUN
+  - Firebase CLI installation attempt timed out in this runtime.
+  - No Rules compile, Auth/Firestore live test, or emulator authorization test was performed.
+- Production side effects: NONE
+  - No Firebase Auth account or Firestore data changed.
+  - No Firestore Rules / App Check configuration changed.
+  - No Cloudflare Worker deployed.
+  - No GitHub main commit or Pages publication.
+- GitHub: commits added only to branch raimei/rebuild-2026-12-05; PR remains Draft.
