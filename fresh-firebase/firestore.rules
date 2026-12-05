@@ -1,0 +1,290 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function self(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function systemAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
+        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin';
+    }
+
+    function activeClubMember(clubId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function clubManager(clubId) {
+      return systemAdmin() || (
+        activeClubMember(clubId)
+        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
+      );
+    }
+
+    function activeBandMember(clubId, bandId) {
+      return activeClubMember(clubId)
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function bandManager(clubId, bandId) {
+      return clubManager(clubId) || (
+        activeBandMember(clubId, bandId)
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role in ['master', 'manager']
+      );
+    }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() <= maxLength;
+    }
+
+    // System settings contain public, non-secret configuration only.
+    match /system/{documentId} {
+      allow get: if signedIn() && documentId == 'config';
+      allow list: if false;
+      allow read: if systemAdmin();
+      allow write: if false;
+    }
+
+    // System administrator grants are provisioned only by the Admin SDK.
+    match /system_admins/{uid} {
+      allow get: if self(uid) || systemAdmin();
+      allow list: if systemAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // User profile: private to the account owner. Authentication email/password
+    // stay in Firebase Authentication, never in this document.
+    match /users/{uid} {
+      allow get: if self(uid);
+      allow list: if false;
+      allow create: if self(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'avatarAssetId', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && validText(request.resource.data.displayName, 80)
+        && request.resource.data.schemaVersion == 1;
+      allow update: if self(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'avatarAssetId', 'updatedAt'])
+        && validText(request.resource.data.displayName, 80);
+      allow delete: if false;
+
+      match /preferences/{preferenceId} {
+        allow read: if self(uid);
+        allow create, update: if self(uid)
+          && request.resource.data.keys().hasOnly(['theme', 'assistantMode', 'voiceEnabled', 'updatedAt'])
+          && request.resource.data.theme in ['light', 'dark', 'system']
+          && request.resource.data.assistantMode in ['auto', 'oto'];
+        allow delete: if self(uid);
+      }
+
+      match /conversations/{conversationId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'mode', 'title', 'summary', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.mode in ['auto', 'oto']
+          && request.resource.data.status in ['active', 'archived']
+          && request.resource.data.schemaVersion == 1;
+        allow update: if self(uid)
+          && resource.data.ownerUid == uid
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mode', 'title', 'summary', 'status', 'updatedAt'])
+          && request.resource.data.mode in ['auto', 'oto']
+          && request.resource.data.status in ['active', 'archived'];
+        allow delete: if false;
+
+        match /messages/{messageId} {
+          allow read: if self(uid);
+          allow create: if self(uid)
+            && request.resource.data.keys().hasOnly(['role', 'text', 'model', 'createdAt'])
+            && request.resource.data.role in ['user', 'assistant']
+            && validText(request.resource.data.text, 20000)
+            && (!('model' in request.resource.data) || validText(request.resource.data.model, 160));
+          allow update, delete: if false;
+        }
+      }
+
+      match /memories/{memoryId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'category', 'details', 'source', 'certainty', 'validity', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
+          && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'both'];
+        allow update: if self(uid)
+          && resource.data.ownerUid == uid
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'details', 'source', 'certainty', 'validity', 'updatedAt'])
+          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note'];
+        allow delete: if self(uid) && resource.data.ownerUid == uid;
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if self(uid);
+        allow create, delete: if false;
+        allow update: if self(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
+          && request.resource.data.isRead is bool;
+      }
+    }
+
+    match /clubs/{clubId} {
+      allow get: if activeClubMember(clubId) || systemAdmin();
+      allow list: if false;
+      allow create: if systemAdmin();
+      allow update: if clubManager(clubId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status']);
+      allow delete: if false;
+
+      match /members/{memberUid} {
+        allow get: if self(memberUid) || clubManager(clubId);
+        allow list: if clubManager(clubId);
+        allow create, update, delete: if clubManager(clubId);
+      }
+
+      match /join_requests/{requestUid} {
+        allow read: if self(requestUid) || clubManager(clubId);
+        allow create: if self(requestUid)
+          && !activeClubMember(clubId)
+          && request.resource.data.keys().hasOnly(['userUid', 'displayName', 'status', 'message', 'createdAt', 'updatedAt'])
+          && request.resource.data.userUid == requestUid
+          && request.resource.data.status == 'pending'
+          && validText(request.resource.data.displayName, 80)
+          && validText(request.resource.data.message, 1000);
+        allow update: if clubManager(clubId)
+          && resource.data.status == 'pending'
+          && request.resource.data.userUid == resource.data.userUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
+          && request.resource.data.status in ['approved', 'rejected'];
+        allow delete: if false;
+      }
+
+      match /knowledge/{knowledgeId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid;
+        allow update: if clubManager(clubId)
+          && request.resource.data.createdByUid == resource.data.createdByUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /announcements/{announcementId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create: if clubManager(clubId)
+          && request.resource.data.createdByUid == request.auth.uid;
+        allow update: if clubManager(clubId)
+          && request.resource.data.createdByUid == resource.data.createdByUid;
+        allow delete: if false;
+      }
+
+      match /timetables/{entryId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create, update: if clubManager(clubId);
+        allow delete: if false;
+      }
+
+      match /audit_logs/{logId} {
+        allow read: if systemAdmin();
+        allow write: if false;
+      }
+
+      match /bands/{bandId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create: if clubManager(clubId);
+        allow update: if bandManager(clubId, bandId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'status', 'updatedAt']);
+        allow delete: if false;
+
+        match /members/{memberUid} {
+          allow get: if self(memberUid) || bandManager(clubId, bandId);
+          allow list: if bandManager(clubId, bandId);
+          allow create, update, delete: if bandManager(clubId, bandId);
+        }
+
+        match /join_requests/{requestUid} {
+          allow read: if self(requestUid) || bandManager(clubId, bandId);
+          allow create: if self(requestUid)
+            && activeClubMember(clubId)
+            && !activeBandMember(clubId, bandId)
+            && request.resource.data.userUid == requestUid
+            && request.resource.data.status == 'pending';
+          allow update: if bandManager(clubId, bandId)
+            && resource.data.status == 'pending'
+            && request.resource.data.userUid == resource.data.userUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
+            && request.resource.data.status in ['approved', 'rejected'];
+          allow delete: if false;
+        }
+
+        match /knowledge/{knowledgeId} {
+          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow create: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == resource.data.createdByUid;
+          allow delete: if false;
+        }
+
+        match /events/{eventId} {
+          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow create: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == resource.data.createdByUid;
+          allow delete: if false;
+        }
+
+        match /equipment/{equipmentId} {
+          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow create: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == resource.data.createdByUid;
+          allow delete: if false;
+        }
+
+        match /troubles/{troubleId} {
+          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow create: if activeBandMember(clubId, bandId)
+            && request.resource.data.reporterUid == request.auth.uid
+            && request.resource.data.status == 'open'
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update: if bandManager(clubId, bandId)
+            || (activeBandMember(clubId, bandId)
+              && resource.data.reporterUid == request.auth.uid
+              && request.resource.data.reporterUid == resource.data.reporterUid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description', 'updatedAt', 'status']));
+          allow delete: if false;
+        }
+
+        match /documents/{documentId} {
+          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow create: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == request.auth.uid
+            && request.resource.data.status in ['pending', 'ready'];
+          allow update: if bandManager(clubId, bandId)
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'tags', 'status', 'updatedAt']);
+          allow delete: if false;
+
+          match /chunks/{chunkId} {
+            allow read, write: if false;
+          }
+        }
+      }
+    }
+  }
+}

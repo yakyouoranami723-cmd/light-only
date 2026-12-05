@@ -1,0 +1,170 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import test, { before, beforeEach, after } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc
+} from 'firebase/firestore';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const rules = await readFile(path.join(here, '..', 'firestore.rules'), 'utf8');
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-raimei-fresh-rules',
+    firestore: { rules }
+  });
+});
+
+after(async () => {
+  await env?.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'system/config'), { schemaVersion: 1, assistantModeDefault: 'auto' });
+    await setDoc(doc(db, 'system_admins/admin-uid-0001'), {
+      uid: 'admin-uid-0001', role: 'system_admin', enabled: true
+    });
+    await setDoc(doc(db, 'clubs/club-a'), { clubId: 'club-a', name: 'Test Club', status: 'active' });
+    await setDoc(doc(db, 'clubs/club-a/members/member-uid-0001'), {
+      uid: 'member-uid-0001', status: 'active', role: 'member'
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a'), { bandId: 'band-a', name: 'Band A' });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/member-uid-0001'), {
+      uid: 'member-uid-0001', status: 'active', role: 'member'
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a'), {
+      title: 'Test live', createdByUid: 'admin-uid-0001'
+    });
+    await setDoc(doc(db, 'users/member-uid-0001'), {
+      uid: 'member-uid-0001', displayName: 'Member', schemaVersion: 1
+    });
+    await setDoc(doc(db, 'users/member-uid-0001/notifications/n1'), {
+      title: 'Test notice', isRead: false
+    });
+  });
+});
+
+test('unauthenticated visitors cannot read system config or user profiles', async () => {
+  const db = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(db, 'system/config')));
+  await assertFails(getDoc(doc(db, 'users/member-uid-0001')));
+});
+
+test('a user can create their own minimal profile', async () => {
+  const db = env.authenticatedContext('new-user-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/new-user-uid-0001'), {
+    uid: 'new-user-uid-0001', displayName: 'New User', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
+test('a user cannot read or overwrite another user profile', async () => {
+  const db = env.authenticatedContext('other-user-uid-0001').firestore();
+  await assertFails(getDoc(doc(db, 'users/member-uid-0001')));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001'), {
+    uid: 'member-uid-0001', displayName: 'Overwritten', schemaVersion: 1
+  }));
+});
+
+test('profile role escalation is denied', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(updateDoc(doc(db, 'users/member-uid-0001'), {
+    role: 'system_admin'
+  }));
+});
+
+test('a user can create a private conversation and immutable messages', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/member-uid-0001/conversations/c1'), {
+    ownerUid: 'member-uid-0001', mode: 'auto', title: 'Private chat', status: 'active',
+    schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(setDoc(doc(db, 'users/member-uid-0001/conversations/c1/messages/m1'), {
+    role: 'user', text: 'Hello', createdAt: Timestamp.now()
+  }));
+  await assertFails(updateDoc(doc(db, 'users/member-uid-0001/conversations/c1/messages/m1'), {
+    text: 'Edited'
+  }));
+});
+
+test('another user cannot read a private conversation', async () => {
+  const db = env.authenticatedContext('other-user-uid-0001').firestore();
+  await assertFails(getDoc(doc(db, 'users/member-uid-0001/conversations/c1')));
+});
+
+test('personal memories are owner-only', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/memories/m1'), {
+    ownerUid: 'member-uid-0001', category: 'learning', details: 'Private note',
+    certainty: 'confirmed', validity: 'current', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memories/m1')));
+});
+
+test('an unregistered user can submit a pending club join request but cannot add themselves as a member', async () => {
+  const db = env.authenticatedContext('new-user-uid-0002').firestore();
+  await assertSucceeds(setDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0002'), {
+    userUid: 'new-user-uid-0002', displayName: 'Applicant', status: 'pending',
+    message: 'Please add me', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'clubs/club-a/members/new-user-uid-0002'), {
+    uid: 'new-user-uid-0002', role: 'club_admin', status: 'active'
+  }));
+});
+
+test('an active club member can read the club and band they belong to', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(getDoc(doc(db, 'clubs/club-a')));
+  await assertSucceeds(getDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a')));
+});
+
+test('a user outside the band cannot read band events', async () => {
+  const db = env.authenticatedContext('new-user-uid-0003').firestore();
+  await assertFails(getDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a')));
+});
+
+test('an active band member can report a trouble; a non-member cannot', async () => {
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('new-user-uid-0004').firestore();
+  await assertSucceeds(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/troubles/new-trouble'), {
+    reporterUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    status: 'open', description: 'Input issue', createdAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(otherDb, 'clubs/club-a/bands/band-a/troubles/forged-trouble'), {
+    reporterUid: 'new-user-uid-0004', createdByUid: 'new-user-uid-0004',
+    status: 'open', description: 'Forged', createdAt: Timestamp.now()
+  }));
+});
+
+test('system administrator grants cannot be changed by clients', async () => {
+  const db = env.authenticatedContext('admin-uid-0001').firestore();
+  await assertFails(updateDoc(doc(db, 'system_admins/admin-uid-0001'), { enabled: false }));
+  await assertFails(setDoc(doc(db, 'system_admins/attacker-uid-0001'), {
+    uid: 'attacker-uid-0001', role: 'system_admin', enabled: true
+  }));
+});
+
+test('a user can mark their own notice as read but cannot create notices', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(updateDoc(doc(db, 'users/member-uid-0001/notifications/n1'), { isRead: true }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/notifications/fake'), {
+    title: 'Fake notice', isRead: false
+  }));
+});
