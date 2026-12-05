@@ -3,7 +3,7 @@
 このブランチは main を置き換える本番リリースではありません。旧UI・旧データ・Firestore Rulesを保護したまま、UID認証・部員承認・AI接続の安全境界を検証する専用ブランチです。
 
 ## ファイルと成果物
-- この再試作一式のZIPは、現在の会話にダウンロード添付として付属しています。GitHubブランチにはZIP本体を格納していません。
+- 再監査済みパッケージ名：Raimei_ResearchAndPrototype_20261205.zip。ZIP本体はこの会話の添付として提供し、GitHubブランチには重複保管していません。
 - [SHA-256](Raimei_TextPrototype_20261205.sha256) は会話添付ZIPの照合用です。
 - [再監査レポート](AUDIT_REPORT_JA.md)
 - [過去履歴検索ログ](HISTORY_SEARCH_LOG_20261205.md)
