@@ -3,12 +3,12 @@
 ## ローカル合格
 - [x] Student/admin module script syntax
 - [x] Worker syntax and wrangler JSON parse
-- [x] DOM reference IDs: student 32/32, admin 15/15
+- [x] DOM reference IDs: student 33/33, admin 15/15
 - [x] No freeform message/history/image/system prompt path
 - [x] Fail-closed Worker default (AI_TEST_MODE=false)
-- [x] 25 Worker tests pass
+- [x] 27 Worker tests pass
 
-Worker tests cover health/CORS/origin/method, payload allowlist, body-size bound, model allowlist, Firebase JWT format/signature/expiry/issuer/audience, App Check checks, active member / suspended / missing / UID mismatch / Firestore failure, synthetic SSE response, Nightfall/Daybreak, rate-limit and model failure.
+Worker tests cover health/CORS/origin/method, payload allowlist, body-size bound, model allowlist, Firebase JWT format/signature/expiry/issuer/audience/iat/auth_time, App Check checks, active member / suspended / missing / UID mismatch / Firestore failure, synthetic SSE response, Nightfall/Daybreak, rate-limit and model failure.
 
 These tests are offline simulations. They do not contact Firebase or Cloudflare.
 
@@ -40,3 +40,20 @@ These tests are offline simulations. They do not contact Firebase or Cloudflare.
 - [ ] Backup/restore and account lifecycle
 - [ ] Draft PR review before any main merge
 - [ ] No main merge or Pages switch without explicit decision
+
+
+## 2026-12-05追補
+- [x] Reject future iat and auth_time claims
+- [x] Respect JWKS Cache-Control max-age
+- [x] Admin UI requires explicit teacher/system_admin role
+- [x] No role-less legacy bootstrap UID in trial Firestore Rules
+- [x] Password-reset UI calls Firebase sendPasswordResetEmail
+- [ ] Real password-reset email delivery
+- [ ] Explicit migration of old admin documents to role-bearing records
+- [ ] Verify all historic userKey↔UID mappings before any migration
+- [ ] Verify personal/club_shared privacy gates independently of model prompts
+- [ ] Test equipment incident resolution and root-cause completion as distinct statuses
+- [ ] Test after-event and monthly backup + restore
+- [ ] Verify read-only Sheets/list imports and no source overwrite
+
+The 27 Worker tests remain offline simulations. They do not establish live Firebase authorization, deployed Rules, App Check enforcement, Cloudflare runtime, or actual model quality.
