@@ -1,0 +1,37 @@
+name: Verify fresh Firebase Firestore rules
+
+on:
+  pull_request:
+    paths:
+      - 'fresh-firebase/**'
+      - '.github/workflows/verify-fresh-firestore-rules.yml'
+  push:
+    branches:
+      - 'raimei/fresh-firebase-foundation'
+    paths:
+      - 'fresh-firebase/**'
+      - '.github/workflows/verify-fresh-firestore-rules.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        working-directory: fresh-firebase
+        run: npm install --no-audit --no-fund
+
+      - name: Run Firestore Rules Emulator tests
+        working-directory: fresh-firebase
+        run: npx firebase-tools emulators:exec --project demo-raimei-fresh-rules --only firestore "npm run test:rules"
