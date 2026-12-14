@@ -120,7 +120,8 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - 軽音楽部への参加申請と、却下後の再申請を実装。再申請は本人がrejected状態の申請に対してstatus/message/updatedAtだけ更新可能。
 - Rulesに却下済み申請の再申請ルールを追加。管理者のpending申請承認/却下権限は維持。
 - 入力検証テスト4/4 pass、Node syntax check pass（GitHub Actions）。
-- Firestore Rules Emulator 14/14 pass（GitHub Actions）。却下済み申請の再申請と、pending申請の本人改変拒否も検証済み。
+- Firestore Rules Emulator 14/14 pass（最初のP0検証）。却下済み申請の再申請と、pending申請の本人改変拒否を検証済み。
+- 教師による承認/部員作成の原子的batch、一般部員による他人の申請承認拒否を追加検証中。
 - Firebase実接続は未設定のため、Auth/Firestore実機動作は未検証。
 - Draft PR #4を作成。CI検証のため一時的に基盤ブランチをbaseにしてRules Emulatorを実行し、成功確認後にbaseをmainへ戻した。PRはDraftのまま、未マージ。
 
