@@ -11,10 +11,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { BACKUP_FORMAT, BACKUP_VERSION, BACKUP_CIPHER, BACKUP_KDF, BACKUP_ITERATIONS } from "./backup-crypto.js";
-
-export const BACKUP_VAULT_CHUNK_LENGTH = 300000;
-export const BACKUP_VAULT_MAX_CHUNKS = 40;
-export const BACKUP_VAULT_MAX_BYTES = 9 * 1024 * 1024;
+import {
+  BACKUP_VAULT_CHUNK_LENGTH,
+  BACKUP_VAULT_MAX_CHUNKS,
+  BACKUP_VAULT_MAX_BYTES,
+  splitEncryptedBackup,
+  joinEncryptedBackupChunks
+} from "./backup-vault-schema.js";
 
 function currentUid() {
   requireFirebase();
@@ -34,18 +37,7 @@ function backupRef(uid, backupId) {
 export async function saveEncryptedBackupToVault(envelope) {
   const uid = currentUid();
   const serialized = JSON.stringify(envelope);
-  const bytes = new TextEncoder().encode(serialized);
-  if (bytes.length > BACKUP_VAULT_MAX_BYTES) {
-    throw new Error("暗号化バックアップがFirestore保存上限9MBを超えています。");
-  }
-  const chunks = [];
-  for (let offset = 0; offset < serialized.length; offset += BACKUP_VAULT_CHUNK_LENGTH) {
-    chunks.push(serialized.slice(offset, offset + BACKUP_VAULT_CHUNK_LENGTH));
-  }
-  if (!chunks.length || chunks.length > BACKUP_VAULT_MAX_CHUNKS) {
-    throw new Error("暗号化バックアップの分割数が上限を超えています。");
-  }
-
+  const split = splitEncryptedBackup(serialized, uid);
   const parentRef = doc(backupsCollection(uid));
   const batch = writeBatch(db);
   const now = serverTimestamp();
@@ -56,21 +48,19 @@ export async function saveEncryptedBackupToVault(envelope) {
     cipher: BACKUP_CIPHER,
     kdf: BACKUP_KDF,
     iterations: BACKUP_ITERATIONS,
-    encryptedBytes: bytes.length,
-    chunkCount: chunks.length,
+    encryptedBytes: split.encryptedBytes,
+    chunkCount: split.chunks.length,
     status: "ready",
     createdAt: now
   });
-  chunks.forEach((data, index) => {
-    batch.set(doc(collection(parentRef, "chunks"), String(index).padStart(3, "0")), {
-      ownerUid: uid,
-      index,
-      data,
+  split.chunks.forEach((chunk) => {
+    batch.set(doc(collection(parentRef, "chunks"), String(chunk.index).padStart(3, "0")), {
+      ...chunk,
       createdAt: now
     });
   });
   await batch.commit();
-  return { id: parentRef.id, encryptedBytes: bytes.length, chunkCount: chunks.length };
+  return { id: parentRef.id, encryptedBytes: split.encryptedBytes, chunkCount: split.chunks.length };
 }
 
 export async function listEncryptedBackups() {
@@ -94,29 +84,18 @@ export async function readEncryptedBackupFromVault(backupId) {
   if (snapshot.size !== data.chunkCount || snapshot.size > BACKUP_VAULT_MAX_CHUNKS) {
     throw new Error("バックアップの分割データが不足しています。");
   }
-  const parts = snapshot.docs.map((item, index) => {
-    const chunk = item.data();
-    if (chunk.ownerUid !== uid || chunk.index !== index || typeof chunk.data !== "string") {
-      throw new Error("バックアップの分割データが破損しています。");
-    }
-    return chunk.data;
+  const chunks = snapshot.docs.map((item) => item.data());
+  return joinEncryptedBackupChunks({
+    ownerUid: uid,
+    chunks,
+    expectedChunkCount: data.chunkCount,
+    expectedBytes: data.encryptedBytes,
+    format: data.format,
+    version: data.version,
+    cipher: data.cipher,
+    kdf: data.kdf,
+    iterations: data.iterations
   });
-  const serialized = parts.join("");
-  if (new TextEncoder().encode(serialized).length !== data.encryptedBytes) {
-    throw new Error("バックアップのサイズ情報が一致しません。");
-  }
-  let envelope;
-  try {
-    envelope = JSON.parse(serialized);
-  } catch {
-    throw new Error("バックアップのJSON形式が壊れています。");
-  }
-  if (envelope.format !== data.format || envelope.version !== data.version ||
-      envelope.cipher !== data.cipher || envelope.kdf !== data.kdf ||
-      envelope.iterations !== data.iterations) {
-    throw new Error("バックアップの暗号ヘッダーが一致しません。");
-  }
-  return envelope;
 }
 
 export async function deleteEncryptedBackupFromVault(backupId) {
