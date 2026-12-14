@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -15,7 +14,7 @@ import { BACKUP_FORMAT, BACKUP_VERSION, BACKUP_CIPHER, BACKUP_KDF, BACKUP_ITERAT
 
 export const BACKUP_VAULT_CHUNK_LENGTH = 300000;
 export const BACKUP_VAULT_MAX_CHUNKS = 40;
-export const BACKUP_VAULT_MAX_BYTES = 12 * 1024 * 1024;
+export const BACKUP_VAULT_MAX_BYTES = 9 * 1024 * 1024;
 
 function currentUid() {
   requireFirebase();
@@ -37,7 +36,7 @@ export async function saveEncryptedBackupToVault(envelope) {
   const serialized = JSON.stringify(envelope);
   const bytes = new TextEncoder().encode(serialized);
   if (bytes.length > BACKUP_VAULT_MAX_BYTES) {
-    throw new Error("暗号化バックアップがFirestore保存上限12MBを超えています。");
+    throw new Error("暗号化バックアップがFirestore保存上限9MBを超えています。");
   }
   const chunks = [];
   for (let offset = 0; offset < serialized.length; offset += BACKUP_VAULT_CHUNK_LENGTH) {
