@@ -219,7 +219,16 @@ async function renderSignedInUser(user) {
     $("profile-form").elements.namedItem("displayName").value = freshState.profile?.displayName || "";
     const membership = freshState.membership;
     const workspace = $("workspace");
-    workspace.hidden = membership?.status !== "active";\n    if (membership?.status === "active") {\n      setChatEnabled(false);\n      await refreshConversationList();\n    } else {\n      activeConversationId = null;\n      $("conversation-list").replaceChildren();\n      $("message-list").replaceChildren();\n      setChatEnabled(false);\n    }
+    workspace.hidden = membership?.status !== "active";
+    if (membership?.status === "active") {
+      setChatEnabled(false);
+      await refreshConversationList();
+    } else {
+      activeConversationId = null;
+      $("conversation-list").replaceChildren();
+      $("message-list").replaceChildren();
+      setChatEnabled(false);
+    }
     $("workspace-welcome").textContent = (freshState.profile?.displayName || "RAIMEI") + " さん";
     const join = freshState.joinRequest;
     if (!freshState.profile) {
