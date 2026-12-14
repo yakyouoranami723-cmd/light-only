@@ -226,3 +226,48 @@ test('a user can mark their own notice as read but cannot create notices', async
     title: 'Fake notice', isRead: false
   }));
 });
+
+
+test('conversation messages are private to their owner and immutable', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/conversations/private-1'), {
+    ownerUid: 'member-uid-0001', mode: 'auto', title: 'Private', summary: '',
+    status: 'active', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/conversations/private-1/messages/m1'), {
+    role: 'user', text: 'Private message', createdAt: Timestamp.now()
+  }));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/conversations/private-1/messages/m1')));
+  await assertFails(updateDoc(doc(ownerDb, 'users/member-uid-0001/conversations/private-1/messages/m1'), {
+    text: 'Changed after sending'
+  }));
+});
+
+test('conversation messages reject invalid roles and oversized payloads', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/member-uid-0001/conversations/c2'), {
+    ownerUid: 'member-uid-0001', mode: 'oto', title: 'Test', summary: '',
+    status: 'active', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/c2/messages/bad-role'), {
+    role: 'system', text: 'No', createdAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/c2/messages/too-long'), {
+    role: 'user', text: 'x'.repeat(20001), createdAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/c2/messages/extra-field'), {
+    role: 'user', text: 'No extra fields', admin: true, createdAt: Timestamp.now()
+  }));
+});
+
+test('conversation mode cannot be escalated to an unsupported value', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/member-uid-0001/conversations/c3'), {
+    ownerUid: 'member-uid-0001', mode: 'auto', title: 'Test', summary: '',
+    status: 'active', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(updateDoc(doc(db, 'users/member-uid-0001/conversations/c3'), {
+    mode: 'system'
+  }));
+});
