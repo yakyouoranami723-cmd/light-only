@@ -11,6 +11,14 @@ import {
   updateOwnDisplayName
 } from "./auth.js";
 import { listPendingJoinRequests, reviewJoinRequest } from "./club-admin.js";
+import {
+  appendUserMessage,
+  createConversation,
+  getConversation,
+  listConversations,
+  listMessages,
+  updateConversationMode
+} from "./conversations.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -208,7 +216,7 @@ async function renderSignedInUser(user) {
     $("profile-form").elements.namedItem("displayName").value = freshState.profile?.displayName || "";
     const membership = freshState.membership;
     const workspace = $("workspace");
-    workspace.hidden = membership?.status !== "active";
+    workspace.hidden = membership?.status !== "active";\n    if (membership?.status === "active") {\n      setChatEnabled(false);\n      await refreshConversationList();\n    } else {\n      activeConversationId = null;\n      $("conversation-list").replaceChildren();\n      $("message-list").replaceChildren();\n      setChatEnabled(false);\n    }
     $("workspace-welcome").textContent = (freshState.profile?.displayName || "RAIMEI") + " さん";
     const join = freshState.joinRequest;
     if (!freshState.profile) {
