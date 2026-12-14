@@ -37,6 +37,7 @@ import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 import { parseModeCommand } from "./mode-commands.js";
+import { extractPdfInBrowser, savePdfDocument, listOwnPdfDocuments, listBandPdfDocuments, readPdfDocument } from "./pdf-documents.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -244,6 +245,47 @@ const certaintyLabels = {
   confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認"
 };
 const validityLabels = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
+
+async function refreshOwnPdfDocuments() {
+  const container = $("personal-pdf-list");
+  container.replaceChildren();
+  try {
+    const documents = await listOwnPdfDocuments();
+    if (!documents.length) {
+      container.append(makeElement("p", "hint", "個人用PDF資料はまだありません。"));
+      return;
+    }
+    for (const documentRecord of documents) {
+      const card = makeElement("article", "memory-card pdf-card");
+      card.append(
+        makeElement("strong", "", documentRecord.title),
+        makeElement("small", "", [
+          documentRecord.originalName,
+          documentRecord.pageCount + "ページ",
+          documentRecord.textLength + "文字",
+          "出典: " + documentRecord.source
+        ].join(" / "))
+      );
+      const details = document.createElement("details");
+      const summary = makeElement("summary", "", "抽出本文を表示");
+      const content = makeElement("pre", "pdf-preview", "本文を読み込み中...");
+      details.append(summary, content);
+      details.addEventListener("toggle", async () => {
+        if (!details.open || details.dataset.loaded) return;
+        try {
+          content.textContent = await readPdfDocument("personal", documentRecord.id);
+          details.dataset.loaded = "true";
+        } catch (error) {
+          content.textContent = "本文を読み込めませんでした: " + (error?.message || error);
+        }
+      });
+      card.append(details);
+      container.append(card);
+    }
+  } catch (error) {
+    container.append(makeElement("p", "hint", "個人用PDFを読み込めません: " + (error?.message || error)));
+  }
+}
 
 async function refreshMemoryList() {
   const container = $("memory-list");
@@ -1017,7 +1059,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
     showWorkspaceView(tab.dataset.view);
     if (tab.dataset.view === "chat-view") void refreshConversationList();
     if (tab.dataset.view === "home-view") void refreshNotifications();
-    if (tab.dataset.view === "records-view") void refreshMemoryList();
+    if (tab.dataset.view === "records-view") { void refreshMemoryList(); void refreshOwnPdfDocuments(); }
     if (tab.dataset.view === "club-view") {
       void refreshClubKnowledge();
       void refreshAnnouncements();
@@ -1132,6 +1174,49 @@ $("message-form").addEventListener("submit", async (event) => {
     button.disabled = !appState.activeConversationId;
   }
 });
+
+$("personal-pdf-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type='submit']");
+  const data = new FormData(form);
+  const file = data.get("file");
+  if (!file || !file.name) {
+    setStatus("保存するPDFを選択してください。");
+    return;
+  }
+  button.disabled = true;
+  setStatus("PDFをブラウザ内で読み取り中...");
+  try {
+    const extractedPdf = await extractPdfInBrowser(file);
+    const confirmed = window.confirm(
+      "PDF本文を抽出しました。\nページ数: " + extractedPdf.pageCount +
+      "\n文字数: " + extractedPdf.text.length +
+      "\n\n元PDFファイルはアップロードせず、抽出した文字だけを個人用として保存します。続けますか？"
+    );
+    if (!confirmed) {
+      setStatus("PDFの保存をキャンセルしました。抽出データは保存していません。");
+      return;
+    }
+    await savePdfDocument({
+      scope: "personal",
+      file,
+      extractedPdf,
+      title: data.get("title"),
+      source: data.get("source"),
+      certainty: data.get("certainty"),
+      validity: data.get("validity")
+    });
+    form.reset();
+    await refreshOwnPdfDocuments();
+    setStatus("PDFの抽出本文を個人用資料として保存しました。");
+  } catch (error) {
+    setStatus("PDFを保存できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+$("refresh-personal-pdfs").addEventListener("click", () => void refreshOwnPdfDocuments());
 
 $("memory-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1316,6 +1401,7 @@ async function renderSignedInUser(user) {
       refreshModeStatus();
       await Promise.all([
         refreshConversationList(),
+        refreshOwnPdfDocuments(),
         refreshNotifications(),
         refreshClubKnowledge(),
         refreshAnnouncements(),
@@ -1333,6 +1419,7 @@ async function renderSignedInUser(user) {
       setChatEnabled(false);
       $("notification-list").replaceChildren();
       $("memory-list").replaceChildren();
+      $("personal-pdf-list").replaceChildren();
       $("club-knowledge-list").replaceChildren();
       $("announcement-list").replaceChildren();
       $("timetable-list").replaceChildren();
@@ -1367,6 +1454,7 @@ if (!firebaseConfigured) {
     $("message-list").replaceChildren();
     $("chat-title").textContent = "会話を選択してください";
     $("memory-list").replaceChildren();
+    $("personal-pdf-list").replaceChildren();
     $("notification-list").replaceChildren();
     setChatEnabled(false);
     showPanel("login-panel");
