@@ -104,11 +104,13 @@ service cloud.firestore {
 
         match /messages/{messageId} {
           allow read: if self(uid);
+          // Client accounts may append user messages only. Assistant messages are
+          // reserved for the trusted server-side AI Gateway/Admin SDK.
           allow create: if self(uid)
-            && request.resource.data.keys().hasOnly(['role', 'text', 'model', 'createdAt'])
-            && request.resource.data.role in ['user', 'assistant']
-            && validText(request.resource.data.text, 20000)
-            && (!('model' in request.resource.data) || validText(request.resource.data.model, 160));
+            && exists(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId))
+            && request.resource.data.keys().hasOnly(['role', 'text', 'createdAt'])
+            && request.resource.data.role == 'user'
+            && validText(request.resource.data.text, 20000);
           allow update, delete: if false;
         }
       }
