@@ -70,7 +70,7 @@
 | 部活共有知識 | 部分実装済み | 追記・一覧、出典/確度/有効期間、Rules append-only |
 | バンド共有知識 | 部分実装済み | バンド単位の追記・一覧、出典/確度/有効期間、Rules append-only |
 | バンド運用 | 部分実装済み | 結成申請/先生承認/初代バンマス投票/加入申請、機材カルテ、トラブル2軸、イベント履歴 |
-| PDF資料 | テキスト抽出を実装 | PDF.js 3.4.120でブラウザ内抽出、個人/バンド保存。元PDF未送信、OCR未対応 |
+| PDF資料 | 個人向け原本・ページ画像表示を実装 | PDF.js 3.4.120でページ画像をオンデマンド描画、原本Blobは端末IndexedDBのみ。文字だけ抽出のFirestore実装は削除。端末間同期/バンド共有/AI視覚解析は未実装 |
 | タイムライン/部史 | 部分実装済み | バンド単位イベントを追記専用で保存。部活全体のイベント年表/自動照合は未実装 |
 | 時間割 | 基礎実装済み | 先生/管理者登録、部員閲覧。変更履歴/カレンダー同期は未実装 |
 | 通知 | UI/権限基礎 | 一覧/既読/対応完了。trusted serverによる生成・配信は未実装 |
@@ -78,12 +78,12 @@
 | 音声 | 未実装 | TTS / Speech input / Live音声は未移植 |
 | 3Dアバター/VRM | 未実装 | アバター設計/assetと新画面の統合は後工程 |
 | 監査/変更申請 | 未実装 | trusted server / audit logs / request approvals の設計が必要 |
-| バックアップ/復元 | 基礎実装済み | PBKDF2-SHA-256 600,000回 + AES-256-GCMで個人会話/記憶/PDF抽出本文を暗号化。ローカルJSON/Firestore Vault、UID一致確認、重複スキップ、read-only会話archive。自動定期化/実機QAは未実装 |
+| バックアップ/復元 | 基礎実装済み | PBKDF2-SHA-256 600,000回 + AES-256-GCMで個人会話/記憶を暗号化。端末内PDF原本は未同梱。ローカルJSON/Firestore Vault、UID一致確認、重複スキップ、read-only会話archive |
 
 ## 現在の安全境界
-- 個人会話 / 個人記憶 / 個人PDFはowner-only。先生/部活管理者へ自動公開しない。
-- バンドPDFは先生/部活管理者/バンマスが追加し、在籍バンドメンバーが読む。元PDFは保存せず、抽出本文だけ。
-- 個人PDFは本人が親レコードと本文チャンクを削除可能。バンド共有記録はappend-only。
+- 個人会話 / 個人記憶はowner-only。個人PDFは端末内IndexedDB保存で、アカウント間/端末間の自動共有なし。
+- バンド共有PDFは停止。視覚を保持できる共有ストレージと、利用条件に適合するAI視覚解析の設計が確定するまで登録不可。
+- 個人PDF原本は本人がIndexedDBから削除可能。Firestore内の旧text-only PDF親/チャンクpathはRulesで読書き拒否。
 - AI Gatewayは認証・payload・Origin検証まで。Provider呼び出しは未接続で `AI_DISABLED` を返し続ける。
 - 旧main / 旧Firebaseのコードとデータは仕様参照に留め、旧DBへ接続しない。
 
@@ -103,3 +103,11 @@
 - 会話履歴はread-only archiveへ分離し、ライブAI会話の入力コンテキストには戻さない。
 - App tests 52/52、Firestore Rules Emulator 43/43、Gateway tests 8/8。
 - iPhone Safari実機の暗号処理時間/ファイル操作/Vault同期は未検証。
+
+
+### PDF text-only方式の撤去（2026-12-14）
+- 以前のPDF.js text extraction + Firestore chunk保存は、図/表/配線図/レイアウトを捨てるため廃止。
+- 個人PDFは原本BlobをIndexedDBに保存し、PDF.jsで必要なページをCanvas画像へ描画。テキストだけへの変換は行わない。
+- Firestore上のPDF documents/chunks pathは個人/バンドともSecurity Rulesでread/write拒否。該当クライアントモジュールも削除。
+- バンドPDFは視覚を保ったクラウド保存先が確定するまで停止。
+- AIによる図表自動解釈はprovider/利用条件が整理されるまで未実装。PDF原本/ページ画像は端末から外部送信しない。
