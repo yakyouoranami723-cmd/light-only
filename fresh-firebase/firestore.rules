@@ -575,7 +575,7 @@ service cloud.firestore {
 
           match /updates/{updateId} {
             allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
-            allow create: if activeBandMember(clubId, bandId)
+            allow create: if (activeBandMember(clubId, bandId) || bandManager(clubId, bandId))
               && bandIsActive(clubId, bandId)
               && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId))
               && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.lastUpdateId == updateId
