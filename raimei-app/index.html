@@ -112,7 +112,23 @@
             </form>
             <div class="memory-heading"><h4>保存済みの個人記憶</h4><button id="refresh-memories" class="secondary" type="button">更新</button></div>
             <div id="memory-list" class="memory-list" aria-live="polite"></div>
-            <div class="empty-state">機材カルテ・トラブル記録・写真・PDF資料は順次移植します。</div>
+            <section class="personal-pdf-section">
+              <h4>個人用PDF資料</h4>
+              <p class="hint">PDF本文をこの端末のブラウザ内で文字抽出します。元ファイルはアップロードせず、抽出した文字だけを本人のアカウントへ保存します。画像だけのPDFは未対応です。</p>
+              <form id="personal-pdf-form" class="memory-form">
+                <label>PDFファイル<input name="file" type="file" accept="application/pdf,.pdf" required></label>
+                <label>資料名<input name="title" maxlength="120" placeholder="ファイル名をそのまま使う場合は空欄"></label>
+                <label>出典・登録理由<input name="source" maxlength="500" placeholder="例：自分の授業資料 / メーカー説明書" required></label>
+                <div class="memory-selects">
+                  <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
+                  <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去</option></select></label>
+                </div>
+                <button class="primary" type="submit">抽出して個人保存</button>
+              </form>
+              <div class="memory-heading"><h4>保存済みPDF</h4><button id="refresh-personal-pdfs" class="secondary" type="button">更新</button></div>
+              <div id="personal-pdf-list" class="memory-list" aria-live="polite"></div>
+            </section>
+            <div class="empty-state">機材カルテ・トラブル記録・写真は順次移植します。</div>
           </section>
           <section id="club-view" class="workspace-view" hidden>
             <section class="band-management">
@@ -197,6 +213,7 @@
     </section>
     <footer>個人会話・個人記憶は本人のアカウントに分離して管理します。</footer>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>
