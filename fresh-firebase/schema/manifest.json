@@ -4,7 +4,11 @@
   "legacyMigration": false,
   "collections": {
     "system": {
-      "documents": ["config", "schema", "bootstrap"],
+      "documents": [
+        "config",
+        "schema",
+        "bootstrap"
+      ],
       "purpose": "Non-secret app configuration, schema version, and initialization marker"
     },
     "system_admins": {
@@ -13,17 +17,39 @@
     },
     "users": {
       "documentId": "Firebase Auth UID",
-      "subcollections": ["preferences", "conversations", "memories", "notifications"],
+      "subcollections": [
+        "preferences",
+        "conversations",
+        "memories",
+        "notifications"
+      ],
       "purpose": "Private account profile and owner-only personal data"
     },
     "clubs": {
       "documentId": "Generated immutable club ID",
-      "subcollections": ["members", "join_requests", "knowledge", "announcements", "timetables", "audit_logs", "bands"],
+      "subcollections": [
+        "members",
+        "join_requests",
+        "knowledge",
+        "announcements",
+        "timetables",
+        "audit_logs",
+        "bands"
+      ],
       "purpose": "Club-level operations and shared knowledge"
     },
     "clubs/{clubId}/bands": {
       "documentId": "Generated immutable band ID",
-      "subcollections": ["members", "join_requests", "knowledge", "events", "equipment", "troubles", "documents"],
+      "subcollections": [
+        "members",
+        "join_requests",
+        "knowledge",
+        "events",
+        "equipment",
+        "troubles",
+        "documents",
+        "bandmaster_votes"
+      ],
       "purpose": "Band collaboration, live operations, equipment and incident records"
     }
   },
@@ -34,7 +60,8 @@
     "bandKnowledge": "active_band_members_only",
     "teacherAccessToPersonalContent": false,
     "relatedScopeEnabled": false,
-    "attachmentsEnabled": false
+    "attachmentsEnabled": false,
+    "bandmasterVotes": "voter_owner_and_club_managers"
   },
   "identity": {
     "primaryKey": "Firebase Authentication UID",
@@ -48,5 +75,20 @@
     "modelApiKeysInFirestore": false,
     "clientMayWriteSystemPrompts": false,
     "paidPlanAutoUpgrade": false
+  },
+  "operationalDefaults": {
+    "sharedKnowledge": "append_only_with_provenance",
+    "announcements": "append_only_with_priority",
+    "timetable": "append_only",
+    "bandEvents": "append_only_with_source",
+    "equipment": "manager_maintained",
+    "troubleRecords": {
+      "reporterCanEditDescription": true,
+      "fieldRestorationAndInvestigation": "separate_state_axes",
+      "statusAuthority": "band_master_or_club_manager"
+    },
+    "bandFormation": "student_request_then_teacher_approval",
+    "foundingBandmaster": "member_vote_then_teacher_confirmation",
+    "bandJoin": "after_founding_bandmaster_elected_then_master_or_teacher_approval"
   }
 }
