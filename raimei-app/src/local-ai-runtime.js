@@ -2,8 +2,6 @@ import {
   LOCAL_AI_DIAGNOSTIC_PROMPT,
   LOCAL_AI_ENGINE_VERSION,
   LOCAL_AI_MAX_GENERATION_TOKENS,
-  LOCAL_AI_MODEL_ID_F16,
-  LOCAL_AI_MODEL_ID_F32,
   normalizeLocalAiProgress,
   summarizeLocalAiCapability,
   validateLocalAiTestPrompt
@@ -130,6 +128,18 @@ export async function loadLocalAiModel(onProgress = () => {}) {
 
 export function isLocalAiModelLoaded() {
   return Boolean(engine);
+}
+
+export async function unloadLocalAiModel() {
+  if (loadingPromise) {
+    throw new Error("モデルの読み込み中は解放できません。");
+  }
+  if (!engine) return false;
+  const currentEngine = engine;
+  engine = null;
+  activeModelId = "";
+  await currentEngine.unload();
+  return true;
 }
 
 export function getLoadedLocalAiModelId() {
