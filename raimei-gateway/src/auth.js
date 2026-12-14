@@ -1,5 +1,6 @@
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const CLOCK_SKEW_SECONDS = 60;
+const jwksCache = new WeakMap();
 
 function decodeBase64Url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -31,10 +32,17 @@ export async function verifyFirebaseIdToken(token, projectId, fetcher = fetch, n
     throw new Error("INVALID_TOKEN");
   }
 
-  const response = await fetcher(JWKS_URL, { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("AUTH_KEY_UNAVAILABLE");
-  const keySet = await response.json();
-  const jwk = keySet.keys?.find((key) => key.kid === header.kid && key.alg === "RS256" && key.use === "sig");
+  let cached = jwksCache.get(fetcher);
+  if (!cached || cached.expiresAt <= Date.now() || !cached.keys.some((key) => key.kid === header.kid)) {
+    const response = await fetcher(JWKS_URL, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("AUTH_KEY_UNAVAILABLE");
+    const keySet = await response.json();
+    const cacheControl = response.headers?.get?.("cache-control") || "";
+    const maxAge = Number(/max-age=(\\d+)/i.exec(cacheControl)?.[1] || 3600);
+    cached = { keys: Array.isArray(keySet.keys) ? keySet.keys : [], expiresAt: Date.now() + Math.max(60, maxAge) * 1000 };
+    jwksCache.set(fetcher, cached);
+  }
+  const jwk = cached.keys.find((key) => key.kid === header.kid && key.alg === "RS256" && key.use === "sig");
   if (!jwk) throw new Error("INVALID_TOKEN");
 
   const key = await crypto.subtle.importKey(
