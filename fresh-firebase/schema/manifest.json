@@ -22,7 +22,6 @@
         "conversations",
         "memories",
         "notifications",
-        "documents",
         "conversation_archives",
         "backups"
       ],
@@ -50,7 +49,6 @@
         "events",
         "equipment",
         "troubles",
-        "documents",
         "bandmaster_votes",
         "troubles/{troubleId}/updates"
       ],
@@ -66,8 +64,8 @@
     "relatedScopeEnabled": false,
     "attachmentsEnabled": false,
     "bandmasterVotes": "voter_owner_and_club_managers",
-    "personalDocuments": "owner_only_text_extraction",
-    "bandDocuments": "active_band_members_only_text_extraction",
+    "personalDocuments": "owner_local_original_pdf_in_indexeddb",
+    "bandDocuments": "disabled_until_visual_preserving_storage",
     "personalConversationArchives": "owner_only_read_only_archive",
     "encryptedBackupVault": "owner_only_ciphertext"
   },
@@ -102,12 +100,16 @@
   },
   "mediaDefaults": {
     "pdfOriginalBinaryUploaded": false,
-    "pdfTextExtraction": "browser_only",
-    "externalAiForwarding": false,
-    "maxOriginalBytes": 10485760,
+    "pdfStorage": "indexeddb_local_original_blob",
+    "pdfTextOnlySourceOfTruth": false,
+    "pdfPageRendering": "pdfjs_3_4_120_canvas_on_demand",
+    "pdfRenderedPageMaxPixels": 4200000,
+    "maxOriginalBytes": 20971520,
     "maxPages": 100,
-    "maxExtractedCharacters": 200000,
-    "chunkCharacters": 8000
+    "maxLocalDocumentsPerUid": 100,
+    "bandPdfSharingEnabled": false,
+    "externalAiForwarding": false,
+    "visualAiInterpretation": "not_implemented_pending_age_compliant_provider"
   },
   "backupDefaults": {
     "format": "raimei-personal-backup",
