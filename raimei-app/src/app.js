@@ -715,6 +715,109 @@ async function renderBandOperations(card, band, membership, isTeacher) {
     section.append(makeElement("small", "", "バンド共有知識を読み込めません: " + (error?.message || error)));
   }
 
+  section.append(makeElement("strong", "", "バンド共有PDF資料"));
+  if (canManage) {
+    const pdfForm = makeElement("form", "band-pdf-form");
+    const pdfFile = document.createElement("input");
+    pdfFile.type = "file";
+    pdfFile.accept = "application/pdf,.pdf";
+    pdfFile.required = true;
+    pdfFile.setAttribute("aria-label", "共有するPDF");
+    const pdfTitle = document.createElement("input");
+    pdfTitle.maxLength = 120;
+    pdfTitle.placeholder = "資料名（任意）";
+    pdfTitle.setAttribute("aria-label", "共有PDF資料名");
+    const pdfSource = document.createElement("input");
+    pdfSource.maxLength = 500;
+    pdfSource.placeholder = "出典・確認者";
+    pdfSource.setAttribute("aria-label", "PDF出典・確認者");
+    pdfSource.required = true;
+    const pdfCertainty = makeSelect(
+      [["confirmed", "確認済み"], ["historical", "過去の情報"], ["inferred", "推定"], ["unverified", "未確認"]],
+      "confirmed", "PDF資料の確度"
+    );
+    const pdfValidity = makeSelect(
+      [["current", "現在有効"], ["historical", "過去のみ"], ["both", "現在・過去"]],
+      "current", "PDF資料の有効期間"
+    );
+    const pdfNotice = makeElement("small", "hint", "元PDFはアップロードせず、本文テキストのみをバンド全員に共有します。10MB以下・100ページ以下。");
+    const pdfButton = makeElement("button", "", "抽出してバンド共有");
+    pdfButton.type = "submit";
+    pdfForm.append(pdfFile, pdfTitle, pdfSource, pdfCertainty, pdfValidity, pdfNotice, pdfButton);
+    pdfForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const file = pdfFile.files?.[0];
+      if (!file) return;
+      pdfButton.disabled = true;
+      try {
+        setStatus("共有PDFをブラウザ内で読み取り中...");
+        const extractedPdf = await extractPdfInBrowser(file);
+        const confirmed = window.confirm(
+          "このPDFの抽出本文をバンドメンバー全員に共有しますか？\nページ数: " +
+          extractedPdf.pageCount + "\n文字数: " + extractedPdf.text.length +
+          "\n\n元PDFファイルはアップロードされません。"
+        );
+        if (!confirmed) {
+          setStatus("バンド共有PDFの保存をキャンセルしました。");
+          return;
+        }
+        await savePdfDocument({
+          scope: "band",
+          bandId: band.id,
+          file,
+          extractedPdf,
+          title: pdfTitle.value,
+          source: pdfSource.value,
+          certainty: pdfCertainty.value,
+          validity: pdfValidity.value
+        });
+        pdfForm.reset();
+        setStatus("PDFの抽出本文をバンド共有資料として保存しました。");
+        await refreshBands();
+      } catch (error) {
+        setStatus("共有PDFを保存できませんでした: " + (error?.message || error));
+      } finally {
+        pdfButton.disabled = false;
+      }
+    });
+    section.append(pdfForm);
+  }
+  try {
+    const pdfDocuments = await listBandPdfDocuments(band.id);
+    if (!pdfDocuments.length) {
+      section.append(makeElement("small", "", "バンド共有PDF資料はまだありません。"));
+    }
+    for (const documentRecord of pdfDocuments) {
+      const documentCard = makeElement("article", "band-pdf-row");
+      documentCard.append(
+        makeElement("strong", "", documentRecord.title),
+        makeElement("small", "", [
+          documentRecord.originalName,
+          documentRecord.pageCount + "ページ",
+          documentRecord.textLength + "文字",
+          "出典: " + documentRecord.source
+        ].join(" / "))
+      );
+      const details = document.createElement("details");
+      const summary = makeElement("summary", "", "抽出本文を表示");
+      const content = makeElement("pre", "pdf-preview", "本文を読み込み中...");
+      details.append(summary, content);
+      details.addEventListener("toggle", async () => {
+        if (!details.open || details.dataset.loaded) return;
+        try {
+          content.textContent = await readPdfDocument("band", documentRecord.id, band.id);
+          details.dataset.loaded = "true";
+        } catch (error) {
+          content.textContent = "本文を読み込めませんでした: " + (error?.message || error);
+        }
+      });
+      documentCard.append(details);
+      section.append(documentCard);
+    }
+  } catch (error) {
+    section.append(makeElement("small", "", "バンド共有PDFを読み込めません: " + (error?.message || error)));
+  }
+
   section.append(makeElement("strong", "", "活動履歴・部史"));
   if (canManage) {
     const eventForm = makeElement("form", "band-event-form");
