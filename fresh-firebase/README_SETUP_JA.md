@@ -9,7 +9,7 @@
 - Firebase Auth UIDを唯一のユーザー内部IDとする。パスワードをFirestore・localStorage・画面へ保存しない。
 - 個人会話・個人記憶は本人だけが閲覧できる。先生・管理者に個人会話を自動公開しない。
 - 旧アカウント、旧userKey、旧記憶、旧写真、旧部史は移行しない。
-- 元画像/PDFのバイナリ添付とrelated共有scopeは初期状態で無効。PDFはブラウザ内で文字抽出し、抽出テキストだけを個人/バンド領域へ保存する機能を別途実装中。
+- PDF原本はPDF.js 3.4.120でページ画像として端末内表示し、原本BlobをIndexedDBへ保存。Firebase/外部AIへ送信しない。バンド共有PDFは視覚を保った安全な保存先が確定するまで無効。
 
 ## Firestoreの構造
 Firestoreはフォルダ型ではなくDocument/Collection型です。コレクションは最初のドキュメントを書いたときに自動で現れます。空のコレクションだけを手作業で並べる必要はありません。
@@ -98,7 +98,6 @@ npm run create:club
 - users/{uid}/preferences
 - users/{uid}/conversations/{conversationId}/messages
 - users/{uid}/memories
-- users/{uid}/documents/{documentId}/chunks
 - users/{uid}/notifications
 - clubs/{clubId}/members、join_requests、knowledge、announcements、timetables、audit_logs
 - clubs/{clubId}/bands/{bandId}/members、join_requests、bandmaster_votes、knowledge、events、equipment、troubles、documents/{documentId}/chunks
@@ -110,13 +109,13 @@ npm run create:club
 実装ブランチの raimei-app/ には、次のクライアント機能を追加しています。
 - UID-first Email/Password認証、プロフィール、部活参加申請/先生承認
 - 個人会話の履歴保存、一覧、タイトル変更、アーカイブ
-- 個人記憶、個人PDF文字抽出/保存/削除
+- 個人記憶、個人PDF原本の端末内保存/全ページ画像表示/原本書き出し/削除
 - 部活/バンド共有知識、お知らせ、予定、個人通知
 - バンド結成申請、初代バンマス投票、加入申請、機材カルテ、トラブル2軸/監査履歴、活動履歴
 - PBKDF2-SHA-256 + AES-256-GCMによる個人バックアップ（ローカルJSON / Firestore暗号化Vault）、UID一致確認付き復元、read-only会話アーカイブ
 - PWA manifest / service workerのアプリシェルキャッシュ
 
-現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。バックアップは16〜128文字のパスフレーズでクライアント暗号化し、プロフィール・所属・共有データは含みません。会話履歴はread-only archiveとして戻し、通常のAIコンテキストには混ぜません。PDFはブラウザ内テキスト抽出のみで、元バイナリをアップロードせず、スキャン画像PDFのOCRもしません。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
+現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。バックアップは16〜128文字のパスフレーズでクライアント暗号化し、プロフィール・所属・共有データは含みません。会話履歴はread-only archiveとして戻し、通常のAIコンテキストには混ぜません。PDFは原本BlobをIndexedDBに保存し、PDF.jsでページ画像としてオンデマンド描画します。図・表・配線図・ページ配置を保持します。PDF本文を文字だけに変換する旧方式は削除し、Firestore側の個人/バンドPDF text pathもRulesで拒否しています。現在は端末内のみで、別端末同期・バンド共有・AIによる図表自動解釈は未実装です。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
 
 ## 未完了
 - 新規Firebase Project作成、Auth/Firestore実接続、Rules/Indexes本番デプロイ、GitHub Pages Authorized Domain、初期管理者/部活作成
@@ -126,6 +125,14 @@ npm run create:club
 
 Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Firebase環境・iPhoneでの成功を意味しません。本番デプロイは別ゲートとして扱います。
 
+
+## PDF視覚保持の補足
+- 個人PDFは端末のIndexedDBに原本Blobとして保存。原本はFirebaseにアップロードしない。
+- PDF.js 3.4.120で必要ページだけCanvasへ描画。画像をまとめて大量生成せず、ページ切替時に1枚ずつレンダリング。
+- 100ページ/20MB/端末あたり100資料が現行上限。1ページ描画は約4.2M pixelsを上限に縮小。
+- IndexedDBはブラウザ/端末内のみ。ブラウザのサイトデータ削除や容量整理で失われる可能性がある。現行暗号化バックアップにはPDF原本を含めない。
+- バンド共有PDFは停止中。Firebase StorageはSparkで利用できずBlazeが必要なため、現状の無料優先方針では使わない。Cloudflare R2も無料枠はあるが課金契約/支払方法の登録が関係するため、無断で採用しない。
+- Gemini APIは18歳以上を要求し、18歳未満がアクセスするアプリへの組み込みも規約上認められないため、現行RAIMEIのPDF視覚解析には使用しない。
 
 ## 暗号化バックアップの補足
 - ローカル暗号化ファイルは暗号化前データ8MiBまで。
