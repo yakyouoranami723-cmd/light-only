@@ -52,7 +52,15 @@ import {
   readEncryptedBackupFromVault,
   deleteEncryptedBackupFromVault
 } from "./backup-vault.js";
-import { extractPdfInBrowser, savePdfDocument, listOwnPdfDocuments, listBandPdfDocuments, readPdfDocument, deleteOwnPdfDocument } from "./pdf-documents.js";
+import {
+  saveLocalPdfDocument,
+  listLocalPdfDocuments,
+  getLocalPdfDocument,
+  deleteLocalPdfDocument,
+  getLocalPdfStorageStatus,
+  requestPersistentLocalStorage
+} from "./local-pdf-library.js";
+import { inspectPdfFile, openLocalPdfForViewing, renderPdfPageToCanvas } from "./pdf-visual.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -405,55 +413,144 @@ async function refreshOwnPdfDocuments() {
   const container = $("personal-pdf-list");
   container.replaceChildren();
   try {
-    const documents = await listOwnPdfDocuments();
+    const documents = await listLocalPdfDocuments(appState.uid);
     if (!documents.length) {
-      container.append(makeElement("p", "hint", "個人用PDF資料はまだありません。"));
+      container.append(makeElement("p", "hint", "この端末に保存されたPDF資料はありません。"));
       return;
     }
-    for (const documentRecord of documents) {
+    for (const record of documents) {
       const card = makeElement("article", "memory-card pdf-card");
       card.append(
-        makeElement("strong", "", documentRecord.title),
+        makeElement("strong", "", record.title),
         makeElement("small", "", [
-          documentRecord.originalName,
-          documentRecord.pageCount + "ページ",
-          documentRecord.textLength + "文字",
-          "出典: " + documentRecord.source
+          record.originalName,
+          record.pageCount + "ページ",
+          (record.originalSize / 1024 / 1024).toFixed(2) + "MB",
+          "出典: " + record.source,
+          "この端末のみ"
         ].join(" / "))
       );
+
       const details = document.createElement("details");
-      const summary = makeElement("summary", "", "抽出本文を表示");
-      const content = makeElement("pre", "pdf-preview", "本文を読み込み中...");
-      details.append(summary, content);
-      details.addEventListener("toggle", async () => {
-        if (!details.open || details.dataset.loaded) return;
+      details.className = "pdf-visual-details";
+      const summary = makeElement("summary", "", "ページを画像で表示（図・表・配置を含む）");
+      const viewer = makeElement("div", "pdf-visual-viewer");
+      const toolbar = makeElement("div", "pdf-page-toolbar");
+      const previous = makeElement("button", "secondary", "前ページ");
+      previous.type = "button";
+      const pageLabel = makeElement("span", "pdf-page-label", "1 / " + record.pageCount);
+      const next = makeElement("button", "secondary", "次ページ");
+      next.type = "button";
+      const canvas = document.createElement("canvas");
+      canvas.className = "pdf-page-canvas";
+      canvas.setAttribute("aria-label", record.title + "のページ画像");
+      const viewerStatus = makeElement("small", "hint", "必要なページだけを端末内で描画します。");
+      toolbar.append(previous, pageLabel, next);
+      viewer.append(toolbar, canvas, viewerStatus);
+      details.append(summary, viewer);
+
+      let session = null;
+      let currentPage = 1;
+      let rendering = false;
+      const drawPage = async (pageNumber) => {
+        if (rendering) return;
+        rendering = true;
+        previous.disabled = true;
+        next.disabled = true;
         try {
-          content.textContent = await readPdfDocument("personal", documentRecord.id);
-          details.dataset.loaded = "true";
+          if (!session) session = await openLocalPdfForViewing(appState.uid, record.id);
+          const rendered = await renderPdfPageToCanvas(session.pdf, pageNumber, canvas);
+          currentPage = rendered.pageNumber;
+          pageLabel.textContent = currentPage + " / " + rendered.pageCount;
+          viewerStatus.textContent = "ページ " + currentPage + " を原本から描画 / " +
+            rendered.width + " × " + rendered.height + " px。OCR・文字だけの代替表示は行いません。";
         } catch (error) {
-          content.textContent = "本文を読み込めませんでした: " + (error?.message || error);
+          viewerStatus.textContent = "ページを表示できません: " + (error?.message || error);
+          canvas.width = 0;
+          canvas.height = 0;
+        } finally {
+          rendering = false;
+          previous.disabled = currentPage <= 1;
+          next.disabled = currentPage >= record.pageCount;
+        }
+      };
+      details.addEventListener("toggle", () => {
+        if (details.open) {
+          void drawPage(currentPage);
+        } else if (session) {
+          void session.pdf.destroy();
+          session = null;
+          canvas.width = 0;
+          canvas.height = 0;
         }
       });
+      previous.addEventListener("click", () => {
+        if (currentPage > 1) void drawPage(currentPage - 1);
+      });
+      next.addEventListener("click", () => {
+        if (currentPage < record.pageCount) void drawPage(currentPage + 1);
+      });
       card.append(details);
-      const remove = makeElement("button", "pdf-delete", "個人用資料を削除");
+
+      const actions = makeElement("div", "pdf-local-actions");
+      const download = makeElement("button", "secondary", "PDF原本を書き出す");
+      download.type = "button";
+      download.addEventListener("click", async () => {
+        download.disabled = true;
+        let objectUrl = "";
+        try {
+          const stored = await getLocalPdfDocument(appState.uid, record.id);
+          objectUrl = URL.createObjectURL(stored.blob);
+          const link = document.createElement("a");
+          link.href = objectUrl;
+          link.download = record.originalName;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setStatus("PDF原本を書き出しました。");
+        } catch (error) {
+          setStatus("PDF原本を書き出せませんでした: " + (error?.message || error));
+        } finally {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          download.disabled = false;
+        }
+      });
+      const remove = makeElement("button", "pdf-delete", "端末内資料を削除");
       remove.type = "button";
       remove.addEventListener("click", async () => {
-        if (!window.confirm("この個人用PDF資料と抽出本文を削除しますか？")) return;
+        if (!window.confirm("この端末に保存したPDF原本を削除しますか？")) return;
         remove.disabled = true;
         try {
-          await deleteOwnPdfDocument(documentRecord.id);
+          if (session) await session.pdf.destroy();
+          await deleteLocalPdfDocument(appState.uid, record.id);
           await refreshOwnPdfDocuments();
-          setStatus("個人用PDF資料を削除しました。");
+          setStatus("端末内PDF原本を削除しました。");
         } catch (error) {
-          setStatus("PDF資料を削除できませんでした: " + (error?.message || error));
+          setStatus("PDF原本を削除できませんでした: " + (error?.message || error));
           remove.disabled = false;
         }
       });
-      card.append(remove);
+      actions.append(download, remove);
+      card.append(actions);
       container.append(card);
     }
   } catch (error) {
-    container.append(makeElement("p", "hint", "個人用PDFを読み込めません: " + (error?.message || error)));
+    container.append(makeElement("p", "hint", "端末内PDF資料を読み込めません: " + (error?.message || error)));
+  }
+
+  try {
+    const storage = await getLocalPdfStorageStatus();
+    const estimate = storage.estimate;
+    const status = storage.persisted
+      ? "ブラウザの永続ストレージ許可あり"
+      : "ブラウザ管理の端末内保存。サイトデータ削除や容量整理で消える可能性があります。";
+    const quota = estimate
+      ? " / 使用量目安 " + (estimate.usage / 1024 / 1024).toFixed(0) + "MB・空き目安 " +
+        (estimate.available / 1024 / 1024).toFixed(0) + "MB"
+      : "";
+    $("personal-pdf-storage-status").textContent = status + quota;
+  } catch {
+    $("personal-pdf-storage-status").textContent = "端末内保存の空き容量を確認できません。";
   }
 }
 
@@ -933,107 +1030,11 @@ async function renderBandOperations(card, band, membership, isTeacher) {
   }
 
   section.append(makeElement("strong", "", "バンド共有PDF資料"));
-  if (canManage) {
-    const pdfForm = makeElement("form", "band-pdf-form");
-    const pdfFile = document.createElement("input");
-    pdfFile.type = "file";
-    pdfFile.accept = "application/pdf,.pdf";
-    pdfFile.required = true;
-    pdfFile.setAttribute("aria-label", "共有するPDF");
-    const pdfTitle = document.createElement("input");
-    pdfTitle.maxLength = 120;
-    pdfTitle.placeholder = "資料名（任意）";
-    pdfTitle.setAttribute("aria-label", "共有PDF資料名");
-    const pdfSource = document.createElement("input");
-    pdfSource.maxLength = 500;
-    pdfSource.placeholder = "出典・確認者";
-    pdfSource.setAttribute("aria-label", "PDF出典・確認者");
-    pdfSource.required = true;
-    const pdfCertainty = makeSelect(
-      [["confirmed", "確認済み"], ["historical", "過去の情報"], ["inferred", "推定"], ["unverified", "未確認"]],
-      "confirmed", "PDF資料の確度"
-    );
-    const pdfValidity = makeSelect(
-      [["current", "現在有効"], ["historical", "過去のみ"], ["both", "現在・過去"]],
-      "current", "PDF資料の有効期間"
-    );
-    const pdfNotice = makeElement("small", "hint", "元PDFはアップロードせず、本文テキストのみをバンド全員に共有します。10MB以下・100ページ以下。");
-    const pdfButton = makeElement("button", "", "抽出してバンド共有");
-    pdfButton.type = "submit";
-    pdfForm.append(pdfFile, pdfTitle, pdfSource, pdfCertainty, pdfValidity, pdfNotice, pdfButton);
-    pdfForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const file = pdfFile.files?.[0];
-      if (!file) return;
-      pdfButton.disabled = true;
-      try {
-        setStatus("共有PDFをブラウザ内で読み取り中...");
-        const extractedPdf = await extractPdfInBrowser(file);
-        const confirmed = window.confirm(
-          "このPDFの抽出本文をバンドメンバー全員に共有しますか？\nページ数: " +
-          extractedPdf.pageCount + "\n文字数: " + extractedPdf.text.length +
-          "\n\n元PDFファイルはアップロードされません。"
-        );
-        if (!confirmed) {
-          setStatus("バンド共有PDFの保存をキャンセルしました。");
-          return;
-        }
-        await savePdfDocument({
-          scope: "band",
-          bandId: band.id,
-          file,
-          extractedPdf,
-          title: pdfTitle.value,
-          source: pdfSource.value,
-          certainty: pdfCertainty.value,
-          validity: pdfValidity.value
-        });
-        pdfForm.reset();
-        setStatus("PDFの抽出本文をバンド共有資料として保存しました。");
-        await refreshBands();
-      } catch (error) {
-        setStatus("共有PDFを保存できませんでした: " + (error?.message || error));
-      } finally {
-        pdfButton.disabled = false;
-      }
-    });
-    section.append(pdfForm);
-  }
-  try {
-    const pdfDocuments = await listBandPdfDocuments(band.id);
-    if (!pdfDocuments.length) {
-      section.append(makeElement("small", "", "バンド共有PDF資料はまだありません。"));
-    }
-    for (const documentRecord of pdfDocuments) {
-      const documentCard = makeElement("article", "band-pdf-row");
-      documentCard.append(
-        makeElement("strong", "", documentRecord.title),
-        makeElement("small", "", [
-          documentRecord.originalName,
-          documentRecord.pageCount + "ページ",
-          documentRecord.textLength + "文字",
-          "出典: " + documentRecord.source
-        ].join(" / "))
-      );
-      const details = document.createElement("details");
-      const summary = makeElement("summary", "", "抽出本文を表示");
-      const content = makeElement("pre", "pdf-preview", "本文を読み込み中...");
-      details.append(summary, content);
-      details.addEventListener("toggle", async () => {
-        if (!details.open || details.dataset.loaded) return;
-        try {
-          content.textContent = await readPdfDocument("band", documentRecord.id, band.id);
-          details.dataset.loaded = "true";
-        } catch (error) {
-          content.textContent = "本文を読み込めませんでした: " + (error?.message || error);
-        }
-      });
-      documentCard.append(details);
-      section.append(documentCard);
-    }
-  } catch (error) {
-    section.append(makeElement("small", "", "バンド共有PDFを読み込めません: " + (error?.message || error)));
-  }
+  section.append(makeElement(
+    "p",
+    "hint",
+    "バンド共有PDFは一時停止中です。以前の文字抽出だけの方式は図・表・配線図を落とすため採用しません。ページ画像を保った原本共有の保存先と、利用条件を満たす視覚理解方式を確認できるまで、共有PDFを登録できないようにしています。"
+  ));
 
   section.append(makeElement("strong", "", "活動履歴・部史"));
   if (canManage) {
@@ -1522,30 +1523,40 @@ $("personal-pdf-form").addEventListener("submit", async (event) => {
     return;
   }
   button.disabled = true;
-  setStatus("PDFをブラウザ内で読み取り中...");
+  setStatus("PDFのページ数を確認しています。本文の文字抽出や外部送信は行いません...");
   try {
-    const extractedPdf = await extractPdfInBrowser(file);
+    const inspection = await inspectPdfFile(file);
+    const title = String(data.get("title") || inspection.metadataTitle || file.name).trim();
+    const storage = await getLocalPdfStorageStatus();
+    const freeBytes = storage.estimate?.available;
+    if (Number.isFinite(freeBytes) && freeBytes < file.size * 1.2) {
+      throw new Error("端末内ストレージの空き容量が不足している可能性があります。不要な資料を整理してください。");
+    }
     const confirmed = window.confirm(
-      "PDF本文を抽出しました。\nページ数: " + extractedPdf.pageCount +
-      "\n文字数: " + extractedPdf.text.length +
-      "\n\n元PDFファイルはアップロードせず、抽出した文字だけを個人用として保存します。続けますか？"
+      "PDF原本をこの端末のブラウザ内へ保存します。\n" +
+      "資料名: " + title + "\nページ数: " + inspection.pageCount +
+      "\nファイルサイズ: " + (file.size / 1024 / 1024).toFixed(2) + "MB" +
+      "\n\n図・表・配線図・ページ配置を含む原本全体を保持します。文字だけへの変換はしません。\n" +
+      "サーバー/Firebase/外部AIには送信しません。別端末には同期されず、サイトデータ削除などで消える可能性があります。\n" +
+      "現段階ではAIによる図や表の自動解釈はまだ未実装です。保存しますか？"
     );
     if (!confirmed) {
-      setStatus("PDFの保存をキャンセルしました。抽出データは保存していません。");
+      setStatus("PDFの端末内保存をキャンセルしました。");
       return;
     }
-    await savePdfDocument({
-      scope: "personal",
+    await requestPersistentLocalStorage();
+    await saveLocalPdfDocument({
+      uid: appState.uid,
       file,
-      extractedPdf,
-      title: data.get("title"),
+      title,
       source: data.get("source"),
       certainty: data.get("certainty"),
-      validity: data.get("validity")
+      validity: data.get("validity"),
+      pageCount: inspection.pageCount
     });
     form.reset();
     await refreshOwnPdfDocuments();
-    setStatus("PDFの抽出本文を個人用資料として保存しました。");
+    setStatus("PDF原本をこの端末へ保存しました。ページ全体を画像として確認できます。");
   } catch (error) {
     setStatus("PDFを保存できませんでした: " + (error?.message || error));
   } finally {
