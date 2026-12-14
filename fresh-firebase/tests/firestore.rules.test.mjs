@@ -733,3 +733,23 @@ test('a club member cannot add PDF text to a band library', async () => {
     status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
+
+
+test('personal PDF owners can delete their own parent and chunks together', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const parentRef = doc(ownerDb, 'users/member-uid-0001/documents/pdf-delete');
+  const chunkRef = doc(ownerDb, 'users/member-uid-0001/documents/pdf-delete/chunks/0000');
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/member-uid-0001/documents/pdf-delete'), {
+      title: 'Delete me', ownerUid: 'member-uid-0001', status: 'ready'
+    });
+    await setDoc(doc(db, 'users/member-uid-0001/documents/pdf-delete/chunks/0000'), {
+      ownerUid: 'member-uid-0001', text: 'private'
+    });
+  });
+  const batch = writeBatch(ownerDb);
+  batch.delete(chunkRef);
+  batch.delete(parentRef);
+  await assertSucceeds(batch.commit());
+});
