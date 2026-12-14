@@ -92,3 +92,11 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .memory-card p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;font-size:.86rem;line-height:1.55;color:#edf2f7}
 .memory-card small{font-size:.68rem;line-height:1.5;color:#9eacbb}
 @media(max-width:380px){.memory-selects{grid-template-columns:1fr}}
+
+.club-announcements{margin-top:22px}
+.club-announcements h3{font-size:1rem}
+.announcement-card{border-left:3px solid #71869a}
+.announcement-card.priority-P0{border-left-color:#d36b6b}
+.announcement-card.priority-P1{border-left-color:#d6a85e}
+.announcement-card.priority-P2{border-left-color:#8ba9c6}
+.announcement-card.priority-P3{border-left-color:#71869a}
