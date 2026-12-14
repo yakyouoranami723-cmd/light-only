@@ -218,8 +218,17 @@ service cloud.firestore {
 
       match /timetables/{entryId} {
         allow read: if activeClubMember(clubId) || systemAdmin();
-        allow create, update: if clubManager(clubId);
-        allow delete: if false;
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['title', 'startAt', 'endAt', 'location', 'note', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'startAt', 'endAt', 'location', 'note', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid
+          && validText(request.resource.data.title, 120)
+          && request.resource.data.startAt is timestamp
+          && request.resource.data.endAt is timestamp
+          && request.resource.data.endAt > request.resource.data.startAt
+          && validText(request.resource.data.location, 200)
+          && validText(request.resource.data.note, 1000);
+        allow update, delete: if false;
       }
 
       match /audit_logs/{logId} {
