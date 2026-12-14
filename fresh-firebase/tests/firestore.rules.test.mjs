@@ -115,11 +115,25 @@ test('personal memories are owner-only', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
   await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/memories/m1'), {
-    ownerUid: 'member-uid-0001', category: 'learning', details: 'Private note',
+    ownerUid: 'member-uid-0001', category: 'learning', details: 'Private note', source: 'Manual entry',
     certainty: 'confirmed', validity: 'current', schemaVersion: 1,
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
   await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memories/m1')));
+});
+
+test('personal memories enforce bounded details and provenance', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/memories/no-source'), {
+    ownerUid: 'member-uid-0001', category: 'note', details: 'Missing source',
+    certainty: 'confirmed', validity: 'current', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/memories/too-long'), {
+    ownerUid: 'member-uid-0001', category: 'note', details: 'x'.repeat(4001), source: 'Manual',
+    certainty: 'confirmed', validity: 'current', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
 });
 
 test('a user can resubmit a rejected join request but cannot edit a pending request', async () => {
