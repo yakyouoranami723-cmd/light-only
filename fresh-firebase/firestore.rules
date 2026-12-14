@@ -122,13 +122,17 @@ service cloud.firestore {
           && request.resource.data.ownerUid == uid
           && request.resource.data.schemaVersion == 1
           && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500)
           && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
           && request.resource.data.validity in ['current', 'historical', 'both'];
         allow update: if self(uid)
           && resource.data.ownerUid == uid
           && request.resource.data.ownerUid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'details', 'source', 'certainty', 'validity', 'updatedAt'])
-          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note'];
+          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500);
         allow delete: if self(uid) && resource.data.ownerUid == uid;
       }
 
