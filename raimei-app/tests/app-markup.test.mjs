@@ -22,8 +22,8 @@ test("every static app.js element lookup exists in index.html", () => {
 
 test("workspace tabs reference existing workspace views", () => {
   const views = new Set(
-    [...html.matchAll(/<[^>]*class="[^"]*\\bworkspace-view\\b[^"]*"[^>]*>/g)]
-      .map((match) => match[0].match(/\\bid="([^"]+)"/)?.[1])
+    [...html.matchAll(/<[^>]*class="[^"]*\bworkspace-view\b[^"]*"[^>]*>/g)]
+      .map((match) => match[0].match(/\bid="([^"]+)"/)?.[1])
       .filter(Boolean)
   );
   const tabs = [...html.matchAll(/class="workspace-tab"[^>]*data-view="([^"]+)"/g)].map((match) => match[1]);
