@@ -16,8 +16,7 @@ import {
   createConversation,
   getConversation,
   listConversations,
-  listMessages,
-  updateConversationMode
+  listMessages
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories } from "./memories.js";
 
@@ -37,25 +36,13 @@ function showPanel(panelId) {
   });
   $("new-conversation").addEventListener("click", async () => {
   try {
-    const conversation = await createConversation({ mode: $("chat-mode").value });
+    const conversation = await createConversation({ mode: "auto" });
     await openConversation(conversation.id);
     showWorkspaceView("chat-view");
     $("message-input").focus();
     setStatus("新しい会話を作成しました。");
   } catch (error) {
     setStatus("会話を作成できませんでした: " + (error?.message || error));
-  }
-});
-
-$("chat-mode").addEventListener("change", async (event) => {
-  if (!activeConversationId) return;
-  try {
-    await updateConversationMode(activeConversationId, event.target.value);
-    activeConversationMode = event.target.value;
-    setStatus("応答モードを保存しました。");
-  } catch (error) {
-    event.target.value = activeConversationMode;
-    setStatus("応答モードを保存できませんでした: " + (error?.message || error));
   }
 });
 
@@ -124,7 +111,6 @@ let activeConversationMode = "auto";
 function setChatEnabled(enabled) {
   $("message-input").disabled = !enabled;
   $("message-form").querySelector("button[type='submit']").disabled = !enabled;
-  $("chat-mode").disabled = !enabled;
 }
 
 function renderMessages(messages) {
@@ -185,7 +171,7 @@ async function openConversation(conversationId) {
     activeConversationId = conversationId;
     activeConversationMode = conversation.mode || "auto";
     $("chat-title").textContent = conversation.title || "新しい会話";
-    $("chat-mode").value = activeConversationMode;
+    $("chat-mode-status").textContent = activeConversationMode === "oto"\n      ? "Oto固定モード（管理コマンド）"\n      : "通常モード：Light / Otoを自動判断";
     setChatEnabled(conversation.status === "active");
     renderMessages(await listMessages(conversationId));
     await refreshConversationList();
