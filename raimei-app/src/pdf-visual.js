@@ -45,7 +45,7 @@ export async function renderPdfPageToCanvas(pdf, pageNumber, canvas, maxPixels =
   try {
     const baseViewport = page.getViewport({ scale: 1 });
     const pixelScale = Math.sqrt(maxPixels / (baseViewport.width * baseViewport.height));
-    const scale = Math.max(0.5, Math.min(1.6, pixelScale, 1.6));
+    const scale = Math.max(0.1, Math.min(1.6, pixelScale));
     const viewport = page.getViewport({ scale });
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("PDF表示用Canvasを作成できません。");
