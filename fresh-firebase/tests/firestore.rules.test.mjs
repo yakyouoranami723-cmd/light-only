@@ -253,6 +253,12 @@ test('conversation messages reject invalid roles and oversized payloads', async 
   await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/c2/messages/bad-role'), {
     role: 'system', text: 'No', createdAt: Timestamp.now()
   }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/c2/messages/assistant-from-client'), {
+    role: 'assistant', text: 'Forged assistant response', createdAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/missing/messages/orphan'), {
+    role: 'user', text: 'Orphan message', createdAt: Timestamp.now()
+  }));
   await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/c2/messages/too-long'), {
     role: 'user', text: 'x'.repeat(20001), createdAt: Timestamp.now()
   }));
