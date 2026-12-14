@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "RAIMEI | 軽音楽部 AIサポート",
+  "short_name": "RAIMEI",
+  "description": "軽音楽部の活動・知識・記録を支援するアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
