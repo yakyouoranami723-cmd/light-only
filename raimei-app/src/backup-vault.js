@@ -12,9 +12,7 @@ import {
 import { auth, db, requireFirebase } from "./firebase.js";
 import { BACKUP_FORMAT, BACKUP_VERSION, BACKUP_CIPHER, BACKUP_KDF, BACKUP_ITERATIONS } from "./backup-crypto.js";
 import {
-  BACKUP_VAULT_CHUNK_LENGTH,
   BACKUP_VAULT_MAX_CHUNKS,
-  BACKUP_VAULT_MAX_BYTES,
   splitEncryptedBackup,
   joinEncryptedBackupChunks
 } from "./backup-vault-schema.js";
