@@ -46,7 +46,11 @@ export async function handleRequest(request, env) {
 
   let body;
   try {
-    body = await request.json();
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 30000) {
+      return json({ error: { code: "PAYLOAD_TOO_LARGE" } }, 413, cors);
+    }
+    body = JSON.parse(rawBody);
   } catch {
     return json({ error: { code: "INVALID_JSON" } }, 400, cors);
   }
@@ -75,8 +79,7 @@ export async function handleRequest(request, env) {
   return json({
     error: { code: "AI_DISABLED", message: "AI接続はまだ有効化されていません。" },
     requestId: crypto.randomUUID(),
-    authenticated: true,
-    uid: identity.uid
+    authenticated: true
   }, 503, cors);
 }
 
