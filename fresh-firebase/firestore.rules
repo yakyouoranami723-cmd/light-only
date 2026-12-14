@@ -113,6 +113,7 @@ service cloud.firestore {
           // reserved for the trusted server-side AI Gateway/Admin SDK.
           allow create: if self(uid)
             && exists(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId))
+            && get(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId)).data.status == 'active'
             && request.resource.data.keys().hasOnly(['role', 'text', 'createdAt'])
             && request.resource.data.role == 'user'
             && validText(request.resource.data.text, 20000);
