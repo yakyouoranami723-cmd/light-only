@@ -1,4 +1,4 @@
-const CACHE_NAME = "raimei-shell-v1";
+const CACHE_NAME = "raimei-shell-v2";
 const CACHEABLE_CDN_HOSTS = new Set(["www.gstatic.com", "cdnjs.cloudflare.com"]);
 const SHELL_FILES = [
   "./",
@@ -34,8 +34,6 @@ const SHELL_FILES = [
   "./src/events.js",
   "./src/band-knowledge-schema.js",
   "./src/band-knowledge.js",
-  "./src/pdf-schema.js",
-  "./src/pdf-documents.js",
   "./src/pdf-visual.js",
   "./src/local-pdf-library.js",
   "./src/pdf-visual-schema.js",
