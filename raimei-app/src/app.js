@@ -19,6 +19,7 @@ import {
   listMessages
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories } from "./memories.js";
+import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -68,6 +69,33 @@ $("message-form").addEventListener("submit", async (event) => {
     button.disabled = !activeConversationId;
   }
 });
+
+$("club-knowledge-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    const data = new FormData(form);
+    const tags = String(data.get("tags") || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    await createClubKnowledge({
+      title: data.get("title"),
+      details: data.get("details"),
+      tags,
+      source: data.get("source"),
+      certainty: data.get("certainty"),
+      validity: data.get("validity")
+    });
+    form.reset();
+    await refreshClubKnowledge();
+    setStatus("部活共有知識を追記しました。既存記録は変更していません。");
+  } catch (error) {
+    setStatus("共有知識を保存できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+$("refresh-club-knowledge").addEventListener("click", () => void refreshClubKnowledge());
 
 $("memory-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -182,6 +210,49 @@ async function openConversation(conversationId) {
   }
 }
 
+const knowledgeCertaintyLabels = {
+  confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認"
+};
+const knowledgeValidityLabels = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
+
+async function refreshClubKnowledge() {
+  const container = $("club-knowledge-list");
+  container.replaceChildren();
+  try {
+    const records = await listClubKnowledge();
+    if (!records.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "共有知識はまだ登録されていません。";
+      container.append(empty);
+      return;
+    }
+    for (const record of records) {
+      const card = document.createElement("article");
+      card.className = "memory-card";
+      const title = document.createElement("strong");
+      title.textContent = record.title;
+      const details = document.createElement("p");
+      details.textContent = record.details;
+      const meta = document.createElement("small");
+      const tags = Array.isArray(record.tags) ? record.tags.join(", ") : "";
+      meta.textContent = [
+        tags,
+        knowledgeCertaintyLabels[record.certainty] || "確度不明",
+        knowledgeValidityLabels[record.validity] || "期間不明",
+        record.source ? "出典: " + record.source : ""
+      ].filter(Boolean).join(" / ");
+      card.append(title, details, meta);
+      container.append(card);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "共有知識を読み込めませんでした: " + (error?.message || error);
+    container.append(message);
+  }
+}
+
 const memoryCategoryLabels = {
   profile: "プロフィール", preference: "好み・方針", experience: "経験",
   goal: "目標", learning: "学習", note: "メモ"
@@ -239,6 +310,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
     showWorkspaceView(tab.dataset.view);
     if (tab.dataset.view === "chat-view") void refreshConversationList();
     if (tab.dataset.view === "records-view") void refreshMemoryList();
+    if (tab.dataset.view === "club-view") void refreshClubKnowledge();
   });
 });
 
@@ -436,7 +508,9 @@ async function renderSignedInUser(user) {
         ? "部活管理者権限を確認しました。"
         : "一般アカウント";
     const canManage = freshState.isSystemAdmin || freshState.isClubManager;
+    $("club-knowledge-form").hidden = !canManage;
     $("admin-area").hidden = !canManage;
+    if (membership?.status === "active") await refreshClubKnowledge();
     if (canManage) await loadPendingRequests();
     setStatus("認証済み");
   } catch (error) {
