@@ -112,15 +112,25 @@ npm run create:club
 - 個人会話の履歴保存、一覧、タイトル変更、アーカイブ
 - 個人記憶、個人PDF文字抽出/保存/削除
 - 部活/バンド共有知識、お知らせ、予定、個人通知
-- バンド結成申請、初代バンマス投票、加入申請、機材カルテ、トラブル2軸、活動履歴
+- バンド結成申請、初代バンマス投票、加入申請、機材カルテ、トラブル2軸/監査履歴、活動履歴
+- PBKDF2-SHA-256 + AES-256-GCMによる個人バックアップ（ローカルJSON / Firestore暗号化Vault）、UID一致確認付き復元、read-only会話アーカイブ
 - PWA manifest / service workerのアプリシェルキャッシュ
 
-現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。PDFはブラウザ内テキスト抽出のみで、元バイナリをアップロードせず、スキャン画像PDFのOCRもしません。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
+現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。バックアップは16〜128文字のパスフレーズでクライアント暗号化し、プロフィール・所属・共有データは含みません。会話履歴はread-only archiveとして戻し、通常のAIコンテキストには混ぜません。PDFはブラウザ内テキスト抽出のみで、元バイナリをアップロードせず、スキャン画像PDFのOCRもしません。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
 
 ## 未完了
 - 新規Firebase Project作成、Auth/Firestore実接続、Rules/Indexes本番デプロイ、GitHub Pages Authorized Domain、初期管理者/部活作成
 - AI Provider選定、未成年利用条件・外部送信範囲・保持期間・費用審査、Gateway deploy / rate limit
-- 写真/カメラ、音声入出力、VRM/3D、管理画面/監査、通知生成、バックアップ/復元
+- 写真/カメラ、音声入出力、VRM/3D、管理画面/監査の全体整備、通知生成、自動バックアップ運用
 - iPhone Safariでのホーム画面追加/実機QA
 
 Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Firebase環境・iPhoneでの成功を意味しません。本番デプロイは別ゲートとして扱います。
+
+
+## 暗号化バックアップの補足
+- ローカル暗号化ファイルは暗号化前データ8MiBまで。
+- Firestore Vaultは暗号文9MiBまで。Firestoreにはパスフレーズ/復号鍵/個人本文を保存しない。
+- Vaultのメタデータ（日時、サイズ、暗号方式、分割数）は保存される。
+- 同じFirebase Auth UIDでの復元のみ許可。異なるUIDへ移行する機能ではない。
+- パスフレーズを忘れると復号できない。パスフレーズをアプリに保存する仕組みは設けていない。
+- App CI 52/52、Rules Emulator 43/43、Gateway 8/8 pass。実iPhone/実Firebase環境は未確認。
