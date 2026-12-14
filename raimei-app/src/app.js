@@ -536,19 +536,21 @@ async function refreshOwnPdfDocuments() {
         if (!confirmed) return;
         analyzePage.disabled = true;
         setLocalVisionPageButtons(false);
+        $("local-vision-unload").disabled = true;
         analysisOutput.hidden = false;
         analysisOutput.textContent = "端末内でページ画像を解析しています...";
         viewerStatus.textContent = "ページ " + currentPage + " の視覚解析中...";
         try {
           const result = await analyzePdfPageLocally(canvas);
           analysisOutput.textContent = result.text +
-            "\\n\\n---\\n端末内モデルによる参考説明です。細かな文字・数値・専門的な判断は原本で確認してください。";
+            "\n\n---\n端末内モデルによる参考説明です。細かな文字・数値・専門的な判断は原本で確認してください。";
           viewerStatus.textContent = "端末内視覚解析完了 / " + result.width + " × " + result.height + " px";
         } catch (error) {
           analysisOutput.textContent = "解析できませんでした: " + (error?.message || error);
           viewerStatus.textContent = "解析に失敗しました。PDF原本は変更されていません。";
         } finally {
           setLocalVisionPageButtons(isLocalVisionModelLoaded());
+          $("local-vision-unload").disabled = !isLocalVisionModelLoaded();
           analyzePage.disabled = !isLocalVisionModelLoaded() || !details.open;
         }
       });
@@ -1720,6 +1722,7 @@ $("local-vision-load").addEventListener("click", async () => {
   $("local-vision-unload").disabled = true;
   $("local-vision-progress").hidden = false;
   $("local-vision-progress").value = 0;
+  setLocalVisionPageButtons(false);
   $("local-vision-status").textContent = "視覚モデルを取得しています...";
   $("local-vision-output").textContent = "初回ダウンロードとWebGPU初期化を行っています。PDF画像は処理していません。";
   try {
