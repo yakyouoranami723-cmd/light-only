@@ -36,6 +36,7 @@ import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus } fro
 import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
+import { parseModeCommand } from "./mode-commands.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -48,7 +49,8 @@ const appState = {
   uid: "",
   canManageClub: false,
   activeConversationId: null,
-  activeConversationMode: "auto"
+  activeConversationMode: "auto",
+  operationalOverride: null
 };
 
 function setStatus(message) {
@@ -127,6 +129,12 @@ function makeSelect(options, selected, label) {
 function setChatEnabled(enabled) {
   $("message-input").disabled = !enabled;
   $("message-form").querySelector("button[type='submit']").disabled = !enabled;
+}
+
+function refreshModeStatus() {
+  $("chat-mode-status").textContent = appState.operationalOverride === "oto"
+    ? "Oto強制使用中（Nightfall）"
+    : "通常モード：Light / Otoを自動判断";
 }
 
 function renderMessages(messages) {
@@ -218,9 +226,7 @@ async function openConversation(conversationId) {
     appState.activeConversationId = conversationId;
     appState.activeConversationMode = conversation.mode || "auto";
     $("chat-title").textContent = conversation.title || "新しい会話";
-    $("chat-mode-status").textContent = appState.activeConversationMode === "oto"
-      ? "Oto固定モード（管理コマンド）"
-      : "通常モード：Light / Otoを自動判断";
+    refreshModeStatus();
     setChatEnabled(conversation.status === "active");
     renderMessages(await listMessages(conversationId));
     await refreshConversationList();
@@ -1094,11 +1100,19 @@ $("new-conversation").addEventListener("click", async () => {
 
 $("message-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const input = $("message-input");
+  const command = parseModeCommand(input.value);
+  if (command) {
+    appState.operationalOverride = command === "oto" ? "oto" : null;
+    input.value = "";
+    refreshModeStatus();
+    setStatus(command === "oto" ? "Otoを強制使用します。通常の会話では自動判断を行います。" : "通常の自動判断に戻しました。");
+    return;
+  }
   if (!appState.activeConversationId) {
     setStatus("先に新しい会話を作成してください。");
     return;
   }
-  const input = $("message-input");
   const button = event.currentTarget.querySelector("button[type='submit']");
   button.disabled = true;
   try {
@@ -1299,6 +1313,7 @@ async function renderSignedInUser(user) {
 
     if (membership?.status === "active") {
       setChatEnabled(false);
+      refreshModeStatus();
       await Promise.all([
         refreshConversationList(),
         refreshNotifications(),
@@ -1345,6 +1360,7 @@ if (!firebaseConfigured) {
     appState.uid = "";
     appState.canManageClub = false;
     appState.activeConversationId = null;
+    appState.operationalOverride = null;
     accountArea.hidden = true;
     authArea.hidden = false;
     $("conversation-list").replaceChildren();
