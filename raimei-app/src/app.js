@@ -1853,8 +1853,10 @@ async function renderSignedInUser(user) {
       if (access.personalWorkspace) {
         await Promise.all([
           refreshConversationList(),
+          refreshConversationArchives(),
           refreshOwnPdfDocuments(),
           refreshMemoryList(),
+          refreshBackupVault(),
           refreshNotifications()
         ]);
       } else {
