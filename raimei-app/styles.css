@@ -166,3 +166,5 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .pdf-preview{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:8px;background:#090f15;color:#c8d5e2;font-size:.72rem;line-height:1.5}
 .pdf-card details,.band-pdf-row details{margin-top:7px}
 .pdf-card summary,.band-pdf-row summary{font-size:.74rem;color:#b9cbe0;cursor:pointer}
+
+.pdf-delete{margin-top:8px;min-height:32px;padding:6px 10px;border:1px solid #65464a;border-radius:8px;background:#231619;color:#e7c8cb;font-size:.7rem}
