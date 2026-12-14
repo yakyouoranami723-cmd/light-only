@@ -81,11 +81,11 @@ export async function listMessages(conversationId) {
   const uid = currentUid();
   const q = query(
     collection(db, ...messagesPath(uid, conversationId)),
-    orderBy("createdAt", "asc"),
+    orderBy("createdAt", "desc"),
     limit(200)
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() })).reverse();
 }
 
 export async function appendUserMessage(conversationId, text) {
