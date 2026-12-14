@@ -35,6 +35,7 @@ import {
 import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus } from "./equipment.js";
 import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
 import { listBandEvents, createBandEvent } from "./events.js";
+import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -588,6 +589,84 @@ async function renderBandOperations(card, band, membership, isTeacher) {
   } catch (error) {
     section.append(makeElement("small", "", "トラブル記録を読み込めません: " + (error?.message || error)));
   }
+  section.append(makeElement("strong", "", "バンド共有知識"));
+  if (canManage) {
+    const knowledgeForm = makeElement("form", "band-knowledge-form");
+    const knowledgeTitle = document.createElement("input");
+    knowledgeTitle.maxLength = 120;
+    knowledgeTitle.placeholder = "知識タイトル";
+    knowledgeTitle.setAttribute("aria-label", "知識タイトル");
+    knowledgeTitle.required = true;
+    const knowledgeDetails = document.createElement("textarea");
+    knowledgeDetails.maxLength = 4000;
+    knowledgeDetails.rows = 3;
+    knowledgeDetails.placeholder = "手順・注意点・引き継ぎ内容";
+    knowledgeDetails.setAttribute("aria-label", "知識の内容");
+    knowledgeDetails.required = true;
+    const knowledgeTags = document.createElement("input");
+    knowledgeTags.maxLength = 320;
+    knowledgeTags.placeholder = "タグ（カンマ区切り）";
+    knowledgeTags.setAttribute("aria-label", "知識タグ");
+    const knowledgeSource = document.createElement("input");
+    knowledgeSource.maxLength = 500;
+    knowledgeSource.placeholder = "出典・確認者";
+    knowledgeSource.setAttribute("aria-label", "出典・確認者");
+    knowledgeSource.required = true;
+    const knowledgeCertainty = makeSelect(
+      [["confirmed", "確認済み"], ["historical", "過去の情報"], ["inferred", "推定"], ["unverified", "未確認"]],
+      "confirmed", "知識の確度"
+    );
+    const knowledgeValidity = makeSelect(
+      [["current", "現在有効"], ["historical", "過去のみ"], ["both", "現在・過去"]],
+      "current", "知識の有効期間"
+    );
+    const saveKnowledge = makeElement("button", "", "共有知識を追記");
+    saveKnowledge.type = "submit";
+    knowledgeForm.append(knowledgeTitle, knowledgeDetails, knowledgeTags, knowledgeSource, knowledgeCertainty, knowledgeValidity, saveKnowledge);
+    knowledgeForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      saveKnowledge.disabled = true;
+      try {
+        await createBandKnowledge(band.id, {
+          title: knowledgeTitle.value,
+          details: knowledgeDetails.value,
+          tags: knowledgeTags.value.split(",").map((tag) => tag.trim()).filter(Boolean),
+          source: knowledgeSource.value,
+          certainty: knowledgeCertainty.value,
+          validity: knowledgeValidity.value
+        });
+        setStatus("バンド共有知識を追記しました。既存記録は変更していません。");
+        await refreshBands();
+      } catch (error) {
+        setStatus("共有知識を保存できませんでした: " + (error?.message || error));
+        saveKnowledge.disabled = false;
+      }
+    });
+    section.append(knowledgeForm);
+  }
+  try {
+    const knowledge = await listBandKnowledge(band.id);
+    if (!knowledge.length) section.append(makeElement("small", "", "バンド共有知識はまだありません。"));
+    const certaintyNames = { confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認" };
+    const validityNames = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
+    for (const record of knowledge) {
+      const knowledgeCard = makeElement("article", "band-knowledge-row");
+      knowledgeCard.append(
+        makeElement("strong", "", record.title),
+        makeElement("p", "", record.details),
+        makeElement("small", "", [
+          Array.isArray(record.tags) ? record.tags.join(", ") : "",
+          certaintyNames[record.certainty] || "確度不明",
+          validityNames[record.validity] || "期間不明",
+          "出典: " + (record.source || "記録なし")
+        ].filter(Boolean).join(" / "))
+      );
+      section.append(knowledgeCard);
+    }
+  } catch (error) {
+    section.append(makeElement("small", "", "バンド共有知識を読み込めません: " + (error?.message || error)));
+  }
+
   section.append(makeElement("strong", "", "活動履歴・部史"));
   if (canManage) {
     const eventForm = makeElement("form", "band-event-form");
