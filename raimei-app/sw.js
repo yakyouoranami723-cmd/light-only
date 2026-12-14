@@ -63,7 +63,7 @@ self.addEventListener("fetch", (event) => {
   // Cache only static JavaScript modules from explicitly trusted public CDNs.
   // Firebase REST APIs and all user-data endpoints remain network-only.
   if (url.origin !== self.location.origin) {
-    if (!CACHEABLE_CDN_HOSTS.has(url.hostname) || !/\\.(js|mjs)$/.test(url.pathname)) return;
+    if (!CACHEABLE_CDN_HOSTS.has(url.hostname) || !/\.(js|mjs)$/.test(url.pathname)) return;
     event.respondWith((async () => {
       const cached = await caches.match(request);
       if (cached) return cached;
