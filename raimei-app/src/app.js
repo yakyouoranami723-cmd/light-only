@@ -33,6 +33,21 @@ function showPanel(panelId) {
   });
 }
 
+function showWorkspaceView(viewId) {
+  document.querySelectorAll(".workspace-view").forEach((view) => {
+    view.hidden = view.id !== viewId;
+  });
+  document.querySelectorAll(".workspace-tab").forEach((tab) => {
+    const active = tab.dataset.view === viewId;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+}
+
+document.querySelectorAll(".workspace-tab").forEach((tab) => {
+  tab.addEventListener("click", () => showWorkspaceView(tab.dataset.view));
+});
+
 function setBusy(form, busy) {
   form.querySelectorAll("button").forEach((button) => {
     button.disabled = busy;
@@ -192,6 +207,9 @@ async function renderSignedInUser(user) {
     $("profile-form").hidden = false;
     $("profile-form").elements.namedItem("displayName").value = freshState.profile?.displayName || "";
     const membership = freshState.membership;
+    const workspace = $("workspace");
+    workspace.hidden = membership?.status !== "active";
+    $("workspace-welcome").textContent = (freshState.profile?.displayName || "RAIMEI") + " さん";
     const join = freshState.joinRequest;
     if (!freshState.profile) {
       $("membership-state").textContent = "参加申請の前にプロフィールを登録してください。";
