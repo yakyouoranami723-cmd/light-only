@@ -306,7 +306,7 @@ export async function listRestoredConversationArchives() {
   const snapshot = await getDocs(query(
     collection(db, "users", uid, "conversation_archives"),
     orderBy("importedAt", "desc"),
-    limit(100)
+    limit(500)
   ));
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
 }
