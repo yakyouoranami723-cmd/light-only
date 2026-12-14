@@ -38,7 +38,7 @@ service cloud.firestore {
     function bandManager(clubId, bandId) {
       return clubManager(clubId) || (
         activeBandMember(clubId, bandId)
-        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role in ['master', 'manager']
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
       );
     }
 
@@ -157,8 +157,9 @@ service cloud.firestore {
       allow delete: if false;
 
       match /members/{memberUid} {
-        allow get: if self(memberUid) || clubManager(clubId);
-        allow list: if clubManager(clubId);
+        // Active club members can see the club directory, but not private user profiles.
+        allow get: if self(memberUid) || activeClubMember(clubId) || systemAdmin();
+        allow list: if activeClubMember(clubId) || clubManager(clubId);
         allow create, update, delete: if clubManager(clubId);
       }
 
@@ -186,6 +187,27 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
           && request.resource.data.status in ['approved', 'rejected']
         );
+        allow delete: if false;
+      }
+
+      match /band_requests/{requestId} {
+        allow read: if self(resource.data.requestedByUid) || clubManager(clubId);
+        allow create: if activeClubMember(clubId)
+          && request.resource.data.keys().hasOnly(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.requestedByUid == request.auth.uid
+          && validText(request.resource.data.name, 80)
+          && validText(request.resource.data.description, 1000)
+          && request.resource.data.proposedMemberUids is list
+          && request.resource.data.proposedMemberUids.size() >= 1
+          && request.resource.data.proposedMemberUids.size() <= 10
+          && request.resource.data.proposedMemberUids.hasAny([request.auth.uid])
+          && request.resource.data.status == 'pending';
+        allow update: if clubManager(clubId)
+          && resource.data.status == 'pending'
+          && request.resource.data.requestedByUid == resource.data.requestedByUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt', 'bandId'])
+          && request.resource.data.status in ['approved', 'rejected'];
         allow delete: if false;
       }
 
@@ -241,15 +263,57 @@ service cloud.firestore {
 
       match /bands/{bandId} {
         allow read: if activeClubMember(clubId) || systemAdmin();
-        allow create: if clubManager(clubId);
-        allow update: if bandManager(clubId, bandId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'status', 'updatedAt']);
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
+          && request.resource.data.bandId == bandId
+          && validText(request.resource.data.name, 80)
+          && validText(request.resource.data.description, 1000)
+          && request.resource.data.status == 'active'
+          && request.resource.data.masterUid == null
+          && request.resource.data.masterElectionStatus == 'open';
+        allow update: if (
+          bandManager(clubId, bandId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'status', 'updatedAt'])
+        ) || (
+          clubManager(clubId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['masterUid', 'masterElectionStatus', 'updatedAt'])
+          && request.resource.data.masterUid is string
+          && request.resource.data.masterElectionStatus == 'elected'
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.role == 'master'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.status == 'active'
+          && (resource.data.masterUid == null
+            || resource.data.masterUid == request.resource.data.masterUid
+            || getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(resource.data.masterUid)).data.role == 'member')
+        );
         allow delete: if false;
 
         match /members/{memberUid} {
           allow get: if self(memberUid) || bandManager(clubId, bandId);
           allow list: if bandManager(clubId, bandId);
-          allow create, update, delete: if bandManager(clubId, bandId);
+          allow create: if bandManager(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.uid == memberUid
+            && request.resource.data.role == 'member'
+            && request.resource.data.status == 'active';
+          allow update: if clubManager(clubId)
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.role in ['member', 'master']
+            && request.resource.data.status == 'active'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']);
+          allow delete: if clubManager(clubId);
+        }
+
+        match /bandmaster_votes/{voterUid} {
+          allow read: if bandManager(clubId, bandId);
+          allow create: if self(voterUid)
+            && activeBandMember(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['voterUid', 'candidateUid', 'createdAt'])
+            && request.resource.data.voterUid == voterUid
+            && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.candidateUid))
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.candidateUid)).data.status == 'active';
+          allow update, delete: if false;
         }
 
         match /join_requests/{requestUid} {
