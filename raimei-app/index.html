@@ -110,7 +110,25 @@
             <div id="memory-list" class="memory-list" aria-live="polite"></div>
             <div class="empty-state">機材カルテ・トラブル記録・写真・PDF資料は順次移植します。</div>
           </section>
-          <section id="club-view" class="workspace-view" hidden><h3>部活運営</h3><p>部員、バンド、時間割、通知、ライブ履歴を管理します。</p><div class="empty-state">部活運営機能は移植作業中です。</div></section>
+          <section id="club-view" class="workspace-view" hidden>
+            <h3>部活共有知識</h3>
+            <p>部員が閲覧できる共有知識です。出典・確度・有効期間を記録し、既存記録は上書きせず追記で残します。</p>
+            <form id="club-knowledge-form" class="memory-form" hidden>
+              <h4>共有知識を追加（先生・部活管理者）</h4>
+              <label>タイトル<input name="title" maxlength="120" required></label>
+              <label>内容<textarea name="details" rows="3" maxlength="4000" required></textarea></label>
+              <label>タグ（カンマ区切り）<input name="tags" maxlength="320" placeholder="PA, 機材, 基礎"></label>
+              <label>出典<input name="source" maxlength="500" required></label>
+              <div class="memory-selects">
+                <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
+                <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去</option></select></label>
+              </div>
+              <button class="primary" type="submit">共有知識を追記</button>
+            </form>
+            <div class="memory-heading"><h4>共有知識一覧</h4><button id="refresh-club-knowledge" class="secondary" type="button">更新</button></div>
+            <div id="club-knowledge-list" class="memory-list" aria-live="polite"></div>
+            <div class="empty-state">バンド申請・機材カルテ・トラブル記録・時間割・通知は順次移植します。</div>
+          </section>
         </section>
         <form id="join-form">
           <label>軽音楽部への参加申請メッセージ（任意）<textarea name="message" maxlength="1000" rows="3"></textarea></label>
