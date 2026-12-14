@@ -699,3 +699,37 @@ test('band PDF text documents are manager-created, member-readable and immutable
     status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
+
+
+test('PDF chunks cannot exceed the parent document chunk count', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  const parentRef = doc(db, 'users/member-uid-0001/documents/pdf-count');
+  const batch = writeBatch(db);
+  batch.set(parentRef, {
+    title: 'Single chunk', originalName: 'one.pdf', originalSize: 512,
+    mimeType: 'application/pdf', pageCount: 1, textLength: 20, chunkCount: 1,
+    source: 'Test', certainty: 'confirmed', validity: 'current',
+    scope: 'personal', ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  batch.set(doc(db, 'users/member-uid-0001/documents/pdf-count/chunks/0000'), {
+    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    index: 0, text: 'Valid chunk', createdAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/documents/pdf-count/chunks/0001'), {
+    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    index: 1, text: 'Extra chunk', createdAt: Timestamp.now()
+  }));
+});
+
+test('a club member cannot add PDF text to a band library', async () => {
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/not-manager'), {
+    title: 'No', originalName: 'no.pdf', originalSize: 100, mimeType: 'application/pdf',
+    pageCount: 1, textLength: 10, chunkCount: 1, source: 'Member',
+    certainty: 'confirmed', validity: 'current', scope: 'band', bandId: 'band-a',
+    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
