@@ -1,4 +1,5 @@
 const CACHE_NAME = "raimei-shell-v1";
+const CACHEABLE_CDN_HOSTS = new Set(["www.gstatic.com", "cdnjs.cloudflare.com"]);
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -58,7 +59,27 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+
+  // Cache only static JavaScript modules from explicitly trusted public CDNs.
+  // Firebase REST APIs and all user-data endpoints remain network-only.
+  if (url.origin !== self.location.origin) {
+    if (!CACHEABLE_CDN_HOSTS.has(url.hostname) || !/\\.(js|mjs)$/.test(url.pathname)) return;
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "cors") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return Response.error();
+      }
+    })());
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
