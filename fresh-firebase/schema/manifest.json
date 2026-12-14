@@ -21,7 +21,8 @@
         "preferences",
         "conversations",
         "memories",
-        "notifications"
+        "notifications",
+        "documents"
       ],
       "purpose": "Private account profile and owner-only personal data"
     },
@@ -61,7 +62,9 @@
     "teacherAccessToPersonalContent": false,
     "relatedScopeEnabled": false,
     "attachmentsEnabled": false,
-    "bandmasterVotes": "voter_owner_and_club_managers"
+    "bandmasterVotes": "voter_owner_and_club_managers",
+    "personalDocuments": "owner_only_text_extraction",
+    "bandDocuments": "active_band_members_only_text_extraction"
   },
   "identity": {
     "primaryKey": "Firebase Authentication UID",
@@ -90,5 +93,14 @@
     "bandFormation": "student_request_then_teacher_approval",
     "foundingBandmaster": "member_vote_then_teacher_confirmation",
     "bandJoin": "after_founding_bandmaster_elected_then_master_or_teacher_approval"
+  },
+  "mediaDefaults": {
+    "pdfOriginalBinaryUploaded": false,
+    "pdfTextExtraction": "browser_only",
+    "externalAiForwarding": false,
+    "maxOriginalBytes": 10485760,
+    "maxPages": 100,
+    "maxExtractedCharacters": 200000,
+    "chunkCharacters": 8000
   }
 }
