@@ -20,7 +20,7 @@ import {
   listMessages,
   renameConversation
 } from "./conversations.js";
-import { createOwnMemory, listOwnMemories } from "./memories.js";
+import { createOwnMemory, listOwnMemories, deleteOwnMemory } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
 import { createTimetableEntry, listTimetableEntries } from "./timetable.js";
@@ -321,6 +321,21 @@ async function refreshMemoryList() {
         memory.source ? "出典: " + memory.source : ""
       ].filter(Boolean).join(" / "));
       card.append(heading, details, meta);
+      const remove = makeElement("button", "memory-delete", "この記憶を削除");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("この個人記憶を削除しますか？削除後は元に戻せません。")) return;
+        remove.disabled = true;
+        try {
+          await deleteOwnMemory(memory.id);
+          await refreshMemoryList();
+          setStatus("個人記憶を削除しました。");
+        } catch (error) {
+          setStatus("個人記憶を削除できませんでした: " + (error?.message || error));
+          remove.disabled = false;
+        }
+      });
+      card.append(remove);
       container.append(card);
     }
   } catch (error) {
