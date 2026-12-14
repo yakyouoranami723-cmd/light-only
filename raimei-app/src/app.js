@@ -37,6 +37,7 @@ import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 import { parseModeCommand } from "./mode-commands.js";
+import { getWorkspaceAccess } from "./access-policy.js";
 import { extractPdfInBrowser, savePdfDocument, listOwnPdfDocuments, listBandPdfDocuments, readPdfDocument, deleteOwnPdfDocument } from "./pdf-documents.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1496,8 +1497,13 @@ async function renderSignedInUser(user) {
     $("profile-form").elements.namedItem("displayName").value = account.profile?.displayName || "";
 
     const membership = account.membership;
+    const access = getWorkspaceAccess({
+      hasProfile: Boolean(account.profile),
+      membershipStatus: membership?.status || null
+    });
     const workspace = $("workspace");
-    workspace.hidden = membership?.status !== "active";
+    workspace.hidden = !access.personalWorkspace;
+    document.querySelector('.workspace-tab[data-view="club-view"]').hidden = !access.clubWorkspace;
     appState.canManageClub = Boolean(account.isSystemAdmin || account.isClubManager);
 
     if (!account.profile) {
@@ -1546,17 +1552,26 @@ async function renderSignedInUser(user) {
       }
     } else {
       appState.activeConversationId = null;
-      $("conversation-list").replaceChildren();
       $("message-list").replaceChildren();
       $("chat-title").textContent = "会話を選択してください";
       setChatEnabled(false);
-      $("notification-list").replaceChildren();
-      $("memory-list").replaceChildren();
-      $("personal-pdf-list").replaceChildren();
       $("club-knowledge-list").replaceChildren();
       $("announcement-list").replaceChildren();
       $("timetable-list").replaceChildren();
       $("band-list").replaceChildren();
+      if (access.personalWorkspace) {
+        await Promise.all([
+          refreshConversationList(),
+          refreshOwnPdfDocuments(),
+          refreshMemoryList(),
+          refreshNotifications()
+        ]);
+      } else {
+        $("conversation-list").replaceChildren();
+        $("notification-list").replaceChildren();
+        $("memory-list").replaceChildren();
+        $("personal-pdf-list").replaceChildren();
+      }
     }
     setStatus("認証済み");
   } catch (error) {
@@ -1583,6 +1598,8 @@ if (!firebaseConfigured) {
     appState.operationalOverride = null;
     accountArea.hidden = true;
     authArea.hidden = false;
+    $("workspace").hidden = true;
+    document.querySelector('.workspace-tab[data-view="club-view"]').hidden = true;
     $("conversation-list").replaceChildren();
     $("message-list").replaceChildren();
     $("chat-title").textContent = "会話を選択してください";
