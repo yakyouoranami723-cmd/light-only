@@ -594,3 +594,28 @@ test('a user cannot append new messages to an archived conversation', async () =
     role: 'user', text: 'No new message', createdAt: Timestamp.now()
   }));
 });
+
+
+test('band events are manager-authored, source-backed and append-only', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const eventRef = doc(teacherDb, 'clubs/club-a/bands/band-a/events/live-1');
+  await assertSucceeds(setDoc(eventRef, {
+    type: 'live', title: 'Winter Live',
+    occurredAt: Timestamp.fromDate(new Date('2026-12-24T08:00:00Z')),
+    location: 'Gym', summary: 'Band performance', source: 'Teacher confirmed',
+    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/events/live-1')));
+  await assertFails(updateDoc(eventRef, { summary: 'Changed' }));
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/events/forged'), {
+    type: 'live', title: 'Forged', occurredAt: Timestamp.now(),
+    location: '', summary: 'No', source: 'Member',
+    createdByUid: 'member-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/bands/band-a/events/no-source'), {
+    type: 'live', title: 'No source', occurredAt: Timestamp.now(),
+    location: '', summary: '', source: '',
+    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
