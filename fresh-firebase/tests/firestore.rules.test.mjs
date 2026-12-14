@@ -13,7 +13,8 @@ import {
   doc,
   getDoc,
   setDoc,
-  updateDoc
+  updateDoc,
+  writeBatch
 } from 'firebase/firestore';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -42,6 +43,9 @@ beforeEach(async () => {
     await setDoc(doc(db, 'clubs/club-a'), { clubId: 'club-a', name: 'Test Club', status: 'active' });
     await setDoc(doc(db, 'clubs/club-a/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
+    });
+    await setDoc(doc(db, 'clubs/club-a/members/teacher-uid-0001'), {
+      uid: 'teacher-uid-0001', status: 'active', role: 'teacher'
     });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a'), { bandId: 'band-a', name: 'Band A' });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/member-uid-0001'), {
@@ -135,6 +139,40 @@ test('a user can resubmit a rejected join request but cannot edit a pending requ
   }));
   await assertFails(updateDoc(doc(db, 'clubs/club-a/join_requests/member-uid-0001'), {
     status: 'pending', message: 'Tampered', updatedAt: Timestamp.now()
+  }));
+});
+
+test('a teacher can atomically approve a join request and create active membership', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/join_requests/new-user-uid-0006'), {
+      userUid: 'new-user-uid-0006', displayName: 'Applicant', status: 'pending',
+      message: 'Please approve', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  const db = env.authenticatedContext('teacher-uid-0001').firestore();
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'clubs/club-a/join_requests/new-user-uid-0006'), {
+    status: 'approved', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now(), reviewNote: ''
+  });
+  batch.set(doc(db, 'clubs/club-a/members/new-user-uid-0006'), {
+    uid: 'new-user-uid-0006', role: 'member', status: 'active',
+    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(db, 'clubs/club-a/members/new-user-uid-0006')));
+});
+
+test('an ordinary club member cannot approve another member', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/join_requests/new-user-uid-0007'), {
+      userUid: 'new-user-uid-0007', displayName: 'Applicant', status: 'pending',
+      message: 'Please approve', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(updateDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0007'), {
+    status: 'approved', reviewedByUid: 'member-uid-0001', reviewedAt: Timestamp.now()
   }));
 });
 
