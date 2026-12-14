@@ -35,7 +35,8 @@ const SHELL_FILES = [
   "./src/band-knowledge-schema.js",
   "./src/band-knowledge.js",
   "./src/pdf-schema.js",
-  "./src/pdf-documents.js"
+  "./src/pdf-documents.js",
+  "./src/backup-crypto.js",
 ];
 
 self.addEventListener("install", (event) => {
