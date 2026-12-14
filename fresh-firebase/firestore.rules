@@ -138,10 +138,13 @@ service cloud.firestore {
 
       match /notifications/{notificationId} {
         allow read: if self(uid);
+        // Notifications are created by trusted server processes only.
+        // Read and completion are independent user-controlled states.
         allow create, delete: if false;
         allow update: if self(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
-          && request.resource.data.isRead is bool;
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'isCompleted', 'completedAt'])
+          && (!('isRead' in request.resource.data) || request.resource.data.isRead is bool)
+          && (!('isCompleted' in request.resource.data) || request.resource.data.isCompleted is bool);
       }
     }
 
