@@ -143,7 +143,8 @@
             <div id="memory-list" class="memory-list" aria-live="polite"></div>
             <section class="personal-pdf-section">
               <h4>個人用PDF資料</h4>
-              <p class="hint">PDF本文をこの端末のブラウザ内で文字抽出します。元ファイルはアップロードせず、抽出した文字だけを本人のアカウントへ保存します。画像だけのPDFは未対応です。</p>
+              <p class="hint">PDF原本そのものをこの端末のブラウザ内へ保存し、ページ単位で画像として表示します。図・表・配線図・写真・レイアウトを落としません。文字だけの抽出結果を資料本体として保存する方式は使いません。</p>
+              <p class="hint">ここに保存した原本はこの端末のこのブラウザ専用です。Firebaseや外部AIへの送信、別端末への同期は行いません。現時点でAIによる図表の自動解釈と端末間共有は未実装です。サイトデータ削除やブラウザの容量整理で消える可能性があります。</p>
               <form id="personal-pdf-form" class="memory-form">
                 <label>PDFファイル<input name="file" type="file" accept="application/pdf,.pdf" required></label>
                 <label>資料名<input name="title" maxlength="120" placeholder="ファイル名をそのまま使う場合は空欄"></label>
@@ -152,14 +153,15 @@
                   <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
                   <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去</option></select></label>
                 </div>
-                <button class="primary" type="submit">抽出して個人保存</button>
+                <button class="primary" type="submit">原本を端末内に保存</button>
               </form>
               <div class="memory-heading"><h4>保存済みPDF</h4><button id="refresh-personal-pdfs" class="secondary" type="button">更新</button></div>
               <div id="personal-pdf-list" class="memory-list" aria-live="polite"></div>
+              <p id="personal-pdf-storage-status" class="hint" aria-live="polite"></p>
             </section>
             <section class="personal-backup-section">
               <h4>暗号化バックアップ</h4>
-              <p class="hint">会話履歴・個人記憶・個人PDF本文をAES-256-GCMで暗号化します。ファイル保存とFirestore保管のどちらも暗号化後のデータのみを扱います。パスフレーズはアプリに保存されず、忘れると復号できません。</p>
+              <p class="hint">会話履歴・個人記憶をAES-256-GCMで暗号化します。端末内PDF原本は現在このバックアップには含まれません。ファイル保存とFirestore保管のどちらも暗号化後のデータのみを扱います。パスフレーズはアプリに保存されず、忘れると復号できません。</p>
               <form id="personal-backup-create-form" class="memory-form">
                 <label>バックアップ用パスフレーズ（16〜128文字）<input name="passphrase" type="password" autocomplete="new-password" minlength="16" maxlength="128" required></label>
                 <label>パスフレーズの確認<input name="passphraseConfirm" type="password" autocomplete="new-password" minlength="16" maxlength="128" required></label>
