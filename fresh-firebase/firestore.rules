@@ -152,8 +152,14 @@ service cloud.firestore {
         allow create, delete: if false;
         allow update: if self(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'isCompleted', 'completedAt'])
-          && (!('isRead' in request.resource.data) || request.resource.data.isRead is bool)
-          && (!('isCompleted' in request.resource.data) || request.resource.data.isCompleted is bool);
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isRead', 'readAt'])
+            || (request.resource.data.isRead == true && request.resource.data.readAt == request.time)
+          )
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isCompleted', 'completedAt'])
+            || (request.resource.data.isCompleted == true && request.resource.data.completedAt == request.time)
+          );
       }
     }
 
