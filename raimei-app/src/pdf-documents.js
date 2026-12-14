@@ -59,10 +59,11 @@ function documentCollection(scope, bandId, uid) {
     : collection(db, "clubs", raimeiClub.id, "bands", bandId, "documents");
 }
 
-export async function savePdfDocument({ scope = "personal", bandId = "", file, title, source, certainty, validity }) {
+export async function savePdfDocument({ scope = "personal", bandId = "", file, extractedPdf = null, title, source, certainty, validity }) {
   const uid = currentUid();
   const metadata = validatePdfFileMetadata(file);
-  const extracted = await extractPdfInBrowser(file);
+  const extracted = extractedPdf || await extractPdfInBrowser(file);
+  if (!extracted || !Array.isArray(extracted.chunks) || extracted.pageCount < 1) throw new Error("PDFの抽出結果を確認できません。");
   const record = createPdfDocumentRecord({
     uid,
     title: title || metadata.originalName,
