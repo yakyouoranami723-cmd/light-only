@@ -309,6 +309,11 @@ test('club knowledge is append-only and preserves provenance', async () => {
     certainty: 'confirmed', validity: 'current', createdByUid: 'teacher-uid-0001',
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/knowledge/blank-source'), {
+    title: 'Blank source', details: 'Missing provenance', tags: [], source: ' ',
+    certainty: 'confirmed', validity: 'current', createdByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
 });
 
 test('ordinary club members cannot append shared knowledge', async () => {
