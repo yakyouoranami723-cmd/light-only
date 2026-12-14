@@ -61,6 +61,12 @@
           <button class="primary" type="submit">参加を申請</button>
         </form>
         <p id="role-state" class="hint"></p>
+        <section id="admin-area" hidden>
+          <h2>部員参加申請の管理</h2>
+          <p class="hint">先生・部活管理者のみ表示されます。承認すると部員として登録されます。</p>
+          <button id="refresh-requests" class="secondary" type="button">申請一覧を更新</button>
+          <div id="pending-requests" class="request-list" aria-live="polite"></div>
+        </section>
         <button id="logout-button" class="secondary" type="button">ログアウト</button>
       </section>
     </section>
