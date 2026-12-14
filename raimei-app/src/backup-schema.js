@@ -39,27 +39,39 @@ export function validatePersonalBackupSnapshot(snapshot, expectedUid) {
   assertArray(snapshot.documents, BACKUP_MAX_DOCUMENTS, "PDF資料");
   assertArray(snapshot.conversations, BACKUP_MAX_CONVERSATIONS, "会話履歴");
   for (const memory of snapshot.memories) {
-    if (!memory || typeof memory.category !== "string" ||
-        typeof memory.details !== "string" || memory.details.length > 4000 ||
-        typeof memory.source !== "string" || memory.source.length > 500) {
+    if (!memory || !["profile", "preference", "experience", "goal", "learning", "note"].includes(memory.category) ||
+        typeof memory.details !== "string" || !memory.details.trim() || memory.details.length > 4000 ||
+        typeof memory.source !== "string" || memory.source.length > 500 ||
+        !["confirmed", "historical", "inferred", "unverified"].includes(memory.certainty) ||
+        !["current", "historical", "both"].includes(memory.validity)) {
       throw new Error("バックアップ内の個人記憶が不正です。");
     }
   }
   for (const document of snapshot.documents) {
-    if (!document || typeof document.title !== "string" ||
+    if (!document || typeof document.title !== "string" || document.title.length > 120 ||
+        typeof document.originalName !== "string" || document.originalName.length > 240 ||
+        !Number.isInteger(document.originalSize) || document.originalSize < 1 || document.originalSize > 10485760 ||
+        !Number.isInteger(document.pageCount) || document.pageCount < 1 || document.pageCount > 100 ||
+        typeof document.source !== "string" || !document.source.trim() || document.source.length > 500 ||
+        !["confirmed", "historical", "inferred", "unverified"].includes(document.certainty) ||
+        !["current", "historical", "both"].includes(document.validity) ||
         !Array.isArray(document.chunks) || document.chunks.length < 1 ||
         document.chunks.length > 25 ||
-        document.chunks.some((chunk) => typeof chunk !== "string" || chunk.length > 8000)) {
+        document.chunks.some((chunk) => typeof chunk !== "string" || !chunk.length || chunk.length > 8000) ||
+        document.chunks.reduce((total, chunk) => total + chunk.length, 0) !== document.textLength) {
       throw new Error("バックアップ内のPDF資料が不正です。");
     }
   }
   for (const conversation of snapshot.conversations) {
-    if (!conversation || typeof conversation.title !== "string" ||
+    if (!conversation || typeof conversation.sourceId !== "string" ||
+        typeof conversation.title !== "string" || conversation.title.length > 120 ||
+        !["auto", "oto"].includes(conversation.mode) ||
+        !["active", "archived"].includes(conversation.status) ||
         !Array.isArray(conversation.messages) ||
         conversation.messages.length > BACKUP_MAX_MESSAGES_PER_CONVERSATION ||
         conversation.messages.some((message) =>
           !message || !["user", "assistant"].includes(message.role) ||
-          typeof message.text !== "string" || message.text.length > 20000
+          typeof message.text !== "string" || !message.text.trim() || message.text.length > 20000
         )) {
       throw new Error("バックアップ内の会話履歴が不正です。");
     }
