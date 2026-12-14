@@ -12,7 +12,7 @@ import {
 import { auth, db, requireFirebase } from "./firebase.js";
 import { createMemoryRecord } from "./memory-schema.js";
 import { createPdfDocumentRecord } from "./pdf-schema.js";
-import { validatePersonalBackupSnapshot, BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_DOCUMENTS, BACKUP_MAX_MEMORIES } from "./backup-schema.js";
+import { validatePersonalBackupSnapshot, personalMemorySignature, pdfDocumentMetadataMatches, pdfDocumentTextMatches, BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_DOCUMENTS, BACKUP_MAX_MEMORIES } from "./backup-schema.js";
 
 function currentUid() {
   requireFirebase();
@@ -143,17 +143,13 @@ async function restoreMemories(uid, memories) {
     throw new Error("復元先の個人記憶が500件を超えています。重複確認を完全に行えないため、安全のため復元を停止しました。");
   }
   const existing = existingSnapshot.docs.map((item) => item.data());
-  const seen = new Set(existing.map((item) => JSON.stringify([
-    item.category, item.details, item.source || "", item.certainty, item.validity
-  ])));
+  const seen = new Set(existing.map((item) => personalMemorySignature(item)));
   let batch = writeBatch(db);
   let pending = 0;
   let added = 0;
   let skipped = 0;
   for (const memory of memories) {
-    const signature = JSON.stringify([
-      memory.category, memory.details, memory.source || "", memory.certainty, memory.validity
-    ]);
+    const signature = personalMemorySignature(memory);
     if (seen.has(signature)) {
       skipped += 1;
       continue;
@@ -221,24 +217,19 @@ async function restoreDocuments(uid, documents) {
   let added = 0;
   let skipped = 0;
   for (const document of documents) {
-    let duplicate = restoredFromThisBackup.some((item) =>
-      item.title === document.title && item.originalName === document.originalName &&
-      item.originalSize === document.originalSize && item.pageCount === document.pageCount &&
-      item.textLength === document.textLength && item.source === document.source &&
-      item.chunks.length === document.chunks.length &&
-      item.chunks.every((chunk, index) => chunk === document.chunks[index])
-    );
+    let duplicate = false;
+    for (const item of restoredFromThisBackup) {
+      if (pdfDocumentMetadataMatches(item, document) &&
+          pdfDocumentTextMatches(item.chunks, document.chunks)) {
+        duplicate = true;
+        break;
+      }
+    }
     if (!duplicate) {
       for (const item of existing) {
-        if (item.title !== document.title ||
-            item.originalName !== document.originalName ||
-            item.originalSize !== document.originalSize ||
-            item.pageCount !== document.pageCount ||
-            item.textLength !== document.textLength ||
-            item.source !== document.source) continue;
+        if (!pdfDocumentMetadataMatches(item, document)) continue;
         const currentChunks = await fetchPersonalPdfChunks(uid, item.id);
-        if (currentChunks.length === document.chunks.length &&
-            currentChunks.every((chunk, index) => chunk === document.chunks[index])) {
+        if (pdfDocumentTextMatches(currentChunks, document.chunks)) {
           duplicate = true;
           break;
         }
