@@ -388,9 +388,34 @@ service cloud.firestore {
         match /equipment/{equipmentId} {
           allow read: if activeBandMember(clubId, bandId) || systemAdmin();
           allow create: if bandManager(clubId, bandId)
-            && request.resource.data.createdByUid == request.auth.uid;
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+            && validText(request.resource.data.name, 120)
+            && request.resource.data.name.size() > 0
+            && validText(request.resource.data.category, 60)
+            && request.resource.data.category.size() > 0
+            && validText(request.resource.data.manufacturer, 80)
+            && validText(request.resource.data.model, 80)
+            && validText(request.resource.data.location, 120)
+            && validText(request.resource.data.notes, 1000)
+            && request.resource.data.status in ['available', 'maintenance', 'retired']
+            && request.resource.data.createdByUid == request.auth.uid
+            && request.resource.data.updatedByUid == request.auth.uid;
           allow update: if bandManager(clubId, bandId)
-            && request.resource.data.createdByUid == resource.data.createdByUid;
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.updatedByUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'updatedByUid', 'updatedAt'])
+            && validText(request.resource.data.name, 120)
+            && request.resource.data.name.size() > 0
+            && validText(request.resource.data.category, 60)
+            && request.resource.data.category.size() > 0
+            && validText(request.resource.data.manufacturer, 80)
+            && validText(request.resource.data.model, 80)
+            && validText(request.resource.data.location, 120)
+            && validText(request.resource.data.notes, 1000)
+            && request.resource.data.status in ['available', 'maintenance', 'retired'];
           allow delete: if false;
         }
 
@@ -398,14 +423,44 @@ service cloud.firestore {
           allow read: if activeBandMember(clubId, bandId) || systemAdmin();
           allow create: if activeBandMember(clubId, bandId)
             && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'reporterUid', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'reporterUid', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.description, 4000)
+            && request.resource.data.description.size() > 0
+            && validText(request.resource.data.equipmentId, 128)
+            && request.resource.data.priority in ['P0', 'P1', 'P2', 'P3']
+            && request.resource.data.fieldStatus == 'open'
+            && request.resource.data.investigationStatus == 'not_started'
             && request.resource.data.reporterUid == request.auth.uid
-            && request.resource.data.status == 'open'
-            && request.resource.data.createdByUid == request.auth.uid;
-          allow update: if (bandManager(clubId, bandId) && bandIsActive(clubId, bandId))
-            || (activeBandMember(clubId, bandId) && bandIsActive(clubId, bandId)
-              && resource.data.reporterUid == request.auth.uid
-              && request.resource.data.reporterUid == resource.data.reporterUid
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description', 'updatedAt', 'status']));
+            && request.resource.data.createdByUid == request.auth.uid
+            && request.resource.data.updatedByUid == request.auth.uid;
+          allow update: if (
+            bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.reporterUid == resource.data.reporterUid
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.updatedByUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'updatedByUid', 'updatedAt'])
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.description, 4000)
+            && validText(request.resource.data.equipmentId, 128)
+            && request.resource.data.priority in ['P0', 'P1', 'P2', 'P3']
+            && request.resource.data.fieldStatus in ['open', 'temporary_restored', 'restored']
+            && request.resource.data.investigationStatus in ['not_started', 'investigating', 'cause_identified', 'completed']
+          ) || (
+            activeBandMember(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && resource.data.reporterUid == request.auth.uid
+            && request.resource.data.reporterUid == resource.data.reporterUid
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'updatedAt'])
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.description, 4000)
+          );
           allow delete: if false;
         }
 
