@@ -684,113 +684,39 @@ test('band knowledge is readable by active members and append-only for managers'
 });
 
 
-test('personal PDF text documents and chunks are owner-only and append-only', async () => {
+test('personal and band Firestore PDF paths reject text-only records while visual storage is unavailable', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
-  const otherDb = env.authenticatedContext('new-user-uid-0101').firestore();
-  const documentRef = doc(ownerDb, 'users/member-uid-0001/documents/pdf-1');
-  const batch = writeBatch(ownerDb);
-  batch.set(documentRef, {
-    title: 'PA manual', originalName: 'manual.pdf', originalSize: 1024,
-    mimeType: 'application/pdf', pageCount: 2, textLength: 1200, chunkCount: 1,
-    source: 'Personal notes', certainty: 'confirmed', validity: 'current',
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const personalRef = doc(ownerDb, 'users/member-uid-0001/documents/text-only');
+  const personalChunk = doc(ownerDb, 'users/member-uid-0001/documents/text-only/chunks/0000');
+  const bandRef = doc(teacherDb, 'clubs/club-a/bands/band-a/documents/text-only');
+  const bandChunk = doc(teacherDb, 'clubs/club-a/bands/band-a/documents/text-only/chunks/0000');
+
+  await assertFails(setDoc(personalRef, {
+    title: 'Text only manual', originalName: 'manual.pdf', originalSize: 1024,
+    mimeType: 'application/pdf', pageCount: 2, textLength: 100, chunkCount: 1,
+    source: 'Legacy extraction', certainty: 'confirmed', validity: 'current',
     scope: 'personal', ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
     status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
-  });
-  batch.set(doc(ownerDb, 'users/member-uid-0001/documents/pdf-1/chunks/0000'), {
+  }));
+  await assertFails(setDoc(personalChunk, {
     ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    index: 0, text: 'Extracted PDF text', createdAt: Timestamp.now()
-  });
-  await assertSucceeds(batch.commit());
-  await assertSucceeds(getDoc(documentRef));
-  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/documents/pdf-1')));
-  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/documents/pdf-1/chunks/0000')));
-  await assertFails(updateDoc(documentRef, { title: 'Overwrite' }));
-});
-
-test('band PDF text documents are manager-created, member-readable and immutable', async () => {
-  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
-  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
-  const documentRef = doc(teacherDb, 'clubs/club-a/bands/band-a/documents/pdf-2');
-  const batch = writeBatch(teacherDb);
-  batch.set(documentRef, {
-    title: 'Mixer manual', originalName: 'mixer.pdf', originalSize: 2048,
-    mimeType: 'application/pdf', pageCount: 4, textLength: 5000, chunkCount: 1,
-    source: 'Manufacturer manual', certainty: 'confirmed', validity: 'current',
+    index: 0, text: 'Only extracted text', createdAt: Timestamp.now()
+  }));
+  await assertFails(getDoc(personalRef));
+  await assertFails(setDoc(bandRef, {
+    title: 'Text only band manual', originalName: 'band.pdf', originalSize: 2048,
+    mimeType: 'application/pdf', pageCount: 4, textLength: 200, chunkCount: 1,
+    source: 'Legacy extraction', certainty: 'confirmed', validity: 'current',
     scope: 'band', bandId: 'band-a', ownerUid: 'teacher-uid-0001', createdByUid: 'teacher-uid-0001',
     status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
-  });
-  batch.set(doc(teacherDb, 'clubs/club-a/bands/band-a/documents/pdf-2/chunks/0000'), {
+  }));
+  await assertFails(setDoc(bandChunk, {
     ownerUid: 'teacher-uid-0001', createdByUid: 'teacher-uid-0001',
-    index: 0, text: 'Mixer instructions', createdAt: Timestamp.now()
-  });
-  await assertSucceeds(batch.commit());
-  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/pdf-2')));
-  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/pdf-2/chunks/0000')));
-  await assertFails(updateDoc(documentRef, { title: 'Overwrite' }));
-  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/member-upload'), {
-    title: 'No', originalName: 'no.pdf', originalSize: 100, mimeType: 'application/pdf',
-    pageCount: 1, textLength: 10, chunkCount: 1, source: 'Member',
-    certainty: 'confirmed', validity: 'current', scope: 'band', bandId: 'band-a',
-    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    index: 0, text: 'Only extracted text', createdAt: Timestamp.now()
   }));
+  await assertFails(getDoc(bandRef));
 });
-
-
-test('PDF chunks cannot exceed the parent document chunk count', async () => {
-  const db = env.authenticatedContext('member-uid-0001').firestore();
-  const parentRef = doc(db, 'users/member-uid-0001/documents/pdf-count');
-  const batch = writeBatch(db);
-  batch.set(parentRef, {
-    title: 'Single chunk', originalName: 'one.pdf', originalSize: 512,
-    mimeType: 'application/pdf', pageCount: 1, textLength: 20, chunkCount: 1,
-    source: 'Test', certainty: 'confirmed', validity: 'current',
-    scope: 'personal', ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
-  });
-  batch.set(doc(db, 'users/member-uid-0001/documents/pdf-count/chunks/0000'), {
-    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    index: 0, text: 'Valid chunk', createdAt: Timestamp.now()
-  });
-  await assertSucceeds(batch.commit());
-  await assertFails(setDoc(doc(db, 'users/member-uid-0001/documents/pdf-count/chunks/0001'), {
-    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    index: 1, text: 'Extra chunk', createdAt: Timestamp.now()
-  }));
-});
-
-test('a club member cannot add PDF text to a band library', async () => {
-  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
-  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/not-manager'), {
-    title: 'No', originalName: 'no.pdf', originalSize: 100, mimeType: 'application/pdf',
-    pageCount: 1, textLength: 10, chunkCount: 1, source: 'Member',
-    certainty: 'confirmed', validity: 'current', scope: 'band', bandId: 'band-a',
-    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
-  }));
-});
-
-
-test('personal PDF owners can delete their own parent and chunks together', async () => {
-  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
-  const parentRef = doc(ownerDb, 'users/member-uid-0001/documents/pdf-delete');
-  const chunkRef = doc(ownerDb, 'users/member-uid-0001/documents/pdf-delete/chunks/0000');
-  await env.withSecurityRulesDisabled(async (context) => {
-    const db = context.firestore();
-    await setDoc(doc(db, 'users/member-uid-0001/documents/pdf-delete'), {
-      title: 'Delete me', ownerUid: 'member-uid-0001', status: 'ready'
-    });
-    await setDoc(doc(db, 'users/member-uid-0001/documents/pdf-delete/chunks/0000'), {
-      ownerUid: 'member-uid-0001', text: 'private'
-    });
-  });
-  const batch = writeBatch(ownerDb);
-  batch.delete(chunkRef);
-  batch.delete(parentRef);
-  await assertSucceeds(batch.commit());
-});
-
-
 test('users can delete their own personal memories but cannot delete another users memory', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
