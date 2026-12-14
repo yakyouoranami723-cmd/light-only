@@ -19,11 +19,15 @@ test("local AI capability requires secure context and an actual WebGPU adapter",
   const available = summarizeLocalAiCapability({
     secureContext: true, webGpuAvailable: true, adapterAvailable: true,
     shaderF16: true, maxBufferSize: 1024 * 1024 * 1024,
+    maxStorageBufferBindingSize: 512 * 1024 * 1024,
+    availableFeatures: ["shader-f16", "timestamp-query"],
     crossOriginIsolated: false, persistentStorage: true
   });
   assert.equal(available.canAttemptLocalInference, true);
   assert.equal(available.selectedModelId, LOCAL_AI_MODEL_ID_F16);
   assert.equal(available.estimatedVramBytes, 1600000000);
+  assert.equal(available.maxStorageBufferBindingSize, 512 * 1024 * 1024);
+  assert.deepEqual(available.availableFeatures, ["shader-f16", "timestamp-query"]);
 });
 
 test("local AI selects the wider precision model when shader-f16 is unavailable", () => {
