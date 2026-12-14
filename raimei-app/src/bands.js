@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   setDoc,
   where,
+  updateDoc,
   writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
@@ -245,7 +246,14 @@ export async function finalizeBandmasterElection(bandId) {
 
 export async function submitBandJoinRequest(bandId) {
   const uid = currentUid();
-  await setDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", uid), {
+  const requestRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", uid);
+  const existing = await getDoc(requestRef);
+  if (existing.exists()) {
+    if (existing.data().status !== "rejected") throw new Error("加入申請は既に処理中または承認済みです。");
+    await updateDoc(requestRef, { status: "pending", updatedAt: serverTimestamp() });
+    return;
+  }
+  await setDoc(requestRef, {
     userUid: uid,
     status: "pending",
     createdAt: serverTimestamp(),
