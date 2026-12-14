@@ -162,11 +162,21 @@ service cloud.firestore {
           && request.resource.data.status == 'pending'
           && validText(request.resource.data.displayName, 80)
           && validText(request.resource.data.message, 1000);
-        allow update: if clubManager(clubId)
+        allow update: if (
+          self(requestUid)
+          && resource.data.userUid == requestUid
+          && resource.data.status == 'rejected'
+          && request.resource.data.userUid == requestUid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'message', 'updatedAt'])
+          && validText(request.resource.data.message, 1000)
+        ) || (
+          clubManager(clubId)
           && resource.data.status == 'pending'
           && request.resource.data.userUid == resource.data.userUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
-          && request.resource.data.status in ['approved', 'rejected'];
+          && request.resource.data.status in ['approved', 'rejected']
+        );
         allow delete: if false;
       }
 
