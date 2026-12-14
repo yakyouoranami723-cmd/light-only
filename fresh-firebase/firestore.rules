@@ -36,10 +36,13 @@ service cloud.firestore {
     }
 
     function bandManager(clubId, bandId) {
-      return clubManager(clubId) || (
-        activeBandMember(clubId, bandId)
-        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
-      );
+      return signedIn()
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
+        && (clubManager(clubId) || (
+          activeBandMember(clubId, bandId)
+          && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
+        ));
     }
 
     function bandIsActive(clubId, bandId) {
