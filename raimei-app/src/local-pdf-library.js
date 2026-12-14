@@ -5,8 +5,9 @@ import {
 } from "./pdf-visual-schema.js";
 
 const DATABASE_NAME = "raimei-local-pdf-library";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const STORE_NAME = "documents";
+const METADATA_STORE_NAME = "metadata";
 let databasePromise;
 
 function openDatabase() {
@@ -18,11 +19,34 @@ function openDatabase() {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
+      let documentStore;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
-        const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
-        store.createIndex("ownerUid", "ownerUid", { unique: false });
-        store.createIndex("createdAt", "createdAt", { unique: false });
+        documentStore = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        documentStore.createIndex("ownerUid", "ownerUid", { unique: false });
+        documentStore.createIndex("createdAt", "createdAt", { unique: false });
+      } else {
+        documentStore = request.transaction.objectStore(STORE_NAME);
       }
+
+      let metadataStore;
+      if (!db.objectStoreNames.contains(METADATA_STORE_NAME)) {
+        metadataStore = db.createObjectStore(METADATA_STORE_NAME, { keyPath: "id" });
+        metadataStore.createIndex("ownerUid", "ownerUid", { unique: false });
+        metadataStore.createIndex("createdAt", "createdAt", { unique: false });
+      } else {
+        metadataStore = request.transaction.objectStore(METADATA_STORE_NAME);
+      }
+
+      // One-time schema migration: copy metadata separately so listing never
+      // materializes every original PDF Blob from the documents object store.
+      const cursorRequest = documentStore.openCursor();
+      cursorRequest.onsuccess = () => {
+        const cursor = cursorRequest.result;
+        if (!cursor) return;
+        const { blob, ...metadata } = cursor.value;
+        if (blob instanceof Blob) metadataStore.put(metadata);
+        cursor.continue();
+      };
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -60,8 +84,9 @@ export async function saveLocalPdfDocument({ uid, file, title, source, certainty
     uid, file, title, source, certainty, validity, pageCount
   });
   const dbRecord = { ...record, blob: file };
-  const transaction = db.transaction(STORE_NAME, "readwrite");
-  const request = transaction.objectStore(STORE_NAME).add(dbRecord);
+  const transaction = db.transaction([STORE_NAME, METADATA_STORE_NAME], "readwrite");
+  transaction.objectStore(STORE_NAME).add(dbRecord);
+  const request = transaction.objectStore(METADATA_STORE_NAME).add(record);
   await transactionResult(transaction, request);
   return record;
 }
@@ -69,12 +94,12 @@ export async function saveLocalPdfDocument({ uid, file, title, source, certainty
 export async function listLocalPdfDocuments(uid) {
   if (!uid) throw new Error("ログイン状態を確認できません。");
   const db = await openDatabase();
-  const transaction = db.transaction(STORE_NAME, "readonly");
-  const request = transaction.objectStore(STORE_NAME).index("ownerUid").getAll(uid);
+  const transaction = db.transaction(METADATA_STORE_NAME, "readonly");
+  const request = transaction.objectStore(METADATA_STORE_NAME).index("ownerUid").getAll(uid);
   const records = await transactionResult(transaction, request);
-  return records
-    .map(({ blob, ...metadata }) => metadata)
-    .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)));
+  return records.sort((left, right) =>
+    String(right.createdAt).localeCompare(String(left.createdAt))
+  );
 }
 
 export async function getLocalPdfDocument(uid, documentId) {
@@ -93,8 +118,9 @@ export async function deleteLocalPdfDocument(uid, documentId) {
   const record = await getLocalPdfDocument(uid, documentId);
   if (record.ownerUid !== uid) throw new Error("このPDF資料を削除する権限がありません。");
   const db = await openDatabase();
-  const transaction = db.transaction(STORE_NAME, "readwrite");
-  const request = transaction.objectStore(STORE_NAME).delete(documentId);
+  const transaction = db.transaction([STORE_NAME, METADATA_STORE_NAME], "readwrite");
+  transaction.objectStore(STORE_NAME).delete(documentId);
+  const request = transaction.objectStore(METADATA_STORE_NAME).delete(documentId);
   await transactionResult(transaction, request);
 }
 
