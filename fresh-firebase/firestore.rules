@@ -175,7 +175,8 @@ service cloud.firestore {
           && request.resource.data.validity in ['current', 'historical', 'both']
           && request.resource.data.status == 'ready'
           && request.resource.data.schemaVersion == 1;
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if self(uid) && resource.data.ownerUid == uid;
 
         match /chunks/{chunkId} {
           allow read: if self(uid);
@@ -191,7 +192,8 @@ service cloud.firestore {
             && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/documents/$(documentId)).data.chunkCount
             && validText(request.resource.data.text, 8000)
             && request.resource.data.text.size() > 0;
-          allow update, delete: if false;
+          allow update: if false;
+          allow delete: if self(uid) && resource.data.ownerUid == uid;
         }
       }
 
