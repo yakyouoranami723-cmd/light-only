@@ -13,6 +13,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  serverTimestamp,
   updateDoc,
   writeBatch
 } from 'firebase/firestore';
@@ -294,8 +295,10 @@ test('notification read and completion states are independent and owner-only', a
   const db = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
   const noticeRef = doc(db, 'users/member-uid-0001/notifications/n1');
-  await assertSucceeds(updateDoc(noticeRef, { isRead: true }));
-  await assertSucceeds(updateDoc(noticeRef, { isCompleted: true }));
+  await assertSucceeds(updateDoc(noticeRef, { isRead: true, readAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(noticeRef, { isCompleted: true, completedAt: serverTimestamp() }));
+  await assertFails(updateDoc(noticeRef, { isRead: false, readAt: serverTimestamp() }));
+  await assertFails(updateDoc(noticeRef, { isCompleted: false, completedAt: serverTimestamp() }));
   const notice = await getDoc(noticeRef);
   assert.equal(notice.data().isRead, true);
   assert.equal(notice.data().isCompleted, true);
