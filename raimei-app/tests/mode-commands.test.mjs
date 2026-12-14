@@ -6,8 +6,10 @@ test("Nightfall and Daybreak are recognized as standalone operational commands",
   assert.equal(parseModeCommand("Nightfall"), "oto");
   assert.equal(parseModeCommand("nightfall"), "oto");
   assert.equal(parseModeCommand("ナイトフォール"), "oto");
-  assert.equal(parseModeCommand("Daybreak"), "auto");
-  assert.equal(parseModeCommand("デイブレイク"), "auto");
+  assert.equal(parseModeCommand("Daybreak"), "automatic");
+  assert.equal(parseModeCommand("Nightfall。"), "oto");
+  assert.equal(parseModeCommand("Daybreak!"), "automatic");
+  assert.equal(parseModeCommand("デイブレイク"), "automatic");
 });
 
 test("mode commands are not triggered when embedded in ordinary conversation", () => {
