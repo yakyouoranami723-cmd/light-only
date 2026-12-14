@@ -77,6 +77,18 @@ export async function renameConversation(conversationId, title) {
   });
 }
 
+export async function archiveConversation(conversationId) {
+  const uid = currentUid();
+  const ref = conversationRef(uid, conversationId);
+  const snapshot = await getDoc(ref);
+  if (!snapshot.exists()) throw new Error("会話が見つかりません。");
+  if (snapshot.data().status === "archived") return;
+  await updateDoc(ref, {
+    status: "archived",
+    updatedAt: serverTimestamp()
+  });
+}
+
 export async function listMessages(conversationId) {
   const uid = currentUid();
   const q = query(
