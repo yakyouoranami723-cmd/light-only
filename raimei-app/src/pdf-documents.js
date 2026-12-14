@@ -45,6 +45,9 @@ export async function extractPdfInBrowser(file) {
       totalLength += pageText.length;
       if (totalLength > 200000) throw new Error("抽出した文字数が上限20万文字を超えています。");
     }
+    if (totalLength < 1) {
+      throw new Error("このPDFから文字を抽出できませんでした。スキャン画像のみのPDFは現在未対応です。");
+    }
     const text = pages.map((page, index) => `[${index + 1}ページ]\n${page}`).filter(Boolean).join("\n\n").trim();
     const chunks = chunkPdfText(text);
     return { text, chunks, pageCount: pdf.numPages };
