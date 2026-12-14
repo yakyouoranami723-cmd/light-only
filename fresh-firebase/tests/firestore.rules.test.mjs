@@ -324,3 +324,25 @@ test('ordinary club members cannot append shared knowledge', async () => {
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
+
+
+test('club announcements are manager-authored, readable by members and immutable', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const announcementRef = doc(teacherDb, 'clubs/club-a/announcements/a1');
+  await assertSucceeds(setDoc(announcementRef, {
+    title: 'ライブ前日確認', body: '集合時間を確認してください。',
+    priority: 'P1', createdByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/announcements/a1')));
+  await assertFails(updateDoc(announcementRef, { body: '書き換え' }));
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/announcements/forbidden'), {
+    title: 'No', body: 'Member write', priority: 'P2', createdByUid: 'member-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/announcements/invalid-priority'), {
+    title: 'No', body: 'Bad priority', priority: 'P9', createdByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
