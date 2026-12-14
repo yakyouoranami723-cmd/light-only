@@ -23,6 +23,7 @@ import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
 import { createTimetableEntry, listTimetableEntries } from "./timetable.js";
 import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
+import { listActiveClubMembers, listBands, listMyBandRequests, listPendingBandRequests, reviewBandRequest, submitBandRequest, getOwnBandMembership } from "./bands.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -389,6 +390,163 @@ const knowledgeCertaintyLabels = {
 };
 const knowledgeValidityLabels = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
 
+const bandRequestStatusLabels = { pending: "先生の承認待ち", approved: "承認済み", rejected: "差し戻し" };
+
+async function loadFoundingMemberOptions() {
+  const container = $("founding-member-options");
+  container.replaceChildren();
+  const members = await listActiveClubMembers();
+  for (const member of members) {
+    const label = document.createElement("label");
+    label.className = "founding-member-option";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.name = "foundingMember";
+    input.value = member.uid;
+    input.checked = member.uid === authUserUid;
+    input.disabled = member.uid === authUserUid;
+    const name = document.createElement("span");
+    name.textContent = member.displayName || member.uid;
+    label.append(input, name);
+    container.append(label);
+  }
+}
+
+async function refreshBands() {
+  try {
+    await loadFoundingMemberOptions();
+    const [myRequests, bands] = await Promise.all([listMyBandRequests(), listBands()]);
+    const requestList = $("my-band-requests");
+    requestList.replaceChildren();
+    if (!myRequests.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "結成申請はありません。";
+      requestList.append(empty);
+    } else {
+      for (const request of myRequests) {
+        const card = document.createElement("article");
+        card.className = "memory-card";
+        const title = document.createElement("strong");
+        title.textContent = request.name;
+        const details = document.createElement("p");
+        details.textContent = bandRequestStatusLabels[request.status] || request.status;
+        card.append(title, details);
+        requestList.append(card);
+      }
+    }
+
+    const bandList = $("band-list");
+    bandList.replaceChildren();
+    if (!bands.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "登録済みバンドはありません。";
+      bandList.append(empty);
+    } else {
+      for (const band of bands) {
+        const membership = await getOwnBandMembership(band.id);
+        const card = document.createElement("article");
+        card.className = "memory-card";
+        const title = document.createElement("strong");
+        title.textContent = band.name || "名称未設定";
+        const detail = document.createElement("p");
+        detail.textContent = band.masterUid
+          ? "バンマス選出済み"
+          : "初代バンマス選出中";
+        const meta = document.createElement("small");
+        meta.textContent = membership?.status === "active"
+          ? (membership.role === "master" ? "所属中 / バンマス" : "所属中 / メンバー")
+          : "未所属";
+        card.append(title, detail, meta);
+        bandList.append(card);
+      }
+    }
+  } catch (error) {
+    setStatus("バンド情報を読み込めませんでした: " + (error?.message || error));
+  }
+}
+
+async function refreshPendingBandRequests() {
+  const container = $("pending-band-requests");
+  container.replaceChildren();
+  try {
+    const requests = await listPendingBandRequests();
+    if (!requests.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "承認待ちのバンド結成申請はありません。";
+      container.append(empty);
+      return;
+    }
+    for (const request of requests) {
+      const card = document.createElement("article");
+      card.className = "request-card";
+      const title = document.createElement("strong");
+      title.textContent = request.name;
+      const description = document.createElement("p");
+      description.textContent = request.description || "説明なし";
+      const proposed = document.createElement("p");
+      proposed.textContent = "結成メンバー: " + request.proposedMemberUids.join(", ");
+      const actions = document.createElement("div");
+      actions.className = "request-actions";
+      for (const decision of ["approved", "rejected"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = decision === "approved" ? "approve" : "reject";
+        button.textContent = decision === "approved" ? "承認して結成" : "却下";
+        button.addEventListener("click", async () => {
+          const label = decision === "approved" ? "承認してバンドを作成" : "却下";
+          if (!window.confirm(request.name + " を" + label + "しますか？")) return;
+          button.disabled = true;
+          try {
+            const result = await reviewBandRequest({ requestId: request.id, decision });
+            setStatus(decision === "approved" ? "バンドを作成しました。初代バンマスの投票が必要です。" : "結成申請を却下しました。");
+            if (result.bandId) await refreshBands();
+            await refreshPendingBandRequests();
+          } catch (error) {
+            setStatus("バンド申請を処理できませんでした: " + (error?.message || error));
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      }
+      card.append(title, description, proposed, actions);
+      container.append(card);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "バンド申請を読み込めませんでした: " + (error?.message || error);
+    container.append(message);
+  }
+}
+
+$("band-request-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    const data = new FormData(form);
+    const proposedMemberUids = [...form.querySelectorAll('input[name="foundingMember"]:checked')].map((input) => input.value);
+    if (!proposedMemberUids.includes(authUserUid)) proposedMemberUids.push(authUserUid);
+    await submitBandRequest({
+      name: data.get("name"),
+      description: data.get("description"),
+      proposedMemberUids
+    });
+    form.reset();
+    await refreshBands();
+    setStatus("バンド結成申請を先生へ送信しました。");
+  } catch (error) {
+    setStatus("バンド結成申請を送信できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+$("refresh-bands").addEventListener("click", () => void refreshBands());
+
 async function refreshClubKnowledge() {
   const container = $("club-knowledge-list");
   container.replaceChildren();
@@ -485,7 +643,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
     if (tab.dataset.view === "chat-view") void refreshConversationList();
     if (tab.dataset.view === "home-view") void refreshNotifications();
     if (tab.dataset.view === "records-view") void refreshMemoryList();
-    if (tab.dataset.view === "club-view") { void refreshClubKnowledge(); void refreshAnnouncements(); void refreshTimetable(); }
+    if (tab.dataset.view === "club-view") { void refreshClubKnowledge(); void refreshAnnouncements(); void refreshTimetable(); void refreshBands(); if (!$("band-request-admin").hidden) void refreshPendingBandRequests(); }
   });
 });
 
@@ -685,9 +843,10 @@ async function renderSignedInUser(user) {
     const canManage = freshState.isSystemAdmin || freshState.isClubManager;
     $("club-knowledge-form").hidden = !canManage;
     $("announcement-form").hidden = !canManage;
+    $("band-request-admin").hidden = !canManage;
     $("timetable-form").hidden = !canManage;
     $("admin-area").hidden = !canManage;
-    if (membership?.status === "active") { await refreshClubKnowledge(); await refreshAnnouncements(); await refreshTimetable(); }
+    if (membership?.status === "active") { await refreshClubKnowledge(); await refreshAnnouncements(); await refreshTimetable(); await refreshBands(); if (canManage) await refreshPendingBandRequests(); }
     if (canManage) await loadPendingRequests();
     setStatus("認証済み");
   } catch (error) {
