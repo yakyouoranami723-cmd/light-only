@@ -123,8 +123,10 @@ function setLocalVisionPageButtons(enabled) {
 
 function refreshLocalModelLoadControls() {
   const otherModelBusy = appState.localAiLoading || appState.localVisionLoading;
-  const textModelBlocked = isLocalVisionModelLoaded() || appState.localVisionLoading || otherModelBusy;
-  const visionModelBlocked = isLocalAiModelLoaded() || appState.localAiLoading || otherModelBusy;
+  const textModelBlocked = isLocalVisionModelLoaded() || isLocalAiModelLoaded() ||
+    appState.localVisionLoading || otherModelBusy;
+  const visionModelBlocked = isLocalAiModelLoaded() || isLocalVisionModelLoaded() ||
+    appState.localAiLoading || otherModelBusy;
   const textButton = $("local-ai-load");
   const visionButton = $("local-vision-load");
   if (textButton) {
