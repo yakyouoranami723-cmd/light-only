@@ -673,6 +673,7 @@ async function refreshBands() {
     }
     for (const band of bands) {
       const membership = await getOwnBandMembership(band.id);
+      const isTeacher = !$("band-request-admin").hidden;
       const card = document.createElement("article");
       card.className = "memory-card band-card";
       const title = document.createElement("strong");
@@ -682,7 +683,7 @@ async function refreshBands() {
       const meta = document.createElement("small");
       meta.textContent = membership?.status === "active"
         ? (membership.role === "master" ? "所属中 / バンマス" : "所属中 / メンバー")
-        : "未所属";
+        : (isTeacher ? "先生・管理者として閲覧中" : "未所属");
       card.append(title, detail, meta);
 
       if (membership?.status === "active" && !band.masterUid) {
@@ -715,7 +716,7 @@ async function refreshBands() {
           }
         }
         card.append(voting);
-      } else if (!membership?.status || membership.status !== "active") {
+      } else if ((!membership?.status || membership.status !== "active") && !isTeacher) {
         if (!band.masterUid) {
           const state = document.createElement("small");
           state.textContent = "初代バンマス選出後に加入申請できます。";
@@ -751,7 +752,6 @@ async function refreshBands() {
         }
       }
 
-      const isTeacher = !$("band-request-admin").hidden;
       if (membership?.role === "master" || isTeacher) {
         const pending = document.createElement("div");
         pending.className = "band-pending-joins";
