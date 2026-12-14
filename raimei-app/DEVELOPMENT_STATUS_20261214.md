@@ -3,7 +3,7 @@
 更新日: 2026-12-14 JST
 作業ブランチ: `raimei/app-rebuild-2026-12-14`
 基点: `raimei/fresh-firebase-foundation`
-状態: P0認証・参加申請 / P1会話履歴・個人記憶・PDF・共有知識 / P2バンド運用・機材・トラブル・部史の一部 / Gateway安全骨格
+状態: P0認証・参加申請 / P1会話履歴・個人記憶・共有知識 / P2バンド運用・機材・トラブル・部史の一部 / PDF原本の端末内視覚表示 / Gateway安全骨格
 公開 main・Firebase本番・GitHub Pagesには変更なし。
 
 ## 1. 開発の最優先方針
@@ -252,13 +252,14 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - 共有記憶とは別コレクション、別Rules。
 
 ### PDF資料（個人 / バンド）
-- 旧版で使っていたPDF.js **3.4.120**をブラウザ内で使用し、ページごとのテキストを抽出する。
-- 元PDFバイナリはFirebaseへアップロードしない。抽出文字列だけをFirestoreへ保存し、外部AIにも送らない。
-- 上限: 元PDF 10MB、100ページ、抽出文字数20万、1チャンク8,000文字（最大25チャンク）。
-- 個人PDF: `users/{uid}/documents`。本人だけが読め、本人は親レコードとチャンクをまとめて削除可能。
-- バンドPDF: `clubs/{clubId}/bands/{bandId}/documents`。在籍バンドメンバーは閲覧、先生/部活管理者/バンマスのみ追記。上書き・削除不可。
-- 保存前に、ページ数・文字数・保存範囲を表示して確認。スキャン画像だけのPDFはOCRを行わず、未対応として扱う。
-- 抽出テキストの出典 / 確度 / 有効期間を記録。
+- **文字だけ抽出してFirestoreへ保存する旧試作方式は廃止**。図・表・配線図・写真・配置を落とすため、ライメイの資料本体として採用しない。
+- 個人PDFはPDF.js **3.4.120**で原本のページをCanvas画像へオンデマンド描画。本文をテキスト化せず、元PDF Blobを端末IndexedDBに保存する。
+- 上限: 原本20MB、100ページ、1アカウントあたり端末内100資料。描画は1ページ約4.2M pixelsを上限に縮小し、ページ切替で必要なページのみ描画。
+- 個人PDF原本はFirebase/外部AIへ送信せず、アカウント間・別端末へ同期しない。本人が端末内の原本を書き出し/削除できる。
+- IndexedDBはブラウザ管理の端末内保存。サイトデータ削除・容量整理などで消える可能性があり、永続ストレージ許可もブラウザ判断で拒否される場合がある。
+- 現行バックアップにはPDF原本を含めない。AIによる図表自動解釈も未実装。
+- バンド共有PDFは停止。視覚を保った共有ストレージと、未成年ユーザーにも適合する視覚解析方式が確定するまで有効化しない。
+- Firestoreの旧PDF documents/chunks pathは個人/バンドともRulesでread/write拒否。該当する旧text-onlyクライアントモジュールも削除済み。
 
 ### バンド / 軽音運用
 - バンド結成申請 → 先生承認 → 結成メンバー登録 → 初代バンマス投票 → 先生による最多得票者確定。
@@ -281,23 +282,23 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - サービスワーカー、オフライン動作、アイコン、実iPhone Safariの受入確認は未完了。
 
 ### 現行検証（2026-12-14）
-- App unit / markup / schema tests: **37/37 pass**。
-- App JavaScript syntax checks: **pass**。
-- Firestore Rules Emulator: **41/41 pass**。個人データ分離、PDF本文・チャンク権限、個人PDF削除、共有知識append-only、バンド結成/投票/加入、機材、トラブル状態、イベント、通知状態などを検証。
-- AI Gateway tests: **8/8 pass**。Gatewayは未デプロイ、AI Provider呼び出しは無効のまま。
-- App CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49249086671
-- Rules CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49249080400
-- Gateway CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49249080395
-- CI成功はEmulator/Node上の検証。Firebase実Project・Cloudflare実環境・iPhone実機の成功を意味しない。
+- App unit / schema / markup / PDF visual / backup tests: **55/55 pass**。
+- App JavaScript syntax checks: **pass**（PDF.js visual modules、IndexedDB library、service workerを含む）。
+- Firestore Rules Emulator: **39/39 pass**。個人データ分離、旧text-only PDF path拒否、暗号化Vault owner-only、read-only conversation archive、共有知識append-only、バンド結成/投票/加入、機材、トラブル監査履歴、通知状態などを検証。
+- AI Gateway tests: **8/8 pass**。Gatewayは未デプロイ、AI Provider呼び出しはfail-closedのまま。
+- App CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061092
+- Rules CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061024
+- Gateway CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061025
+- CI成功はNode/Emulator上の検証。Firebase実Project・Cloudflare実環境・iPhone実機の成功を意味しない。
 
 ## 15. 現時点で残る主要作業・制約
 
 - **AI応答本体**: Chat画面は現在、会話履歴の保存のみ。AI Gatewayは認証・Origin・入力検証の骨格で、意図的に `AI_DISABLED` を返す。Provider、未成年利用条件、データ保持、外部送信範囲、コストを確認するまで自由会話や画像を外部AIへ送らない。
 - **Firebase実環境**: 新規Project未作成。Auth / Firestore / Rules / Authorized Domain / 初期管理者の設定とiPhone Safari実接続は未実施。
 - **Trusted server機能**: 通知生成、assistant role message保存、監査ログ、バンド変更承認・退会/引継ぎなどの信頼境界は未完成。
-- **メディア**: 写真・カメラ、音声入出力、VRM/3Dアバターは未移植。PDFはテキスト抽出のみで、スキャンPDFのOCR・元バイナリ保存・画像サムネイルは未対応。
+- **メディア**: 写真・カメラ、音声入出力、VRM/3Dアバターは未移植。PDFは原本をIndexedDBへ保存しページ画像として表示する基礎を実装。バンド共有、別端末同期、AIによる図表自動解釈は未実装。
 - **記憶高度化**: 個人/部活/バンドの手動記録は実装したが、AI記憶候補、重複/競合判定、保存抑制/復元、関連人物、全文検索・ランキングは未実装。
-- **バックアップ**: 暗号化ローカル/Firestore保管、UID一致検証付き復元、既存データを上書きしない重複スキップを基礎実装済み。復元後監査ログ・スケジュール自動化・iPhone実機検証は未実装。
+- **バックアップ**: 暗号化ローカル/Firestore保管、UID一致検証付き復元、既存データを上書きしない重複スキップを基礎実装済み。対象は会話履歴・個人記憶のみで、PDF原本は含まない。復元後監査ログ・スケジュール自動化・iPhone実機検証は未実装。
 - **管理・監査**: 管理画面、全操作監査ログ、変更申請/承認、通知生成、退部/退会、バンマス交代/辞退/同票時の運用ルールは未完成。
 - PR #4はDraftのまま。main / 旧Firebase `light-65413` / GitHub Pages公開先は引き続き変更していない。
 
@@ -306,7 +307,7 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 
 - `manifest.webmanifest` とシンプルなRAIMEI SVGアイコンを追加。standalone表示、ホーム画面用名称、テーマカラーを設定。
 - iOS Home Screen向け meta、manifest link、icon linkを追加。
-- `sw.js` で同一オリジンのHTML/CSS/JS/manifest/iconをキャッシュ。JavaScript CDNはFirebase SDKとPDF.jsの配信ホストだけを許可して、初回通信が成功したものをキャッシュする設計。Firestore/AuthenticationのデータAPIはキャッシュしない。
+- `sw.js` で同一オリジンのHTML/CSS/JS/manifest/iconをキャッシュ。JavaScript CDNはFirebase SDKとPDF.jsの配信ホストだけを許可して、初回通信が成功したものをキャッシュする設計。PDF.jsは原本ページの表示にのみ使用。Firestore/AuthenticationのデータAPIはキャッシュしない。
 - ネットワーク状態を画面上に表示し、オフラインではログイン/読み書きができないことを明記。キャッシュ対象はアプリシェルであり、完全オフライン動作やFirestoreローカル永続化の受け入れは未確認。
 - PWA markup / shell-cache testsを追加。全 `src/*.js` をPWA shell cacheに含むことをCIで検証。
 - iPhone Safari「ホーム画面に追加」、standalone起動、アップデート挙動、通信断時の画面は実機未確認。main未反映なので現行Pages本番にはまだ表示されない。
@@ -319,7 +320,7 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - 既存の履歴は更新/削除不可。新しい更新は親トラブルの lastUpdateId と同じIDの履歴ドキュメントを同一batchで作成することをRulesで要求。履歴なしの状態変更を拒否。
 - 現場復旧と原因調査の独立状態は維持。例えば「現場復旧済み・原因調査中」を記録できる。
 - 履歴は在籍バンドメンバー・先生/部活管理者が閲覧でき、追加はバンド管理権限または初回報告を行う在籍部員に限定。
-- App syntax/markup checksは通過。Firestore Rules Emulator **43/43 pass**（current run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258932）。
+- App syntax/markup checksは通過。Firestore Rules Emulator **39/39 pass**（current run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061024）。
 
 
 ## 18. 暗号化個人バックアップ / 復元（2026-12-14）
@@ -327,7 +328,7 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 ### 暗号方式と保存先
 - パスフレーズは16〜128文字。アプリ/Firestore/localStorageへ保存しない。忘れた場合は復号できない旨をUIで案内。
 - Web Crypto APIのPBKDF2-HMAC-SHA-256（600,000 iterations）で鍵導出し、AES-256-GCMで暗号化。salt 16 bytes、IV 12 bytes、format/versionをAdditional Authenticated Dataとして認証。
-- 暗号化対象データは会話履歴・個人記憶・個人PDFの抽出テキスト。
+- 暗号化対象データは会話履歴・個人記憶のみ。個人PDF原本/ページ画像は端末IndexedDBにとどまり、このバックアップへ含めない。
 - プロフィール、通知、部活所属、バンド所属、部活共有データ、バンド共有データは対象外。権限・所属情報をバックアップから復元しない。
 - ローカル暗号化JSONファイルを書き出し/読み込み可能。Firestore Vaultには暗号文だけを保存（9MiB以下、300,000文字単位、最大40チャンク）。Firestore側メタデータには日時/サイズ/暗号方式/分割数などは残るが、個人本文・パスフレーズ・鍵は保存しない。
 - Firestore上の暗号化Backupは本人だけが閲覧・削除可能。チャンクもowner-only。
@@ -335,7 +336,7 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 
 ### 復元設計
 - 復号後、バックアップ内UIDが現在のFirebase Auth UIDと完全一致することを必須化。
-- 個人記憶/PDF本文は本人の個人領域へ追加。既存レコードと完全一致する記憶/PDFはスキップ。既存データを上書きしない。
+- 個人記憶は本人の個人領域へ追加。既存レコードと完全一致する記憶はスキップ。既存データを上書きしない。PDF原本は別途端末内管理。
 - 会話履歴は通常の会話collectionへ戻さず、`conversation_archives` に読み取り専用として保存。assistant roleの過去発言はアーカイブで表示するだけで、AIの現在コンテキスト/新しい会話には混ぜない。
 - 復元アーカイブの本文・親レコードはowner-only、作成後の編集/削除は禁止。
 - 復元範囲に所属/権限/通知を含めない。バンド・部活共有領域へ個人データを復元しない。
@@ -345,18 +346,18 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - パスフレーズ: 16〜128文字
 - Firestore Vault暗号文: 9MiB以下
 - Vault chunk: 300,000文字以下 / 最大40個
-- 1バックアップ内: 個人記憶500件、PDF50件、会話50件、会話あたりメッセージ200件、PDF100ページ/資料、最大25本文chunk/資料
+- 1バックアップ内: 個人記憶500件、会話50件、会話あたりメッセージ200件。PDF原本はバックアップ対象外。
 
 ### 検証
-- App tests: **52/52 pass**（暗号化往復、誤パスフレーズ拒否、UID境界、バックアップスキーマ/重複比較、Vault chunk検証を含む）
+- App tests: **55/55 pass**（暗号化往復、誤パスフレーズ拒否、UID境界、バックアップスキーマ、PDF原本メタデータ/視覚レンダリング検証を含む）
 - App syntax / markup / PWA checks: pass
-- Firestore Rules Emulator: **43/43 pass**（owner-only暗号化Vaultとread-only会話archive含む）
+- Firestore Rules Emulator: **39/39 pass**（旧text-only PDF pathの拒否、owner-only暗号化Vault、read-only会話archiveを含む）
 - Gateway tests: **8/8 pass**
-- App: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258960
-- Rules: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258932
-- Gateway: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258927
+- App: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061092
+- Rules: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061024
+- Gateway: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49276061025
 
 ### 未確認
-- iPhone SafariでのPBKDF2 600,000回処理時間/メモリ負荷・ファイル保存/読込、複数デバイス復元は実機未確認。
+- iPhone SafariでのPBKDF2 600,000回処理時間/メモリ負荷・ファイル保存/読込、IndexedDBの実容量/永続化挙動は実機未確認。PDF原本は現行バックアップに含まれず、端末内で別途保持。
 - Firestore Vaultは暗号文のみだが、保存時刻/暗号方式/暗号化後サイズ/チャンク数といったメタデータは見える。
 - ファイル/Firestoreサイズ上限を超える場合は中断し、データを勝手に切り捨てない。
