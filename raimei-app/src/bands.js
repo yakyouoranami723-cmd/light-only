@@ -7,6 +7,7 @@ import {
   limit,
   query,
   serverTimestamp,
+  setDoc,
   where,
   writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -152,4 +153,153 @@ export async function getOwnBandMembership(bandId) {
   const uid = currentUid();
   const snapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", uid));
   return snapshot.exists() ? snapshot.data() : null;
+}
+
+
+async function requireBandManager(bandId) {
+  const uid = currentUid();
+  const [membership, clubMember, admin] = await Promise.all([
+    getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", uid)),
+    getDoc(doc(db, "clubs", raimeiClub.id, "members", uid)),
+    getDoc(doc(db, "system_admins", uid))
+  ]);
+  const bandRole = membership.exists() ? membership.data() : null;
+  const clubRole = clubMember.exists() ? clubMember.data() : null;
+  const systemRole = admin.exists() ? admin.data() : null;
+  if (!(systemRole?.enabled === true && systemRole?.role === "system_admin") &&
+      !(clubRole?.status === "active" && ["teacher", "club_admin"].includes(clubRole?.role)) &&
+      !(bandRole?.status === "active" && bandRole?.role === "master")) {
+    throw new Error("このバンドを管理する権限がありません。");
+  }
+  return uid;
+}
+
+export async function listBandMembers(bandId) {
+  currentUid();
+  const q = query(
+    collection(db, "clubs", raimeiClub.id, "bands", bandId, "members"),
+    where("status", "==", "active"),
+    limit(100)
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((item) => ({ uid: item.id, ...item.data() }));
+}
+
+export async function getOwnBandVote(bandId) {
+  const uid = currentUid();
+  const snapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "bandmaster_votes", uid));
+  return snapshot.exists() ? snapshot.data() : null;
+}
+
+export async function castBandmasterVote(bandId, candidateUid) {
+  const uid = currentUid();
+  if (!bandId || !candidateUid) throw new Error("投票先を選択してください。");
+  await setDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "bandmaster_votes", uid), {
+    voterUid: uid,
+    candidateUid,
+    createdAt: serverTimestamp()
+  });
+}
+
+export async function listBandVotes(bandId) {
+  await requireClubManager();
+  const q = query(
+    collection(db, "clubs", raimeiClub.id, "bands", bandId, "bandmaster_votes"),
+    limit(200)
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function finalizeBandmasterElection(bandId) {
+  const reviewerUid = await requireClubManager();
+  const bandRef = doc(db, "clubs", raimeiClub.id, "bands", bandId);
+  const bandSnapshot = await getDoc(bandRef);
+  if (!bandSnapshot.exists() || bandSnapshot.data().masterUid) {
+    throw new Error("初代バンマス選出の対象ではありません。");
+  }
+  const votes = await listBandVotes(bandId);
+  if (!votes.length) throw new Error("投票がまだありません。");
+  const counts = new Map();
+  for (const vote of votes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  if (sorted.length > 1 && sorted[0][1] === sorted[1][1]) {
+    return { tie: true, topVotes: sorted[0][1] };
+  }
+  const [candidateUid, voteCount] = sorted[0];
+  const candidateRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", candidateUid);
+  const candidateSnapshot = await getDoc(candidateRef);
+  if (!candidateSnapshot.exists() || candidateSnapshot.data().status !== "active") {
+    throw new Error("最多得票者が現在のバンドメンバーではありません。");
+  }
+  const batch = writeBatch(db);
+  batch.update(candidateRef, { role: "master", updatedAt: serverTimestamp() });
+  batch.update(bandRef, {
+    masterUid: candidateUid,
+    masterElectionStatus: "elected",
+    updatedAt: serverTimestamp()
+  });
+  await batch.commit();
+  return { tie: false, candidateUid, voteCount, reviewerUid };
+}
+
+export async function submitBandJoinRequest(bandId) {
+  const uid = currentUid();
+  await setDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", uid), {
+    userUid: uid,
+    status: "pending",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+}
+
+export async function getOwnBandJoinRequest(bandId) {
+  const uid = currentUid();
+  const snapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", uid));
+  return snapshot.exists() ? snapshot.data() : null;
+}
+
+export async function listPendingBandJoinRequests(bandId) {
+  await requireBandManager(bandId);
+  const q = query(
+    collection(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests"),
+    where("status", "==", "pending"),
+    limit(100)
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function reviewBandJoinRequest({ bandId, requestUid, decision }) {
+  const reviewerUid = await requireBandManager(bandId);
+  if (!["approved", "rejected"].includes(decision)) throw new Error("審査内容が不正です。");
+  const requestRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", requestUid);
+  const requestSnapshot = await getDoc(requestRef);
+  if (!requestSnapshot.exists() || requestSnapshot.data().status !== "pending") {
+    throw new Error("加入申請は既に処理済みです。");
+  }
+  const batch = writeBatch(db);
+  const now = serverTimestamp();
+  if (decision === "approved") {
+    const clubMember = await getDoc(doc(db, "clubs", raimeiClub.id, "members", requestUid));
+    if (!clubMember.exists() || clubMember.data().status !== "active") {
+      throw new Error("軽音楽部の在籍が確認できません。");
+    }
+    batch.set(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", requestUid), {
+      uid: requestUid,
+      displayName: clubMember.data().displayName || "",
+      role: "member",
+      status: "active",
+      createdByUid: reviewerUid,
+      createdAt: now,
+      updatedAt: now
+    });
+  }
+  batch.update(requestRef, {
+    status: decision,
+    reviewedByUid: reviewerUid,
+    reviewedAt: now,
+    updatedAt: now
+  });
+  await batch.commit();
 }
