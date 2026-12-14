@@ -1593,6 +1593,24 @@ $("local-ai-test").addEventListener("click", async () => {
   }
 });
 
+$("local-ai-unload").addEventListener("click", async () => {
+  const button = $("local-ai-unload");
+  button.disabled = true;
+  $("local-ai-test").disabled = true;
+  $("local-ai-status").textContent = "端末内モデルを解放しています...";
+  try {
+    await unloadLocalAiModel();
+    $("local-ai-load").disabled = !appState.localAiCapability?.canAttemptLocalInference;
+    $("local-ai-status").textContent = "モデルを解放しました。GPUメモリを戻し、保存済みのモデルデータはブラウザ内キャッシュに残します。";
+    $("local-ai-output").textContent = "次回はモデルを再初期化します。キャッシュが残っていれば再ダウンロードせずに済む場合があります。";
+    $("local-ai-progress").value = 0;
+  } catch (error) {
+    $("local-ai-status").textContent = "モデルを解放できませんでした: " + (error?.message || error);
+    $("local-ai-test").disabled = !isLocalAiModelLoaded();
+    button.disabled = !isLocalAiModelLoaded();
+  }
+});
+
 $("personal-pdf-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
