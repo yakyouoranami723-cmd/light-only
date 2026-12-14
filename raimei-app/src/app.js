@@ -171,7 +171,9 @@ async function openConversation(conversationId) {
     activeConversationId = conversationId;
     activeConversationMode = conversation.mode || "auto";
     $("chat-title").textContent = conversation.title || "新しい会話";
-    $("chat-mode-status").textContent = activeConversationMode === "oto"\n      ? "Oto固定モード（管理コマンド）"\n      : "通常モード：Light / Otoを自動判断";
+    $("chat-mode-status").textContent = activeConversationMode === "oto"
+      ? "Oto固定モード（管理コマンド）"
+      : "通常モード：Light / Otoを自動判断";
     setChatEnabled(conversation.status === "active");
     renderMessages(await listMessages(conversationId));
     await refreshConversationList();
