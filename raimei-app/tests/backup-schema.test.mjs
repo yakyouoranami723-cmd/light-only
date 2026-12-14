@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createPersonalBackupSnapshot,
-  validatePersonalBackupSnapshot
+  validatePersonalBackupSnapshot,
+  personalMemorySignature,
+  pdfDocumentMetadataMatches,
+  pdfDocumentTextMatches
 } from "../src/backup-schema.js";
 
 function sample() {
@@ -51,4 +54,27 @@ test("personal backup rejects invalid document chunks and oversized records", ()
   const tooMany = sample();
   tooMany.memories = Array.from({ length: 501 }, () => tooMany.memories[0]);
   assert.throws(() => validatePersonalBackupSnapshot(tooMany, "uid-1"), /個人記憶/);
+});
+
+test("backup deduplication signatures are stable and compare complete PDF text", () => {
+  const memory = {
+    category: "note", details: "PA setup", source: "Teacher",
+    certainty: "confirmed", validity: "current"
+  };
+  assert.equal(personalMemorySignature(memory), personalMemorySignature({ ...memory }));
+  const left = {
+    title: "PA manual", originalName: "pa.pdf", originalSize: 1024,
+    pageCount: 2, textLength: 12, source: "Teacher",
+    certainty: "confirmed", validity: "current"
+  };
+  assert.equal(pdfDocumentMetadataMatches(left, { ...left }), true);
+  assert.equal(pdfDocumentMetadataMatches(left, { ...left, source: "Other" }), false);
+  assert.equal(pdfDocumentTextMatches(["one", "two"], ["one", "two"]), true);
+  assert.equal(pdfDocumentTextMatches(["one", "two"], ["one", "changed"]), false);
+});
+
+test("backup validation rejects records without stable source identifiers", () => {
+  const snapshot = sample();
+  delete snapshot.memories[0].sourceId;
+  assert.throws(() => validatePersonalBackupSnapshot(snapshot, "uid-1"), /個人記憶/);
 });
