@@ -1,4 +1,5 @@
 import {
+  LOCAL_AI_DIAGNOSTIC_PROMPT,
   LOCAL_AI_ENGINE_VERSION,
   LOCAL_AI_MAX_GENERATION_TOKENS,
   LOCAL_AI_MODEL_ID_F16,
@@ -102,7 +103,7 @@ export function getLoadedLocalAiModelId() {
   return activeModelId;
 }
 
-export async function runLocalAiTest(prompt) {
+export async function runLocalAiTest(prompt = LOCAL_AI_DIAGNOSTIC_PROMPT) {
   const safePrompt = validateLocalAiTestPrompt(prompt);
   if (!engine) throw new Error("先に端末内モデルを読み込んでください。");
   const startedAt = performance.now();
