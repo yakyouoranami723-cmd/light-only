@@ -61,7 +61,7 @@ import {
   requestPersistentLocalStorage
 } from "./local-pdf-library.js";
 import { inspectPdfFile, openLocalPdfForViewing, renderPdfPageToCanvas } from "./pdf-visual.js";
-import { inspectLocalAiCapability, loadLocalAiModel, runLocalAiTest, isLocalAiModelLoaded } from "./local-ai-runtime.js";
+import { inspectLocalAiCapability, loadLocalAiModel, runLocalAiTest, isLocalAiModelLoaded, unloadLocalAiModel } from "./local-ai-runtime.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -1524,8 +1524,8 @@ $("local-ai-probe").addEventListener("click", async () => {
     const capability = await inspectLocalAiCapability();
     appState.localAiCapability = capability;
     const features = capability.shaderF16 ? "shader-f16対応" : "shader-f16なし（広い精度のモデルを選択）";
-    const buffer = capability.maxBufferSize
-      ? " / 最大GPUバッファ目安 " + (capability.maxBufferSize / 1024 / 1024).toFixed(0) + "MB"
+    const buffer = capability.maxStorageBufferBindingSize
+      ? " / 最大GPUストレージバッファ " + (capability.maxStorageBufferBindingSize / 1024 / 1024).toFixed(0) + "MB"
       : "";
     const isolated = capability.crossOriginIsolated ? " / COI有効" : " / COI無効";
     $("local-ai-status").textContent = capability.canAttemptLocalInference
@@ -1533,6 +1533,7 @@ $("local-ai-probe").addEventListener("click", async () => {
       : "この端末では現時点で起動できません。 " + capability.reasons.join(" ");
     $("local-ai-load").disabled = !capability.canAttemptLocalInference || isLocalAiModelLoaded();
     $("local-ai-test").disabled = !isLocalAiModelLoaded();
+    $("local-ai-unload").disabled = !isLocalAiModelLoaded();
     $("local-ai-output").textContent = capability.canAttemptLocalInference
       ? "対応状況の確認が完了しました。モデルの読み込みは別操作です。"
       : "WebGPU非対応またはブラウザ/端末側で利用できません。通常の会話機能には影響しません。";
@@ -1563,6 +1564,7 @@ $("local-ai-load").addEventListener("click", async () => {
     $("local-ai-status").textContent = "端末内モデルの準備完了: " + loaded.modelId;
     $("local-ai-output").textContent = "モデルはこのブラウザ内で動作します。固定の試験文だけを実行できます。";
     $("local-ai-test").disabled = false;
+    $("local-ai-unload").disabled = false;
   } catch (error) {
     $("local-ai-status").textContent = "モデルを起動できませんでした: " + (error?.message || error);
     $("local-ai-output").textContent = "通常のチャット履歴やFirebaseへの書き込みは行っていません。";
