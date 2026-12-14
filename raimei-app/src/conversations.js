@@ -8,7 +8,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  updateDoc
+  updateDoc,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import {
@@ -34,7 +35,7 @@ function conversationRef(uid, conversationId) {
 export async function createConversation({ mode = "auto", title = "新しい会話" } = {}) {
   const uid = currentUid();
   const record = createConversationRecord({ uid, mode, title });
-  const ref = await addDoc(collection(db, ...conversationPath(uid, "_placeholder").slice(0, 2), "conversations"), {
+  const ref = await addDoc(collection(db, "users", uid, "conversations"), {
     ...record,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
@@ -94,15 +95,18 @@ export async function appendUserMessage(conversationId, text) {
   const parentSnapshot = await getDoc(parent);
   if (!parentSnapshot.exists()) throw new Error("会話が見つかりません。");
   if (parentSnapshot.data().status !== "active") throw new Error("この会話はアーカイブ済みです。");
-  const messageRef = await addDoc(collection(db, ...messagesPath(uid, conversationId)), {
+  const messageRef = doc(collection(db, ...messagesPath(uid, conversationId)));
+  const batch = writeBatch(db);
+  batch.set(messageRef, {
     ...record,
     createdAt: serverTimestamp()
   });
-  await updateDoc(parent, {
+  batch.update(parent, {
     title: parentSnapshot.data().title === "新しい会話"
       ? normalizeConversationTitle(text)
       : parentSnapshot.data().title,
     updatedAt: serverTimestamp()
   });
+  await batch.commit();
   return { id: messageRef.id, ...record };
 }
