@@ -486,7 +486,7 @@ test('a club member can request band membership and a band authority can approve
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, 'clubs/club-a/bands/band-join'), {
-      bandId: 'band-join', name: 'Join Band', status: 'active', masterUid: 'teacher-uid-0001'
+      bandId: 'band-join', name: 'Join Band', status: 'active', masterUid: 'teacher-uid-0001', masterElectionStatus: 'elected'
     });
     await setDoc(doc(db, 'clubs/club-a/bands/band-join/members/teacher-uid-0001'), {
       uid: 'teacher-uid-0001', role: 'master', status: 'active'
