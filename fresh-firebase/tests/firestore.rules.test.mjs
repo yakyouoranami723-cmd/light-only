@@ -118,6 +118,26 @@ test('personal memories are owner-only', async () => {
   await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memories/m1')));
 });
 
+test('a user can resubmit a rejected join request but cannot edit a pending request', async () => {
+  const db = env.authenticatedContext('new-user-uid-0005').firestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/join_requests/new-user-uid-0005'), {
+      userUid: 'new-user-uid-0005', displayName: 'Applicant', status: 'rejected',
+      message: 'First request', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+    await setDoc(doc(context.firestore(), 'clubs/club-a/join_requests/member-uid-0001'), {
+      userUid: 'member-uid-0001', displayName: 'Member', status: 'pending',
+      message: 'Pending request', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  await assertSucceeds(updateDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0005'), {
+    status: 'pending', message: 'Updated request', updatedAt: Timestamp.now()
+  }));
+  await assertFails(updateDoc(doc(db, 'clubs/club-a/join_requests/member-uid-0001'), {
+    status: 'pending', message: 'Tampered', updatedAt: Timestamp.now()
+  }));
+});
+
 test('an unregistered user can submit a pending club join request but cannot add themselves as a member', async () => {
   const db = env.authenticatedContext('new-user-uid-0002').firestore();
   await assertSucceeds(setDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0002'), {
