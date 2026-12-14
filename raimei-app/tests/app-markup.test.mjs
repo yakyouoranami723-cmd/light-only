@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -54,4 +54,13 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
   assert.match(html, /apple-mobile-web-app-capable/);
   assert.match(html, /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/);
   assert.match(html, /connection-state/);
+});
+
+test("PWA shell cache includes every first-party app source module", async () => {
+  const sourceDirectory = path.join(here, "..", "src");
+  const sourceFiles = (await readdir(sourceDirectory)).filter((file) => file.endsWith(".js"));
+  const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
+  for (const file of sourceFiles) {
+    assert.ok(worker.includes("./src/" + file), "PWA shell cache is missing src/" + file);
+  }
 });
