@@ -143,3 +143,5 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .conversation-row.archived .conversation-item{opacity:.72}
 .conversation-archive{flex:0 0 auto;min-width:52px;padding:6px 9px;border:1px solid #46596d;border-radius:8px;background:#111b25;color:#c3d2e1;font-size:.7rem}
 .conversation-archive:disabled{opacity:.55}
+
+.conversation-rename{flex:0 0 auto;min-width:42px;padding:6px 8px;border:1px solid #46596d;border-radius:8px;background:#172432;color:#c7d5e3;font-size:.7rem}
