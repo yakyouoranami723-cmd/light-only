@@ -11,6 +11,7 @@ const WEBLLM_IMPORT_URL = "https://esm.run/@mlc-ai/web-llm@" + LOCAL_AI_ENGINE_V
 let engine = null;
 let activeModelId = "";
 let loadingPromise = null;
+let generationInProgress = false;
 
 export async function inspectLocalAiCapability() {
   const nav = globalThis.navigator;
@@ -134,11 +135,16 @@ export async function unloadLocalAiModel() {
   if (loadingPromise) {
     throw new Error("モデルの読み込み中は解放できません。");
   }
+  if (generationInProgress) {
+    throw new Error("試験生成中はモデルを解放できません。");
+  }
   if (!engine) return false;
   const currentEngine = engine;
-  engine = null;
-  activeModelId = "";
   await currentEngine.unload();
+  if (engine === currentEngine) {
+    engine = null;
+    activeModelId = "";
+  }
   return true;
 }
 
@@ -149,8 +155,11 @@ export function getLoadedLocalAiModelId() {
 export async function runLocalAiTest() {
   const safePrompt = validateLocalAiTestPrompt(LOCAL_AI_DIAGNOSTIC_PROMPT);
   if (!engine) throw new Error("先に端末内モデルを読み込んでください。");
+  if (generationInProgress) throw new Error("すでに試験生成を実行しています。");
+  generationInProgress = true;
   const startedAt = performance.now();
-  const result = await engine.chat.completions.create({
+  try {
+    const result = await engine.chat.completions.create({
     messages: [
       {
         role: "system",
@@ -168,12 +177,15 @@ export async function runLocalAiTest() {
     max_tokens: LOCAL_AI_MAX_GENERATION_TOKENS
   });
 
-  const text = String(result?.choices?.[0]?.message?.content || "").trim();
-  if (!text) throw new Error("モデルから回答を取得できませんでした。");
-  return {
-    text,
-    elapsedMs: Math.round(performance.now() - startedAt),
-    modelId: activeModelId,
-    usage: result?.usage || null
-  };
+    const text = String(result?.choices?.[0]?.message?.content || "").trim();
+    if (!text) throw new Error("モデルから回答を取得できませんでした。");
+    return {
+      text,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      modelId: activeModelId,
+      usage: result?.usage || null
+    };
+  } finally {
+    generationInProgress = false;
+  }
 }
