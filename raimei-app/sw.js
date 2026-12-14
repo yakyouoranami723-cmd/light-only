@@ -37,6 +37,9 @@ const SHELL_FILES = [
   "./src/pdf-schema.js",
   "./src/pdf-documents.js",
   "./src/backup-crypto.js",
+  "./src/backup-schema.js",
+  "./src/personal-backup.js",
+  "./src/backup-vault.js",
 ];
 
 self.addEventListener("install", (event) => {
