@@ -137,3 +137,18 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 ## 8. 次の実装開始点
 
 次はP0の管理者/部員の承認フローとRules Emulatorの追加テストを確定し、学生画面の旧UI/3D/音声を新アプリへ移植する。続いてFirestore repositoryを新schemaへ接続し、P1のAI Gatewayを設計・実装する。既存mainへ直接上書きせず、このブランチで検証してからPR化する。
+
+
+## 9. 追加作業（2026-12-14 続行分）
+
+- 旧 `main/index.html` 全1,516行（約173KB）を読み、機能・DOM・Firestoreコレクションを棚卸し。`raimei-app/LEGACY_FEATURE_INVENTORY.md` を新規作成。
+- 旧版の実装領域として、認証/プロフィール、Light/Otoチャット・自動モード、AI Provider、個人/共有記憶、抑制/復元/監査、写真/カメラ、PDF資料、タイムライン、時間割、音声入出力、VRMアバター、変更申請/エラーログを確認。
+- 旧版は巨大な単一moduleに責務が集中しているため、一括コピーせず、新schemaのrepository/service層へ機能単位で再実装する方針を確定。
+- 新アプリにログイン後のホーム/ナビゲーションシェルを追加。ホーム、AI、記録、部活の4セクションと主要モジュールの配置を追加。現時点で未実装の機能は「移植作業中」と明示し、実装済みと誤認させない。
+- メンバー承認済みのアカウントにのみワークスペースを表示するよう接続。
+- GitHub Actions `Verify Raimei app foundation` run #25: **success**（commit `994c12e`）。
+- 旧main、Firebase本番、GitHub Pages公開先は変更していない。PR #4はDraftのまま。
+
+## 10. 次の実装対象
+
+次は画面の飾りを増やすのではなく、実データ機能へ進む。最優先は新schemaのrepository層とチャット履歴（conversation/message）の保存・取得・UID分離テスト。その後にGatewayを安全なモック境界で組み込み、Light/Otoモード切替とチャット画面を接続する。Firebase実接続の設定は、Emulatorとコード側の実装が整ってからユーザー作業としてまとめて依頼する。
