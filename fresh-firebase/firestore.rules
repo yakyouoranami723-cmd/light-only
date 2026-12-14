@@ -188,6 +188,7 @@ service cloud.firestore {
             && request.resource.data.index is int
             && request.resource.data.index >= 0
             && request.resource.data.index < 25
+            && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/documents/$(documentId)).data.chunkCount
             && validText(request.resource.data.text, 8000)
             && request.resource.data.text.size() > 0;
           allow update, delete: if false;
