@@ -216,7 +216,7 @@ export async function finalizeBandmasterElection(bandId) {
   const reviewerUid = await requireClubManager();
   const bandRef = doc(db, "clubs", raimeiClub.id, "bands", bandId);
   const bandSnapshot = await getDoc(bandRef);
-  if (!bandSnapshot.exists() || bandSnapshot.data().masterUid) {
+  if (!bandSnapshot.exists() || bandSnapshot.data().status !== "active" || bandSnapshot.data().masterUid || bandSnapshot.data().masterElectionStatus !== "open") {
     throw new Error("初代バンマス選出の対象ではありません。");
   }
   const [votes, activeMembers] = await Promise.all([listBandVotes(bandId), listBandMembers(bandId)]);
