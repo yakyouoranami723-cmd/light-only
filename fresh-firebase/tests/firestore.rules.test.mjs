@@ -47,7 +47,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'clubs/club-a/members/teacher-uid-0001'), {
       uid: 'teacher-uid-0001', status: 'active', role: 'teacher'
     });
-    await setDoc(doc(db, 'clubs/club-a/bands/band-a'), { bandId: 'band-a', name: 'Band A' });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a'), { bandId: 'band-a', name: 'Band A', status: 'active' });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
     });
