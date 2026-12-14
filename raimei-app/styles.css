@@ -153,3 +153,16 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .band-knowledge-row strong{font-size:.8rem;overflow-wrap:anywhere}
 .band-knowledge-row p{margin:0;font-size:.78rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .band-knowledge-row small{font-size:.7rem;line-height:1.5;color:#aebdcd}
+
+.personal-pdf-section{margin-top:22px}
+.personal-pdf-section h4{font-size:.9rem}
+.band-pdf-form{display:grid;gap:7px;padding:10px;border:1px solid #2e4050;border-radius:10px;background:#101923}
+.band-pdf-form input:not([type="file"]),.band-pdf-form select{width:100%;min-width:0;min-height:38px;padding:8px;border:1px solid #394e61;border-radius:8px;background:#0b121a;color:#eef4fa;font:inherit;font-size:.76rem}
+.band-pdf-form input[type="file"]{width:100%;max-width:100%;font-size:.72rem;color:#d7e1ea}
+.band-pdf-form button{min-height:34px;padding:7px 10px;border:1px solid #52677d;border-radius:8px;background:#1b2a39;color:#edf4fb;font-size:.74rem}
+.band-pdf-row{display:grid;gap:6px;padding:10px;border:1px solid #2d3d4d;border-radius:10px;background:#101821}
+.band-pdf-row strong,.pdf-card strong{font-size:.8rem;overflow-wrap:anywhere}
+.band-pdf-row small,.pdf-card small{font-size:.7rem;line-height:1.5;color:#aebdcd;overflow-wrap:anywhere}
+.pdf-preview{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:8px;background:#090f15;color:#c8d5e2;font-size:.72rem;line-height:1.5}
+.pdf-card details,.band-pdf-row details{margin-top:7px}
+.pdf-card summary,.band-pdf-row summary{font-size:.74rem;color:#b9cbe0;cursor:pointer}
