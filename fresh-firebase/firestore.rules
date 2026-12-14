@@ -333,6 +333,8 @@ service cloud.firestore {
             && !activeBandMember(clubId, bandId)
             && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
             && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected'
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid is string
             && request.resource.data.keys().hasOnly(['userUid', 'status', 'createdAt', 'updatedAt'])
             && request.resource.data.userUid == requestUid
             && request.resource.data.status == 'pending';
