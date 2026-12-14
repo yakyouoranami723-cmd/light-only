@@ -75,7 +75,24 @@
               <article class="module-card"><span>06 / ARCHIVE</span><h3>部史・ライブ記録</h3><p>活動履歴、ライブ、スタッフ記録。</p><small>未移植</small></article>
             </div>
           </section>
-          <section id="chat-view" class="workspace-view" hidden><h3>AIアシスタント</h3><p>旧版のLight/Oto会話機能を、新しい認証・データ境界に合わせて移植します。安全なAI Gatewayが完成するまで外部AIへの送信は行いません。</p><div class="empty-state">チャット機能は移植作業中です。</div></section>
+          <section id="chat-view" class="workspace-view" hidden>
+            <h3>AIアシスタント</h3>
+            <p>会話履歴はログイン中のアカウント内だけに保存されます。AI接続は安全なGateway完成まで無効です。</p>
+            <div class="chat-toolbar"><label>応答モード<select id="chat-mode"><option value="auto">Light / 自動</option><option value="oto">Oto / 直接</option></select></label><button id="new-conversation" class="secondary" type="button">＋ 新しい会話</button></div>
+            <div class="conversation-layout">
+              <aside><h4>会話履歴</h4><div id="conversation-list" class="conversation-list" aria-live="polite"></div></aside>
+              <section class="chat-panel" aria-label="会話">
+                <div id="chat-title" class="chat-title">会話を選択してください</div>
+                <div id="message-list" class="message-list" aria-live="polite"><p class="empty-state">新しい会話を作成してください。</p></div>
+                <form id="message-form" class="message-form">
+                  <label class="sr-only" for="message-input">メッセージ</label>
+                  <textarea id="message-input" name="text" rows="2" maxlength="20000" placeholder="メッセージを入力..." required disabled></textarea>
+                  <button class="primary" type="submit" disabled>保存</button>
+                </form>
+                <p class="hint">現在は会話の保存・閲覧のみ対応。AIへの送信はまだ行いません。</p>
+              </section>
+            </div>
+          </section>
           <section id="records-view" class="workspace-view" hidden><h3>記録・資料</h3><p>記憶、機材、トラブル、写真、PDF資料を別々の権限と保存ルールで扱います。</p><div class="empty-state">記録機能は移植作業中です。</div></section>
           <section id="club-view" class="workspace-view" hidden><h3>部活運営</h3><p>部員、バンド、時間割、通知、ライブ履歴を管理します。</p><div class="empty-state">部活運営機能は移植作業中です。</div></section>
         </section>
