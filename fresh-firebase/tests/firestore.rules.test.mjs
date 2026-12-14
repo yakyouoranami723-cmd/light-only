@@ -214,49 +214,84 @@ test('a user outside the band cannot read band events', async () => {
   await assertFails(getDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a')));
 });
 
-test('an active band member can report a trouble; a non-member cannot change field/investigation state', async () => {
+test('an active band member can report a trouble with an immutable report event', async () => {
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('new-user-uid-0004').firestore();
   const troubleRef = doc(memberDb, 'clubs/club-a/bands/band-a/troubles/new-trouble');
-  await assertSucceeds(setDoc(troubleRef, {
+  const eventRef = doc(memberDb, 'clubs/club-a/bands/band-a/troubles/new-trouble/updates/report-1');
+  const reportBatch = writeBatch(memberDb);
+  reportBatch.set(troubleRef, {
     title: 'Input issue', description: 'No signal from mixer',
     equipmentId: '', priority: 'P2',
     fieldStatus: 'open', investigationStatus: 'not_started',
     reporterUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    updatedByUid: 'member-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
-  }));
+    updatedByUid: 'member-uid-0001', initialUpdateId: 'report-1', lastUpdateId: 'report-1',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  reportBatch.set(eventRef, {
+    action: 'reported', actorUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    previousFieldStatus: null, fieldStatus: 'open',
+    previousInvestigationStatus: null, investigationStatus: 'not_started',
+    note: 'No signal from mixer', createdAt: Timestamp.now()
+  });
+  await assertSucceeds(reportBatch.commit());
+  await assertSucceeds(getDoc(eventRef));
   await assertSucceeds(updateDoc(troubleRef, { description: 'Input cable checked', updatedAt: Timestamp.now() }));
   await assertFails(updateDoc(troubleRef, { fieldStatus: 'restored', updatedAt: Timestamp.now() }));
+  await assertFails(updateDoc(eventRef, { note: 'edited' }));
   await assertFails(setDoc(doc(otherDb, 'clubs/club-a/bands/band-a/troubles/forged-trouble'), {
     title: 'Forged', description: 'Forged report', equipmentId: '', priority: 'P2',
     fieldStatus: 'open', investigationStatus: 'not_started',
     reporterUid: 'new-user-uid-0004', createdByUid: 'new-user-uid-0004',
-    updatedByUid: 'new-user-uid-0004', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    updatedByUid: 'new-user-uid-0004', initialUpdateId: 'bad', lastUpdateId: 'bad',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
 
-test('band managers can update field restoration independently from cause investigation', async () => {
+test('band managers update independent trouble states with an immutable audit event', async () => {
   const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const troubleRef = doc(teacherDb, 'clubs/club-a/bands/band-a/troubles/t1');
   await env.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-a/troubles/t1'), {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a/troubles/t1'), {
       title: 'Sound issue', description: 'No output', equipmentId: 'mixer-1',
       priority: 'P1', fieldStatus: 'open', investigationStatus: 'not_started',
       reporterUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-      updatedByUid: 'member-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+      updatedByUid: 'member-uid-0001', initialUpdateId: 'report-0', lastUpdateId: 'report-0',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a/troubles/t1/updates/report-0'), {
+      action: 'reported', actorUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+      previousFieldStatus: null, fieldStatus: 'open',
+      previousInvestigationStatus: null, investigationStatus: 'not_started',
+      note: 'Initial report', createdAt: Timestamp.now()
     });
   });
   await assertSucceeds(getDoc(troubleRef));
-  await assertSucceeds(updateDoc(troubleRef, {
+  const logRef = doc(teacherDb, 'clubs/club-a/bands/band-a/troubles/t1/updates/status-1');
+  const batch = writeBatch(teacherDb);
+  batch.update(troubleRef, {
     fieldStatus: 'restored', investigationStatus: 'investigating',
-    updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
-  }));
+    updatedByUid: 'teacher-uid-0001', lastUpdateId: 'status-1', updatedAt: Timestamp.now()
+  });
+  batch.set(logRef, {
+    action: 'status_change', actorUid: 'teacher-uid-0001', createdByUid: 'teacher-uid-0001',
+    previousFieldStatus: 'open', fieldStatus: 'restored',
+    previousInvestigationStatus: 'not_started', investigationStatus: 'investigating',
+    note: 'Temporary repair completed; root cause still under investigation.',
+    createdAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/troubles/t1/updates/status-1')));
   const saved = await getDoc(troubleRef);
   assert.equal(saved.data().fieldStatus, 'restored');
   assert.equal(saved.data().investigationStatus, 'investigating');
+
   await assertFails(updateDoc(troubleRef, {
     investigationStatus: 'done', updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
   }));
+  await assertFails(updateDoc(logRef, { note: 'rewritten' }));
 });
 
 test('band equipment is managed by teachers and readable by active band members', async () => {
