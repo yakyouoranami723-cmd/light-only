@@ -570,9 +570,11 @@ async function refreshBands() {
         const election = document.createElement("div");
         election.className = "band-election";
         try {
-          const votes = await listBandVotes(band.id);
+          const [votes, activeMembers] = await Promise.all([listBandVotes(band.id), listBandMembers(band.id)]);
+          const activeUids = new Set(activeMembers.map((member) => member.uid));
+          const validVotes = votes.filter((vote) => activeUids.has(vote.id) && activeUids.has(vote.candidateUid));
           const counts = new Map();
-          for (const vote of votes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
+          for (const vote of validVotes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
           const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
           const summary = document.createElement("small");
           summary.textContent = ranked.length
