@@ -32,6 +32,7 @@ import {
 } from "./bands.js";
 import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus } from "./equipment.js";
 import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
+import { listBandEvents, createBandEvent } from "./events.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -539,6 +540,78 @@ async function renderBandOperations(card, band, membership, isTeacher) {
     }
   } catch (error) {
     section.append(makeElement("small", "", "トラブル記録を読み込めません: " + (error?.message || error)));
+  }
+  section.append(makeElement("strong", "", "活動履歴・部史"));
+  if (canManage) {
+    const eventForm = makeElement("form", "band-event-form");
+    const eventType = makeSelect(
+      [["live", "ライブ"], ["rehearsal", "練習"], ["meeting", "ミーティング"], ["recording", "録音・制作"], ["other", "その他"]],
+      "live", "イベント種別"
+    );
+    const eventTitle = document.createElement("input");
+    eventTitle.maxLength = 120;
+    eventTitle.placeholder = "イベント名";
+    eventTitle.setAttribute("aria-label", "イベント名");
+    eventTitle.required = true;
+    const occurredAt = document.createElement("input");
+    occurredAt.type = "datetime-local";
+    occurredAt.setAttribute("aria-label", "開催日時");
+    occurredAt.required = true;
+    const location = document.createElement("input");
+    location.maxLength = 200;
+    location.placeholder = "場所";
+    location.setAttribute("aria-label", "場所");
+    const summary = document.createElement("textarea");
+    summary.maxLength = 4000;
+    summary.rows = 2;
+    summary.placeholder = "概要・記録";
+    summary.setAttribute("aria-label", "概要・記録");
+    const source = document.createElement("input");
+    source.maxLength = 500;
+    source.placeholder = "出典・確認者";
+    source.setAttribute("aria-label", "出典・確認者");
+    source.required = true;
+    const eventButton = makeElement("button", "", "活動記録を追加");
+    eventButton.type = "submit";
+    eventForm.append(eventType, eventTitle, occurredAt, location, summary, source, eventButton);
+    eventForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      eventButton.disabled = true;
+      try {
+        await createBandEvent(band.id, {
+          type: eventType.value,
+          title: eventTitle.value,
+          occurredAt: occurredAt.value,
+          location: location.value,
+          summary: summary.value,
+          source: source.value
+        });
+        setStatus("活動履歴を追記しました。既存記録は変更できません。");
+        await refreshBands();
+      } catch (error) {
+        setStatus("活動履歴を追加できませんでした: " + (error?.message || error));
+        eventButton.disabled = false;
+      }
+    });
+    section.append(eventForm);
+  }
+  const eventTypeLabels = { live: "ライブ", rehearsal: "練習", meeting: "ミーティング", recording: "録音・制作", other: "その他" };
+  try {
+    const events = await listBandEvents(band.id);
+    if (!events.length) section.append(makeElement("small", "", "活動記録はまだありません。"));
+    for (const record of events) {
+      const eventCard = makeElement("article", "band-event-row");
+      const date = record.occurredAt?.toDate ? record.occurredAt.toDate() : new Date(record.occurredAt);
+      eventCard.append(
+        makeElement("strong", "", "[" + (eventTypeLabels[record.type] || "活動") + "] " + record.title),
+        makeElement("small", "", date.toLocaleString("ja-JP") + (record.location ? " / " + record.location : "")),
+        makeElement("p", "", record.summary || ""),
+        makeElement("small", "", "出典: " + (record.source || "記録なし"))
+      );
+      section.append(eventCard);
+    }
+  } catch (error) {
+    section.append(makeElement("small", "", "活動履歴を読み込めません: " + (error?.message || error)));
   }
   card.append(section);
 }
