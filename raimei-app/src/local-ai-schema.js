@@ -5,7 +5,7 @@ export const LOCAL_AI_MODEL_ESTIMATED_VRAM_BYTES_F16 = 1600000000;
 export const LOCAL_AI_MODEL_ESTIMATED_VRAM_BYTES_F32 = 1800000000;
 export const LOCAL_AI_MAX_TEST_PROMPT_LENGTH = 2000;
 export const LOCAL_AI_DIAGNOSTIC_PROMPT =
-  "次のメモを「日程」「決まっていること」「未確認のこと」の3項目に整理してください。書かれていない情報は補わず、未確認と明記してください。\\nメモ: 文化祭ライブは11月8日。出演バンドは3組。開始時刻と担当者はまだ決まっていません。";
+  "次のメモを「日程」「決まっていること」「未確認のこと」の3項目に整理してください。書かれていない情報は補わず、未確認と明記してください。\nメモ: 文化祭ライブは11月8日。出演バンドは3組。開始時刻と担当者はまだ決まっていません。";
 export const LOCAL_AI_MAX_GENERATION_TOKENS = 220;
 
 export function summarizeLocalAiCapability({
