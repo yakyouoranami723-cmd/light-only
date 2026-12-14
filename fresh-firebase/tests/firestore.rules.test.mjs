@@ -582,3 +582,15 @@ test('a user can resubmit a rejected band join request but cannot approve it', a
   await assertSucceeds(updateDoc(requestRef, { status: 'pending', updatedAt: Timestamp.now() }));
   await assertFails(updateDoc(requestRef, { status: 'approved', updatedAt: Timestamp.now() }));
 });
+
+
+test('a user cannot append new messages to an archived conversation', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/member-uid-0001/conversations/archived-1'), {
+    ownerUid: 'member-uid-0001', mode: 'auto', title: 'Archived', summary: '',
+    status: 'archived', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(db, 'users/member-uid-0001/conversations/archived-1/messages/new-message'), {
+    role: 'user', text: 'No new message', createdAt: Timestamp.now()
+  }));
+});
