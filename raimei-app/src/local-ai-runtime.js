@@ -22,6 +22,7 @@ export async function inspectLocalAiCapability() {
       secureContext,
       webGpuAvailable: false,
       adapterAvailable: false,
+      availableFeatures: [],
       crossOriginIsolated: Boolean(globalThis.crossOriginIsolated)
     });
   }
@@ -50,6 +51,8 @@ export async function inspectLocalAiCapability() {
     adapterAvailable: Boolean(adapter),
     shaderF16: features.includes("shader-f16"),
     maxBufferSize: Number(limits.maxBufferSize),
+    maxStorageBufferBindingSize: Number(limits.maxStorageBufferBindingSize),
+    availableFeatures: features,
     crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
     persistentStorage
   });
