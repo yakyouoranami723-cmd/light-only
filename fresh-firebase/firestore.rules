@@ -36,12 +36,15 @@ service cloud.firestore {
     }
 
     function bandManager(clubId, bandId) {
-      return exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
-        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
-        && (clubManager(clubId) || (
-          activeBandMember(clubId, bandId)
-          && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
-        ));
+      return clubManager(clubId) || (
+        activeBandMember(clubId, bandId)
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
+      );
+    }
+
+    function bandIsActive(clubId, bandId) {
+      return existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+        && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active';
     }
 
     function validText(value, maxLength) {
@@ -278,6 +281,7 @@ service cloud.firestore {
           && request.resource.data.masterElectionStatus == 'open';
         allow update: if (
           bandManager(clubId, bandId)
+          && resource.data.status == 'active'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'status', 'updatedAt'])
           && request.resource.data.status in ['active', 'archived']
         ) || (
@@ -299,6 +303,7 @@ service cloud.firestore {
           allow get: if self(memberUid) || bandManager(clubId, bandId);
           allow list: if activeBandMember(clubId, bandId) || bandManager(clubId, bandId);
           allow create: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
             && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
             && request.resource.data.uid == memberUid
@@ -307,11 +312,12 @@ service cloud.firestore {
             && request.resource.data.status == 'active'
             && request.resource.data.createdByUid == request.auth.uid;
           allow update: if clubManager(clubId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.uid == resource.data.uid
             && request.resource.data.role in ['member', 'master']
             && request.resource.data.status == 'active'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']);
-          allow delete: if clubManager(clubId);
+          allow delete: if clubManager(clubId) && bandIsActive(clubId, bandId);
         }
 
         match /bandmaster_votes/{voterUid} {
@@ -319,7 +325,7 @@ service cloud.firestore {
           allow list: if bandManager(clubId, bandId);
           allow create: if self(voterUid)
             && activeBandMember(clubId, bandId)
-            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
+            && bandIsActive(clubId, bandId)
             && request.resource.data.keys().hasOnly(['voterUid', 'candidateUid', 'createdAt'])
             && request.resource.data.keys().hasAll(['voterUid', 'candidateUid', 'createdAt'])
             && request.resource.data.voterUid == voterUid
@@ -362,8 +368,10 @@ service cloud.firestore {
         match /knowledge/{knowledgeId} {
           allow read: if activeBandMember(clubId, bandId) || systemAdmin();
           allow create: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.createdByUid == request.auth.uid;
           allow update: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.createdByUid == resource.data.createdByUid;
           allow delete: if false;
         }
@@ -389,11 +397,12 @@ service cloud.firestore {
         match /troubles/{troubleId} {
           allow read: if activeBandMember(clubId, bandId) || systemAdmin();
           allow create: if activeBandMember(clubId, bandId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.reporterUid == request.auth.uid
             && request.resource.data.status == 'open'
             && request.resource.data.createdByUid == request.auth.uid;
-          allow update: if bandManager(clubId, bandId)
-            || (activeBandMember(clubId, bandId)
+          allow update: if (bandManager(clubId, bandId) && bandIsActive(clubId, bandId))
+            || (activeBandMember(clubId, bandId) && bandIsActive(clubId, bandId)
               && resource.data.reporterUid == request.auth.uid
               && request.resource.data.reporterUid == resource.data.reporterUid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description', 'updatedAt', 'status']));
@@ -403,9 +412,11 @@ service cloud.firestore {
         match /documents/{documentId} {
           allow read: if activeBandMember(clubId, bandId) || systemAdmin();
           allow create: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.createdByUid == request.auth.uid
             && request.resource.data.status in ['pending', 'ready'];
           allow update: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
             && request.resource.data.createdByUid == resource.data.createdByUid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'tags', 'status', 'updatedAt']);
           allow delete: if false;
