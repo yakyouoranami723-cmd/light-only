@@ -38,7 +38,7 @@ export async function verifyFirebaseIdToken(token, projectId, fetcher = fetch, n
     if (!response.ok) throw new Error("AUTH_KEY_UNAVAILABLE");
     const keySet = await response.json();
     const cacheControl = response.headers?.get?.("cache-control") || "";
-    const maxAge = Number(/max-age=(\\d+)/i.exec(cacheControl)?.[1] || 3600);
+    const maxAge = Number(/max-age=(\d+)/i.exec(cacheControl)?.[1] || 3600);
     cached = { keys: Array.isArray(keySet.keys) ? keySet.keys : [], expiresAt: Date.now() + Math.max(60, maxAge) * 1000 };
     jwksCache.set(fetcher, cached);
   }
