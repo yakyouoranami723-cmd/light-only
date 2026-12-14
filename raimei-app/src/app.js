@@ -722,26 +722,31 @@ async function refreshBands() {
           card.append(state);
         } else {
           const joinRequest = await getOwnBandJoinRequest(band.id);
-          if (!joinRequest) {
-          const joinButton = document.createElement("button");
-          joinButton.type = "button";
-          joinButton.textContent = "このバンドへ加入申請";
-          joinButton.addEventListener("click", async () => {
-            joinButton.disabled = true;
-            try {
-              await submitBandJoinRequest(band.id);
-              setStatus("バンドへの加入申請を送信しました。");
-              await refreshBands();
-            } catch (error) {
-              setStatus("加入申請を送信できませんでした: " + (error?.message || error));
-              joinButton.disabled = false;
+          if (!joinRequest || joinRequest.status === "rejected") {
+            const joinButton = document.createElement("button");
+            joinButton.type = "button";
+            joinButton.textContent = joinRequest ? "加入申請を再送信" : "このバンドへ加入申請";
+            joinButton.addEventListener("click", async () => {
+              joinButton.disabled = true;
+              try {
+                await submitBandJoinRequest(band.id);
+                setStatus("バンドへの加入申請を送信しました。");
+                await refreshBands();
+              } catch (error) {
+                setStatus("加入申請を送信できませんでした: " + (error?.message || error));
+                joinButton.disabled = false;
+              }
+            });
+            card.append(joinButton);
+            if (joinRequest) {
+              const state = document.createElement("small");
+              state.textContent = "前回の申請は却下されました。再申請できます。";
+              card.append(state);
             }
-          });
-          card.append(joinButton);
-        } else {
-          const state = document.createElement("small");
-          state.textContent = joinRequest.status === "pending" ? "加入申請中" : "前回の加入申請: " + joinRequest.status;
-          card.append(state);
+          } else {
+            const state = document.createElement("small");
+            state.textContent = joinRequest.status === "pending" ? "加入申請中" : "所属済み";
+            card.append(state);
           }
         }
       }
