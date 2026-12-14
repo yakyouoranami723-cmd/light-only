@@ -188,13 +188,19 @@ service cloud.firestore {
 
       match /knowledge/{knowledgeId} {
         allow read: if activeClubMember(clubId) || systemAdmin();
+        // Shared knowledge is append-only to preserve provenance and audit history.
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
-          && request.resource.data.createdByUid == request.auth.uid;
-        allow update: if clubManager(clubId)
-          && request.resource.data.createdByUid == resource.data.createdByUid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'updatedAt']);
-        allow delete: if false;
+          && request.resource.data.keys().hasAll(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid
+          && validText(request.resource.data.title, 120)
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500)
+          && request.resource.data.tags is list
+          && request.resource.data.tags.size() <= 10
+          && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'both'];
+        allow update, delete: if false;
       }
 
       match /announcements/{announcementId} {
