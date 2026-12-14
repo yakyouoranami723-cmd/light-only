@@ -297,7 +297,7 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - **Trusted server機能**: 通知生成、assistant role message保存、監査ログ、バンド変更承認・退会/引継ぎなどの信頼境界は未完成。
 - **メディア**: 写真・カメラ、音声入出力、VRM/3Dアバターは未移植。PDFはテキスト抽出のみで、スキャンPDFのOCR・元バイナリ保存・画像サムネイルは未対応。
 - **記憶高度化**: 個人/部活/バンドの手動記録は実装したが、AI記憶候補、重複/競合判定、保存抑制/復元、関連人物、全文検索・ランキングは未実装。
-- **バックアップ**: 暗号化ローカルバックアップ/復元、Firestore同期、復元監査は未実装。
+- **バックアップ**: 暗号化ローカル/Firestore保管、UID一致検証付き復元、既存データを上書きしない重複スキップを基礎実装済み。復元後監査ログ・スケジュール自動化・iPhone実機検証は未実装。
 - **管理・監査**: 管理画面、全操作監査ログ、変更申請/承認、通知生成、退部/退会、バンマス交代/辞退/同票時の運用ルールは未完成。
 - PR #4はDraftのまま。main / 旧Firebase `light-65413` / GitHub Pages公開先は引き続き変更していない。
 
@@ -319,4 +319,44 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - 既存の履歴は更新/削除不可。新しい更新は親トラブルの lastUpdateId と同じIDの履歴ドキュメントを同一batchで作成することをRulesで要求。履歴なしの状態変更を拒否。
 - 現場復旧と原因調査の独立状態は維持。例えば「現場復旧済み・原因調査中」を記録できる。
 - 履歴は在籍バンドメンバー・先生/部活管理者が閲覧でき、追加はバンド管理権限または初回報告を行う在籍部員に限定。
-- App syntax/markup checksは通過。Firestore Rules Emulator **41/41 pass**（run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49251474788）。
+- App syntax/markup checksは通過。Firestore Rules Emulator **43/43 pass**（current run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258932）。
+
+
+## 18. 暗号化個人バックアップ / 復元（2026-12-14）
+
+### 暗号方式と保存先
+- パスフレーズは16〜128文字。アプリ/Firestore/localStorageへ保存しない。忘れた場合は復号できない旨をUIで案内。
+- Web Crypto APIのPBKDF2-HMAC-SHA-256（600,000 iterations）で鍵導出し、AES-256-GCMで暗号化。salt 16 bytes、IV 12 bytes、format/versionをAdditional Authenticated Dataとして認証。
+- 暗号化対象データは会話履歴・個人記憶・個人PDFの抽出テキスト。
+- プロフィール、通知、部活所属、バンド所属、部活共有データ、バンド共有データは対象外。権限・所属情報をバックアップから復元しない。
+- ローカル暗号化JSONファイルを書き出し/読み込み可能。Firestore Vaultには暗号文だけを保存（9MiB以下、300,000文字単位、最大40チャンク）。Firestore側メタデータには日時/サイズ/暗号方式/分割数などは残るが、個人本文・パスフレーズ・鍵は保存しない。
+- Firestore上の暗号化Backupは本人だけが閲覧・削除可能。チャンクもowner-only。
+- KDFはクライアント側で実行。AI Gatewayや外部AIには送信しない。
+
+### 復元設計
+- 復号後、バックアップ内UIDが現在のFirebase Auth UIDと完全一致することを必須化。
+- 個人記憶/PDF本文は本人の個人領域へ追加。既存レコードと完全一致する記憶/PDFはスキップ。既存データを上書きしない。
+- 会話履歴は通常の会話collectionへ戻さず、`conversation_archives` に読み取り専用として保存。assistant roleの過去発言はアーカイブで表示するだけで、AIの現在コンテキスト/新しい会話には混ぜない。
+- 復元アーカイブの本文・親レコードはowner-only、作成後の編集/削除は禁止。
+- 復元範囲に所属/権限/通知を含めない。バンド・部活共有領域へ個人データを復元しない。
+
+### 現行上限
+- 暗号化前JSON: 8MiB以下
+- パスフレーズ: 16〜128文字
+- Firestore Vault暗号文: 9MiB以下
+- Vault chunk: 300,000文字以下 / 最大40個
+- 1バックアップ内: 個人記憶500件、PDF50件、会話50件、会話あたりメッセージ200件、PDF100ページ/資料、最大25本文chunk/資料
+
+### 検証
+- App tests: **52/52 pass**（暗号化往復、誤パスフレーズ拒否、UID境界、バックアップスキーマ/重複比較、Vault chunk検証を含む）
+- App syntax / markup / PWA checks: pass
+- Firestore Rules Emulator: **43/43 pass**（owner-only暗号化Vaultとread-only会話archive含む）
+- Gateway tests: **8/8 pass**
+- App: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258960
+- Rules: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258932
+- Gateway: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49254258927
+
+### 未確認
+- iPhone SafariでのPBKDF2 600,000回処理時間/メモリ負荷・ファイル保存/読込、複数デバイス復元は実機未確認。
+- Firestore Vaultは暗号文のみだが、保存時刻/暗号方式/暗号化後サイズ/チャンク数といったメタデータは見える。
+- ファイル/Firestoreサイズ上限を超える場合は中断し、データを勝手に切り捨てない。
