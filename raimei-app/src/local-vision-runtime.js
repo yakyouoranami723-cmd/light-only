@@ -13,6 +13,7 @@ const TRANSFORMERS_IMPORT_URL =
 
 let model = null;
 let processor = null;
+let rawImageClass = null;
 let loadingPromise = null;
 let analysisInProgress = false;
 
@@ -60,8 +61,8 @@ export async function loadLocalVisionModel(onProgress = () => {}) {
 
     onProgress({ progress: null, text: "Transformers.js " + LOCAL_VISION_LIBRARY_VERSION + " を読み込み中..." });
     const transformers = await import(TRANSFORMERS_IMPORT_URL);
-    const { AutoModelForImageTextToText, AutoProcessor, env } = transformers;
-    if (!AutoModelForImageTextToText || !AutoProcessor || !env) {
+    const { AutoModelForImageTextToText, AutoProcessor, RawImage, env } = transformers;
+    if (!AutoModelForImageTextToText || !AutoProcessor || !RawImage || !env) {
       throw new Error("Transformers.jsの視覚モデルAPIを取得できませんでした。");
     }
 
@@ -87,6 +88,7 @@ export async function loadLocalVisionModel(onProgress = () => {}) {
     });
 
     processor = loadedProcessor;
+    rawImageClass = RawImage;
     model = loadedModel;
     onProgress({ progress: 100, text: "端末内の視覚モデルを準備できました。" });
     return { modelId: LOCAL_VISION_MODEL_ID, alreadyLoaded: false };
@@ -96,6 +98,7 @@ export async function loadLocalVisionModel(onProgress = () => {}) {
     return await loadingPromise;
   } catch (error) {
     processor = null;
+    rawImageClass = null;
     if (model?.dispose) {
       await model.dispose().catch(() => {});
     }
@@ -116,8 +119,8 @@ export async function analyzePdfPageLocally(canvas) {
   if (analysisInProgress) throw new Error("別のページを解析中です。完了してから実行してください。");
   analysisInProgress = true;
   try {
-    const { RawImage } = await import(TRANSFORMERS_IMPORT_URL);
-    const image = RawImage.fromCanvas(canvas);
+    if (!rawImageClass) throw new Error("画像読み込み機能が初期化されていません。");
+    const image = rawImageClass.fromCanvas(canvas);
     const messages = [{
       role: "user",
       content: [
@@ -157,6 +160,7 @@ export async function unloadLocalVisionModel() {
   if (model === current) {
     model = null;
     processor = null;
+    rawImageClass = null;
   }
   return true;
 }
