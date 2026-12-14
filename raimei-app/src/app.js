@@ -22,6 +22,7 @@ import { createOwnMemory, listOwnMemories } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
 import { createTimetableEntry, listTimetableEntries } from "./timetable.js";
+import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -260,6 +261,65 @@ async function openConversation(conversationId) {
   }
 }
 
+const priorityLabels = { P0: "緊急", P1: "重要", P2: "注意", P3: "通常" };
+
+async function refreshNotifications() {
+  const container = $("notification-list");
+  container.replaceChildren();
+  try {
+    const notifications = await listOwnNotifications();
+    if (!notifications.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "通知はありません。";
+      container.append(empty);
+      return;
+    }
+    for (const notice of notifications) {
+      const card = document.createElement("article");
+      card.className = "memory-card notification-card priority-" + (notice.priority || "P3");
+      const heading = document.createElement("strong");
+      heading.textContent = "[" + (priorityLabels[notice.priority] || "通常") + "] " + (notice.title || "通知");
+      const body = document.createElement("p");
+      body.textContent = notice.body || "";
+      const states = document.createElement("small");
+      states.textContent = (notice.isRead ? "既読" : "未読") + " / " + (notice.isCompleted ? "対応完了" : "未対応");
+      const actions = document.createElement("div");
+      actions.className = "notification-actions";
+      if (!notice.isRead) {
+        const read = document.createElement("button");
+        read.type = "button";
+        read.textContent = "既読にする";
+        read.addEventListener("click", async () => {
+          read.disabled = true;
+          try { await markNotificationRead(notice.id); await refreshNotifications(); }
+          catch (error) { setStatus("既読状態を更新できませんでした: " + (error?.message || error)); read.disabled = false; }
+        });
+        actions.append(read);
+      }
+      if (!notice.isCompleted) {
+        const complete = document.createElement("button");
+        complete.type = "button";
+        complete.textContent = "対応完了";
+        complete.addEventListener("click", async () => {
+          complete.disabled = true;
+          try { await markNotificationCompleted(notice.id); await refreshNotifications(); }
+          catch (error) { setStatus("対応状態を更新できませんでした: " + (error?.message || error)); complete.disabled = false; }
+        });
+        actions.append(complete);
+      }
+      card.append(heading, body, states, actions);
+      container.append(card);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "通知を読み込めませんでした: " + (error?.message || error);
+    container.append(message);
+  }
+}
+$("refresh-notifications").addEventListener("click", () => void refreshNotifications());
+
 async function refreshTimetable() {
   const container = $("timetable-list");
   container.replaceChildren();
@@ -423,6 +483,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     showWorkspaceView(tab.dataset.view);
     if (tab.dataset.view === "chat-view") void refreshConversationList();
+    if (tab.dataset.view === "home-view") void refreshNotifications();
     if (tab.dataset.view === "records-view") void refreshMemoryList();
     if (tab.dataset.view === "club-view") { void refreshClubKnowledge(); void refreshAnnouncements(); void refreshTimetable(); }
   });
