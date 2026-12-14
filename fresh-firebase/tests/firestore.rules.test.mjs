@@ -10,6 +10,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   Timestamp,
+  deleteDoc,
   doc,
   getDoc,
   setDoc,
@@ -752,4 +753,18 @@ test('personal PDF owners can delete their own parent and chunks together', asyn
   batch.delete(chunkRef);
   batch.delete(parentRef);
   await assertSucceeds(batch.commit());
+});
+
+
+test('users can delete their own personal memories but cannot delete another users memory', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users/member-uid-0001/memories/delete-me'), {
+      ownerUid: 'member-uid-0001', category: 'note', details: 'Private',
+      source: 'Manual', certainty: 'confirmed', validity: 'current', schemaVersion: 1
+    });
+  });
+  await assertFails(deleteDoc(doc(otherDb, 'users/member-uid-0001/memories/delete-me')));
+  await assertSucceeds(deleteDoc(doc(ownerDb, 'users/member-uid-0001/memories/delete-me')));
 });
