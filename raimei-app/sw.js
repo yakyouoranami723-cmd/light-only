@@ -40,6 +40,7 @@ const SHELL_FILES = [
   "./src/backup-schema.js",
   "./src/personal-backup.js",
   "./src/backup-vault.js",
+  "./src/backup-vault-schema.js",
 ];
 
 self.addEventListener("install", (event) => {
