@@ -53,7 +53,10 @@ function showWorkspaceView(viewId) {
 }
 
 document.querySelectorAll(".workspace-tab").forEach((tab) => {
-  tab.addEventListener("click", () => showWorkspaceView(tab.dataset.view));
+  tab.addEventListener("click", () => {
+    showWorkspaceView(tab.dataset.view);
+    if (tab.dataset.view === "chat-view") void refreshConversationList();
+  });
 });
 
 function setBusy(form, busy) {
