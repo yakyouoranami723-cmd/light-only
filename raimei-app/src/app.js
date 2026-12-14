@@ -38,6 +38,20 @@ import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 import { parseModeCommand } from "./mode-commands.js";
 import { getWorkspaceAccess } from "./access-policy.js";
+import { encryptBackup, decryptBackup } from "./backup-crypto.js";
+import { validatePersonalBackupSnapshot } from "./backup-schema.js";
+import {
+  exportPersonalBackupSnapshot,
+  restorePersonalBackupSnapshot,
+  listRestoredConversationArchives,
+  listRestoredConversationMessages
+} from "./personal-backup.js";
+import {
+  saveEncryptedBackupToVault,
+  listEncryptedBackups,
+  readEncryptedBackupFromVault,
+  deleteEncryptedBackupFromVault
+} from "./backup-vault.js";
 import { extractPdfInBrowser, savePdfDocument, listOwnPdfDocuments, listBandPdfDocuments, readPdfDocument, deleteOwnPdfDocument } from "./pdf-documents.js";
 
 const $ = (id) => document.getElementById(id);
@@ -246,6 +260,146 @@ const certaintyLabels = {
   confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認"
 };
 const validityLabels = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
+
+function downloadBackupEnvelope(envelope) {
+  const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  anchor.href = url;
+  anchor.download = "raimei-personal-backup-" + stamp + ".json";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function backupCounts(snapshot) {
+  return "会話 " + snapshot.conversations.length + "件 / 個人記憶 " +
+    snapshot.memories.length + "件 / PDF " + snapshot.documents.length + "件";
+}
+
+async function refreshConversationArchives() {
+  const container = $("conversation-archive-list");
+  container.replaceChildren();
+  try {
+    const archives = await listRestoredConversationArchives();
+    if (!archives.length) {
+      container.append(makeElement("p", "hint", "バックアップから復元した会話はありません。"));
+      return;
+    }
+    for (const archive of archives) {
+      const button = makeElement(
+        "button",
+        "conversation-item conversation-archive-item",
+        (archive.title || "復元した会話") + "（読み取り専用 / " + archive.messageCount + "件）"
+      );
+      button.type = "button";
+      button.addEventListener("click", () => void openConversationArchive(archive.id));
+      container.append(button);
+    }
+  } catch (error) {
+    container.append(makeElement("p", "hint", "復元会話を読み込めませんでした: " + (error?.message || error)));
+  }
+}
+
+async function openConversationArchive(archiveId) {
+  try {
+    const archives = await listRestoredConversationArchives();
+    const archive = archives.find((item) => item.id === archiveId);
+    if (!archive) throw new Error("復元アーカイブが見つかりません。");
+    const messages = await listRestoredConversationMessages(archiveId);
+    appState.activeConversationId = null;
+    $("chat-title").textContent = (archive.title || "復元した会話") + "（読み取り専用アーカイブ）";
+    renderMessages(messages);
+    setChatEnabled(false);
+    setStatus("バックアップから復元した会話を表示中です。通常のAI会話には接続されていません。");
+  } catch (error) {
+    setStatus("復元会話を開けませんでした: " + (error?.message || error));
+  }
+}
+
+async function refreshBackupVault() {
+  const container = $("backup-vault-list");
+  container.replaceChildren();
+  try {
+    const backups = await listEncryptedBackups();
+    if (!backups.length) {
+      container.append(makeElement("p", "hint", "Firestoreに保管した暗号化バックアップはありません。"));
+      return;
+    }
+    for (const backup of backups) {
+      const card = makeElement("article", "memory-card backup-vault-card");
+      const createdAt = backup.createdAt?.toDate ? backup.createdAt.toDate() : new Date(backup.createdAt);
+      card.append(
+        makeElement("strong", "", createdAt.toLocaleString("ja-JP") + " のバックアップ"),
+        makeElement("small", "", (backup.encryptedBytes || 0).toLocaleString("ja-JP") + " bytes / " + backup.chunkCount + "分割 / 暗号化済み")
+      );
+      const actions = makeElement("div", "backup-vault-actions");
+      const download = makeElement("button", "", "暗号化ファイルを保存");
+      download.type = "button";
+      download.addEventListener("click", async () => {
+        download.disabled = true;
+        try {
+          const envelope = await readEncryptedBackupFromVault(backup.id);
+          downloadBackupEnvelope(envelope);
+          setStatus("暗号化バックアップをファイルとして保存しました。復号パスフレーズは別に保管してください。");
+        } catch (error) {
+          setStatus("バックアップを読み込めませんでした: " + (error?.message || error));
+        } finally {
+          download.disabled = false;
+        }
+      });
+      const restore = makeElement("button", "", "復元");
+      restore.type = "button";
+      restore.addEventListener("click", async () => {
+        const passphrase = window.prompt("バックアップのパスフレーズを入力してください。入力内容は保存されません。");
+        if (passphrase === null) return;
+        restore.disabled = true;
+        try {
+          const envelope = await readEncryptedBackupFromVault(backup.id);
+          const snapshot = await decryptBackup(envelope, passphrase);
+          validatePersonalBackupSnapshot(snapshot, appState.uid);
+          const confirmed = window.confirm(
+            "この暗号化バックアップを現在のアカウントへ追加復元しますか？\n" +
+            backupCounts(snapshot) +
+            "\n\n重複する記憶/PDF/会話は可能な範囲でスキップします。既存データは上書きしません。"
+          );
+          if (!confirmed) return;
+          const result = await restorePersonalBackupSnapshot(snapshot);
+          setStatus(
+            "バックアップを復元しました。記憶 " + result.memories.added + "件追加、PDF " +
+            result.documents.added + "件追加、会話アーカイブ " + result.conversations.added + "件追加。"
+          );
+          await Promise.all([refreshMemoryList(), refreshOwnPdfDocuments(), refreshConversationArchives()]);
+        } catch (error) {
+          setStatus("バックアップを復元できませんでした: " + (error?.message || error));
+        } finally {
+          restore.disabled = false;
+        }
+      });
+      const remove = makeElement("button", "", "削除");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Firestore上の暗号化バックアップを削除しますか？")) return;
+        remove.disabled = true;
+        try {
+          await deleteEncryptedBackupFromVault(backup.id);
+          await refreshBackupVault();
+          setStatus("暗号化バックアップを削除しました。");
+        } catch (error) {
+          setStatus("バックアップを削除できませんでした: " + (error?.message || error));
+          remove.disabled = false;
+        }
+      });
+      actions.append(download, restore, remove);
+      card.append(actions);
+      container.append(card);
+    }
+  } catch (error) {
+    container.append(makeElement("p", "hint", "バックアップ一覧を読み込めませんでした: " + (error?.message || error)));
+  }
+}
 
 async function refreshOwnPdfDocuments() {
   const container = $("personal-pdf-list");
@@ -1239,9 +1393,9 @@ document.querySelectorAll(".tab").forEach((tab) => {
 document.querySelectorAll(".workspace-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     showWorkspaceView(tab.dataset.view);
-    if (tab.dataset.view === "chat-view") void refreshConversationList();
+    if (tab.dataset.view === "chat-view") { void refreshConversationList(); void refreshConversationArchives(); }
     if (tab.dataset.view === "home-view") void refreshNotifications();
-    if (tab.dataset.view === "records-view") { void refreshMemoryList(); void refreshOwnPdfDocuments(); }
+    if (tab.dataset.view === "records-view") { void refreshMemoryList(); void refreshOwnPdfDocuments(); void refreshBackupVault(); }
     if (tab.dataset.view === "club-view") {
       void refreshClubKnowledge();
       void refreshAnnouncements();
@@ -1399,6 +1553,82 @@ $("personal-pdf-form").addEventListener("submit", async (event) => {
   }
 });
 $("refresh-personal-pdfs").addEventListener("click", () => void refreshOwnPdfDocuments());
+
+$("personal-backup-create-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const passphrase = String(data.get("passphrase") || "");
+  const confirmation = String(data.get("passphraseConfirm") || "");
+  const destination = event.submitter?.value || "file";
+  if (passphrase !== confirmation) {
+    setStatus("パスフレーズの確認が一致しません。");
+    return;
+  }
+  const button = event.submitter;
+  button.disabled = true;
+  setStatus("個人データをまとめて暗号化しています...");
+  try {
+    const snapshot = await exportPersonalBackupSnapshot();
+    const envelope = await encryptBackup(snapshot, passphrase);
+    if (destination === "vault") {
+      const saved = await saveEncryptedBackupToVault(envelope);
+      setStatus("暗号化バックアップをFirestoreへ保存しました。保存内容は暗号化済みです（" + saved.chunkCount + "分割）。");
+      await refreshBackupVault();
+    } else {
+      downloadBackupEnvelope(envelope);
+      setStatus("暗号化バックアップファイルを作成しました。パスフレーズは別の場所に保管してください。");
+    }
+  } catch (error) {
+    setStatus("バックアップを作成できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("personal-backup-restore-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const file = data.get("backupFile");
+  const passphrase = String(data.get("passphrase") || "");
+  const button = form.querySelector("button[type='submit']");
+  if (!file || !file.name) {
+    setStatus("バックアップファイルを選択してください。");
+    return;
+  }
+  button.disabled = true;
+  try {
+    if (file.size > 16 * 1024 * 1024) throw new Error("バックアップファイルは16MB以下にしてください。");
+    const envelope = JSON.parse(await file.text());
+    const snapshot = await decryptBackup(envelope, passphrase);
+    validatePersonalBackupSnapshot(snapshot, appState.uid);
+    const confirmed = window.confirm(
+      "このバックアップを現在のアカウントへ追加復元しますか？\n" +
+      backupCounts(snapshot) +
+      "\n\n既存データは上書きせず、重複する記憶/PDF/会話はスキップします。"
+    );
+    if (!confirmed) return;
+    const result = await restorePersonalBackupSnapshot(snapshot);
+    form.reset();
+    setStatus(
+      "復元完了。記憶 " + result.memories.added + "件、PDF " +
+      result.documents.added + "件、会話アーカイブ " + result.conversations.added + "件を追加しました。"
+    );
+    await Promise.all([
+      refreshMemoryList(),
+      refreshOwnPdfDocuments(),
+      refreshConversationArchives(),
+      refreshBackupVault()
+    ]);
+  } catch (error) {
+    setStatus("バックアップを復元できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("refresh-backup-vault").addEventListener("click", () => void refreshBackupVault());
 
 $("memory-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1589,6 +1819,8 @@ async function renderSignedInUser(user) {
       await Promise.all([
         refreshConversationList(),
         refreshOwnPdfDocuments(),
+        refreshConversationArchives(),
+        refreshBackupVault(),
         refreshNotifications(),
         refreshClubKnowledge(),
         refreshAnnouncements(),
@@ -1653,6 +1885,8 @@ if (!firebaseConfigured) {
     $("chat-title").textContent = "会話を選択してください";
     $("memory-list").replaceChildren();
     $("personal-pdf-list").replaceChildren();
+    $("backup-vault-list").replaceChildren();
+    $("conversation-archive-list").replaceChildren();
     $("notification-list").replaceChildren();
     setChatEnabled(false);
     showPanel("login-panel");
