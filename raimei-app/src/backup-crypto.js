@@ -5,7 +5,7 @@ export const BACKUP_CIPHER = "AES-256-GCM";
 export const BACKUP_ITERATIONS = 600000;
 export const BACKUP_MAX_PLAINTEXT_BYTES = 8 * 1024 * 1024;
 export const BACKUP_MAX_ENVELOPE_BYTES = 12 * 1024 * 1024;
-export const BACKUP_PASSPHRASE_MIN = 12;
+export const BACKUP_PASSPHRASE_MIN = 16;
 export const BACKUP_PASSPHRASE_MAX = 128;
 
 const ADDITIONAL_DATA = new TextEncoder().encode(BACKUP_FORMAT + ":" + BACKUP_VERSION);
@@ -21,7 +21,7 @@ export function validateBackupPassphrase(passphrase) {
   if (typeof passphrase !== "string" ||
       passphrase.length < BACKUP_PASSPHRASE_MIN ||
       passphrase.length > BACKUP_PASSPHRASE_MAX) {
-    throw new Error("バックアップ用パスフレーズは12〜128文字で設定してください。");
+    throw new Error("バックアップ用パスフレーズは16〜128文字で設定してください。");
   }
   return passphrase;
 }
