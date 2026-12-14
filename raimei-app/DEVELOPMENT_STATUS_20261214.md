@@ -3,7 +3,7 @@
 更新日: 2026-12-14 JST
 作業ブランチ: `raimei/app-rebuild-2026-12-14`
 基点: `raimei/fresh-firebase-foundation`
-状態: P0認証・参加申請 / P1チャット履歴・個人記憶の基礎実装 / Gateway安全骨格
+状態: P0認証・参加申請 / P1チャット・個人記憶・共有知識・部活運用の一部 / Gateway安全骨格
 公開 main・Firebase本番・GitHub Pagesには変更なし。
 
 ## 1. 開発の最優先方針
@@ -199,3 +199,39 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 5. Gatewayのデプロイ前設定・レート制限・実Firebase ID token検証。AI Providerは別途審査後。
 6. PDF/写真/音声/VRM/通知/バックアップ、管理者画面を移植。
 7. 最後にFirebase Consoleのユーザー操作をまとめて依頼し、iPhone Safari実機QAへ進む。
+
+
+## 13. 部活共有機能・通知（2026-12-14 続行）
+
+### 共有知識
+- `clubs/{clubId}/knowledge` の一覧/追記を実装。全アクティブ部員が閲覧でき、追記は先生/部活管理者のみ。
+- title/details/tags/source/certainty/validity/createdByUidを保存。
+- sourceは必須。既存レコードはRulesでupdate/delete不可のappend-only。訂正は新しい記録を追記する設計。
+
+### お知らせ
+- `clubs/{clubId}/announcements` の一覧/投稿を実装。部員は閲覧、先生/部活管理者はP0-P3重要度付きで投稿可能。
+- title/body/priority/createdByUidを保存。Rulesで不正なpriority・一般部員の投稿・既存投稿の編集/削除を拒否。
+
+### 部活予定
+- `clubs/{clubId}/timetables` の一覧/登録を実装。先生/部活管理者が登録し、部員が閲覧。
+- startAt/endAt、場所、メモを保存。終了が開始以前の予定、一般部員の登録、既存予定の編集/削除をRulesで拒否。
+- 現時点は追記型。予定変更は既存予定を上書きせず、別途変更記録/新予定として扱う方針。
+
+### 個人通知
+- `users/{uid}/notifications` の一覧、既読化、対応完了化を実装。
+- 既読（isRead/readAt）と対応完了（isCompleted/completedAt）は独立して保持。
+- 通知作成/削除はtrusted server only。クライアントは本人の通知状態のみ更新可能。
+- 通知の発生元/配信Workerは未実装。現段階ではUIと権限境界のみ。
+
+### 検証（現行CI）
+- App unit tests: **19/19 pass**。App syntax checks: **pass**。
+- Firestore Rules Emulator: **24/24 pass**。共有知識のappend-only、出典必須、管理者のみ投稿、お知らせの権限/重要度/immutability、予定の時間整合性、通知の既読/対応完了独立を検証。
+- Gateway tests: **8/8 pass**。
+- App CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49212567101
+- Rules CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49212567207
+- Gateway CI: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49212567125
+
+### 未実装の重要機能
+- バンド作成申請→先生承認、結成メンバー投票による初代バンマス、通常加入申請→バンマス承認、バンマス不在時の先生対応、同時複数バンマス禁止/引継ぎ、締切後特例の先生最終承認。仕様の一部（投票同票・辞退等）は未決定のため、勝手な仕様を入れず後続工程で実装。
+- 機材カルテ、トラブル（現場復旧/原因調査を別状態）、イベント/部史、写真/PDF、音声/3D、バックアップ/復元。
+- 通知を作成するtrusted server側の発生ルール、送信者色、重要度P0-P3、既読/対応完了の通知生成は未接続。
