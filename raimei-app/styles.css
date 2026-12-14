@@ -53,3 +53,28 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .workspace-view{padding:4px 0 12px}.workspace-view h3{font-size:1.05rem}
 .empty-state{margin-top:14px;padding:24px 14px;text-align:center;border:1px dashed #43566b;border-radius:12px;color:#aebdcd;font-size:.86rem}
 @media(max-width:380px){.module-grid{grid-template-columns:1fr}.module-card{min-height:unset}}
+
+/* Private chat workspace */
+.chat-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.8fr);gap:10px;align-items:end;margin:14px 0}
+.chat-toolbar label{font-size:.78rem}
+.chat-toolbar select{width:100%;min-height:42px;border:1px solid #354354;border-radius:9px;background:#0d131b;color:#edf2f7;padding:8px}
+.chat-toolbar .secondary{margin:0;min-height:42px}
+.conversation-layout{display:grid;grid-template-columns:minmax(110px,.34fr) minmax(0,1fr);gap:10px;min-height:350px}
+.conversation-layout aside,.chat-panel{min-width:0;border:1px solid #2c3a49;border-radius:12px;background:#0e151d;padding:10px}
+.conversation-layout h4{margin:2px 0 10px;font-size:.8rem;color:#cbd8e5}
+.conversation-list{display:grid;gap:6px}
+.conversation-item{width:100%;padding:9px 8px;text-align:left;white-space:normal;overflow-wrap:anywhere;border:1px solid #354354;border-radius:8px;background:#17212c;color:#cbd8e5;font-size:.76rem}
+.conversation-item.active{border-color:#a8c0d8;background:#25394c;color:#fff}
+.chat-panel{display:flex;flex-direction:column;gap:9px}
+.chat-title{font-size:.84rem;font-weight:700;color:#e8f0f7;overflow-wrap:anywhere}
+.message-list{display:flex;flex:1;flex-direction:column;gap:8px;min-height:210px;max-height:420px;overflow:auto}
+.message-bubble{max-width:95%;padding:9px 10px;border-radius:10px;background:#1a2632;align-self:flex-start;overflow-wrap:anywhere}
+.message-bubble.from-user{align-self:flex-end;background:#dce9f5;color:#15202b}
+.message-bubble strong{font-size:.68rem;opacity:.8}
+.message-bubble p{white-space:pre-wrap;margin:4px 0 0;font-size:.82rem;line-height:1.55;color:inherit}
+.message-form{display:grid;gap:7px}
+.message-form textarea{resize:vertical;min-height:58px}
+.message-form button{min-height:40px}
+.message-form button:disabled,.message-form textarea:disabled{opacity:.45}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:420px){.conversation-layout{grid-template-columns:1fr}.conversation-layout aside{max-height:150px;overflow:auto}.conversation-list{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-toolbar{grid-template-columns:1fr 1fr}}
