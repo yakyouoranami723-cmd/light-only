@@ -212,16 +212,71 @@ test('a user outside the band cannot read band events', async () => {
   await assertFails(getDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a')));
 });
 
-test('an active band member can report a trouble; a non-member cannot', async () => {
+test('an active band member can report a trouble; a non-member cannot change field/investigation state', async () => {
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('new-user-uid-0004').firestore();
-  await assertSucceeds(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/troubles/new-trouble'), {
+  const troubleRef = doc(memberDb, 'clubs/club-a/bands/band-a/troubles/new-trouble');
+  await assertSucceeds(setDoc(troubleRef, {
+    title: 'Input issue', description: 'No signal from mixer',
+    equipmentId: '', priority: 'P2',
+    fieldStatus: 'open', investigationStatus: 'not_started',
     reporterUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
-    status: 'open', description: 'Input issue', createdAt: Timestamp.now()
+    updatedByUid: 'member-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
+  await assertSucceeds(updateDoc(troubleRef, { description: 'Input cable checked', updatedAt: Timestamp.now() }));
+  await assertFails(updateDoc(troubleRef, { fieldStatus: 'restored', updatedAt: Timestamp.now() }));
   await assertFails(setDoc(doc(otherDb, 'clubs/club-a/bands/band-a/troubles/forged-trouble'), {
+    title: 'Forged', description: 'Forged report', equipmentId: '', priority: 'P2',
+    fieldStatus: 'open', investigationStatus: 'not_started',
     reporterUid: 'new-user-uid-0004', createdByUid: 'new-user-uid-0004',
-    status: 'open', description: 'Forged', createdAt: Timestamp.now()
+    updatedByUid: 'new-user-uid-0004', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
+test('band managers can update field restoration independently from cause investigation', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const troubleRef = doc(teacherDb, 'clubs/club-a/bands/band-a/troubles/t1');
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-a/troubles/t1'), {
+      title: 'Sound issue', description: 'No output', equipmentId: 'mixer-1',
+      priority: 'P1', fieldStatus: 'open', investigationStatus: 'not_started',
+      reporterUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+      updatedByUid: 'member-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  await assertSucceeds(updateDoc(troubleRef, {
+    fieldStatus: 'restored', investigationStatus: 'investigating',
+    updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
+  }));
+  const saved = await getDoc(troubleRef);
+  assert.equal(saved.data().fieldStatus, 'restored');
+  assert.equal(saved.data().investigationStatus, 'investigating');
+  await assertFails(updateDoc(troubleRef, {
+    investigationStatus: 'done', updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
+  }));
+});
+
+test('band equipment is managed by teachers and readable by active band members', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const equipmentRef = doc(teacherDb, 'clubs/club-a/bands/band-a/equipment/mixer-1');
+  await assertSucceeds(setDoc(equipmentRef, {
+    name: 'Main Mixer', category: 'PA', manufacturer: 'Example', model: 'MX-8',
+    location: 'Audio room', notes: '', status: 'available',
+    createdByUid: 'teacher-uid-0001', updatedByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/equipment/mixer-1')));
+  await assertSucceeds(updateDoc(equipmentRef, {
+    status: 'maintenance', updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
+  }));
+  await assertFails(updateDoc(doc(memberDb, 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+    status: 'retired', updatedByUid: 'member-uid-0001', updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/equipment/forged'), {
+    name: 'Fake', category: 'PA', manufacturer: '', model: '', location: '', notes: '',
+    status: 'available', createdByUid: 'member-uid-0001', updatedByUid: 'member-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
 
