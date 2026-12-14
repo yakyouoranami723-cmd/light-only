@@ -140,7 +140,7 @@ async function restoreMemories(uid, memories) {
     limit(501)
   ));
   const existing = existingSnapshot.docs.map((item) => item.data());
-  const batch = writeBatch(db);
+  let batch = writeBatch(db);
   let pending = 0;
   let added = 0;
   let skipped = 0;
@@ -166,6 +166,7 @@ async function restoreMemories(uid, memories) {
     added += 1;
     if (pending >= 450) {
       await batch.commit();
+      batch = writeBatch(db);
       pending = 0;
     }
   }
@@ -241,8 +242,9 @@ async function restoreDocuments(uid, documents) {
 async function restoreConversationArchives(uid, conversations) {
   const existingSnapshot = await getDocs(query(
     collection(db, "users", uid, "conversation_archives"),
-    limit(100)
+    limit(501)
   ));
+  if (existingSnapshot.size > 500) throw new Error("復元済み会話アーカイブが500件を超えています。");
   const existingSourceIds = new Set(existingSnapshot.docs.map((item) => item.data().sourceConversationId));
   let added = 0;
   let skipped = 0;
@@ -289,11 +291,9 @@ async function restoreConversationArchives(uid, conversations) {
 export async function restorePersonalBackupSnapshot(snapshot) {
   const uid = currentUid();
   const valid = validatePersonalBackupSnapshot(snapshot, uid);
-  const [memoryResult, documentResult, conversationResult] = await Promise.all([
-    restoreMemories(uid, valid.memories),
-    restoreDocuments(uid, valid.documents),
-    restoreConversationArchives(uid, valid.conversations)
-  ]);
+  const memoryResult = await restoreMemories(uid, valid.memories);
+  const documentResult = await restoreDocuments(uid, valid.documents);
+  const conversationResult = await restoreConversationArchives(uid, valid.conversations);
   return {
     memories: memoryResult,
     documents: documentResult,
