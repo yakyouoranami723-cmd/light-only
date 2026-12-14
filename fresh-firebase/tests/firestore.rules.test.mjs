@@ -480,3 +480,45 @@ test('teacher confirms one elected bandmaster and cannot leave two masters activ
   });
   await assertFails(invalidBatch.commit());
 });
+
+
+test('a club member can request band membership and a band authority can approve', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/club-a/bands/band-join'), {
+      bandId: 'band-join', name: 'Join Band', status: 'active', masterUid: 'teacher-uid-0001'
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-join/members/teacher-uid-0001'), {
+      uid: 'teacher-uid-0001', role: 'master', status: 'active'
+    });
+  });
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(memberDb, 'clubs/club-a/bands/band-join/join_requests/member-uid-0001'), {
+    userUid: 'member-uid-0001', status: 'pending',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const batch = writeBatch(teacherDb);
+  batch.set(doc(teacherDb, 'clubs/club-a/bands/band-join/members/member-uid-0001'), {
+    uid: 'member-uid-0001', displayName: 'Member', role: 'member', status: 'active',
+    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  batch.update(doc(teacherDb, 'clubs/club-a/bands/band-join/join_requests/member-uid-0001'), {
+    status: 'approved', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test('a user can resubmit a rejected band join request but cannot approve it', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-resubmit/join_requests/member-uid-0001'), {
+      userUid: 'member-uid-0001', status: 'rejected',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const requestRef = doc(memberDb, 'clubs/club-a/bands/band-resubmit/join_requests/member-uid-0001');
+  await assertSucceeds(updateDoc(requestRef, { status: 'pending', updatedAt: Timestamp.now() }));
+  await assertFails(updateDoc(requestRef, { status: 'approved', updatedAt: Timestamp.now() }));
+});
