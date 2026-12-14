@@ -10,7 +10,7 @@ export function createClubKnowledgeRecord({ uid, title, details, tags = [], sour
   if (!Array.isArray(tags) || tags.length > 10 || tags.some((tag) => typeof tag !== "string" || tag.trim().length > 32)) {
     throw new Error("タグは最大10個、各32文字以内です。");
   }
-  if (typeof source !== "string" || source.length > 500) throw new Error("出典は500文字以内です。");
+  if (typeof source !== "string" || !source.trim() || source.length > 500) throw new Error("出典は1〜500文字で入力してください。");
   if (!KNOWLEDGE_CERTAINTIES.includes(certainty)) throw new Error("確度の指定が不正です。");
   if (!KNOWLEDGE_VALIDITIES.includes(validity)) throw new Error("有効期間の指定が不正です。");
   return {
