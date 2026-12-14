@@ -310,3 +310,13 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - ネットワーク状態を画面上に表示し、オフラインではログイン/読み書きができないことを明記。キャッシュ対象はアプリシェルであり、完全オフライン動作やFirestoreローカル永続化の受け入れは未確認。
 - PWA markup / shell-cache testsを追加。全 `src/*.js` をPWA shell cacheに含むことをCIで検証。
 - iPhone Safari「ホーム画面に追加」、standalone起動、アップデート挙動、通信断時の画面は実機未確認。main未反映なので現行Pages本番にはまだ表示されない。
+
+
+## 17. トラブル対応の監査履歴（2026-12-14）
+
+- トラブル報告の作成と初回報告イベントを同一Firestore batchで保存。
+- 管理者/バンマスが現場復旧または原因調査の状態を更新すると、変更前/変更後の2軸状態、実行者UID、時刻、対応メモを別サブコレクションへ追記。
+- 既存の履歴は更新/削除不可。新しい更新は親トラブルの lastUpdateId と同じIDの履歴ドキュメントを同一batchで作成することをRulesで要求。履歴なしの状態変更を拒否。
+- 現場復旧と原因調査の独立状態は維持。例えば「現場復旧済み・原因調査中」を記録できる。
+- 履歴は在籍バンドメンバー・先生/部活管理者が閲覧でき、追加はバンド管理権限または初回報告を行う在籍部員に限定。
+- App syntax/markup checksは通過。Firestore Rules Emulator **41/41 pass**（run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49251474788）。
