@@ -9,7 +9,7 @@
 - Firebase Auth UIDを唯一のユーザー内部IDとする。パスワードをFirestore・localStorage・画面へ保存しない。
 - 個人会話・個人記憶は本人だけが閲覧できる。先生・管理者に個人会話を自動公開しない。
 - 旧アカウント、旧userKey、旧記憶、旧写真、旧部史は移行しない。
-- 添付ファイルとrelated共有scopeは初期状態で無効。
+- 元画像/PDFのバイナリ添付とrelated共有scopeは初期状態で無効。PDFはブラウザ内で文字抽出し、抽出テキストだけを個人/バンド領域へ保存する機能を別途実装中。
 
 ## Firestoreの構造
 Firestoreはフォルダ型ではなくDocument/Collection型です。コレクションは最初のドキュメントを書いたときに自動で現れます。空のコレクションだけを手作業で並べる必要はありません。
@@ -98,11 +98,29 @@ npm run create:club
 - users/{uid}/preferences
 - users/{uid}/conversations/{conversationId}/messages
 - users/{uid}/memories
+- users/{uid}/documents/{documentId}/chunks
 - users/{uid}/notifications
 - clubs/{clubId}/members、join_requests、knowledge、announcements、timetables、audit_logs
-- clubs/{clubId}/bands/{bandId}/members、join_requests、knowledge、events、equipment、troubles、documents
+- clubs/{clubId}/bands/{bandId}/members、join_requests、bandmaster_votes、knowledge、events、equipment、troubles、documents/{documentId}/chunks
 
 最初のドキュメントが書かれるまでは、Firestore Consoleに各空コレクションが表示されないのが正常です。
 
+## アプリ実装の現状（2026-12-14）
+
+実装ブランチの raimei-app/ には、次のクライアント機能を追加しています。
+- UID-first Email/Password認証、プロフィール、部活参加申請/先生承認
+- 個人会話の履歴保存、一覧、タイトル変更、アーカイブ
+- 個人記憶、個人PDF文字抽出/保存/削除
+- 部活/バンド共有知識、お知らせ、予定、個人通知
+- バンド結成申請、初代バンマス投票、加入申請、機材カルテ、トラブル2軸、活動履歴
+- PWA manifest / service workerのアプリシェルキャッシュ
+
+現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。PDFはブラウザ内テキスト抽出のみで、元バイナリをアップロードせず、スキャン画像PDFのOCRもしません。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
+
 ## 未完了
-このパッケージはFirebase AuthとFirestoreの土台です。Light/Otoのチャット画面、モデル接続、音声、添付、アバター、管理UIはまだ含みません。RulesのEmulatorテストが成功するまで本番デプロイは完了扱いにしません。
+- 新規Firebase Project作成、Auth/Firestore実接続、Rules/Indexes本番デプロイ、GitHub Pages Authorized Domain、初期管理者/部活作成
+- AI Provider選定、未成年利用条件・外部送信範囲・保持期間・費用審査、Gateway deploy / rate limit
+- 写真/カメラ、音声入出力、VRM/3D、管理画面/監査、通知生成、バックアップ/復元
+- iPhone Safariでのホーム画面追加/実機QA
+
+Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Firebase環境・iPhoneでの成功を意味しません。本番デプロイは別ゲートとして扱います。
