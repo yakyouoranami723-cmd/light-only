@@ -21,7 +21,11 @@ test("every static app.js element lookup exists in index.html", () => {
 });
 
 test("workspace tabs reference existing workspace views", () => {
-  const views = new Set([...html.matchAll(/class="workspace-view"[^>]*id="([^"]+)"/g)].map((match) => match[1]));
+  const views = new Set(
+    [...html.matchAll(/<[^>]*class="[^"]*\\bworkspace-view\\b[^"]*"[^>]*>/g)]
+      .map((match) => match[0].match(/\\bid="([^"]+)"/)?.[1])
+      .filter(Boolean)
+  );
   const tabs = [...html.matchAll(/class="workspace-tab"[^>]*data-view="([^"]+)"/g)].map((match) => match[1]);
   assert.ok(tabs.length > 0, "No workspace tabs found");
   for (const view of tabs) assert.ok(views.has(view), "Missing workspace view: " + view);
