@@ -26,7 +26,7 @@ test("local visual model remains disabled without secure WebGPU and shader-f16",
 test("local visual model is pinned to the Japanese-capable LFM2.5-VL ONNX checkpoint", () => {
   assert.equal(LOCAL_VISION_MODEL_ID, "LiquidAI/LFM2.5-VL-450M-ONNX");
   assert.equal(LOCAL_VISION_ESTIMATED_DOWNLOAD_BYTES, 770 * 1024 * 1024);
-  assert.ok(LOCAL_VISION_PROMPT.includes("日本語") === false || LOCAL_VISION_PROMPT.length > 100);
+  assert.ok(LOCAL_VISION_PROMPT.includes("日本語で回答してください"));
   assert.ok(LOCAL_VISION_PROMPT.includes("推測で補わない"));
 });
 
