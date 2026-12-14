@@ -575,7 +575,7 @@ service cloud.firestore {
 
           match /updates/{updateId} {
             allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
-            allow create: if bandManager(clubId, bandId)
+            allow create: if activeBandMember(clubId, bandId)
               && bandIsActive(clubId, bandId)
               && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId))
               && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.lastUpdateId == updateId
@@ -595,6 +595,7 @@ service cloud.firestore {
                   && request.resource.data.investigationStatus == 'not_started'
                 ) || (
                   request.resource.data.action == 'status_change'
+                  && bandManager(clubId, bandId)
                   && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId))
                   && request.resource.data.previousFieldStatus == get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.fieldStatus
                   && request.resource.data.previousInvestigationStatus == get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.investigationStatus
