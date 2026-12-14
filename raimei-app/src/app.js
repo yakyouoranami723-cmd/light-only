@@ -1565,7 +1565,7 @@ $("personal-backup-create-form").addEventListener("submit", async (event) => {
     setStatus("パスフレーズの確認が一致しません。");
     return;
   }
-  const button = event.submitter;
+  const button = event.submitter || form.querySelector("button[type='submit']");
   button.disabled = true;
   setStatus("個人データをまとめて暗号化しています...");
   try {
