@@ -43,7 +43,7 @@ async function runForm(form, action, successMessage) {
   setBusy(form, true);
   try {
     await action(new FormData(form));
-    form.reset();
+    if (form.id !== "profile-form") form.reset();
     setStatus(successMessage);
   } catch (error) {
     setStatus(error?.message || "処理に失敗しました。");
@@ -132,8 +132,8 @@ async function renderSignedInUser(user) {
     $("account-summary").textContent = freshState.profile?.displayName
       ? freshState.profile.displayName + " さん"
       : "プロフィール未登録";
-    $("profile-form").hidden = Boolean(freshState.profile);
-    $("profile-form").elements.displayName.value = freshState.profile?.displayName || "";
+    $("profile-form").hidden = false;
+    $("profile-form").elements.namedItem("displayName").value = freshState.profile?.displayName || "";
     const membership = freshState.membership;
     const join = freshState.joinRequest;
     if (!freshState.profile) {
