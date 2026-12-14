@@ -100,7 +100,7 @@ npm run create:club
 - users/{uid}/memories
 - users/{uid}/notifications
 - clubs/{clubId}/members、join_requests、knowledge、announcements、timetables、audit_logs
-- clubs/{clubId}/bands/{bandId}/members、join_requests、bandmaster_votes、knowledge、events、equipment、troubles、documents/{documentId}/chunks
+- clubs/{clubId}/bands/{bandId}/members、join_requests、bandmaster_votes、knowledge、events、equipment、troubles
 
 最初のドキュメントが書かれるまでは、Firestore Consoleに各空コレクションが表示されないのが正常です。
 
@@ -115,7 +115,7 @@ npm run create:club
 - PBKDF2-SHA-256 + AES-256-GCMによる個人バックアップ（ローカルJSON / Firestore暗号化Vault）、UID一致確認付き復元、read-only会話アーカイブ
 - PWA manifest / service workerのアプリシェルキャッシュ
 
-現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。バックアップは16〜128文字のパスフレーズでクライアント暗号化し、プロフィール・所属・共有データは含みません。会話履歴はread-only archiveとして戻し、通常のAIコンテキストには混ぜません。PDFは原本BlobをIndexedDBに保存し、PDF.jsでページ画像としてオンデマンド描画します。図・表・配線図・ページ配置を保持します。PDF本文を文字だけに変換する旧方式は削除し、Firestore側の個人/バンドPDF text pathもRulesで拒否しています。現在は端末内のみで、別端末同期・バンド共有・AIによる図表自動解釈は未実装です。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
+現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。バックアップは16〜128文字のパスフレーズでクライアント暗号化し、プロフィール・所属・共有データは含みません。会話履歴はread-only archiveとして戻し、通常のAIコンテキストには混ぜません。PDFは原本BlobをIndexedDBに保存し、PDF.jsでページ画像としてオンデマンド描画します。図・表・配線図・ページ配置を保持します。PDF本文を文字だけに変換する旧方式は削除し、Firestore側の個人/バンドPDF pathもRulesで拒否しています。現在は端末内のみで、別端末同期・バンド共有・AIによる図表自動解釈は未実装です。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
 
 ## 未完了
 - 新規Firebase Project作成、Auth/Firestore実接続、Rules/Indexes本番デプロイ、GitHub Pages Authorized Domain、初期管理者/部活作成
@@ -140,4 +140,4 @@ Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Fir
 - Vaultのメタデータ（日時、サイズ、暗号方式、分割数）は保存される。
 - 同じFirebase Auth UIDでの復元のみ許可。異なるUIDへ移行する機能ではない。
 - パスフレーズを忘れると復号できない。パスフレーズをアプリに保存する仕組みは設けていない。
-- App CI 52/52、Rules Emulator 43/43、Gateway 8/8 pass。実iPhone/実Firebase環境は未確認。
+- App CI 55/55、Rules Emulator 39/39、Gateway 8/8 pass。実iPhone/実Firebase環境は未確認。
