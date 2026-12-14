@@ -219,10 +219,12 @@ export async function finalizeBandmasterElection(bandId) {
   if (!bandSnapshot.exists() || bandSnapshot.data().masterUid) {
     throw new Error("初代バンマス選出の対象ではありません。");
   }
-  const votes = await listBandVotes(bandId);
-  if (!votes.length) throw new Error("投票がまだありません。");
+  const [votes, activeMembers] = await Promise.all([listBandVotes(bandId), listBandMembers(bandId)]);
+  const activeUids = new Set(activeMembers.map((member) => member.uid));
+  const validVotes = votes.filter((vote) => activeUids.has(vote.id) && activeUids.has(vote.candidateUid));
+  if (!validVotes.length) throw new Error("有効な投票がまだありません。");
   const counts = new Map();
-  for (const vote of votes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
+  for (const vote of validVotes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   if (sorted.length > 1 && sorted[0][1] === sorted[1][1]) {
     return { tie: true, topVotes: sorted[0][1] };
