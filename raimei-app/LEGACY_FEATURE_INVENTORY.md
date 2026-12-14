@@ -78,7 +78,7 @@
 | 音声 | 未実装 | TTS / Speech input / Live音声は未移植 |
 | 3Dアバター/VRM | 未実装 | アバター設計/assetと新画面の統合は後工程 |
 | 監査/変更申請 | 未実装 | trusted server / audit logs / request approvals の設計が必要 |
-| バックアップ/復元 | 未実装 | 暗号化ローカルbackup→Firestore同期の方針に沿って後工程 |
+| バックアップ/復元 | 基礎実装済み | PBKDF2-SHA-256 600,000回 + AES-256-GCMで個人会話/記憶/PDF抽出本文を暗号化。ローカルJSON/Firestore Vault、UID一致確認、重複スキップ、read-only会話archive。自動定期化/実機QAは未実装 |
 
 ## 現在の安全境界
 - 個人会話 / 個人記憶 / 個人PDFはowner-only。先生/部活管理者へ自動公開しない。
@@ -93,3 +93,13 @@
 - 親トラブルの状態更新と履歴追記を同じFirestore batchで実行し、Rules側で対応する監査イベントがない状態変更を拒否。
 - 初回報告も報告イベントとして記録し、バンドメンバーは履歴を閲覧可能。
 - Firestore Rules Emulatorの最新テストは41/41 pass。
+
+
+### 暗号化バックアップの移植状況（2026-12-14）
+- 個人データのみを暗号化対象とし、プロフィール/通知/部活・バンド所属/共有領域をバックアップから復元しない。
+- Web Crypto APIでPBKDF2-SHA-256 600,000回から鍵を導出、AES-256-GCM。パスフレーズは16文字以上で、保存しない。
+- ローカル暗号化ファイルとFirestore owner-only Vaultの二つの保管経路を実装。
+- 復元時にFirebase Auth UIDが完全一致することを検証。既存記憶・PDFは内容一致をスキップし、既存データを上書きしない。
+- 会話履歴はread-only archiveへ分離し、ライブAI会話の入力コンテキストには戻さない。
+- App tests 52/52、Firestore Rules Emulator 43/43、Gateway tests 8/8。
+- iPhone Safari実機の暗号処理時間/ファイル操作/Vault同期は未検証。
