@@ -36,10 +36,12 @@ service cloud.firestore {
     }
 
     function bandManager(clubId, bandId) {
-      return clubManager(clubId) || (
-        activeBandMember(clubId, bandId)
-        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
-      );
+      return exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
+        && (clubManager(clubId) || (
+          activeBandMember(clubId, bandId)
+          && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
+        ));
     }
 
     function validText(value, maxLength) {
@@ -282,6 +284,7 @@ service cloud.firestore {
           clubManager(clubId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['masterUid', 'masterElectionStatus', 'updatedAt'])
           && request.resource.data.masterUid is string
+          && resource.data.status == 'active'
           && request.resource.data.masterElectionStatus == 'elected'
           && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid))
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.role == 'master'
@@ -316,6 +319,7 @@ service cloud.firestore {
           allow list: if bandManager(clubId, bandId);
           allow create: if self(voterUid)
             && activeBandMember(clubId, bandId)
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
             && request.resource.data.keys().hasOnly(['voterUid', 'candidateUid', 'createdAt'])
             && request.resource.data.keys().hasAll(['voterUid', 'candidateUid', 'createdAt'])
             && request.resource.data.voterUid == voterUid
