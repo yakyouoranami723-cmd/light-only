@@ -51,6 +51,10 @@
       <section id="account-area" hidden>
         <h2>アカウント</h2>
         <p id="account-summary"></p>
+        <form id="profile-form" hidden>
+          <label>表示名<input name="displayName" autocomplete="name" maxlength="80" required></label>
+          <button class="primary" type="submit">プロフィールを保存</button>
+        </form>
         <div id="membership-state" class="status"></div>
         <form id="join-form">
           <label>軽音楽部への参加申請メッセージ（任意）<textarea name="message" maxlength="1000" rows="3"></textarea></label>
