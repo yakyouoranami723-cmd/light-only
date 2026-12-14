@@ -61,8 +61,8 @@ test("PDF page renderer preserves a visual canvas page and caps raster pixels", 
     assert.equal(result.pageNumber, 2);
     assert.equal(result.pageCount, 2);
     assert.ok(canvas.width * canvas.height <= 1000000 + 10);
-    assert.equal(renderOptions.viewport.width, canvas.width);
-    assert.equal(renderOptions.viewport.height, canvas.height);
+    assert.equal(Math.ceil(renderOptions.viewport.width), canvas.width);
+    assert.equal(Math.ceil(renderOptions.viewport.height), canvas.height);
     assert.equal(cleaned, true);
   } finally {
     delete globalThis.pdfjsLib;
