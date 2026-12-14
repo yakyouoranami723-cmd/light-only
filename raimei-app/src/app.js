@@ -489,8 +489,13 @@ async function refreshBands() {
         }
         card.append(voting);
       } else if (!membership?.status || membership.status !== "active") {
-        const joinRequest = await getOwnBandJoinRequest(band.id);
-        if (!joinRequest) {
+        if (!band.masterUid) {
+          const state = document.createElement("small");
+          state.textContent = "初代バンマス選出後に加入申請できます。";
+          card.append(state);
+        } else {
+          const joinRequest = await getOwnBandJoinRequest(band.id);
+          if (!joinRequest) {
           const joinButton = document.createElement("button");
           joinButton.type = "button";
           joinButton.textContent = "このバンドへ加入申請";
@@ -510,6 +515,7 @@ async function refreshBands() {
           const state = document.createElement("small");
           state.textContent = joinRequest.status === "pending" ? "加入申請中" : "前回の加入申請: " + joinRequest.status;
           card.append(state);
+          }
         }
       }
 
