@@ -58,7 +58,7 @@ beforeEach(async () => {
       uid: 'member-uid-0001', displayName: 'Member', schemaVersion: 1
     });
     await setDoc(doc(db, 'users/member-uid-0001/notifications/n1'), {
-      title: 'Test notice', isRead: false
+      title: 'Test notice', isRead: false, isCompleted: false
     });
   });
 });
@@ -233,11 +233,18 @@ test('system administrator grants cannot be changed by clients', async () => {
   }));
 });
 
-test('a user can mark their own notice as read but cannot create notices', async () => {
+test('notification read and completion states are independent and owner-only', async () => {
   const db = env.authenticatedContext('member-uid-0001').firestore();
-  await assertSucceeds(updateDoc(doc(db, 'users/member-uid-0001/notifications/n1'), { isRead: true }));
+  const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
+  const noticeRef = doc(db, 'users/member-uid-0001/notifications/n1');
+  await assertSucceeds(updateDoc(noticeRef, { isRead: true }));
+  await assertSucceeds(updateDoc(noticeRef, { isCompleted: true }));
+  const notice = await getDoc(noticeRef);
+  assert.equal(notice.data().isRead, true);
+  assert.equal(notice.data().isCompleted, true);
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/notifications/n1')));
   await assertFails(setDoc(doc(db, 'users/member-uid-0001/notifications/fake'), {
-    title: 'Fake notice', isRead: false
+    title: 'Fake notice', isRead: false, isCompleted: false
   }));
 });
 
