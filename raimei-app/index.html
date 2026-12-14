@@ -125,6 +125,19 @@
                 <p class="hint">現在は会話の保存・閲覧のみ対応。AIへの送信はまだ行いません。</p>
               </section>
             </div>
+            <section class="local-ai-lab" aria-labelledby="local-ai-heading">
+              <h4 id="local-ai-heading">端末内AIの動作確認（実験）</h4>
+              <p class="hint">会話履歴とは接続していない独立テストです。WebGPU対応を確認し、モデルを読み込んだ後、固定の安全な試験文だけで動作を確認します。入力した個人情報や会話内容はこのテストでは使いません。</p>
+              <p class="hint">候補モデル: Qwen2.5 1.5B Instruct / 4bit。GPUメモリの推定目安は約1.6〜1.8GBです。初回はモデル関連ファイルのダウンロードが必要で、実際に動くかは端末ごとに異なります。モデルの品質確認と安全対策が終わるまで通常チャットには接続しません。</p>
+              <div class="local-ai-actions">
+                <button id="local-ai-probe" class="secondary" type="button">この端末の対応状況を調べる</button>
+                <button id="local-ai-load" class="primary" type="button" disabled>端末内モデルを読み込む</button>
+                <button id="local-ai-test" class="secondary" type="button" disabled>固定の試験文で応答を確認</button>
+              </div>
+              <div id="local-ai-status" class="local-ai-status" role="status" aria-live="polite">未確認。モデルはまだダウンロードされていません。</div>
+              <progress id="local-ai-progress" max="100" value="0" hidden></progress>
+              <pre id="local-ai-output" class="local-ai-output" aria-live="polite">ここに試験結果が表示されます。通常の会話履歴には保存されません。</pre>
+            </section>
           </section>
           <section id="records-view" class="workspace-view" hidden>
             <h3>個人記憶</h3>
