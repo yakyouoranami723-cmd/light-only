@@ -33,7 +33,7 @@ import {
   reviewBandJoinRequest
 } from "./bands.js";
 import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus } from "./equipment.js";
-import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
+import { listBandTroubles, listBandTroubleUpdates, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 import { parseModeCommand } from "./mode-commands.js";
@@ -647,21 +647,53 @@ async function renderBandOperations(card, band, membership, isTeacher) {
         const controls = makeElement("div", "trouble-controls");
         const fieldSelect = makeSelect(Object.entries(fieldStatusLabels), trouble.fieldStatus, "現場復旧状態");
         const investigationSelect = makeSelect(Object.entries(investigationStatusLabels), trouble.investigationStatus, "原因調査状態");
-        const updateButton = makeElement("button", "", "状態を保存");
+        const noteInput = document.createElement("textarea");
+        noteInput.maxLength = 1000;
+        noteInput.rows = 2;
+        noteInput.placeholder = "対応メモ（任意・履歴に残ります）";
+        noteInput.setAttribute("aria-label", "対応メモ");
+        const updateButton = makeElement("button", "", "状態と対応メモを記録");
         updateButton.type = "button";
         updateButton.addEventListener("click", async () => {
           updateButton.disabled = true;
           try {
-            await updateBandTroubleStatuses(band.id, trouble.id, fieldSelect.value, investigationSelect.value);
-            setStatus("現場復旧と原因調査の状態を保存しました。");
+            await updateBandTroubleStatuses(
+              band.id, trouble.id, fieldSelect.value, investigationSelect.value, noteInput.value
+            );
+            setStatus("現場復旧・原因調査・対応メモを履歴へ追記しました。");
             await refreshBands();
           } catch (error) {
             setStatus("状態を保存できませんでした: " + (error?.message || error));
             updateButton.disabled = false;
           }
         });
-        controls.append(fieldSelect, investigationSelect, updateButton);
+        controls.append(fieldSelect, investigationSelect, noteInput, updateButton);
         row.append(controls);
+      }
+      try {
+        const updates = await listBandTroubleUpdates(band.id, trouble.id);
+        const history = makeElement("details", "trouble-history");
+        history.append(makeElement("summary", "", "対応履歴 (" + updates.length + ")"));
+        const actionLabels = { reported: "報告", status_change: "状態変更" };
+        for (const update of updates) {
+          const entry = makeElement("div", "trouble-history-entry");
+          const date = update.createdAt?.toDate ? update.createdAt.toDate() : new Date(update.createdAt);
+          const previous = update.action === "status_change"
+            ? "現場: " + (fieldStatusLabels[update.previousFieldStatus] || update.previousFieldStatus) +
+              " → " + (fieldStatusLabels[update.fieldStatus] || update.fieldStatus) +
+              " / 調査: " + (investigationStatusLabels[update.previousInvestigationStatus] || update.previousInvestigationStatus) +
+              " → " + (investigationStatusLabels[update.investigationStatus] || update.investigationStatus)
+            : "現場: 未復旧 / 調査: 未着手";
+          entry.append(
+            makeElement("small", "", (actionLabels[update.action] || "記録") + " / " + date.toLocaleString("ja-JP") + " / " + update.actorUid),
+            makeElement("small", "", previous)
+          );
+          if (update.note) entry.append(makeElement("p", "", update.note));
+          history.append(entry);
+        }
+        row.append(history);
+      } catch (error) {
+        row.append(makeElement("small", "", "対応履歴を読み込めません: " + (error?.message || error)));
       }
       section.append(row);
     }
