@@ -49,7 +49,8 @@
         "equipment",
         "troubles",
         "documents",
-        "bandmaster_votes"
+        "bandmaster_votes",
+        "troubles/{troubleId}/updates"
       ],
       "purpose": "Band collaboration, live operations, equipment and incident records"
     }
@@ -88,7 +89,8 @@
     "troubleRecords": {
       "reporterCanEditDescription": true,
       "fieldRestorationAndInvestigation": "separate_state_axes",
-      "statusAuthority": "band_master_or_club_manager"
+      "statusAuthority": "band_master_or_club_manager",
+      "auditTrail": "append_only_actor_timestamp_previous_and_next_state"
     },
     "bandFormation": "student_request_then_teacher_approval",
     "foundingBandmaster": "member_vote_then_teacher_confirmation",
