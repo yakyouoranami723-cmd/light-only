@@ -86,3 +86,10 @@
 - 個人PDFは本人が親レコードと本文チャンクを削除可能。バンド共有記録はappend-only。
 - AI Gatewayは認証・payload・Origin検証まで。Provider呼び出しは未接続で `AI_DISABLED` を返し続ける。
 - 旧main / 旧Firebaseのコードとデータは仕様参照に留め、旧DBへ接続しない。
+
+
+### トラブル監査履歴の追加
+- 現場復旧/原因調査の状態変更は、変更前後・実行者・時刻・対応メモを別のupdatesサブコレクションへappend-onlyで記録。
+- 親トラブルの状態更新と履歴追記を同じFirestore batchで実行し、Rules側で対応する監査イベントがない状態変更を拒否。
+- 初回報告も報告イベントとして記録し、バンドメンバーは履歴を閲覧可能。
+- Firestore Rules Emulatorの最新テストは41/41 pass。
