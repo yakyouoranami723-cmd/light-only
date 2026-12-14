@@ -646,3 +646,56 @@ test('band knowledge is readable by active members and append-only for managers'
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
+
+
+test('personal PDF text documents and chunks are owner-only and append-only', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('new-user-uid-0101').firestore();
+  const documentRef = doc(ownerDb, 'users/member-uid-0001/documents/pdf-1');
+  const batch = writeBatch(ownerDb);
+  batch.set(documentRef, {
+    title: 'PA manual', originalName: 'manual.pdf', originalSize: 1024,
+    mimeType: 'application/pdf', pageCount: 2, textLength: 1200, chunkCount: 1,
+    source: 'Personal notes', certainty: 'confirmed', validity: 'current',
+    scope: 'personal', ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  batch.set(doc(ownerDb, 'users/member-uid-0001/documents/pdf-1/chunks/0000'), {
+    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    index: 0, text: 'Extracted PDF text', createdAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(documentRef));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/documents/pdf-1')));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/documents/pdf-1/chunks/0000')));
+  await assertFails(updateDoc(documentRef, { title: 'Overwrite' }));
+});
+
+test('band PDF text documents are manager-created, member-readable and immutable', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const documentRef = doc(teacherDb, 'clubs/club-a/bands/band-a/documents/pdf-2');
+  const batch = writeBatch(teacherDb);
+  batch.set(documentRef, {
+    title: 'Mixer manual', originalName: 'mixer.pdf', originalSize: 2048,
+    mimeType: 'application/pdf', pageCount: 4, textLength: 5000, chunkCount: 1,
+    source: 'Manufacturer manual', certainty: 'confirmed', validity: 'current',
+    scope: 'band', bandId: 'band-a', ownerUid: 'teacher-uid-0001', createdByUid: 'teacher-uid-0001',
+    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  batch.set(doc(teacherDb, 'clubs/club-a/bands/band-a/documents/pdf-2/chunks/0000'), {
+    ownerUid: 'teacher-uid-0001', createdByUid: 'teacher-uid-0001',
+    index: 0, text: 'Mixer instructions', createdAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/pdf-2')));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/pdf-2/chunks/0000')));
+  await assertFails(updateDoc(documentRef, { title: 'Overwrite' }));
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/documents/member-upload'), {
+    title: 'No', originalName: 'no.pdf', originalSize: 100, mimeType: 'application/pdf',
+    pageCount: 1, textLength: 10, chunkCount: 1, source: 'Member',
+    certainty: 'confirmed', validity: 'current', scope: 'band', bandId: 'band-a',
+    ownerUid: 'member-uid-0001', createdByUid: 'member-uid-0001',
+    status: 'ready', schemaVersion: 1, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
