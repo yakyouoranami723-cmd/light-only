@@ -3,7 +3,7 @@
 更新日: 2026-12-14 JST
 作業ブランチ: `raimei/app-rebuild-2026-12-14`
 基点: `raimei/fresh-firebase-foundation`
-状態: 調査完了 / 本体実装はこれから
+状態: P0認証基盤の初期実装 / P1以降は未着手
 公開 main・Firebase本番・GitHub Pagesには変更なし。
 
 ## 1. 開発の最優先方針
@@ -111,7 +111,18 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - 本番Rules/設定とコードが一致し、バックアップ/復元が検証済み。
 - 検査結果・未解決事項を本書と関連資料へ同期する。
 
-## 6. 現時点の未完了・制約
+## 6. 今回追加した実装（2026-12-14）
+
+- `raimei-app/` に独立したVanilla JSアプリ基盤を追加。既存mainは未変更。
+- 新規Firebase設定プレースホルダーを追加。旧 `light-65413` を誤接続しないガードを実装。
+- Firebase Authのメール/パスワード登録・ログイン・ログアウト・パスワード再設定を実装。
+- `users/{uid}` の最小プロフィール作成/更新、UID本人の所属・system admin状態確認を実装。
+- 軽音楽部への参加申請と、却下後の再申請を実装。再申請は本人がrejected状態の申請に対してstatus/message/updatedAtだけ更新可能。
+- Rulesに却下済み申請の再申請ルールを追加。管理者のpending申請承認/却下権限は維持。
+- 入力検証テストとNode syntax checkを追加。GitHub Actionsのアプリ検証workflowを追加。
+- Firebase実接続は未設定のため、Auth/Firestore実機動作は未検証。
+
+## 7. 現時点の未完了・制約
 
 - 新規Firebase Projectはまだ作成されていない。
 - Auth/Firestore/Pages domainの実設定と初期管理者作成が必要。
@@ -121,6 +132,6 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - 既存mainと新schemaの間にはデータモデルの互換性がない。旧コードを部分的に残したまま新Rulesへ接続しない。
 - main、Firebase本番、Pages公開先には一切変更していない。
 
-## 7. 次の実装開始点
+## 8. 次の実装開始点
 
-最初に `raimei-app/` 配下へ新しいアプリ構成を作り、旧 `index.html` の画面要素・スタイルを機能単位で切り出す。Firebase設定・Auth・権限・DB repository・AI gatewayをUIから分離し、まずP0のAuth/権限テストを完成させる。既存mainへ直接上書きせず、このブランチで検証してからPR化する。
+次はP0の管理者/部員の承認フローとRules Emulatorの追加テストを確定し、学生画面の旧UI/3D/音声を新アプリへ移植する。続いてFirestore repositoryを新schemaへ接続し、P1のAI Gatewayを設計・実装する。既存mainへ直接上書きせず、このブランチで検証してからPR化する。
