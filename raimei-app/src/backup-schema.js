@@ -1,3 +1,31 @@
+export function personalMemorySignature(memory) {
+  return JSON.stringify([
+    memory.category,
+    memory.details,
+    memory.source || "",
+    memory.certainty,
+    memory.validity
+  ]);
+}
+
+export function pdfDocumentMetadataMatches(left, right) {
+  return Boolean(left && right &&
+    left.title === right.title &&
+    left.originalName === right.originalName &&
+    left.originalSize === right.originalSize &&
+    left.pageCount === right.pageCount &&
+    left.textLength === right.textLength &&
+    left.source === right.source &&
+    left.certainty === right.certainty &&
+    left.validity === right.validity);
+}
+
+export function pdfDocumentTextMatches(leftChunks, rightChunks) {
+  return Array.isArray(leftChunks) && Array.isArray(rightChunks) &&
+    leftChunks.length === rightChunks.length &&
+    leftChunks.every((chunk, index) => chunk === rightChunks[index]);
+}
+
 export const BACKUP_SNAPSHOT_SCHEMA = 1;
 export const BACKUP_MAX_MEMORIES = 500;
 export const BACKUP_MAX_DOCUMENTS = 50;
@@ -39,7 +67,8 @@ export function validatePersonalBackupSnapshot(snapshot, expectedUid) {
   assertArray(snapshot.documents, BACKUP_MAX_DOCUMENTS, "PDF資料");
   assertArray(snapshot.conversations, BACKUP_MAX_CONVERSATIONS, "会話履歴");
   for (const memory of snapshot.memories) {
-    if (!memory || !["profile", "preference", "experience", "goal", "learning", "note"].includes(memory.category) ||
+    if (!memory || typeof memory.sourceId !== "string" || !memory.sourceId || memory.sourceId.length > 128 ||
+        !["profile", "preference", "experience", "goal", "learning", "note"].includes(memory.category) ||
         typeof memory.details !== "string" || !memory.details.trim() || memory.details.length > 4000 ||
         typeof memory.source !== "string" || memory.source.length > 500 ||
         !["confirmed", "historical", "inferred", "unverified"].includes(memory.certainty) ||
@@ -48,7 +77,8 @@ export function validatePersonalBackupSnapshot(snapshot, expectedUid) {
     }
   }
   for (const document of snapshot.documents) {
-    if (!document || typeof document.title !== "string" || document.title.length > 120 ||
+    if (!document || typeof document.sourceId !== "string" || !document.sourceId || document.sourceId.length > 128 ||
+        typeof document.title !== "string" || document.title.length > 120 ||
         typeof document.originalName !== "string" || document.originalName.length > 240 ||
         !Number.isInteger(document.originalSize) || document.originalSize < 1 || document.originalSize > 10485760 ||
         !Number.isInteger(document.pageCount) || document.pageCount < 1 || document.pageCount > 100 ||
