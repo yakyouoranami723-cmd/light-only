@@ -2,7 +2,7 @@ export const CONVERSATION_MODES = Object.freeze(["auto", "oto"]);
 export const MESSAGE_ROLES = Object.freeze(["user", "assistant"]);
 
 export function normalizeConversationTitle(value) {
-  const title = String(value || "").replace(/\\s+/g, " ").trim();
+  const title = String(value || "").replace(/\s+/g, " ").trim();
   return title.slice(0, 120) || "新しい会話";
 }
 
