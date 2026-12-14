@@ -20,6 +20,6 @@ test("encrypted backup rejects wrong passphrases and malformed envelopes", async
 });
 
 test("backup passphrases require a minimum length", () => {
-  assert.throws(() => validateBackupPassphrase("short"), /12〜128/);
-  assert.equal(validateBackupPassphrase("twelve chars!"), "twelve chars!");
+  assert.throws(() => validateBackupPassphrase("short"), /16〜128/);
+  assert.equal(validateBackupPassphrase("sixteen characters"), "sixteen characters");
 });
