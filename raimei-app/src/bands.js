@@ -246,6 +246,10 @@ export async function finalizeBandmasterElection(bandId) {
 
 export async function submitBandJoinRequest(bandId) {
   const uid = currentUid();
+  const bandSnapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId));
+  if (!bandSnapshot.exists() || bandSnapshot.data().masterElectionStatus !== "elected" || !bandSnapshot.data().masterUid) {
+    throw new Error("初代バンマス選出後に加入申請できます。");
+  }
   const requestRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", uid);
   const existing = await getDoc(requestRef);
   if (existing.exists()) {
