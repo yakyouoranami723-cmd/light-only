@@ -184,3 +184,17 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .trouble-history-entry small{font-size:.66rem;color:#9eafbf;line-height:1.45}
 .trouble-history-entry p{margin:0;font-size:.75rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:520px){.trouble-controls{grid-template-columns:1fr}}
+
+.personal-backup-section{margin-top:24px;padding-top:14px;border-top:1px solid #354354}
+.personal-backup-section h4{font-size:.9rem}
+.personal-backup-section .hint{font-size:.72rem;line-height:1.55}
+.personal-backup-section .memory-form{display:grid;gap:10px}
+.personal-backup-section input[type="password"],.personal-backup-section input[type="file"]{width:100%;min-width:0}
+.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.backup-actions button{min-width:0;white-space:normal;line-height:1.35}
+.backup-vault-card{display:grid;gap:9px}
+.backup-vault-card>small{color:#aebdcd;font-size:.7rem}
+.backup-vault-actions{display:flex;gap:7px;flex-wrap:wrap}
+.backup-vault-actions button{min-height:32px;padding:6px 9px;border:1px solid #40566c;border-radius:8px;background:#172432;color:#d6e2ed;font-size:.7rem}
+.conversation-archive-item{opacity:.76;border-style:dashed}
+@media(max-width:390px){.backup-actions{grid-template-columns:1fr}.backup-vault-actions{display:grid;grid-template-columns:1fr 1fr}}
