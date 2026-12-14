@@ -56,6 +56,29 @@
           <button class="primary" type="submit">プロフィールを保存</button>
         </form>
         <div id="membership-state" class="status"></div>
+        <section id="workspace" hidden aria-label="RAIMEIメインメニュー">
+          <div class="workspace-heading"><p class="eyebrow">YOUR LIGHT MUSIC WORKSPACE</p><h2>ホーム</h2><p class="hint">軽音活動を支える機能を、役割ごとに分けて管理します。</p></div>
+          <nav class="workspace-nav" aria-label="メインメニュー">
+            <button type="button" class="workspace-tab active" data-view="home-view" aria-selected="true">ホーム</button>
+            <button type="button" class="workspace-tab" data-view="chat-view" aria-selected="false">AI</button>
+            <button type="button" class="workspace-tab" data-view="records-view" aria-selected="false">記録</button>
+            <button type="button" class="workspace-tab" data-view="club-view" aria-selected="false">部活</button>
+          </nav>
+          <section id="home-view" class="workspace-view">
+            <div class="welcome-card"><span class="welcome-mark">R</span><div><strong id="workspace-welcome">RAIMEI</strong><p>部活の知識と経験を、次の活動につなぐ。</p></div></div>
+            <div class="module-grid">
+              <article class="module-card"><span>01 / ASSISTANT</span><h3>Light / Oto</h3><p>質問、準備、判断、機材トラブルの相談。</p><small>AIチャット移植予定</small></article>
+              <article class="module-card"><span>02 / KNOWLEDGE</span><h3>記憶・資料館</h3><p>個人記憶と部活・バンド共有知識を分離して管理。</p><small>記憶基盤の設計中</small></article>
+              <article class="module-card"><span>03 / EQUIPMENT</span><h3>機材カルテ</h3><p>機材情報、接続、設定、使用履歴。</p><small>未移植</small></article>
+              <article class="module-card"><span>04 / TROUBLE</span><h3>トラブル記録</h3><p>発生状況、原因調査、復旧手順を記録。</p><small>未移植</small></article>
+              <article class="module-card"><span>05 / BAND</span><h3>バンド管理</h3><p>バンド、メンバー、申請と承認。</p><small>未移植</small></article>
+              <article class="module-card"><span>06 / ARCHIVE</span><h3>部史・ライブ記録</h3><p>活動履歴、ライブ、スタッフ記録。</p><small>未移植</small></article>
+            </div>
+          </section>
+          <section id="chat-view" class="workspace-view" hidden><h3>AIアシスタント</h3><p>旧版のLight/Oto会話機能を、新しい認証・データ境界に合わせて移植します。安全なAI Gatewayが完成するまで外部AIへの送信は行いません。</p><div class="empty-state">チャット機能は移植作業中です。</div></section>
+          <section id="records-view" class="workspace-view" hidden><h3>記録・資料</h3><p>記憶、機材、トラブル、写真、PDF資料を別々の権限と保存ルールで扱います。</p><div class="empty-state">記録機能は移植作業中です。</div></section>
+          <section id="club-view" class="workspace-view" hidden><h3>部活運営</h3><p>部員、バンド、時間割、通知、ライブ履歴を管理します。</p><div class="empty-state">部活運営機能は移植作業中です。</div></section>
+        </section>
         <form id="join-form">
           <label>軽音楽部への参加申請メッセージ（任意）<textarea name="message" maxlength="1000" rows="3"></textarea></label>
           <button class="primary" type="submit">参加を申請</button>
