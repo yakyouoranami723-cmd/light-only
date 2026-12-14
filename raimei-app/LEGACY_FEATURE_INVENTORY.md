@@ -99,9 +99,9 @@
 - 個人データのみを暗号化対象とし、プロフィール/通知/部活・バンド所属/共有領域をバックアップから復元しない。
 - Web Crypto APIでPBKDF2-SHA-256 600,000回から鍵を導出、AES-256-GCM。パスフレーズは16文字以上で、保存しない。
 - ローカル暗号化ファイルとFirestore owner-only Vaultの二つの保管経路を実装。
-- 復元時にFirebase Auth UIDが完全一致することを検証。既存記憶・PDFは内容一致をスキップし、既存データを上書きしない。
+- 復元時にFirebase Auth UIDが完全一致することを検証。既存記憶は完全一致をスキップし、既存データを上書きしない。PDF原本はこのバックアップ対象外。
 - 会話履歴はread-only archiveへ分離し、ライブAI会話の入力コンテキストには戻さない。
-- App tests 52/52、Firestore Rules Emulator 43/43、Gateway tests 8/8。
+- App tests 55/55、Firestore Rules Emulator 39/39、Gateway tests 8/8。
 - iPhone Safari実機の暗号処理時間/ファイル操作/Vault同期は未検証。
 
 
@@ -111,3 +111,13 @@
 - Firestore上のPDF documents/chunks pathは個人/バンドともSecurity Rulesでread/write拒否。該当クライアントモジュールも削除。
 - バンドPDFは視覚を保ったクラウド保存先が確定するまで停止。
 - AIによる図表自動解釈はprovider/利用条件が整理されるまで未実装。PDF原本/ページ画像は端末から外部送信しない。
+
+
+### 現行PDF実装の具体仕様（2026-12-14 最新）
+- 保存方式: `raimei-local-pdf-library` IndexedDBにoriginal Blobとメタデータを保存。metadataを別object storeへ分離し、一覧表示で大容量Blobをまとめて読み込まない。
+- ユーザー境界: UIDをキーに一覧を分離し、読み込み時もrecord.ownerUidと現在UIDを照合。Firestoreへは送信しない。
+- 表示: PDF.js 3.4.120。ページ数/文書タイトルのみinspectし、`getTextContent()` は使用しない。指定ページをCanvasへ描画し、ページ移動で都度描画。画像生成で原本を置き換えない。
+- 表示負荷: 1ページ約4.2M pixels上限。ページ単位で描画/破棄する。
+- 制限: 20MB、100ページ、端末/UIDごと100資料。ストレージ容量の利用可能量を表示し、永続化を要求するが、ブラウザが拒否したり後から削除する可能性は残る。
+- 原本のエクスポート/削除が可能。PDF原本は現行暗号化バックアップの対象外。
+- 自動要約・図表/配線図理解・OCR・バンド共有・クラウド同期は未実装。現時点で原本ページを見られるだけで、AIが内容を理解したとは扱わない。
