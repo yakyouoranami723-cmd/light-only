@@ -1,5 +1,5 @@
-const CACHE_NAME = "raimei-shell-v3";
-const CACHEABLE_CDN_HOSTS = new Set(["www.gstatic.com", "cdnjs.cloudflare.com"]);
+const CACHE_NAME = "raimei-shell-v4";
+const CACHEABLE_CDN_HOSTS = new Set(["www.gstatic.com", "cdnjs.cloudflare.com", "esm.run", "cdn.jsdelivr.net"]);
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -71,7 +71,11 @@ self.addEventListener("fetch", (event) => {
   // Cache only static JavaScript modules from explicitly trusted public CDNs.
   // Firebase REST APIs and all user-data endpoints remain network-only.
   if (url.origin !== self.location.origin) {
-    if (!CACHEABLE_CDN_HOSTS.has(url.hostname) || !/\.(js|mjs)$/.test(url.pathname)) return;
+    const isTrustedScript = CACHEABLE_CDN_HOSTS.has(url.hostname) &&
+      (request.destination === "script" || /\.(js|mjs)$/.test(url.pathname));
+    if (!isTrustedScript) return;
+    if (url.hostname === "esm.run" &&
+        !url.pathname.startsWith("/@mlc-ai/web-llm@0.2.89")) return;
     event.respondWith((async () => {
       const cached = await caches.match(request);
       if (cached) return cached;
