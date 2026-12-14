@@ -37,7 +37,7 @@ import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 import { parseModeCommand } from "./mode-commands.js";
-import { extractPdfInBrowser, savePdfDocument, listOwnPdfDocuments, listBandPdfDocuments, readPdfDocument } from "./pdf-documents.js";
+import { extractPdfInBrowser, savePdfDocument, listOwnPdfDocuments, listBandPdfDocuments, readPdfDocument, deleteOwnPdfDocument } from "./pdf-documents.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -280,6 +280,21 @@ async function refreshOwnPdfDocuments() {
         }
       });
       card.append(details);
+      const remove = makeElement("button", "pdf-delete", "個人用資料を削除");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("この個人用PDF資料と抽出本文を削除しますか？")) return;
+        remove.disabled = true;
+        try {
+          await deleteOwnPdfDocument(documentRecord.id);
+          await refreshOwnPdfDocuments();
+          setStatus("個人用PDF資料を削除しました。");
+        } catch (error) {
+          setStatus("PDF資料を削除できませんでした: " + (error?.message || error));
+          remove.disabled = false;
+        }
+      });
+      card.append(remove);
       container.append(card);
     }
   } catch (error) {
