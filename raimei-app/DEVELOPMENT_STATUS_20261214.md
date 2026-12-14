@@ -300,3 +300,13 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - **バックアップ**: 暗号化ローカルバックアップ/復元、Firestore同期、復元監査は未実装。
 - **管理・監査**: 管理画面、全操作監査ログ、変更申請/承認、通知生成、退部/退会、バンマス交代/辞退/同票時の運用ルールは未完成。
 - PR #4はDraftのまま。main / 旧Firebase `light-65413` / GitHub Pages公開先は引き続き変更していない。
+
+
+## 16. iPhone Home Screen / PWAシェル（2026-12-14）
+
+- `manifest.webmanifest` とシンプルなRAIMEI SVGアイコンを追加。standalone表示、ホーム画面用名称、テーマカラーを設定。
+- iOS Home Screen向け meta、manifest link、icon linkを追加。
+- `sw.js` で同一オリジンのHTML/CSS/JS/manifest/iconをキャッシュ。JavaScript CDNはFirebase SDKとPDF.jsの配信ホストだけを許可して、初回通信が成功したものをキャッシュする設計。Firestore/AuthenticationのデータAPIはキャッシュしない。
+- ネットワーク状態を画面上に表示し、オフラインではログイン/読み書きができないことを明記。キャッシュ対象はアプリシェルであり、完全オフライン動作やFirestoreローカル永続化の受け入れは未確認。
+- PWA markup / shell-cache testsを追加。全 `src/*.js` をPWA shell cacheに含むことをCIで検証。
+- iPhone Safari「ホーム画面に追加」、standalone起動、アップデート挙動、通信断時の画面は実機未確認。main未反映なので現行Pages本番にはまだ表示されない。
