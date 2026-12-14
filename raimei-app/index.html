@@ -9,6 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="RAIMEI">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RAIMEI | セットアップ</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -218,6 +221,15 @@
     <footer>個人会話・個人記憶は本人のアカウントに分離して管理します。</footer>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((error) => {
+          console.warn("RAIMEI shell cache registration failed", error);
+        });
+      }, { once: true });
+    }
+  </script>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>
