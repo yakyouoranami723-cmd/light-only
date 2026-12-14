@@ -1,0 +1,126 @@
+# ライメイ本体 再構築・開発引継ぎ
+
+更新日: 2026-12-14 JST
+作業ブランチ: `raimei/app-rebuild-2026-12-14`
+基点: `raimei/fresh-firebase-foundation`
+状態: 調査完了 / 本体実装はこれから
+公開 main・Firebase本番・GitHub Pagesには変更なし。
+
+## 1. 開発の最優先方針
+
+- ワールド制作より先にライメイ本体アプリを完成させる。
+- 既存の学生画面のUI/3D/音声/メディア体験を可能な限り維持しながら、認証・データ・AI接続を新基盤へ置き換える。
+- Light/Otoは部員全員で共有する二人格。個人ごとのAI個体にはしない。
+- 通常はターン単位で人格を自動選択。Nightfall中はOto固定、Daybreakで自動選択へ戻す。通常の手動人格切替ボタンは追加しない。
+- Lightは準備・基礎・手順・伝達、OtoはPA・機材・分析・原因切り分けを得意とする。役割は排他的にしない。
+- 個人会話・個人記憶を先生や他部員へ自動公開しない。personal / club / bandの境界をRulesとアプリの両方で守る。
+- Firebase Spark・無料運用を優先。Blazeへの自動移行・課金必須機能を前提にしない。
+- セットリストと先生管理Sheetsは正本。アプリから勝手に上書きしない。
+- 機材トラブルは「現場復旧」と「原因調査完了」を別状態で管理する。
+- 通知の発信者色と重要度P0-P3、既読と対応完了を別軸で扱う。
+- バックアップはイベント後＋月次を基本とする。
+- アバターの新規造形・アイコン作成は本体完成の必須条件に含めず、後工程にする。
+
+## 2. Firebase方針
+
+2026-12-05の本人決定は「新規Firebaseを空から構築」「旧ログイン・旧プロフィール・旧記憶・旧Firestore構造は移行しない」。旧 `light-65413` は削除も設定変更もせず、そのまま保全する。
+
+この方針を覆す後発の明確な本人指示は今回の履歴照合では確認できなかったため、本ブランチは新規Firebase基盤を前提にする。旧Firebase維持案はアシスタント側の後発提案と混同しない。
+
+### 新規基盤として既にあるもの
+- `fresh-firebase/firebase.json`
+- `fresh-firebase/firestore.rules`
+- `fresh-firebase/firestore.indexes.json`
+- `fresh-firebase/schema/manifest.json`
+- 初期化・初期部活作成スクリプト
+- Firestore Rules Emulatorテスト
+- GitHub ActionsのRules検証workflow
+
+PR #3の記録ではRules Emulator 13/13 pass。これはdemo projectによる検証であり、本番Firebaseは未作成・未接続。
+
+### ユーザー側の操作が必要なゲート
+1. Firebase Consoleで新規Projectを作成しSparkを選択。
+2. Email/Password Authを有効化し、初期管理者アカウントを作成。
+3. Cloud Firestoreを作成しリージョンを確定。
+4. GitHub PagesのAuthorized Domainを登録。
+5. Project IDと初期管理者UIDを開発側へ渡す。
+6. 初期化スクリプトを新規Projectに対して実行する。
+
+Project IDが確定するまでは、実Firebase接続テストや本番Rulesデプロイを完了扱いにしない。秘密鍵・サービスアカウント鍵をGitHubへ置かない。
+
+## 3. 現行コード監査（main）
+
+対象: `index.html` / `admin.html`、main HEAD時点の学生画面blob SHA `66089556d2ec3a575dc93f466ab0c522599b2e15`。
+
+確認事項:
+- 学生画面は単一の大きな `index.html`（約1,516行）にUI・認証・Firestore・AI・記憶・音声・3Dが密結合。
+- Firebase project IDは旧 `light-65413`。
+- Firebase Authは合言葉から擬似メールアドレスを生成する旧方式。Firestore profileは `light_users/{userKey}`。
+- 旧記憶・履歴・機材/資料等は `light_*` collection群を直接参照。監査でトップレベル23 collectionとnested chunksを確認。
+- AIはクライアントからFirebase AI Logic / Gemini Developer APIへ直接接続。App Check site keyは空欄。
+- `requestAI` は会話本文・画像をクライアントから直接モデルへ送る。新基盤のサーバー側AI境界と一致しない。
+- `admin.html` も旧userKey/旧collectionを前提とした管理UI。
+- したがって、Firebase設定値だけ差し替える方法は不可。認証・DBアクセス・AI接続をまとめて再設計する必要がある。
+
+## 4. 実装バックログ（優先順）
+
+### P0: アプリ基盤
+- 新規Firebase設定を環境設定ファイルへ分離し、未設定時は明確なセットアップ画面を出す。
+- Firebase Auth UIDを唯一の内部ユーザーIDにする。
+- 新規登録、ログイン、ログアウト、登録メール宛てパスワード再設定、プロフィール初期設定。
+- club membership / teacher / system_adminの権限判定を共通化。
+- student/admin画面を新schemaへ接続。クライアントから管理者権限を付与できない構造にする。
+- 認証・Rules Emulator・別UID拒否テストをCIに組み込む。
+
+### P1: チャットとAI
+- 既存チャットUIを維持し、会話一覧・会話本文をUID owner-onlyで保存。
+- クライアントからモデルAPIへ直接送信しない。ID Token検証を行うWorker/API層を設ける。
+- Light/Otoの人格ポリシー、ターン単位自動選択、Nightfall/Daybreakを実装。
+- 会話本文・画像・system promptの送信境界、保持期間、外部AI利用条件を明示。
+- モデルは無料枠・未成年利用条件・実機速度を確認してから採用。実測なしでモデル名や無料を断定しない。
+
+### P2: 記憶・資料
+- personal memory、club knowledge、band knowledgeを別のデータ境界で実装。
+- 自動保存候補、確度・有効性・出典、所有者承認、抑制/復元を実装。
+- PDF/資料検索は添付の保存先とRulesを先に確定。初期manifestではattachments disabledなので、無断で有効化しない。
+- 写真・会話画像はプライバシー境界と保存方式が決まるまで外部AIへ送らない。
+
+### P3: 軽音運用機能
+- 機材カルテ、トラブル記録、現場復旧/原因調査の別状態。
+- 部史・ライブ記録・スタッフ記録。
+- バンド申請/先生承認/初代バンマス選出フロー。
+- 時間割・通知・変更申請・既読/対応完了。
+- セットリスト・先生Sheetsは読み取り専用連携。
+
+### P4: 管理・保全・実機QA
+- 管理者画面、承認キュー、監査ログ、バックアップ/復元。
+- iPhone Safari実機で全主要導線、音声、カメラ、チャット、認証を検査。
+- Rules Emulator negative tests、CI、アクセシビリティ、通信失敗時の復帰を検査。
+- 先生/学校の運用責任・外部AI契約条件の確認を本番公開ゲートにする。
+
+## 5. 完了条件
+
+「完成」は画面が表示されることではなく、以下をすべて満たすこと。
+- 新規アカウントで登録・ログイン・再設定・ログアウトが通る。
+- 2つ以上のUIDで個人データの相互閲覧が拒否される。
+- 未承認ユーザー・一般部員が管理者権限を自己付与できない。
+- Light/Otoの自動選択と固定モードが仕様どおり動く。
+- チャット、記憶、機材、トラブル、部史、資料、通知、管理画面が実データで動く。
+- AI送信先・データ保持・失敗時の挙動が検証済み。
+- iPhone実機で主要導線の受入テストが通る。
+- 本番Rules/設定とコードが一致し、バックアップ/復元が検証済み。
+- 検査結果・未解決事項を本書と関連資料へ同期する。
+
+## 6. 現時点の未完了・制約
+
+- 新規Firebase Projectはまだ作成されていない。
+- Auth/Firestore/Pages domainの実設定と初期管理者作成が必要。
+- アプリ本体はまだ新schemaへ移植されていない。
+- 実AI Worker・実モデル接続は未完了。12/5のWorker試作は架空シナリオ用モックであり、自由チャットの完成を意味しない。
+- 新schemaのRulesは基礎であり、資料・写真・添付・通知・全機材運用の詳細Rulesは未完成。
+- 既存mainと新schemaの間にはデータモデルの互換性がない。旧コードを部分的に残したまま新Rulesへ接続しない。
+- main、Firebase本番、Pages公開先には一切変更していない。
+
+## 7. 次の実装開始点
+
+最初に `raimei-app/` 配下へ新しいアプリ構成を作り、旧 `index.html` の画面要素・スタイルを機能単位で切り出す。Firebase設定・Auth・権限・DB repository・AI gatewayをUIから分離し、まずP0のAuth/権限テストを完成させる。既存mainへ直接上書きせず、このブランチで検証してからPR化する。
