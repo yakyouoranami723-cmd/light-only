@@ -27,7 +27,9 @@ test("local visual model is pinned to the Japanese-capable LFM2.5-VL ONNX checkp
   assert.equal(LOCAL_VISION_MODEL_ID, "LiquidAI/LFM2.5-VL-450M-ONNX");
   assert.equal(LOCAL_VISION_ESTIMATED_DOWNLOAD_BYTES, 770 * 1024 * 1024);
   assert.ok(LOCAL_VISION_PROMPT.includes("日本語で回答してください"));
+  assert.ok(LOCAL_VISION_PROMPT.includes("日本語で回答してください"));
   assert.ok(LOCAL_VISION_PROMPT.includes("推測で補わない"));
+  assert.ok(LOCAL_VISION_PROMPT.includes("修理指示は出さず"));
 });
 
 test("local visual analysis accepts a displayed PDF canvas but rejects missing or oversized pages", () => {
