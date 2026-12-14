@@ -19,6 +19,7 @@ import {
   listMessages,
   updateConversationMode
 } from "./conversations.js";
+import { createOwnMemory, listOwnMemories } from "./memories.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -34,7 +35,79 @@ function showPanel(panelId) {
   document.querySelectorAll(".form-panel").forEach((panel) => {
     panel.hidden = panel.id !== panelId;
   });
-  document.querySelectorAll(".tab").forEach((tab) => {
+  $("new-conversation").addEventListener("click", async () => {
+  try {
+    const conversation = await createConversation({ mode: $("chat-mode").value });
+    await openConversation(conversation.id);
+    showWorkspaceView("chat-view");
+    $("message-input").focus();
+    setStatus("新しい会話を作成しました。");
+  } catch (error) {
+    setStatus("会話を作成できませんでした: " + (error?.message || error));
+  }
+});
+
+$("chat-mode").addEventListener("change", async (event) => {
+  if (!activeConversationId) return;
+  try {
+    await updateConversationMode(activeConversationId, event.target.value);
+    activeConversationMode = event.target.value;
+    setStatus("応答モードを保存しました。");
+  } catch (error) {
+    event.target.value = activeConversationMode;
+    setStatus("応答モードを保存できませんでした: " + (error?.message || error));
+  }
+});
+
+$("message-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeConversationId) return setStatus("先に新しい会話を作成してください。");
+  const input = $("message-input");
+  const button = event.currentTarget.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    await appendUserMessage(activeConversationId, input.value);
+    input.value = "";
+    const [messages, conversation] = await Promise.all([
+      listMessages(activeConversationId), getConversation(activeConversationId)
+    ]);
+    $("chat-title").textContent = conversation?.title || "新しい会話";
+    renderMessages(messages);
+    await refreshConversationList();
+    setStatus("メッセージを会話履歴に保存しました。AIへの送信はまだ行っていません。");
+  } catch (error) {
+    setStatus("メッセージを保存できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = !activeConversationId;
+  }
+});
+
+$("memory-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    const data = new FormData(form);
+    await createOwnMemory({
+      category: data.get("category"),
+      details: data.get("details"),
+      source: data.get("source") || "本人が手動登録",
+      certainty: data.get("certainty"),
+      validity: data.get("validity")
+    });
+    form.reset();
+    await refreshMemoryList();
+    setStatus("個人記憶を保存しました。本人のアカウント内だけに保存されています。");
+  } catch (error) {
+    setStatus("個人記憶を保存できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+$("refresh-memories").addEventListener("click", () => void refreshMemoryList());
+
+document.querySelectorAll(".tab").forEach((tab) => {
     const active = tab.dataset.panel === panelId;
     tab.classList.toggle("active", active);
     tab.setAttribute("aria-selected", String(active));
@@ -45,7 +118,128 @@ function showWorkspaceView(viewId) {
   document.querySelectorAll(".workspace-view").forEach((view) => {
     view.hidden = view.id !== viewId;
   });
-  document.querySelectorAll(".workspace-tab").forEach((tab) => {
+  let activeConversationId = null;
+let activeConversationMode = "auto";
+
+function setChatEnabled(enabled) {
+  $("message-input").disabled = !enabled;
+  $("message-form").querySelector("button[type='submit']").disabled = !enabled;
+  $("chat-mode").disabled = !enabled;
+}
+
+function renderMessages(messages) {
+  const container = $("message-list");
+  container.replaceChildren();
+  if (!messages.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "この会話にはまだメッセージがありません。";
+    container.append(empty);
+    return;
+  }
+  for (const message of messages) {
+    const bubble = document.createElement("article");
+    bubble.className = "message-bubble " + (message.role === "user" ? "from-user" : "from-assistant");
+    const role = document.createElement("strong");
+    role.textContent = message.role === "user" ? "あなた" : "アシスタント";
+    const body = document.createElement("p");
+    body.textContent = message.text;
+    bubble.append(role, body);
+    container.append(bubble);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+async function refreshConversationList() {
+  const list = $("conversation-list");
+  list.replaceChildren();
+  try {
+    const conversations = await listConversations();
+    if (!conversations.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "会話履歴はまだありません。";
+      list.append(empty);
+      return;
+    }
+    for (const conversation of conversations) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conversation-item" + (conversation.id === activeConversationId ? " active" : "");
+      button.textContent = conversation.title || "新しい会話";
+      button.addEventListener("click", () => void openConversation(conversation.id));
+      list.append(button);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "履歴を読み込めませんでした: " + (error?.message || error);
+    list.append(message);
+  }
+}
+
+async function openConversation(conversationId) {
+  try {
+    const conversation = await getConversation(conversationId);
+    if (!conversation) throw new Error("会話が見つかりません。");
+    activeConversationId = conversationId;
+    activeConversationMode = conversation.mode || "auto";
+    $("chat-title").textContent = conversation.title || "新しい会話";
+    $("chat-mode").value = activeConversationMode;
+    setChatEnabled(conversation.status === "active");
+    renderMessages(await listMessages(conversationId));
+    await refreshConversationList();
+  } catch (error) {
+    setStatus("会話を開けませんでした: " + (error?.message || error));
+  }
+}
+
+const memoryCategoryLabels = {
+  profile: "プロフィール", preference: "好み・方針", experience: "経験",
+  goal: "目標", learning: "学習", note: "メモ"
+};
+const certaintyLabels = {
+  confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認"
+};
+const validityLabels = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
+
+async function refreshMemoryList() {
+  const container = $("memory-list");
+  container.replaceChildren();
+  try {
+    const memories = await listOwnMemories();
+    if (!memories.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "個人記憶はまだ登録されていません。";
+      container.append(empty);
+      return;
+    }
+    for (const memory of memories) {
+      const card = document.createElement("article");
+      card.className = "memory-card";
+      const heading = document.createElement("strong");
+      heading.textContent = memoryCategoryLabels[memory.category] || "記憶";
+      const details = document.createElement("p");
+      details.textContent = memory.details;
+      const meta = document.createElement("small");
+      meta.textContent = [
+        certaintyLabels[memory.certainty] || "確度不明",
+        validityLabels[memory.validity] || "期間不明",
+        memory.source ? "出典: " + memory.source : ""
+      ].filter(Boolean).join(" / ");
+      card.append(heading, details, meta);
+      container.append(card);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "個人記憶を読み込めませんでした: " + (error?.message || error);
+    container.append(message);
+  }
+}
+
+document.querySelectorAll(".workspace-tab").forEach((tab) => {
     const active = tab.dataset.view === viewId;
     tab.classList.toggle("active", active);
     tab.setAttribute("aria-selected", String(active));
@@ -56,6 +250,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     showWorkspaceView(tab.dataset.view);
     if (tab.dataset.view === "chat-view") void refreshConversationList();
+    if (tab.dataset.view === "records-view") void refreshMemoryList();
   });
 });
 
