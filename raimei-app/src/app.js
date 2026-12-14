@@ -13,6 +13,7 @@ import {
 import { listPendingJoinRequests, reviewJoinRequest } from "./club-admin.js";
 import {
   appendUserMessage,
+  archiveConversation,
   createConversation,
   getConversation,
   listConversations,
@@ -153,10 +154,37 @@ async function refreshConversationList() {
       return;
     }
     for (const conversation of conversations) {
-      const button = makeElement("button", "conversation-item" + (conversation.id === appState.activeConversationId ? " active" : ""), conversation.title || "新しい会話");
-      button.type = "button";
-      button.addEventListener("click", () => void openConversation(conversation.id));
-      list.append(button);
+      const row = makeElement("div", "conversation-row" + (conversation.status === "archived" ? " archived" : ""));
+      const openButton = makeElement("button", "conversation-item" + (conversation.id === appState.activeConversationId ? " active" : ""),
+        (conversation.title || "新しい会話") + (conversation.status === "archived" ? "（アーカイブ）" : ""));
+      openButton.type = "button";
+      openButton.addEventListener("click", () => void openConversation(conversation.id));
+      row.append(openButton);
+      if (conversation.status === "active") {
+        const archiveButton = makeElement("button", "conversation-archive", "保管");
+        archiveButton.type = "button";
+        archiveButton.setAttribute("aria-label", (conversation.title || "会話") + "をアーカイブ");
+        archiveButton.addEventListener("click", async () => {
+          if (!window.confirm("この会話をアーカイブしますか？内容は削除されず、閲覧できます。")) return;
+          archiveButton.disabled = true;
+          try {
+            await archiveConversation(conversation.id);
+            if (appState.activeConversationId === conversation.id) {
+              appState.activeConversationId = null;
+              $("chat-title").textContent = "会話を選択してください";
+              $("message-list").replaceChildren();
+              setChatEnabled(false);
+            }
+            await refreshConversationList();
+            setStatus("会話をアーカイブしました。内容は削除されていません。");
+          } catch (error) {
+            setStatus("会話をアーカイブできませんでした: " + (error?.message || error));
+            archiveButton.disabled = false;
+          }
+        });
+        row.append(archiveButton);
+      }
+      list.append(row);
     }
   } catch (error) {
     list.append(makeElement("p", "hint", "履歴を読み込めませんでした: " + (error?.message || error)));
