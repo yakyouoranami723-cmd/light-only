@@ -529,6 +529,9 @@ test('teacher confirms one elected bandmaster and cannot leave two masters activ
     masterUid: 'member-uid-0001', masterElectionStatus: 'elected', updatedAt: Timestamp.now()
   });
   await assertSucceeds(batch.commit());
+  await assertFails(updateDoc(doc(teacherDb, 'clubs/club-a/bands/band-master/members/teacher-uid-0001'), {
+    role: 'master'
+  }));
 
   const invalidBatch = writeBatch(teacherDb);
   invalidBatch.update(doc(teacherDb, 'clubs/club-a/bands/band-master/members/teacher-uid-0001'), { role: 'master' });
