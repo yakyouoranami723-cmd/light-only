@@ -30,3 +30,28 @@ test("workspace tabs reference existing workspace views", () => {
   assert.ok(tabs.length > 0, "No workspace tabs found");
   for (const view of tabs) assert.ok(views.has(view), "Missing workspace view: " + view);
 });
+
+test("PWA manifest declares a standalone Japanese app shell", async () => {
+  const manifest = JSON.parse(await readFile(path.join(here, "..", "manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.lang, "ja");
+  assert.ok(manifest.icons.some((icon) => icon.src === "./icon.svg"));
+});
+
+test("PWA shell cache is explicit and does not cache Firebase data APIs", async () => {
+  const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
+  assert.ok(worker.includes('"www.gstatic.com"'));
+  assert.ok(worker.includes('"cdnjs.cloudflare.com"'));
+  assert.ok(worker.includes('if (request.method !== "GET") return;'));
+  assert.ok(worker.includes('if (url.origin !== self.location.origin)'));
+  assert.ok(worker.includes("Firebase REST APIs and all user-data endpoints remain network-only."));
+  assert.ok(!worker.includes('"firestore.googleapis.com"'));
+  assert.ok(!worker.includes('"identitytoolkit.googleapis.com"'));
+});
+
+test("HTML links the app manifest, iOS Home Screen metadata and service worker", () => {
+  assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
+  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.match(html, /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/);
+  assert.match(html, /connection-state/);
+});
