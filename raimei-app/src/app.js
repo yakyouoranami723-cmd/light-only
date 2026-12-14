@@ -10,6 +10,7 @@ import {
   submitClubJoinRequest,
   updateOwnDisplayName
 } from "./auth.js";
+import { listPendingJoinRequests, reviewJoinRequest } from "./club-admin.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -104,6 +105,62 @@ $("join-form").addEventListener("submit", (event) => {
   void runForm(form, (data) => submitClubJoinRequest(data.get("message") || ""), "参加申請を送信しました。先生の承認をお待ちください。");
 });
 
+async function loadPendingRequests() {
+  const container = $("pending-requests");
+  container.replaceChildren();
+  container.textContent = "申請を読み込み中...";
+  try {
+    const requests = await listPendingJoinRequests();
+    container.replaceChildren();
+    if (!requests.length) {
+      container.textContent = "現在、承認待ちの申請はありません。";
+      return;
+    }
+    for (const request of requests) {
+      const card = document.createElement("article");
+      card.className = "request-card";
+      const name = document.createElement("strong");
+      name.textContent = request.displayName || "表示名未設定";
+      const uid = document.createElement("p");
+      uid.textContent = "UID: " + request.uid;
+      const message = document.createElement("p");
+      message.textContent = request.message || "申請メッセージなし";
+      const actions = document.createElement("div");
+      actions.className = "request-actions";
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "approve";
+      approve.textContent = "承認";
+      approve.addEventListener("click", () => void handleReview(request.uid, "approved"));
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "reject";
+      reject.textContent = "却下";
+      reject.addEventListener("click", () => void handleReview(request.uid, "rejected"));
+      actions.append(approve, reject);
+      card.append(name, uid, message, actions);
+      container.append(card);
+    }
+  } catch (error) {
+    container.textContent = "申請一覧を読み込めませんでした: " + (error?.message || error);
+  }
+}
+
+async function handleReview(uid, decision) {
+  const label = decision === "approved" ? "承認" : "却下";
+  if (!window.confirm(uid + " の申請を" + label + "しますか？")) return;
+  setStatus("申請を処理中...");
+  try {
+    await reviewJoinRequest({ uid, decision });
+    setStatus("申請を" + label + "しました。");
+    await loadPendingRequests();
+  } catch (error) {
+    setStatus("申請処理に失敗しました: " + (error?.message || error));
+  }
+}
+
+$("refresh-requests").addEventListener("click", () => void loadPendingRequests());
+
 $("logout-button").addEventListener("click", async () => {
   try {
     await signOutAccount();
@@ -157,6 +214,9 @@ async function renderSignedInUser(user) {
       : freshState.isClubManager
         ? "部活管理者権限を確認しました。"
         : "一般アカウント";
+    const canManage = freshState.isSystemAdmin || freshState.isClubManager;
+    $("admin-area").hidden = !canManage;
+    if (canManage) await loadPendingRequests();
     setStatus("認証済み");
   } catch (error) {
     setStatus("アカウント情報の読み込みに失敗しました: " + (error?.message || error));
