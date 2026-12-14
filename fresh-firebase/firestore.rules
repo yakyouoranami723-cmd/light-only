@@ -207,10 +207,13 @@ service cloud.firestore {
       match /announcements/{announcementId} {
         allow read: if activeClubMember(clubId) || systemAdmin();
         allow create: if clubManager(clubId)
-          && request.resource.data.createdByUid == request.auth.uid;
-        allow update: if clubManager(clubId)
-          && request.resource.data.createdByUid == resource.data.createdByUid;
-        allow delete: if false;
+          && request.resource.data.keys().hasOnly(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid
+          && validText(request.resource.data.title, 120)
+          && validText(request.resource.data.body, 4000)
+          && request.resource.data.priority in ['P0', 'P1', 'P2', 'P3'];
+        allow update, delete: if false;
       }
 
       match /timetables/{entryId} {
