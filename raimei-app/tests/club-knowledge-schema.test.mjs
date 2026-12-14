@@ -17,4 +17,5 @@ test("club knowledge rejects missing owner, oversized content and invalid tags",
   assert.throws(() => createClubKnowledgeRecord({ uid: "u", title: "", details: "y" }));
   assert.throws(() => createClubKnowledgeRecord({ uid: "u", title: "x", details: "y".repeat(4001) }));
   assert.throws(() => createClubKnowledgeRecord({ uid: "u", title: "x", details: "y", tags: ["t".repeat(33)] }));
+  assert.throws(() => createClubKnowledgeRecord({ uid: "u", title: "x", details: "y", source: " " }));
 });
