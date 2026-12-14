@@ -14,6 +14,8 @@ export function summarizeLocalAiCapability({
   adapterAvailable = false,
   shaderF16 = false,
   maxBufferSize = null,
+  maxStorageBufferBindingSize = null,
+  availableFeatures = [],
   crossOriginIsolated = false,
   persistentStorage = false
 } = {}) {
@@ -31,6 +33,10 @@ export function summarizeLocalAiCapability({
       ? LOCAL_AI_MODEL_ESTIMATED_VRAM_BYTES_F16
       : LOCAL_AI_MODEL_ESTIMATED_VRAM_BYTES_F32,
     maxBufferSize: Number.isFinite(maxBufferSize) ? maxBufferSize : null,
+    maxStorageBufferBindingSize: Number.isFinite(maxStorageBufferBindingSize)
+      ? maxStorageBufferBindingSize
+      : null,
+    availableFeatures: Array.isArray(availableFeatures) ? [...availableFeatures] : [],
     crossOriginIsolated: Boolean(crossOriginIsolated),
     persistentStorage: Boolean(persistentStorage),
     reasons
