@@ -137,3 +137,9 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .band-event-row strong{font-size:.8rem;overflow-wrap:anywhere}
 .band-event-row small{font-size:.7rem;line-height:1.5;color:#aebdcd}
 .band-event-row p{margin:0;font-size:.78rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.conversation-row{display:flex;align-items:stretch;gap:6px}
+.conversation-row .conversation-item{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.conversation-row.archived .conversation-item{opacity:.72}
+.conversation-archive{flex:0 0 auto;min-width:52px;padding:6px 9px;border:1px solid #46596d;border-radius:8px;background:#111b25;color:#c3d2e1;font-size:.7rem}
+.conversation-archive:disabled{opacity:.55}
