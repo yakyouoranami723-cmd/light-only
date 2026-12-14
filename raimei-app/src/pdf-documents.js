@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   limit,
@@ -123,6 +124,16 @@ export async function listBandPdfDocuments(bandId) {
   );
   const snapshot = await getDocs(q);
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function deleteOwnPdfDocument(documentId) {
+  const uid = currentUid();
+  const parent = doc(db, "users", uid, "documents", documentId);
+  const chunks = await getDocs(query(collection(parent, "chunks"), limit(25)));
+  const batch = writeBatch(db);
+  for (const chunk of chunks.docs) batch.delete(chunk.ref);
+  batch.delete(parent);
+  await batch.commit();
 }
 
 export async function readPdfDocument(scope, documentId, bandId = "") {
