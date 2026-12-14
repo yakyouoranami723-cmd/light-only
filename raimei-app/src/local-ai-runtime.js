@@ -75,7 +75,37 @@ export async function loadLocalAiModel(onProgress = () => {}) {
     }
 
     const modelId = capability.selectedModelId;
+    if (!Array.isArray(webllm.prebuiltAppConfig?.model_list)) {
+      throw new Error("WebLLMのプリセットモデル一覧を取得できませんでした。");
+    }
+    const modelRecord = webllm.prebuiltAppConfig.model_list.find((item) => item.model_id === modelId);
+    if (!modelRecord) {
+      throw new Error("選択したモデルはこのWebLLMバージョンに含まれていません: " + modelId);
+    }
+    if (Array.isArray(modelRecord.required_features)) {
+      const missingFeatures = modelRecord.required_features.filter(
+        (feature) => !capability.availableFeatures.includes(feature)
+      );
+      if (missingFeatures.length) {
+        throw new Error("このGPUに必要な機能がありません: " + missingFeatures.join(", "));
+      }
+    }
+    if (Number.isFinite(modelRecord.buffer_size_required_bytes) &&
+        Number.isFinite(capability.maxStorageBufferBindingSize) &&
+        capability.maxStorageBufferBindingSize < modelRecord.buffer_size_required_bytes) {
+      throw new Error(
+        "GPUの最大ストレージバッファが不足しています。必要: " +
+        Math.ceil(modelRecord.buffer_size_required_bytes / 1024 / 1024) +
+        "MB / この端末: " +
+        Math.floor(capability.maxStorageBufferBindingSize / 1024 / 1024) + "MB"
+      );
+    }
+    const appConfig = {
+      ...webllm.prebuiltAppConfig,
+      cacheBackend: "indexeddb"
+    };
     const loadedEngine = await webllm.CreateMLCEngine(modelId, {
+      appConfig,
       initProgressCallback: (value) => onProgress(normalizeLocalAiProgress(value))
     });
     engine = loadedEngine;
@@ -103,8 +133,8 @@ export function getLoadedLocalAiModelId() {
   return activeModelId;
 }
 
-export async function runLocalAiTest(prompt = LOCAL_AI_DIAGNOSTIC_PROMPT) {
-  const safePrompt = validateLocalAiTestPrompt(prompt);
+export async function runLocalAiTest() {
+  const safePrompt = validateLocalAiTestPrompt(LOCAL_AI_DIAGNOSTIC_PROMPT);
   if (!engine) throw new Error("先に端末内モデルを読み込んでください。");
   const startedAt = performance.now();
   const result = await engine.chat.completions.create({
