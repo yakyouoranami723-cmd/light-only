@@ -291,3 +291,31 @@ test('conversation mode cannot be escalated to an unsupported value', async () =
     mode: 'system'
   }));
 });
+
+
+test('club knowledge is append-only and preserves provenance', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const knowledgeRef = doc(teacherDb, 'clubs/club-a/knowledge/k1');
+  await assertSucceeds(setDoc(knowledgeRef, {
+    title: 'PA基礎', details: '信号経路の基本', tags: ['PA', '基礎'],
+    source: '講習会', certainty: 'confirmed', validity: 'current',
+    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/knowledge/k1')));
+  await assertFails(updateDoc(knowledgeRef, { details: '書き換え' }));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/knowledge/no-source'), {
+    title: 'No source', details: 'Missing provenance', tags: [],
+    certainty: 'confirmed', validity: 'current', createdByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
+test('ordinary club members cannot append shared knowledge', async () => {
+  const db = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(setDoc(doc(db, 'clubs/club-a/knowledge/forbidden'), {
+    title: 'No', details: 'Member write', tags: [], source: 'Manual',
+    certainty: 'confirmed', validity: 'current', createdByUid: 'member-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
