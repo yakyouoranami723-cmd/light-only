@@ -196,6 +196,7 @@ service cloud.firestore {
           && validText(request.resource.data.title, 120)
           && validText(request.resource.data.details, 4000)
           && validText(request.resource.data.source, 500)
+          && request.resource.data.source.size() > 0
           && request.resource.data.tags is list
           && request.resource.data.tags.size() <= 10
           && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
