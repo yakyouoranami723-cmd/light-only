@@ -160,7 +160,7 @@ export async function runLocalAiTest() {
   const startedAt = performance.now();
   try {
     const result = await engine.chat.completions.create({
-    messages: [
+      messages: [
       {
         role: "system",
         content: [
@@ -172,10 +172,10 @@ export async function runLocalAiTest() {
         ].join("\n")
       },
       { role: "user", content: safePrompt }
-    ],
-    temperature: 0.25,
-    max_tokens: LOCAL_AI_MAX_GENERATION_TOKENS
-  });
+      ],
+      temperature: 0.25,
+      max_tokens: LOCAL_AI_MAX_GENERATION_TOKENS
+    });
 
     const text = String(result?.choices?.[0]?.message?.content || "").trim();
     if (!text) throw new Error("モデルから回答を取得できませんでした。");
