@@ -20,6 +20,7 @@ import {
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
+import { createAnnouncement, listAnnouncements } from "./announcements.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -69,6 +70,29 @@ $("message-form").addEventListener("submit", async (event) => {
     button.disabled = !activeConversationId;
   }
 });
+
+$("announcement-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    const data = new FormData(form);
+    await createAnnouncement({
+      title: data.get("title"),
+      body: data.get("body"),
+      priority: data.get("priority")
+    });
+    form.reset();
+    await refreshAnnouncements();
+    setStatus("部活のお知らせを投稿しました。");
+  } catch (error) {
+    setStatus("お知らせを投稿できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+$("refresh-announcements").addEventListener("click", () => void refreshAnnouncements());
 
 $("club-knowledge-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -210,6 +234,36 @@ async function openConversation(conversationId) {
   }
 }
 
+async function refreshAnnouncements() {
+  const container = $("announcement-list");
+  container.replaceChildren();
+  try {
+    const records = await listAnnouncements();
+    if (!records.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "お知らせはまだありません。";
+      container.append(empty);
+      return;
+    }
+    for (const record of records) {
+      const card = document.createElement("article");
+      card.className = "memory-card announcement-card priority-" + record.priority;
+      const title = document.createElement("strong");
+      title.textContent = "[" + record.priority + "] " + record.title;
+      const body = document.createElement("p");
+      body.textContent = record.body;
+      card.append(title, body);
+      container.append(card);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "お知らせを読み込めませんでした: " + (error?.message || error);
+    container.append(message);
+  }
+}
+
 const knowledgeCertaintyLabels = {
   confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認"
 };
@@ -310,7 +364,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
     showWorkspaceView(tab.dataset.view);
     if (tab.dataset.view === "chat-view") void refreshConversationList();
     if (tab.dataset.view === "records-view") void refreshMemoryList();
-    if (tab.dataset.view === "club-view") void refreshClubKnowledge();
+    if (tab.dataset.view === "club-view") { void refreshClubKnowledge(); void refreshAnnouncements(); }
   });
 });
 
@@ -509,8 +563,9 @@ async function renderSignedInUser(user) {
         : "一般アカウント";
     const canManage = freshState.isSystemAdmin || freshState.isClubManager;
     $("club-knowledge-form").hidden = !canManage;
+    $("announcement-form").hidden = !canManage;
     $("admin-area").hidden = !canManage;
-    if (membership?.status === "active") await refreshClubKnowledge();
+    if (membership?.status === "active") { await refreshClubKnowledge(); await refreshAnnouncements(); }
     if (canManage) await loadPendingRequests();
     setStatus("認証済み");
   } catch (error) {
