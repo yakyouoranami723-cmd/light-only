@@ -115,6 +115,25 @@
             <div class="empty-state">機材カルテ・トラブル記録・写真・PDF資料は順次移植します。</div>
           </section>
           <section id="club-view" class="workspace-view" hidden>
+            <section class="band-management">
+              <h3>バンド</h3>
+              <p>生徒が結成申請し、先生の承認後に正式登録されます。初代バンマスは結成メンバーの投票で選出します。</p>
+              <form id="band-request-form" class="memory-form">
+                <h4>バンド結成申請</h4>
+                <label>バンド名<input name="name" maxlength="80" required></label>
+                <label>説明<textarea name="description" rows="2" maxlength="1000"></textarea></label>
+                <fieldset class="founding-members"><legend>結成メンバー（申請者を含む）</legend><div id="founding-member-options"></div></fieldset>
+                <button class="primary" type="submit">先生へ結成申請</button>
+              </form>
+              <div class="memory-heading"><h4>自分の結成申請</h4><button id="refresh-bands" class="secondary" type="button">更新</button></div>
+              <div id="my-band-requests" class="memory-list" aria-live="polite"></div>
+              <h4>登録済みバンド</h4>
+              <div id="band-list" class="memory-list" aria-live="polite"></div>
+              <section id="band-request-admin" hidden>
+                <h4>結成申請の審査（先生・部活管理者）</h4>
+                <div id="pending-band-requests" class="memory-list" aria-live="polite"></div>
+              </section>
+            </section>
             <h3>部活共有知識</h3>
             <p>部員が閲覧できる共有知識です。出典・確度・有効期間を記録し、既存記録は上書きせず追記で残します。</p>
             <form id="club-knowledge-form" class="memory-form" hidden>
