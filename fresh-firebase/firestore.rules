@@ -197,6 +197,83 @@ service cloud.firestore {
         }
       }
 
+      match /conversation_archives/{archiveId} {
+        allow read: if self(uid);
+        // Imported transcripts are read-only archives, never active AI conversation messages.
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'sourceConversationId', 'title', 'mode', 'sourceStatus', 'messageCount', 'status', 'schemaVersion', 'createdAt', 'importedAt'])
+          && request.resource.data.keys().hasAll(['ownerUid', 'sourceConversationId', 'title', 'mode', 'sourceStatus', 'messageCount', 'status', 'schemaVersion', 'createdAt', 'importedAt'])
+          && request.resource.data.ownerUid == uid
+          && validText(request.resource.data.sourceConversationId, 128)
+          && validText(request.resource.data.title, 120)
+          && request.resource.data.mode in ['auto', 'oto']
+          && request.resource.data.sourceStatus in ['active', 'archived']
+          && request.resource.data.messageCount is int
+          && request.resource.data.messageCount >= 0
+          && request.resource.data.messageCount <= 200
+          && request.resource.data.status == 'read_only_archive'
+          && request.resource.data.schemaVersion == 1;
+        allow update, delete: if false;
+
+        match /messages/{messageId} {
+          allow read: if self(uid);
+          allow create: if self(uid)
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/conversation_archives/$(archiveId))
+            && getAfter(/databases/$(database)/documents/users/$(uid)/conversation_archives/$(archiveId)).data.status == 'read_only_archive'
+            && request.resource.data.keys().hasOnly(['ownerUid', 'role', 'text', 'sourceMessageId', 'index', 'createdAt', 'importedAt'])
+            && request.resource.data.keys().hasAll(['ownerUid', 'role', 'text', 'sourceMessageId', 'index', 'createdAt', 'importedAt'])
+            && request.resource.data.ownerUid == uid
+            && request.resource.data.role in ['user', 'assistant']
+            && validText(request.resource.data.text, 20000)
+            && validText(request.resource.data.sourceMessageId, 128)
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0
+            && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/conversation_archives/$(archiveId)).data.messageCount
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.importedAt is timestamp;
+          allow update, delete: if false;
+        }
+      }
+
+      match /backups/{backupId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'format', 'version', 'cipher', 'kdf', 'iterations', 'encryptedBytes', 'chunkCount', 'status', 'createdAt'])
+          && request.resource.data.keys().hasAll(['ownerUid', 'format', 'version', 'cipher', 'kdf', 'iterations', 'encryptedBytes', 'chunkCount', 'status', 'createdAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.format == 'raimei-personal-backup'
+          && request.resource.data.version == 1
+          && request.resource.data.cipher == 'AES-256-GCM'
+          && request.resource.data.kdf == 'PBKDF2-SHA-256'
+          && request.resource.data.iterations == 600000
+          && request.resource.data.encryptedBytes is int
+          && request.resource.data.encryptedBytes > 0
+          && request.resource.data.encryptedBytes <= 12582912
+          && request.resource.data.chunkCount is int
+          && request.resource.data.chunkCount >= 1
+          && request.resource.data.chunkCount <= 40
+          && request.resource.data.status == 'ready';
+        allow update: if false;
+        allow delete: if self(uid) && resource.data.ownerUid == uid;
+
+        match /chunks/{chunkId} {
+          allow read: if self(uid);
+          allow create: if self(uid)
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/backups/$(backupId))
+            && getAfter(/databases/$(database)/documents/users/$(uid)/backups/$(backupId)).data.status == 'ready'
+            && request.resource.data.keys().hasOnly(['ownerUid', 'index', 'data', 'createdAt'])
+            && request.resource.data.keys().hasAll(['ownerUid', 'index', 'data', 'createdAt'])
+            && request.resource.data.ownerUid == uid
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0
+            && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/backups/$(backupId)).data.chunkCount
+            && validText(request.resource.data.data, 300000)
+            && request.resource.data.data.size() > 0;
+          allow update: if false;
+          allow delete: if self(uid) && resource.data.ownerUid == uid;
+        }
+      }
+
       match /notifications/{notificationId} {
         allow read: if self(uid);
         // Notifications are created by trusted server processes only.
