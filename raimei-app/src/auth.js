@@ -105,7 +105,20 @@ export async function submitClubJoinRequest(message = "") {
   const requestRef = doc(db, "clubs", raimeiClub.id, "join_requests", user.uid);
   const existingRequest = await getDoc(requestRef);
   if (existingRequest.exists() && existingRequest.data()?.status === "pending") {
-    return { alreadyPending: true };
+    return { alreadyPending: true, resubmitted: false };
+  }
+
+  if (existingRequest.exists() && existingRequest.data()?.status === "rejected") {
+    await updateDoc(requestRef, {
+      status: "pending",
+      message: String(message),
+      updatedAt: serverTimestamp()
+    });
+    return { alreadyPending: false, resubmitted: true };
+  }
+
+  if (existingRequest.exists()) {
+    throw new Error("既存の参加申請を確認できました。状態が不明なため、重複申請は行わず先生への確認を案内します。");
   }
 
   await setDoc(requestRef, {
@@ -116,7 +129,7 @@ export async function submitClubJoinRequest(message = "") {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   });
-  return { alreadyPending: false };
+  return { alreadyPending: false, resubmitted: false };
 }
 
 export async function getOwnAccountState() {
