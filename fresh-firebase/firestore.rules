@@ -289,6 +289,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['masterUid', 'masterElectionStatus', 'updatedAt'])
           && request.resource.data.masterUid is string
           && resource.data.status == 'active'
+          && resource.data.masterUid == null
+          && resource.data.masterElectionStatus == 'open'
           && request.resource.data.masterElectionStatus == 'elected'
           && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid))
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.role == 'master'
@@ -316,7 +318,18 @@ service cloud.firestore {
             && request.resource.data.uid == resource.data.uid
             && request.resource.data.role in ['member', 'master']
             && request.resource.data.status == 'active'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']);
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt'])
+            && (
+              request.resource.data.role == resource.data.role
+              || (request.resource.data.role == 'master'
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid == memberUid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected')
+              || (resource.data.role == 'master'
+                && request.resource.data.role == 'member'
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid != memberUid)
+            );
           allow delete: if clubManager(clubId) && bandIsActive(clubId, bandId);
         }
 
