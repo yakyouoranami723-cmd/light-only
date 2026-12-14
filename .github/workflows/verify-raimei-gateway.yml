@@ -1,0 +1,29 @@
+name: Verify Raimei AI gateway
+
+on:
+  push:
+    branches:
+      - raimei/app-rebuild-2026-12-14
+    paths:
+      - "raimei-gateway/**"
+      - ".github/workflows/verify-raimei-gateway.yml"
+  pull_request:
+    paths:
+      - "raimei-gateway/**"
+      - ".github/workflows/verify-raimei-gateway.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm test
+        working-directory: raimei-gateway
+      - run: npm run check
+        working-directory: raimei-gateway
