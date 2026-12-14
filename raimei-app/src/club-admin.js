@@ -64,6 +64,7 @@ export async function reviewJoinRequest({ uid, decision, note = "" }) {
   if (decision === "approved") {
     const memberData = {
       uid,
+      displayName: String(requestSnapshot.data()?.displayName || "").slice(0, 80),
       role: "member",
       status: "active",
       createdByUid: reviewerUid,
