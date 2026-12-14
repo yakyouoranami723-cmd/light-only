@@ -61,6 +61,7 @@ import {
   requestPersistentLocalStorage
 } from "./local-pdf-library.js";
 import { inspectPdfFile, openLocalPdfForViewing, renderPdfPageToCanvas } from "./pdf-visual.js";
+import { inspectLocalAiCapability, loadLocalAiModel, runLocalAiTest, isLocalAiModelLoaded } from "./local-ai-runtime.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -1509,6 +1510,84 @@ $("message-form").addEventListener("submit", async (event) => {
     setStatus("メッセージを保存できませんでした: " + (error?.message || error));
   } finally {
     button.disabled = !appState.activeConversationId;
+  }
+});
+
+$("local-ai-probe").addEventListener("click", async () => {
+  const button = $("local-ai-probe");
+  button.disabled = true;
+  $("local-ai-load").disabled = true;
+  $("local-ai-test").disabled = true;
+  $("local-ai-status").textContent = "WebGPUと端末側の条件を確認中...";
+  $("local-ai-output").textContent = "端末の対応状況を確認しています。";
+  try {
+    const capability = await inspectLocalAiCapability();
+    appState.localAiCapability = capability;
+    const features = capability.shaderF16 ? "shader-f16対応" : "shader-f16なし（広い精度のモデルを選択）";
+    const buffer = capability.maxBufferSize
+      ? " / 最大GPUバッファ目安 " + (capability.maxBufferSize / 1024 / 1024).toFixed(0) + "MB"
+      : "";
+    const isolated = capability.crossOriginIsolated ? " / COI有効" : " / COI無効";
+    $("local-ai-status").textContent = capability.canAttemptLocalInference
+      ? "WebGPUアダプターを確認。起動を試せます。 " + features + buffer + isolated
+      : "この端末では現時点で起動できません。 " + capability.reasons.join(" ");
+    $("local-ai-load").disabled = !capability.canAttemptLocalInference || isLocalAiModelLoaded();
+    $("local-ai-test").disabled = !isLocalAiModelLoaded();
+    $("local-ai-output").textContent = capability.canAttemptLocalInference
+      ? "対応状況の確認が完了しました。モデルの読み込みは別操作です。"
+      : "WebGPU非対応またはブラウザ/端末側で利用できません。通常の会話機能には影響しません。";
+  } catch (error) {
+    $("local-ai-status").textContent = "端末確認に失敗しました: " + (error?.message || error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("local-ai-load").addEventListener("click", async () => {
+  const button = $("local-ai-load");
+  button.disabled = true;
+  $("local-ai-probe").disabled = true;
+  $("local-ai-test").disabled = true;
+  $("local-ai-progress").hidden = false;
+  $("local-ai-progress").value = 0;
+  $("local-ai-status").textContent = "モデルの準備を開始します。初回は時間がかかる場合があります。";
+  $("local-ai-output").textContent = "モデルファイルを取得・初期化しています。入力内容はまだ送信していません。";
+  try {
+    const loaded = await loadLocalAiModel((progress) => {
+      if (Number.isFinite(progress.progress)) {
+        $("local-ai-progress").value = Math.round(progress.progress * 100);
+      }
+      $("local-ai-status").textContent = progress.text || "モデルを読み込んでいます...";
+    });
+    $("local-ai-progress").value = 100;
+    $("local-ai-status").textContent = "端末内モデルの準備完了: " + loaded.modelId;
+    $("local-ai-output").textContent = "モデルはこのブラウザ内で動作します。固定の試験文だけを実行できます。";
+    $("local-ai-test").disabled = false;
+  } catch (error) {
+    $("local-ai-status").textContent = "モデルを起動できませんでした: " + (error?.message || error);
+    $("local-ai-output").textContent = "通常のチャット履歴やFirebaseへの書き込みは行っていません。";
+    button.disabled = false;
+  } finally {
+    $("local-ai-probe").disabled = false;
+  }
+});
+
+$("local-ai-test").addEventListener("click", async () => {
+  const button = $("local-ai-test");
+  button.disabled = true;
+  $("local-ai-status").textContent = "固定の試験文を端末内モデルへ渡しています...";
+  $("local-ai-output").textContent = "生成中...";
+  try {
+    const result = await runLocalAiTest();
+    $("local-ai-status").textContent =
+      "端末内生成完了 / " + result.elapsedMs + "ms / " + result.modelId;
+    $("local-ai-output").textContent = result.text +
+      "\n\n---\nこれはモデル動作確認用の試験出力です。正確性・安全性の評価前なので、通常チャットには接続していません。";
+  } catch (error) {
+    $("local-ai-status").textContent = "試験生成に失敗しました: " + (error?.message || error);
+    $("local-ai-output").textContent = "Firebaseへの送信や会話履歴への保存は行っていません。";
+  } finally {
+    button.disabled = false;
   }
 });
 
