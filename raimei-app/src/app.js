@@ -21,6 +21,7 @@ import {
 import { createOwnMemory, listOwnMemories } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
+import { createTimetableEntry, listTimetableEntries } from "./timetable.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -70,6 +71,31 @@ $("message-form").addEventListener("submit", async (event) => {
     button.disabled = !activeConversationId;
   }
 });
+
+$("timetable-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    const data = new FormData(form);
+    await createTimetableEntry({
+      title: data.get("title"),
+      startAt: data.get("startAt"),
+      endAt: data.get("endAt"),
+      location: data.get("location"),
+      note: data.get("note")
+    });
+    form.reset();
+    await refreshTimetable();
+    setStatus("部活予定を登録しました。既存予定は上書きしていません。");
+  } catch (error) {
+    setStatus("予定を登録できませんでした: " + (error?.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+$("refresh-timetable").addEventListener("click", () => void refreshTimetable());
 
 $("announcement-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -234,6 +260,40 @@ async function openConversation(conversationId) {
   }
 }
 
+async function refreshTimetable() {
+  const container = $("timetable-list");
+  container.replaceChildren();
+  try {
+    const entries = await listTimetableEntries();
+    if (!entries.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "予定はまだ登録されていません。";
+      container.append(empty);
+      return;
+    }
+    for (const entry of entries) {
+      const card = document.createElement("article");
+      card.className = "memory-card";
+      const title = document.createElement("strong");
+      title.textContent = entry.title;
+      const time = document.createElement("p");
+      const start = entry.startAt?.toDate ? entry.startAt.toDate() : new Date(entry.startAt);
+      const end = entry.endAt?.toDate ? entry.endAt.toDate() : new Date(entry.endAt);
+      time.textContent = start.toLocaleString("ja-JP") + " 〜 " + end.toLocaleString("ja-JP");
+      const meta = document.createElement("small");
+      meta.textContent = [entry.location, entry.note].filter(Boolean).join(" / ");
+      card.append(title, time, meta);
+      container.append(card);
+    }
+  } catch (error) {
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "予定を読み込めませんでした: " + (error?.message || error);
+    container.append(message);
+  }
+}
+
 async function refreshAnnouncements() {
   const container = $("announcement-list");
   container.replaceChildren();
@@ -364,7 +424,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
     showWorkspaceView(tab.dataset.view);
     if (tab.dataset.view === "chat-view") void refreshConversationList();
     if (tab.dataset.view === "records-view") void refreshMemoryList();
-    if (tab.dataset.view === "club-view") { void refreshClubKnowledge(); void refreshAnnouncements(); }
+    if (tab.dataset.view === "club-view") { void refreshClubKnowledge(); void refreshAnnouncements(); void refreshTimetable(); }
   });
 });
 
@@ -564,8 +624,9 @@ async function renderSignedInUser(user) {
     const canManage = freshState.isSystemAdmin || freshState.isClubManager;
     $("club-knowledge-form").hidden = !canManage;
     $("announcement-form").hidden = !canManage;
+    $("timetable-form").hidden = !canManage;
     $("admin-area").hidden = !canManage;
-    if (membership?.status === "active") { await refreshClubKnowledge(); await refreshAnnouncements(); }
+    if (membership?.status === "active") { await refreshClubKnowledge(); await refreshAnnouncements(); await refreshTimetable(); }
     if (canManage) await loadPendingRequests();
     setStatus("認証済み");
   } catch (error) {
