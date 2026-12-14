@@ -24,6 +24,8 @@ import { createAnnouncement, listAnnouncements } from "./announcements.js";
 import { createTimetableEntry, listTimetableEntries } from "./timetable.js";
 import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
 import { listActiveClubMembers, listBands, listMyBandRequests, listPendingBandRequests, reviewBandRequest, submitBandRequest, getOwnBandMembership, listBandMembers, getOwnBandVote, castBandmasterVote, listBandVotes, finalizeBandmasterElection, submitBandJoinRequest, getOwnBandJoinRequest, listPendingBandJoinRequests, reviewBandJoinRequest } from "./bands.js";
+import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus } from "./equipment.js";
+import { listBandTroubles, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -412,6 +414,231 @@ async function loadFoundingMemberOptions() {
   }
 }
 
+const equipmentStatusLabels = { available: "使用可能", maintenance: "点検・修理中", retired: "使用終了" };
+const fieldStatusLabels = { open: "未復旧", temporary_restored: "仮復旧", restored: "現場復旧" };
+const investigationStatusLabels = {
+  not_started: "未着手", investigating: "原因調査中",
+  cause_identified: "原因特定", completed: "調査完了"
+};
+
+function makeSelect(options, selected, label) {
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", label);
+  for (const [value, text] of options) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    option.selected = value === selected;
+    select.append(option);
+  }
+  return select;
+}
+
+async function renderBandOperations(card, band, membership, isTeacher) {
+  const canManage = membership?.role === "master" || isTeacher;
+  const section = document.createElement("section");
+  section.className = "band-operations";
+  const heading = document.createElement("h4");
+  heading.textContent = "機材カルテ・トラブル";
+  section.append(heading);
+
+  let equipment = [];
+  try {
+    equipment = await listBandEquipment(band.id);
+  } catch (error) {
+    const warning = document.createElement("small");
+    warning.textContent = "機材一覧を読み込めません: " + (error?.message || error);
+    section.append(warning);
+  }
+
+  const equipmentHeading = document.createElement("strong");
+  equipmentHeading.textContent = "機材カルテ";
+  section.append(equipmentHeading);
+  if (canManage) {
+    const form = document.createElement("form");
+    form.className = "band-equipment-form";
+    const fields = [
+      ["name", "機材名", 120, true],
+      ["category", "分類（PA / 楽器など）", 60, true],
+      ["manufacturer", "メーカー", 80, false],
+      ["model", "型番", 80, false],
+      ["location", "保管場所", 120, false],
+      ["notes", "メモ", 1000, false]
+    ];
+    const inputs = {};
+    for (const [name, placeholder, max, required] of fields) {
+      const input = name === "notes" ? document.createElement("textarea") : document.createElement("input");
+      input.name = name;
+      input.maxLength = max;
+      input.placeholder = placeholder;
+      input.required = required;
+      if (name === "notes") input.rows = 2;
+      inputs[name] = input;
+      form.append(input);
+    }
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.textContent = "機材を追加";
+    form.append(submit);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      try {
+        await createBandEquipment(band.id, Object.fromEntries(fields.map(([name]) => [name, inputs[name].value])));
+        setStatus("機材カルテに追加しました。");
+        await refreshBands();
+      } catch (error) {
+        setStatus("機材を追加できませんでした: " + (error?.message || error));
+        submit.disabled = false;
+      }
+    });
+    section.append(form);
+  }
+  if (!equipment.length) {
+    const empty = document.createElement("small");
+    empty.textContent = "機材はまだ登録されていません。";
+    section.append(empty);
+  }
+  for (const item of equipment) {
+    const row = document.createElement("article");
+    row.className = "equipment-row";
+    const title = document.createElement("strong");
+    title.textContent = item.name;
+    const detail = document.createElement("small");
+    detail.textContent = [
+      item.category, item.manufacturer, item.model,
+      item.location, item.notes, equipmentStatusLabels[item.status] || item.status
+    ].filter(Boolean).join(" / ");
+    row.append(title, detail);
+    if (canManage) {
+      const select = makeSelect(
+        Object.entries(equipmentStatusLabels).map(([value, label]) => [value, label]),
+        item.status,
+        item.name + " の状態"
+      );
+      select.addEventListener("change", async () => {
+        select.disabled = true;
+        try {
+          await updateBandEquipmentStatus(band.id, item.id, select.value);
+          setStatus("機材状態を更新しました。");
+        } catch (error) {
+          setStatus("機材状態を更新できませんでした: " + (error?.message || error));
+          select.value = item.status;
+        } finally {
+          select.disabled = false;
+        }
+      });
+      row.append(select);
+    }
+    section.append(row);
+  }
+
+  const troubleHeading = document.createElement("strong");
+  troubleHeading.textContent = "トラブル記録";
+  section.append(troubleHeading);
+  const reportForm = document.createElement("form");
+  reportForm.className = "band-trouble-form";
+  const titleInput = document.createElement("input");
+  titleInput.name = "title";
+  titleInput.maxLength = 120;
+  titleInput.placeholder = "トラブルの件名";
+  titleInput.required = true;
+  const descriptionInput = document.createElement("textarea");
+  descriptionInput.name = "description";
+  descriptionInput.maxLength = 4000;
+  descriptionInput.rows = 2;
+  descriptionInput.placeholder = "発生状況・確認したこと";
+  descriptionInput.required = true;
+  const equipmentSelect = document.createElement("select");
+  equipmentSelect.name = "equipmentId";
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "関連機材なし / 未特定";
+  equipmentSelect.append(none);
+  for (const item of equipment) {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.name;
+    equipmentSelect.append(option);
+  }
+  const prioritySelect = makeSelect(
+    [["P3", "P3 通常"], ["P2", "P2 注意"], ["P1", "P1 重要"], ["P0", "P0 緊急"]],
+    "P2", "トラブルの重要度"
+  );
+  const reportButton = document.createElement("button");
+  reportButton.type = "submit";
+  reportButton.textContent = "トラブルを報告";
+  reportForm.append(titleInput, descriptionInput, equipmentSelect, prioritySelect, reportButton);
+  reportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    reportButton.disabled = true;
+    try {
+      await reportBandTrouble(band.id, {
+        title: titleInput.value,
+        description: descriptionInput.value,
+        equipmentId: equipmentSelect.value,
+        priority: prioritySelect.value
+      });
+      setStatus("トラブルを記録しました。現場復旧と原因調査は別々に管理します。");
+      await refreshBands();
+    } catch (error) {
+      setStatus("トラブルを記録できませんでした: " + (error?.message || error));
+      reportButton.disabled = false;
+    }
+  });
+  section.append(reportForm);
+
+  try {
+    const troubles = await listBandTroubles(band.id);
+    if (!troubles.length) {
+      const empty = document.createElement("small");
+      empty.textContent = "トラブル記録はありません。";
+      section.append(empty);
+    }
+    for (const trouble of troubles) {
+      const row = document.createElement("article");
+      row.className = "trouble-row";
+      const title = document.createElement("strong");
+      title.textContent = "[" + trouble.priority + "] " + trouble.title;
+      const description = document.createElement("p");
+      description.textContent = trouble.description;
+      const field = document.createElement("small");
+      field.textContent = "現場: " + (fieldStatusLabels[trouble.fieldStatus] || trouble.fieldStatus);
+      const investigation = document.createElement("small");
+      investigation.textContent = "原因調査: " + (investigationStatusLabels[trouble.investigationStatus] || trouble.investigationStatus);
+      row.append(title, description, field, investigation);
+      if (canManage) {
+        const controls = document.createElement("div");
+        controls.className = "trouble-controls";
+        const fieldSelect = makeSelect(Object.entries(fieldStatusLabels), trouble.fieldStatus, "現場復旧状態");
+        const investigationSelect = makeSelect(Object.entries(investigationStatusLabels), trouble.investigationStatus, "原因調査状態");
+        const updateButton = document.createElement("button");
+        updateButton.type = "button";
+        updateButton.textContent = "状態を保存";
+        updateButton.addEventListener("click", async () => {
+          updateButton.disabled = true;
+          try {
+            await updateBandTroubleStatuses(band.id, trouble.id, fieldSelect.value, investigationSelect.value);
+            setStatus("現場復旧と原因調査の状態を保存しました。");
+            await refreshBands();
+          } catch (error) {
+            setStatus("状態を保存できませんでした: " + (error?.message || error));
+            updateButton.disabled = false;
+          }
+        });
+        controls.append(fieldSelect, investigationSelect, updateButton);
+        row.append(controls);
+      }
+      section.append(row);
+    }
+  } catch (error) {
+    const warning = document.createElement("small");
+    warning.textContent = "トラブル記録を読み込めません: " + (error?.message || error);
+    section.append(warning);
+  }
+  card.append(section);
+}
+
 async function refreshBands() {
   try {
     await loadFoundingMemberOptions();
@@ -614,6 +841,7 @@ async function refreshBands() {
         }
         card.append(election);
       }
+      if (membership?.status === "active") await renderBandOperations(card, band, membership, !$("band-request-admin").hidden);
       bandList.append(card);
     }
   } catch (error) {
