@@ -127,6 +127,18 @@
             </form>
             <div class="memory-heading"><h4>共有知識一覧</h4><button id="refresh-club-knowledge" class="secondary" type="button">更新</button></div>
             <div id="club-knowledge-list" class="memory-list" aria-live="polite"></div>
+            <section class="club-announcements">
+              <h3>部活からのお知らせ</h3>
+              <form id="announcement-form" class="memory-form" hidden>
+                <h4>お知らせを追加（先生・部活管理者）</h4>
+                <label>タイトル<input name="title" maxlength="120" required></label>
+                <label>本文<textarea name="body" rows="3" maxlength="4000" required></textarea></label>
+                <label>重要度<select name="priority"><option value="P3">P3 / 通常</option><option value="P2">P2 / 注意</option><option value="P1">P1 / 重要</option><option value="P0">P0 / 緊急</option></select></label>
+                <button class="primary" type="submit">お知らせを投稿</button>
+              </form>
+              <div class="memory-heading"><h4>お知らせ一覧</h4><button id="refresh-announcements" class="secondary" type="button">更新</button></div>
+              <div id="announcement-list" class="memory-list" aria-live="polite"></div>
+            </section>
             <div class="empty-state">バンド申請・機材カルテ・トラブル記録・時間割・通知は順次移植します。</div>
           </section>
         </section>
