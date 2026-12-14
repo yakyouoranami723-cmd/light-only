@@ -272,6 +272,11 @@ if (!firebaseConfigured) {
     else {
       accountArea.hidden = true;
       authArea.hidden = false;
+      activeConversationId = null;
+      $("conversation-list").replaceChildren();
+      $("message-list").replaceChildren();
+      $("chat-title").textContent = "会話を選択してください";
+      setChatEnabled(false);
       setStatus("ログインまたは新規登録してください。");
     }
   });
