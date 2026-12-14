@@ -40,8 +40,10 @@ function openDatabase() {
 
 function transactionResult(transaction, request) {
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
+    let result;
+    request.onsuccess = () => { result = request.result; };
     request.onerror = () => reject(request.error || new Error("PDF資料の読み込みに失敗しました。"));
+    transaction.oncomplete = () => resolve(result);
     transaction.onabort = () => reject(transaction.error || new Error("PDF資料の保存処理が中断されました。"));
     transaction.onerror = () => reject(transaction.error || new Error("PDF資料の保存処理に失敗しました。"));
   });
