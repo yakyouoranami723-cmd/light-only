@@ -24,6 +24,22 @@
 
     <section class="panel">
       <div id="system-status" class="status" role="status" aria-live="polite">起動確認中...</div>
+      <p id="connection-state" class="connection-state" role="status" aria-live="polite"></p>
+      <script>
+        (() => {
+          const element = document.getElementById("connection-state");
+          const update = () => {
+            const online = navigator.onLine;
+            element.textContent = online
+              ? "オンライン：Firebaseの保存機能を利用できます。"
+              : "オフライン：画面シェルは表示できる場合がありますが、ログイン・保存・読み込みは利用できません。";
+            element.dataset.online = String(online);
+          };
+          window.addEventListener("online", update);
+          window.addEventListener("offline", update);
+          update();
+        })();
+      </script>
       <div id="config-warning" class="warning" hidden>
         新しいFirebaseのWebアプリ設定がまだありません。Firebaseプロジェクト作成後、<code>raimei-app/firebase-config.js</code>を設定してください。
       </div>
