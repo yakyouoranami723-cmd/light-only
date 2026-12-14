@@ -803,3 +803,57 @@ test('users can delete their own personal memories but cannot delete another use
   await assertFails(deleteDoc(doc(otherDb, 'users/member-uid-0001/memories/delete-me')));
   await assertSucceeds(deleteDoc(doc(ownerDb, 'users/member-uid-0001/memories/delete-me')));
 });
+
+
+test('restored conversation transcripts are owner-only immutable archives, not live chat messages', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('new-user-uid-0201').firestore();
+  const archiveRef = doc(ownerDb, 'users/member-uid-0001/conversation_archives/archive-1');
+  const messageRef = doc(ownerDb, 'users/member-uid-0001/conversation_archives/archive-1/messages/message-1');
+  const batch = writeBatch(ownerDb);
+  batch.set(archiveRef, {
+    ownerUid: 'member-uid-0001', sourceConversationId: 'old-conversation',
+    title: 'Restored conversation', mode: 'auto', sourceStatus: 'archived',
+    messageCount: 1, status: 'read_only_archive', schemaVersion: 1,
+    createdAt: Timestamp.now(), importedAt: Timestamp.now()
+  });
+  batch.set(messageRef, {
+    ownerUid: 'member-uid-0001', role: 'assistant', text: 'Archived response',
+    sourceMessageId: 'old-message', index: 0,
+    createdAt: Timestamp.now(), importedAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(messageRef));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/conversation_archives/archive-1')));
+  await assertFails(updateDoc(messageRef, { text: 'Modified response' }));
+  await assertFails(updateDoc(archiveRef, { status: 'active' }));
+});
+
+test('encrypted Firestore backup vault chunks are owner-only and deletable as a group', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('new-user-uid-0202').firestore();
+  const backupRef = doc(ownerDb, 'users/member-uid-0001/backups/backup-1');
+  const chunkRef = doc(ownerDb, 'users/member-uid-0001/backups/backup-1/chunks/000');
+  const batch = writeBatch(ownerDb);
+  batch.set(backupRef, {
+    ownerUid: 'member-uid-0001', format: 'raimei-personal-backup', version: 1,
+    cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA-256', iterations: 600000,
+    encryptedBytes: 3, chunkCount: 1, status: 'ready', createdAt: Timestamp.now()
+  });
+  batch.set(chunkRef, {
+    ownerUid: 'member-uid-0001', index: 0, data: 'abc', createdAt: Timestamp.now()
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(chunkRef));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/backups/backup-1')));
+  await assertFails(updateDoc(backupRef, { status: 'changed' }));
+  await assertFails(setDoc(doc(otherDb, 'users/member-uid-0001/backups/forged'), {
+    ownerUid: 'new-user-uid-0202', format: 'raimei-personal-backup', version: 1,
+    cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA-256', iterations: 600000,
+    encryptedBytes: 3, chunkCount: 1, status: 'ready', createdAt: Timestamp.now()
+  }));
+  const deletion = writeBatch(ownerDb);
+  deletion.delete(chunkRef);
+  deletion.delete(backupRef);
+  await assertSucceeds(deletion.commit());
+});
