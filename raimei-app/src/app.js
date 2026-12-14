@@ -1002,8 +1002,23 @@ async function refreshBands() {
           : (isTeacher ? "先生・管理者として閲覧中" : "未所属"))
       );
 
+      let bandMembers = [];
+      if (membership?.status === "active" || isTeacher) {
+        try {
+          bandMembers = await listBandMembers(band.id);
+          const roster = makeElement("div", "band-roster");
+          roster.append(makeElement("small", "", "所属メンバー (" + bandMembers.length + ")"));
+          for (const bandMember of bandMembers) {
+            const badge = bandMember.role === "master" ? " / バンマス" : "";
+            roster.append(makeElement("small", "band-roster-member", (bandMember.displayName || bandMember.uid) + badge));
+          }
+          card.append(roster);
+        } catch (error) {
+          card.append(makeElement("small", "", "メンバー一覧を読み込めません: " + (error?.message || error)));
+        }
+      }
+
       if (membership?.status === "active" && !band.masterUid) {
-        const members = await listBandMembers(band.id);
         const ownVote = await getOwnBandVote(band.id);
         const voting = makeElement("div", "band-voting");
         voting.append(makeElement("small", "", ownVote
@@ -1091,7 +1106,8 @@ async function refreshBands() {
       if (isTeacher && !band.masterUid) {
         const election = makeElement("div", "band-election");
         try {
-          const [votes, activeMembers] = await Promise.all([listBandVotes(band.id), listBandMembers(band.id)]);
+          const votes = await listBandVotes(band.id);
+          const activeMembers = bandMembers;
           const activeUids = new Set(activeMembers.map((member) => member.uid));
           const validVotes = votes.filter((vote) => activeUids.has(vote.id) && activeUids.has(vote.candidateUid));
           const counts = new Map();
