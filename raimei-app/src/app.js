@@ -1577,6 +1577,7 @@ $("local-ai-load").addEventListener("click", async () => {
 $("local-ai-test").addEventListener("click", async () => {
   const button = $("local-ai-test");
   button.disabled = true;
+  $("local-ai-unload").disabled = true;
   $("local-ai-status").textContent = "固定の試験文を端末内モデルへ渡しています...";
   $("local-ai-output").textContent = "生成中...";
   try {
@@ -1590,6 +1591,7 @@ $("local-ai-test").addEventListener("click", async () => {
     $("local-ai-output").textContent = "Firebaseへの送信や会話履歴への保存は行っていません。";
   } finally {
     button.disabled = false;
+    $("local-ai-unload").disabled = !isLocalAiModelLoaded();
   }
 });
 
