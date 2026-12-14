@@ -1,0 +1,29 @@
+name: Verify Raimei app foundation
+
+on:
+  push:
+    branches:
+      - raimei/app-rebuild-2026-12-14
+    paths:
+      - "raimei-app/**"
+      - ".github/workflows/verify-raimei-app.yml"
+  pull_request:
+    paths:
+      - "raimei-app/**"
+      - ".github/workflows/verify-raimei-app.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm test
+        working-directory: raimei-app
+      - run: npm run check
+        working-directory: raimei-app
