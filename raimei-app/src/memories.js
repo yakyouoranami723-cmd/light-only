@@ -1,6 +1,8 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
+  doc,
   getDocs,
   limit,
   orderBy,
@@ -37,4 +39,10 @@ export async function createOwnMemory(input) {
     updatedAt: serverTimestamp()
   });
   return { id: ref.id, ...record };
+}
+
+export async function deleteOwnMemory(memoryId) {
+  const uid = currentUid();
+  if (!memoryId) throw new Error("記憶IDが不足しています。");
+  await deleteDoc(doc(db, "users", uid, "memories", memoryId));
 }
