@@ -139,23 +139,26 @@ async function restoreMemories(uid, memories) {
     collection(db, "users", uid, "memories"),
     limit(501)
   ));
+  if (existingSnapshot.size > 500) {
+    throw new Error("復元先の個人記憶が500件を超えています。重複確認を完全に行えないため、安全のため復元を停止しました。");
+  }
   const existing = existingSnapshot.docs.map((item) => item.data());
+  const seen = new Set(existing.map((item) => JSON.stringify([
+    item.category, item.details, item.source || "", item.certainty, item.validity
+  ])));
   let batch = writeBatch(db);
   let pending = 0;
   let added = 0;
   let skipped = 0;
   for (const memory of memories) {
-    const duplicate = existing.some((item) =>
-      item.category === memory.category &&
-      item.details === memory.details &&
-      (item.source || "") === memory.source &&
-      item.certainty === memory.certainty &&
-      item.validity === memory.validity
-    );
-    if (duplicate) {
+    const signature = JSON.stringify([
+      memory.category, memory.details, memory.source || "", memory.certainty, memory.validity
+    ]);
+    if (seen.has(signature)) {
       skipped += 1;
       continue;
     }
+    seen.add(signature);
     const ref = doc(collection(db, "users", uid, "memories"));
     batch.set(ref, {
       ...createMemoryRecord({ uid, ...memory }),
@@ -210,23 +213,35 @@ async function restoreDocuments(uid, documents) {
     orderBy("createdAt", "desc"),
     limit(51)
   ));
+  if (existingSnapshot.size > 50) {
+    throw new Error("復元先の個人PDF資料が50件を超えています。重複確認を完全に行えないため、安全のため復元を停止しました。");
+  }
   const existing = existingSnapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  const restoredFromThisBackup = [];
   let added = 0;
   let skipped = 0;
   for (const document of documents) {
-    let duplicate = false;
-    for (const item of existing) {
-      if (item.title !== document.title ||
-          item.originalName !== document.originalName ||
-          item.originalSize !== document.originalSize ||
-          item.pageCount !== document.pageCount ||
-          item.textLength !== document.textLength ||
-          item.source !== document.source) continue;
-      const currentChunks = await fetchPersonalPdfChunks(uid, item.id);
-      if (currentChunks.length === document.chunks.length &&
-          currentChunks.every((chunk, index) => chunk === document.chunks[index])) {
-        duplicate = true;
-        break;
+    let duplicate = restoredFromThisBackup.some((item) =>
+      item.title === document.title && item.originalName === document.originalName &&
+      item.originalSize === document.originalSize && item.pageCount === document.pageCount &&
+      item.textLength === document.textLength && item.source === document.source &&
+      item.chunks.length === document.chunks.length &&
+      item.chunks.every((chunk, index) => chunk === document.chunks[index])
+    );
+    if (!duplicate) {
+      for (const item of existing) {
+        if (item.title !== document.title ||
+            item.originalName !== document.originalName ||
+            item.originalSize !== document.originalSize ||
+            item.pageCount !== document.pageCount ||
+            item.textLength !== document.textLength ||
+            item.source !== document.source) continue;
+        const currentChunks = await fetchPersonalPdfChunks(uid, item.id);
+        if (currentChunks.length === document.chunks.length &&
+            currentChunks.every((chunk, index) => chunk === document.chunks[index])) {
+          duplicate = true;
+          break;
+        }
       }
     }
     if (duplicate) {
@@ -234,6 +249,7 @@ async function restoreDocuments(uid, documents) {
       continue;
     }
     await restorePdfDocument(uid, document);
+    restoredFromThisBackup.push(document);
     added += 1;
   }
   return { added, skipped };
