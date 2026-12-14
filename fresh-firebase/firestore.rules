@@ -248,7 +248,7 @@ service cloud.firestore {
           && request.resource.data.iterations == 600000
           && request.resource.data.encryptedBytes is int
           && request.resource.data.encryptedBytes > 0
-          && request.resource.data.encryptedBytes <= 12582912
+          && request.resource.data.encryptedBytes <= 9437184
           && request.resource.data.chunkCount is int
           && request.resource.data.chunkCount >= 1
           && request.resource.data.chunkCount <= 40
