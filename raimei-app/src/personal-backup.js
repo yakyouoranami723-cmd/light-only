@@ -11,8 +11,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { createMemoryRecord } from "./memory-schema.js";
-import { createPdfDocumentRecord } from "./pdf-schema.js";
-import { validatePersonalBackupSnapshot, personalMemorySignature, pdfDocumentMetadataMatches, pdfDocumentTextMatches, BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_DOCUMENTS, BACKUP_MAX_MEMORIES } from "./backup-schema.js";
+import { validatePersonalBackupSnapshot, personalMemorySignature, BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_MEMORIES } from "./backup-schema.js";
 
 function currentUid() {
   requireFirebase();
@@ -33,27 +32,26 @@ function dateOrNow(value) {
   return Number.isFinite(parsed.getTime()) ? Timestamp.fromDate(parsed) : Timestamp.now();
 }
 
-async function fetchPersonalPdfChunks(uid, documentId) {
-  const q = query(
-    collection(db, "users", uid, "documents", documentId, "chunks"),
-    orderBy("index", "asc"),
-    limit(26)
-  );
-  const snapshot = await getDocs(q);
-  if (snapshot.size > 25) throw new Error("PDFの本文分割数が想定上限を超えています。");
-  return snapshot.docs.map((item) => item.data().text || "");
-}
-
 export async function exportPersonalBackupSnapshot() {
   const uid = currentUid();
-  const [memorySnapshot, documentSnapshot, conversationSnapshot] = await Promise.all([
-    getDocs(query(collection(db, "users", uid, "memories"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_MEMORIES + 1))),
-    getDocs(query(collection(db, "users", uid, "documents"), orderBy("createdAt", "desc"), limit(BACKUP_MAX_DOCUMENTS + 1))),
-    getDocs(query(collection(db, "users", uid, "conversations"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_CONVERSATIONS + 1)))
+  const [memorySnapshot, conversationSnapshot] = await Promise.all([
+    getDocs(query(
+      collection(db, "users", uid, "memories"),
+      orderBy("updatedAt", "desc"),
+      limit(BACKUP_MAX_MEMORIES + 1)
+    )),
+    getDocs(query(
+      collection(db, "users", uid, "conversations"),
+      orderBy("updatedAt", "desc"),
+      limit(BACKUP_MAX_CONVERSATIONS + 1)
+    ))
   ]);
-  if (memorySnapshot.size > BACKUP_MAX_MEMORIES) throw new Error("個人記憶が500件を超えています。先に整理してください。");
-  if (documentSnapshot.size > BACKUP_MAX_DOCUMENTS) throw new Error("個人PDFが50件を超えています。先に整理してください。");
-  if (conversationSnapshot.size > BACKUP_MAX_CONVERSATIONS) throw new Error("会話履歴が50件を超えています。古い会話をアーカイブ/整理してください。");
+  if (memorySnapshot.size > BACKUP_MAX_MEMORIES) {
+    throw new Error("個人記憶が500件を超えています。先に整理してください。");
+  }
+  if (conversationSnapshot.size > BACKUP_MAX_CONVERSATIONS) {
+    throw new Error("会話履歴が50件を超えています。古い会話をアーカイブ/整理してください。");
+  }
 
   const memories = memorySnapshot.docs.map((item) => {
     const data = item.data();
@@ -68,27 +66,6 @@ export async function exportPersonalBackupSnapshot() {
       updatedAt: toIso(data.updatedAt)
     };
   });
-
-  const documents = [];
-  for (const item of documentSnapshot.docs) {
-    const data = item.data();
-    const chunks = await fetchPersonalPdfChunks(uid, item.id);
-    if (chunks.length !== data.chunkCount) throw new Error("PDF資料の本文とメタデータが一致しません: " + (data.title || item.id));
-    documents.push({
-      sourceId: item.id,
-      title: data.title,
-      originalName: data.originalName,
-      originalSize: data.originalSize,
-      pageCount: data.pageCount,
-      textLength: data.textLength,
-      chunkCount: data.chunkCount,
-      source: data.source,
-      certainty: data.certainty,
-      validity: data.validity,
-      chunks,
-      createdAt: toIso(data.createdAt)
-    });
-  }
 
   const conversations = [];
   for (const item of conversationSnapshot.docs) {
@@ -126,10 +103,12 @@ export async function exportPersonalBackupSnapshot() {
     schemaVersion: 1,
     uid,
     exportedAt: new Date().toISOString(),
-    included: ["memories", "personalPdfText", "conversationHistory"],
-    excluded: ["profile", "notifications", "clubMembership", "bandMembership", "sharedClubData", "sharedBandData"],
+    included: ["memories", "conversationHistory"],
+    excluded: [
+      "profile", "notifications", "clubMembership", "bandMembership",
+      "sharedClubData", "sharedBandData", "pdfOriginalAndRenderedPages"
+    ],
     memories,
-    documents,
     conversations
   }, uid);
 }
@@ -170,79 +149,6 @@ async function restoreMemories(uid, memories) {
     }
   }
   if (pending) await batch.commit();
-  return { added, skipped };
-}
-
-async function restorePdfDocument(uid, document) {
-  const parentRef = doc(collection(db, "users", uid, "documents"));
-  const record = createPdfDocumentRecord({
-    uid,
-    title: document.title,
-    originalName: document.originalName,
-    originalSize: document.originalSize,
-    pageCount: document.pageCount,
-    textLength: document.textLength,
-    chunkCount: document.chunks.length,
-    source: document.source,
-    certainty: document.certainty,
-    validity: document.validity,
-    scope: "personal"
-  });
-  const batch = writeBatch(db);
-  const now = serverTimestamp();
-  batch.set(parentRef, { ...record, createdAt: now, updatedAt: now });
-  document.chunks.forEach((text, index) => {
-    batch.set(doc(collection(parentRef, "chunks"), String(index).padStart(4, "0")), {
-      ownerUid: uid,
-      createdByUid: uid,
-      index,
-      text,
-      createdAt: now
-    });
-  });
-  await batch.commit();
-}
-
-async function restoreDocuments(uid, documents) {
-  const existingSnapshot = await getDocs(query(
-    collection(db, "users", uid, "documents"),
-    orderBy("createdAt", "desc"),
-    limit(51)
-  ));
-  if (existingSnapshot.size > 50) {
-    throw new Error("復元先の個人PDF資料が50件を超えています。重複確認を完全に行えないため、安全のため復元を停止しました。");
-  }
-  const existing = existingSnapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
-  const restoredFromThisBackup = [];
-  let added = 0;
-  let skipped = 0;
-  for (const document of documents) {
-    let duplicate = false;
-    for (const item of restoredFromThisBackup) {
-      if (pdfDocumentMetadataMatches(item, document) &&
-          pdfDocumentTextMatches(item.chunks, document.chunks)) {
-        duplicate = true;
-        break;
-      }
-    }
-    if (!duplicate) {
-      for (const item of existing) {
-        if (!pdfDocumentMetadataMatches(item, document)) continue;
-        const currentChunks = await fetchPersonalPdfChunks(uid, item.id);
-        if (pdfDocumentTextMatches(currentChunks, document.chunks)) {
-          duplicate = true;
-          break;
-        }
-      }
-    }
-    if (duplicate) {
-      skipped += 1;
-      continue;
-    }
-    await restorePdfDocument(uid, document);
-    restoredFromThisBackup.push(document);
-    added += 1;
-  }
   return { added, skipped };
 }
 
@@ -299,11 +205,9 @@ export async function restorePersonalBackupSnapshot(snapshot) {
   const uid = currentUid();
   const valid = validatePersonalBackupSnapshot(snapshot, uid);
   const memoryResult = await restoreMemories(uid, valid.memories);
-  const documentResult = await restoreDocuments(uid, valid.documents);
   const conversationResult = await restoreConversationArchives(uid, valid.conversations);
   return {
     memories: memoryResult,
-    documents: documentResult,
     conversations: conversationResult
   };
 }
