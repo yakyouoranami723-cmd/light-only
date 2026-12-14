@@ -93,7 +93,23 @@
               </section>
             </div>
           </section>
-          <section id="records-view" class="workspace-view" hidden><h3>記録・資料</h3><p>記憶、機材、トラブル、写真、PDF資料を別々の権限と保存ルールで扱います。</p><div class="empty-state">記録機能は移植作業中です。</div></section>
+          <section id="records-view" class="workspace-view" hidden>
+            <h3>個人記憶</h3>
+            <p>ここに登録した内容は本人のアカウントだけで閲覧できます。部活やバンドの共有知識とは別領域です。</p>
+            <form id="memory-form" class="memory-form">
+              <label>分類<select name="category"><option value="profile">プロフィール</option><option value="preference">好み・方針</option><option value="experience">経験</option><option value="goal">目標</option><option value="learning">学習</option><option value="note">メモ</option></select></label>
+              <label>内容<textarea name="details" rows="3" maxlength="4000" required placeholder="後から参照したい内容を記録..."></textarea></label>
+              <label>出典・登録理由<input name="source" maxlength="500" placeholder="例：本人が手動登録"></label>
+              <div class="memory-selects">
+                <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
+                <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去の両方</option></select></label>
+              </div>
+              <button class="primary" type="submit">個人記憶を保存</button>
+            </form>
+            <div class="memory-heading"><h4>保存済みの個人記憶</h4><button id="refresh-memories" class="secondary" type="button">更新</button></div>
+            <div id="memory-list" class="memory-list" aria-live="polite"></div>
+            <div class="empty-state">機材カルテ・トラブル記録・写真・PDF資料は順次移植します。</div>
+          </section>
           <section id="club-view" class="workspace-view" hidden><h3>部活運営</h3><p>部員、バンド、時間割、通知、ライブ履歴を管理します。</p><div class="empty-state">部活運営機能は移植作業中です。</div></section>
         </section>
         <form id="join-form">
