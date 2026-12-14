@@ -34,3 +34,22 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .request-actions button{flex:1;min-height:40px;border:1px solid #52677d;border-radius:9px;background:#1c2b39;color:#edf2f7}
 .request-actions .approve{background:#dce9f5;color:#15202b;border:0;font-weight:700}
 .request-actions .reject{background:#32232a;border-color:#71404c;color:#ffdce3}
+
+/* Main workspace shell */
+.workspace-heading{margin:22px 0 14px}
+.workspace-heading h2{font-size:1.35rem;margin:4px 0}
+.workspace-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0}
+.workspace-tab{min-height:42px;border:1px solid #344457;border-radius:10px;background:#101720;color:#aebdcd;font:inherit;font-size:.82rem}
+.workspace-tab.active{background:#e5eef7;color:#172330;border-color:#e5eef7;font-weight:700}
+.welcome-card{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #43566b;border-radius:14px;background:linear-gradient(120deg,#1c2c3b,#151d27)}
+.welcome-mark{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:13px;background:#dce9f5;color:#172330;font-size:1.5rem;font-weight:800}
+.welcome-card strong{font-size:1.05rem}.welcome-card p{margin:4px 0 0;color:#aebdcd;font-size:.82rem}
+.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.module-card{min-height:148px;padding:13px;border:1px solid #2c3a49;border-radius:13px;background:#101720}
+.module-card span{font-size:.64rem;letter-spacing:.1em;color:#91a9c0}
+.module-card h3{font-size:.98rem;margin:12px 0 6px;color:#edf4fa}
+.module-card p,.workspace-view p{font-size:.8rem;line-height:1.6;color:#aebdcd;margin:0 0 10px}
+.module-card small{color:#9eb8d0;font-size:.7rem}
+.workspace-view{padding:4px 0 12px}.workspace-view h3{font-size:1.05rem}
+.empty-state{margin-top:14px;padding:24px 14px;text-align:center;border:1px dashed #43566b;border-radius:12px;color:#aebdcd;font-size:.86rem}
+@media(max-width:380px){.module-grid{grid-template-columns:1fr}.module-card{min-height:unset}}
