@@ -100,3 +100,9 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .announcement-card.priority-P1{border-left-color:#d6a85e}
 .announcement-card.priority-P2{border-left-color:#8ba9c6}
 .announcement-card.priority-P3{border-left-color:#71869a}
+
+.personal-notifications{margin:16px 0}
+.personal-notifications .memory-heading h3{font-size:1rem;margin:0}
+.notification-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.notification-actions button{min-height:34px;padding:6px 10px;border:1px solid #52677d;border-radius:8px;background:#1b2937;color:#e6eef6;font-size:.74rem}
+.notification-card small{display:block;color:#aebdcd;font-size:.7rem;margin-top:6px}
