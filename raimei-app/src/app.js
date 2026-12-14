@@ -62,6 +62,13 @@ import {
 } from "./local-pdf-library.js";
 import { inspectPdfFile, openLocalPdfForViewing, renderPdfPageToCanvas } from "./pdf-visual.js";
 import { inspectLocalAiCapability, loadLocalAiModel, runLocalAiTest, isLocalAiModelLoaded, unloadLocalAiModel } from "./local-ai-runtime.js";
+import {
+  inspectLocalVisionCapability,
+  loadLocalVisionModel,
+  analyzePdfPageLocally,
+  unloadLocalVisionModel,
+  isLocalVisionModelLoaded
+} from "./local-vision-runtime.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -446,8 +453,13 @@ async function refreshOwnPdfDocuments() {
       canvas.className = "pdf-page-canvas";
       canvas.setAttribute("aria-label", record.title + "のページ画像");
       const viewerStatus = makeElement("small", "hint", "必要なページだけを端末内で描画します。");
+      const analyzePage = makeElement("button", "pdf-vision-analyze", "このページを視覚確認");
+      analyzePage.type = "button";
+      analyzePage.disabled = !isLocalVisionModelLoaded();
+      const analysisOutput = makeElement("pre", "pdf-vision-result", "");
+      analysisOutput.hidden = true;
       toolbar.append(previous, pageLabel, next);
-      viewer.append(toolbar, canvas, viewerStatus);
+      viewer.append(toolbar, canvas, viewerStatus, analyzePage, analysisOutput);
       details.append(summary, viewer);
 
       let session = null;
@@ -463,12 +475,16 @@ async function refreshOwnPdfDocuments() {
           const rendered = await renderPdfPageToCanvas(session.pdf, pageNumber, canvas);
           currentPage = rendered.pageNumber;
           pageLabel.textContent = currentPage + " / " + rendered.pageCount;
+          analysisOutput.textContent = "";
+          analysisOutput.hidden = true;
+          analyzePage.disabled = !isLocalVisionModelLoaded();
           viewerStatus.textContent = "ページ " + currentPage + " を原本から描画 / " +
             rendered.width + " × " + rendered.height + " px。OCR・文字だけの代替表示は行いません。";
         } catch (error) {
           viewerStatus.textContent = "ページを表示できません: " + (error?.message || error);
           canvas.width = 0;
           canvas.height = 0;
+          analyzePage.disabled = true;
         } finally {
           rendering = false;
           previous.disabled = currentPage <= 1;
@@ -483,6 +499,9 @@ async function refreshOwnPdfDocuments() {
           session = null;
           canvas.width = 0;
           canvas.height = 0;
+          analysisOutput.textContent = "";
+          analysisOutput.hidden = true;
+          analyzePage.disabled = true;
         }
       });
       previous.addEventListener("click", () => {
@@ -490,6 +509,41 @@ async function refreshOwnPdfDocuments() {
       });
       next.addEventListener("click", () => {
         if (currentPage < record.pageCount) void drawPage(currentPage + 1);
+      });
+
+      analyzePage.addEventListener("click", async () => {
+        if (!details.open || !canvas.width || !canvas.height) {
+          viewerStatus.textContent = "先にページを開いて画像を表示してください。";
+          return;
+        }
+        if (!isLocalVisionModelLoaded()) {
+          viewerStatus.textContent = "先に下の視覚モデルを読み込んでください。";
+          analyzePage.disabled = true;
+          return;
+        }
+        const confirmed = window.confirm(
+          "表示中のPDFページ画像を、端末内の視覚モデルで説明します。\\n" +
+          "ページ画像と解析結果は端末外へ送信せず、Firestoreや会話履歴にも保存しません。\\n" +
+          "細かい文字・数値の読み取りは不正確な場合があります。原本との照合が必要です。実行しますか？"
+        );
+        if (!confirmed) return;
+        analyzePage.disabled = true;
+        setLocalVisionPageButtons(false);
+        analysisOutput.hidden = false;
+        analysisOutput.textContent = "端末内でページ画像を解析しています...";
+        viewerStatus.textContent = "ページ " + currentPage + " の視覚解析中...";
+        try {
+          const result = await analyzePdfPageLocally(canvas);
+          analysisOutput.textContent = result.text +
+            "\\n\\n---\\n端末内モデルによる参考説明です。細かな文字・数値・専門的な判断は原本で確認してください。";
+          viewerStatus.textContent = "端末内視覚解析完了 / " + result.width + " × " + result.height + " px";
+        } catch (error) {
+          analysisOutput.textContent = "解析できませんでした: " + (error?.message || error);
+          viewerStatus.textContent = "解析に失敗しました。PDF原本は変更されていません。";
+        } finally {
+          setLocalVisionPageButtons(isLocalVisionModelLoaded());
+          analyzePage.disabled = !isLocalVisionModelLoaded() || !details.open;
+        }
       });
       card.append(details);
 
