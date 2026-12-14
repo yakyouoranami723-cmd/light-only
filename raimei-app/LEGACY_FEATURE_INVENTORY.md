@@ -1,0 +1,59 @@
+# 旧RAIMEI/Light OS機能棚卸し（2026-12-14）
+
+## 調査対象
+- 旧版: `main/index.html`（1,516行、約173KB）
+- 新基盤: `raimei-app/`（Vanilla JS、UID-first、fresh Firebase）
+- この文書は旧コードの実装実在確認と移植順を記録する。旧Firestoreデータの移行を意味しない。
+
+## 旧版の実装機能（コード上で確認）
+1. **認証・プロフィール**: 合言葉生成/ログイン、登録コード確認、プロフィール（表示名・誕生日・バンド）、プロフィール読込・更新、ログアウト。
+2. **チャット/人格**: チャット履歴整形、AI要求生成、Light/Otoモード、状況判定、自動モード切替、運用上書き、明示コマンド、緊急度評価。
+3. **AI接続**: AI Provider/runtime設定読込、モデル生成、AIリクエスト、音声文字起こし。旧版はFirebase AI Logic/Gemini直結の実装を含む。新基盤では秘密情報と外部AI送信をクライアントに置かずGateway化する。
+4. **記憶**: 個人/バンド/部活スコープ、記憶候補・確認、更新/重複/競合判定、保存拒否/抑制、復元、監査、関連人物/バンド関係、検索ランキング、直接回答候補。
+5. **写真・カメラ**: 添付プレビュー、カメラ撮影、写真のAIカタログ化、保存可否判定、画像チャンク保存、関連記憶とのリンク、抑制/復元。
+6. **資料/PDF**: PDF.jsでテキスト抽出、チャンク化、資料メタデータ保存、資料検索コンテキスト構築。
+7. **タイムライン/部史**: ライブ等の出来事候補、既存記録との照合、カタログ情報からの更新。
+8. **時間割**: 時間割読込、現在状態判定、AI向け状況コンテキスト。
+9. **音声**: 音声読み上げ、日本語音声選択、Live音声セッション、PCM再生、音声入力、SpeechRecognition/MediaRecorder fallback、音声モード切替。
+10. **3Dアバター**: アバター資産/設定読込、Blob URL、サイズ調整、アニメーション、アバターモード。
+11. **運用・保全**: 変更申請、起動時の保留申請通知、明示的な変更承認/拒否、エラーログ、記憶監査、関連ソース同期。
+
+## 旧版の主なDOM領域
+- ログイン/プロフィール: `login-screen`, `profile-modal`
+- メイン: `main-app`, `header-bar`, `avatar-container`, `chat-log`, `chat-input`, `send-btn`
+- 写真: `attach-bar`, `photo-input`, `camera-modal`
+- 設定: `settings-modal`, `mute-toggle-btn`, `voice-mode-toggle-btn`
+- 記憶/資料: `view-brain-btn`, `pdf-btn`, `pdf-upload`
+- アバター: `avatar-container`, `avatar-error`
+
+## 旧版Firestoreコレクション名（移行元ではなく機能発見用）
+`light_people_index`, `light_public_settings`, `light_brains`, `light_memories`, `light_memory_files`, `light_images`, `light_history`, `light_history_edits`, `light_memory_suppressions`, `light_documents`, `light_error_logs`, `light_users`, `light_bands`, `light_band_members`, `light_change_requests`, `light_relations`, `light_timetable`, `light_timetable_changes`, `light_memory_candidates`, `light_avatar_files`, `light_avatar_config`
+
+## 新基盤への移植方針
+- 旧版の画面/機能は仕様参照として読み、旧DBのコレクション名・権限設計・直結AI接続をそのまま再利用しない。
+- 新DBのデータ境界はUID owner-onlyの個人領域、club共有領域、band共有領域に分離する。
+- UIとFirestoreアクセスを分離し、repository/service層を介して操作する。
+- AIはクライアントから直接呼ばず、認証IDトークン検証を行うGateway経由。外部送信対象・保存期間・未成年利用条件を確定するまで、自由会話や画像の外部AI送信を有効化しない。
+- 写真/PDF/アバターのStorage設計・Rules・削除/復元・容量制限を決めてから機能を再実装する。
+- 3D/音声は旧機能を棚卸ししたうえで独立モジュール化し、チャット/認証と切り離して段階移植する。
+
+## 実装順（依存関係を考慮）
+1. **P0 アプリシェル**: ログイン後の学生ホーム、設定/プロフィール、モバイルレイアウト、画面ルーティング。
+2. **P1 チャット基盤**: conversation/message repository、一覧/本文、送受信状態、エラー/再試行。AI Gatewayは安全条件が整うまでモック応答で接続テスト。
+3. **P2 Light/Oto制御**: 固定/自動モード、モード状態、システム指示組立、会話文脈。
+4. **P3 記憶**: personal/club/band分離、候補・承認・抑制・復元・監査、Rules negative tests。
+5. **P4 軽音機能**: 機材カルテ、トラブル、イベント/部史、バンド申請/承認、時間割/通知。
+6. **P5 資料・メディア**: PDF、写真、カメラ、アバター資産。
+7. **P6 音声/3D**: 読み上げ、音声入力/Live、VRM表示/アニメーション。
+8. **P7 管理/保全**: 管理者機能、監査ログ、バックアップ/復元、iPhone Safari受入試験。
+
+## 今回のコード監査で見つけた注意点
+- 旧版は単一の巨大なmodule scriptに多数の責務が集約されている。新基盤へ一括コピーすると旧schema・旧認証・旧AI直結まで持ち込む危険があるため、機能単位で再設計する。
+- 新基盤の `app.js` は現在、認証/プロフィール/部活参加申請/承認キューまでの画面配線のみ。旧版のチャット・記憶・機材・バンド・資料・音声・3Dは未移植。
+- 新基盤のアカウント登録はメール/パスワード方式。メール確認フロー、アカウント削除、退部/退会、複数クラブ選択は未実装・未決定。
+- 旧版にはプロフィール誕生日・現在のバンド名があるが、新版の最小プロフィールschemaにはまだ含めていない。個人情報の必要性と保存先を決めてから追加する。
+- 新基盤の初期クラブIDは `light-music-club` 固定。複数クラブ/複数バンドを扱うUIは未実装。
+- 旧版のデータを新DBへ移行しない決定を維持する。旧データが不要という判断と、旧コードの機能仕様を参照することは別扱い。
+
+## 次の作業
+学生ホームの情報設計と画面シェルを新基盤に実装する。現段階ではAI送信や実データ保存をせず、画面遷移・レスポンシブ表示・アクセシビリティ・状態表示を先に完成させる。
