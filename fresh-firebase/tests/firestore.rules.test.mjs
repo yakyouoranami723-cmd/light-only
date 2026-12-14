@@ -622,3 +622,27 @@ test('band events are manager-authored, source-backed and append-only', async ()
     createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
+
+
+test('band knowledge is readable by active members and append-only for managers', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const recordRef = doc(teacherDb, 'clubs/club-a/bands/band-a/knowledge/k1');
+  await assertSucceeds(setDoc(recordRef, {
+    title: 'PA routing', details: 'Signal path overview', tags: ['PA', 'Mixer'],
+    source: 'Training notes', certainty: 'confirmed', validity: 'current',
+    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/knowledge/k1')));
+  await assertFails(updateDoc(recordRef, { details: 'Overwritten' }));
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-a/knowledge/forged'), {
+    title: 'No', details: 'Member write', tags: [], source: 'Member',
+    certainty: 'confirmed', validity: 'current', createdByUid: 'member-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/bands/band-a/knowledge/no-source'), {
+    title: 'No source', details: 'Missing provenance', tags: [], source: '',
+    certainty: 'confirmed', validity: 'current', createdByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
