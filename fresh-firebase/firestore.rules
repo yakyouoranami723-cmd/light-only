@@ -145,6 +145,55 @@ service cloud.firestore {
         allow delete: if self(uid) && resource.data.ownerUid == uid;
       }
 
+      match /documents/{documentId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['title', 'originalName', 'originalSize', 'mimeType', 'pageCount', 'textLength', 'chunkCount', 'source', 'certainty', 'validity', 'scope', 'ownerUid', 'createdByUid', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'originalName', 'originalSize', 'mimeType', 'pageCount', 'textLength', 'chunkCount', 'source', 'certainty', 'validity', 'scope', 'ownerUid', 'createdByUid', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.createdByUid == uid
+          && request.resource.data.scope == 'personal'
+          && request.resource.data.mimeType == 'application/pdf'
+          && validText(request.resource.data.title, 120)
+          && request.resource.data.title.size() > 0
+          && validText(request.resource.data.originalName, 240)
+          && request.resource.data.originalSize is int
+          && request.resource.data.originalSize > 0
+          && request.resource.data.originalSize <= 10485760
+          && request.resource.data.pageCount is int
+          && request.resource.data.pageCount >= 1
+          && request.resource.data.pageCount <= 100
+          && request.resource.data.textLength is int
+          && request.resource.data.textLength >= 1
+          && request.resource.data.textLength <= 200000
+          && request.resource.data.chunkCount is int
+          && request.resource.data.chunkCount >= 1
+          && request.resource.data.chunkCount <= 25
+          && validText(request.resource.data.source, 500)
+          && request.resource.data.source.size() > 0
+          && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'both']
+          && request.resource.data.status == 'ready'
+          && request.resource.data.schemaVersion == 1;
+        allow update, delete: if false;
+
+        match /chunks/{chunkId} {
+          allow read: if self(uid);
+          allow create: if self(uid)
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/documents/$(documentId))
+            && getAfter(/databases/$(database)/documents/users/$(uid)/documents/$(documentId)).data.status == 'ready'
+            && request.resource.data.keys().hasOnly(['ownerUid', 'createdByUid', 'index', 'text', 'createdAt'])
+            && request.resource.data.ownerUid == uid
+            && request.resource.data.createdByUid == uid
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0
+            && request.resource.data.index < 25
+            && validText(request.resource.data.text, 8000)
+            && request.resource.data.text.size() > 0;
+          allow update, delete: if false;
+        }
+      }
+
       match /notifications/{notificationId} {
         allow read: if self(uid);
         // Notifications are created by trusted server processes only.
