@@ -17,7 +17,8 @@ import {
   createConversation,
   getConversation,
   listConversations,
-  listMessages
+  listMessages,
+  renameConversation
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
@@ -160,6 +161,24 @@ async function refreshConversationList() {
       openButton.type = "button";
       openButton.addEventListener("click", () => void openConversation(conversation.id));
       row.append(openButton);
+      const renameButton = makeElement("button", "conversation-rename", "名前");
+      renameButton.type = "button";
+      renameButton.setAttribute("aria-label", (conversation.title || "会話") + "の名前を変更");
+      renameButton.addEventListener("click", async () => {
+        const nextTitle = window.prompt("会話のタイトル", conversation.title || "新しい会話");
+        if (nextTitle === null) return;
+        renameButton.disabled = true;
+        try {
+          await renameConversation(conversation.id, nextTitle);
+          await refreshConversationList();
+          if (appState.activeConversationId === conversation.id) $("chat-title").textContent = nextTitle.trim().slice(0, 120) || "新しい会話";
+          setStatus("会話タイトルを変更しました。");
+        } catch (error) {
+          setStatus("会話タイトルを変更できませんでした: " + (error?.message || error));
+          renameButton.disabled = false;
+        }
+      });
+      row.append(renameButton);
       if (conversation.status === "active") {
         const archiveButton = makeElement("button", "conversation-archive", "保管");
         archiveButton.type = "button";
