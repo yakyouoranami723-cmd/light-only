@@ -78,3 +78,17 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .message-form button:disabled,.message-form textarea:disabled{opacity:.45}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:420px){.conversation-layout{grid-template-columns:1fr}.conversation-layout aside{max-height:150px;overflow:auto}.conversation-list{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-toolbar{grid-template-columns:1fr 1fr}}
+
+/* Owner-only personal memory */
+.memory-form{display:grid;gap:12px;margin:14px 0 20px;padding:13px;border:1px solid #354354;border-radius:12px;background:#0e151d}
+.memory-form select{width:100%;min-height:42px;border:1px solid #354354;border-radius:9px;background:#0d131b;color:#edf2f7;padding:8px}
+.memory-selects{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.memory-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 10px}
+.memory-heading h4{font-size:.9rem;margin:0}
+.memory-heading .secondary{width:auto;margin:0;min-height:36px;padding:6px 12px}
+.memory-list{display:grid;gap:9px}
+.memory-card{padding:12px;border:1px solid #354354;border-radius:11px;background:#101720}
+.memory-card strong{font-size:.82rem;color:#dce9f5}
+.memory-card p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;font-size:.86rem;line-height:1.55;color:#edf2f7}
+.memory-card small{font-size:.68rem;line-height:1.5;color:#9eacbb}
+@media(max-width:380px){.memory-selects{grid-template-columns:1fr}}
