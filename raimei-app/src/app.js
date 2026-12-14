@@ -284,7 +284,7 @@ function downloadBackupEnvelope(envelope) {
 
 function backupCounts(snapshot) {
   return "会話 " + snapshot.conversations.length + "件 / 個人記憶 " +
-    snapshot.memories.length + "件 / PDF " + snapshot.documents.length + "件";
+    snapshot.memories.length + "件 / PDF原本はバックアップ対象外";
 }
 
 async function refreshConversationArchives() {
@@ -376,8 +376,8 @@ async function refreshBackupVault() {
           if (!confirmed) return;
           const result = await restorePersonalBackupSnapshot(snapshot);
           setStatus(
-            "バックアップを復元しました。記憶 " + result.memories.added + "件追加、PDF " +
-            result.documents.added + "件追加、会話アーカイブ " + result.conversations.added + "件追加。"
+            "バックアップを復元しました。記憶 " + result.memories.added +
+            "件追加、会話アーカイブ " + result.conversations.added + "件追加。PDF原本は対象外です。"
           );
           await Promise.all([refreshMemoryList(), refreshOwnPdfDocuments(), refreshConversationArchives()]);
         } catch (error) {
@@ -1623,8 +1623,8 @@ $("personal-backup-restore-form").addEventListener("submit", async (event) => {
     const result = await restorePersonalBackupSnapshot(snapshot);
     form.reset();
     setStatus(
-      "復元完了。記憶 " + result.memories.added + "件、PDF " +
-      result.documents.added + "件、会話アーカイブ " + result.conversations.added + "件を追加しました。"
+      "復元完了。記憶 " + result.memories.added +
+      "件、会話アーカイブ " + result.conversations.added + "件を追加しました。PDF原本は対象外です。"
     );
     await Promise.all([
       refreshMemoryList(),
