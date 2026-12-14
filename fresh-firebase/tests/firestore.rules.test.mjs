@@ -244,6 +244,7 @@ test('band managers can update field restoration independently from cause invest
       updatedByUid: 'member-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
     });
   });
+  await assertSucceeds(getDoc(troubleRef));
   await assertSucceeds(updateDoc(troubleRef, {
     fieldStatus: 'restored', investigationStatus: 'investigating',
     updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
@@ -267,6 +268,7 @@ test('band equipment is managed by teachers and readable by active band members'
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
   await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/equipment/mixer-1')));
+  await assertSucceeds(getDoc(equipmentRef));
   await assertSucceeds(updateDoc(equipmentRef, {
     status: 'maintenance', updatedByUid: 'teacher-uid-0001', updatedAt: Timestamp.now()
   }));
