@@ -5,7 +5,8 @@ import {
   validateLocalAiTestPrompt,
   normalizeLocalAiProgress,
   LOCAL_AI_MODEL_ID_F16,
-  LOCAL_AI_MODEL_ID_F32
+  LOCAL_AI_MODEL_ID_F32,
+  LOCAL_AI_DIAGNOSTIC_PROMPT
 } from "../src/local-ai-schema.js";
 
 test("local AI capability requires secure context and an actual WebGPU adapter", () => {
@@ -50,4 +51,10 @@ test("local AI progress callbacks have stable bounded values", () => {
   assert.deepEqual(normalizeLocalAiProgress({ text: "" }), {
     progress: null, text: "モデルを読み込んでいます..."
   });
+});
+
+test("local AI diagnostic prompt is fixed and contains no user or personal data input", () => {
+  assert.ok(LOCAL_AI_DIAGNOSTIC_PROMPT.includes("未確認"));
+  assert.ok(LOCAL_AI_DIAGNOSTIC_PROMPT.includes("文化祭ライブ"));
+  assert.ok(LOCAL_AI_DIAGNOSTIC_PROMPT.length <= 2000);
 });
