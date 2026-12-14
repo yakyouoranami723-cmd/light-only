@@ -22,7 +22,9 @@
         "conversations",
         "memories",
         "notifications",
-        "documents"
+        "documents",
+        "conversation_archives",
+        "backups"
       ],
       "purpose": "Private account profile and owner-only personal data"
     },
@@ -65,7 +67,9 @@
     "attachmentsEnabled": false,
     "bandmasterVotes": "voter_owner_and_club_managers",
     "personalDocuments": "owner_only_text_extraction",
-    "bandDocuments": "active_band_members_only_text_extraction"
+    "bandDocuments": "active_band_members_only_text_extraction",
+    "personalConversationArchives": "owner_only_read_only_archive",
+    "encryptedBackupVault": "owner_only_ciphertext"
   },
   "identity": {
     "primaryKey": "Firebase Authentication UID",
@@ -104,5 +108,36 @@
     "maxPages": 100,
     "maxExtractedCharacters": 200000,
     "chunkCharacters": 8000
+  },
+  "backupDefaults": {
+    "format": "raimei-personal-backup",
+    "version": 1,
+    "clientSideEncryption": true,
+    "cipher": "AES-256-GCM",
+    "kdf": "PBKDF2-SHA-256",
+    "kdfIterations": 600000,
+    "minimumPassphraseCharacters": 16,
+    "maximumPassphraseCharacters": 128,
+    "localFilePlaintextBytesMax": 8388608,
+    "firestoreEncryptedBytesMax": 9437184,
+    "firestoreChunkCharacters": 300000,
+    "firestoreChunkCountMax": 40,
+    "includedScopes": [
+      "personal_memories",
+      "personal_pdf_extracted_text",
+      "personal_conversation_history"
+    ],
+    "excludedScopes": [
+      "profile",
+      "notifications",
+      "club_memberships",
+      "band_memberships",
+      "club_shared_data",
+      "band_shared_data"
+    ],
+    "restoreUidMustMatch": true,
+    "restoredConversationStorage": "read_only_archives_not_live_ai_context",
+    "restoreNeverOverwritesExistingRecords": true,
+    "passphraseStored": false
   }
 }
