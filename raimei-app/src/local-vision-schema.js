@@ -3,13 +3,14 @@ export const LOCAL_VISION_MODEL_ID = "LiquidAI/LFM2.5-VL-450M-ONNX";
 export const LOCAL_VISION_ESTIMATED_DOWNLOAD_BYTES = 770 * 1024 * 1024;
 export const LOCAL_VISION_MAX_PAGE_PIXELS = 4200000;
 export const LOCAL_VISION_MAX_GENERATION_TOKENS = 160;
-export const LOCAL_VISION_PROMPT =
-  "日本語で回答してください。あなたはPDFページ画像を観察する補助モデルです。画像に実際に見える範囲だけを説明してください。\\n" +
-  "図、表、写真、矢印、線のつながり、凡例、配置、見出し、注記の関係を整理してください。\\n" +
-  "小さすぎる文字や判別できない数値は「読み取れない」と明記し、決して推測で補わないでください。\\n" +
-  "観察できた事実と、不確かな解釈を分けてください。\\n" +
-  "配線・電気・機材・工具などの危険を伴う作業手順や修理指示は出さず、図の見た目の説明だけに留めてください。\\n" +
-  "画像が不鮮明、欠けている、または情報不足なら、その限界を先に説明してください。";
+export const LOCAL_VISION_PROMPT = [
+  "日本語で回答してください。PDFページ画像に実際に見える範囲だけを説明してください。",
+  "図、表、写真、矢印、線のつながり、凡例、配置、見出し、注記の関係を整理してください。",
+  "小さすぎる文字や判別できない数値は「読み取れない」と明記し、決して推測で補わないでください。",
+  "観察できた事実と、不確かな解釈を分けてください。",
+  "配線・電気・機材・工具などの危険を伴う作業手順や修理指示は出さず、図の見た目の説明だけに留めてください。",
+  "画像が不鮮明、欠けている、または情報不足なら、その限界を先に説明してください。"
+].join(String.fromCharCode(10));
 
 export function summarizeLocalVisionCapability({
   secureContext = false,
