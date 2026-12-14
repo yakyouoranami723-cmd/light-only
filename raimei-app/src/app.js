@@ -992,7 +992,7 @@ async function renderSignedInUser(user) {
     $("band-request-admin").hidden = !canManage;
     $("timetable-form").hidden = !canManage;
     $("admin-area").hidden = !canManage;
-    if (membership?.status === "active") { await refreshClubKnowledge(); await refreshAnnouncements(); await refreshTimetable(); await refreshBands(); if (canManage) await refreshPendingBandRequests(); }
+    if (membership?.status === "active") { await refreshNotifications(); await refreshClubKnowledge(); await refreshAnnouncements(); await refreshTimetable(); await refreshBands(); if (canManage) await refreshPendingBandRequests(); }
     if (canManage) await loadPendingRequests();
     setStatus("認証済み");
   } catch (error) {
