@@ -291,7 +291,7 @@ service cloud.firestore {
 
         match /members/{memberUid} {
           allow get: if self(memberUid) || bandManager(clubId, bandId);
-          allow list: if bandManager(clubId, bandId);
+          allow list: if activeBandMember(clubId, bandId) || bandManager(clubId, bandId);
           allow create: if bandManager(clubId, bandId)
             && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
             && request.resource.data.uid == memberUid
@@ -306,7 +306,8 @@ service cloud.firestore {
         }
 
         match /bandmaster_votes/{voterUid} {
-          allow read: if bandManager(clubId, bandId);
+          allow get: if self(voterUid) || bandManager(clubId, bandId);
+          allow list: if bandManager(clubId, bandId);
           allow create: if self(voterUid)
             && activeBandMember(clubId, bandId)
             && request.resource.data.keys().hasOnly(['voterUid', 'candidateUid', 'createdAt'])
