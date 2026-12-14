@@ -3,7 +3,7 @@
 更新日: 2026-12-14 JST
 作業ブランチ: `raimei/app-rebuild-2026-12-14`
 基点: `raimei/fresh-firebase-foundation`
-状態: P0認証基盤の初期実装 / P1以降は未着手
+状態: P0認証・参加申請 / P1チャット履歴・個人記憶の基礎実装 / Gateway安全骨格
 公開 main・Firebase本番・GitHub Pagesには変更なし。
 
 ## 1. 開発の最優先方針
@@ -152,3 +152,50 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 ## 10. 次の実装対象
 
 次は画面の飾りを増やすのではなく、実データ機能へ進む。最優先は新schemaのrepository層とチャット履歴（conversation/message）の保存・取得・UID分離テスト。その後にGatewayを安全なモック境界で組み込み、Light/Otoモード切替とチャット画面を接続する。Firebase実接続の設定は、Emulatorとコード側の実装が整ってからユーザー作業としてまとめて依頼する。
+
+
+## 11. 続行作業（2026-12-14 / チャット・記憶・Gateway）
+
+### 新アプリ
+- ログイン後ホームに加え、AI / 記録 / 部活の画面シェルを作成。
+- 会話一覧・会話本文のUID owner-only repositoryを追加。会話作成、一覧取得（最大50件）、メッセージ取得（最新200件を時系列表示）、モード保存、ユーザーメッセージ保存を実装。
+- ユーザーメッセージ作成と会話タイトル/updatedAt更新をFirestore batchで原子的に処理。
+- 会話本文は `users/{uid}/conversations/{conversationId}/messages` のみに保存。別UIDからの読取をRules Emulatorで拒否。
+- チャット画面は現時点で**履歴保存のみ**。AI応答を捏造せず、外部AIへの送信をしていない。
+- 個人記憶の登録/一覧UIとrepositoryを追加。category / details / source / certainty / validityを保存し、個人記憶はowner-only。
+- 個人記憶のdetails 4,000文字・source 500文字上限をアプリとRulesの両方で検証。
+- 通常のLight/Oto手動切替UIは撤去。Nightfall / Daybreakは単独語としてのみ認識するparserと単体テストを追加。切替状態をどの範囲（全体/部活/ユーザー/会話）に保存するかは過去記録上未決定のため、parserのみで実際の状態変更は未接続。通常時の自動判断を維持する。
+
+### AI Gateway
+- `raimei-gateway/` にCloudflare Worker骨格を追加。
+- Firebase ID TokenのRS256署名・audience・issuer・sub・exp・iat・auth_timeを検証する。
+- Google Secure Token JWKをキャッシュし、未知kid時は再取得。
+- CORS allowlist、payload実サイズ上限、conversationId/message検証を実装。
+- AI Providerへの送信は意図的に無効。認証済みでもAI_DISABLEDを返す。本文は外部へ転送せず、ログ出力もしない。
+- Workerは未デプロイ。Firebase実Projectを使った認証検証・レート制限・AI Provider審査・Gateway URL接続は未完了。
+
+### 検証結果
+- App unit tests: **13/13 pass**（validation / conversation schema / memory schema / Nightfall-Daybreak parser）。
+- App JavaScript syntax checks: **pass**。
+- Firestore Rules Emulator: **20/20 pass**。個人会話/メッセージの別UID読取拒否、client assistant message拒否、親会話なしの孤立メッセージ拒否、個人記憶source必須・文字数制限を含む。
+- Gateway tests: **8/8 pass**（Firebase ID token署名/audience検証、Bearer parser、CORS、payload、未設定時のfail-closed）。
+- CI workflow:
+  - App: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49210647210
+  - Firestore Rules: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49210876990
+  - Gateway: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/49211130288
+- これらはGitHub Actions / Emulator / Node testsの成功であり、実Firebase・Cloudflare・iPhone実機の成功を意味しない。
+
+### 安全上の決定
+- Firestore Rulesではクライアントが `role: assistant` のメッセージを書けない。信頼されたGateway/Admin SDK側だけがassistant messageを追加できる想定。
+- 個人会話と個人記憶は本人のみ閲覧。教師/部活管理者にも自動公開しない。
+- GatewayはAI無効のfail-closed。プロバイダー選定、外部送信範囲、保存期間、未成年利用条件が確定するまで有効化しない。
+- 旧main、旧Firebase `light-65413`、Pages公開先は変更していない。PR #4はDraftのまま。
+
+## 12. 次の実装順
+1. チャットUI/データ層の競合・失敗復帰・ページング/検索を補強し、Firebase Emulatorでrepository統合テストを追加。
+2. Nightfall/Daybreakの状態保存範囲が確定するまで実切替は保留。単独語parserは実装済み。
+3. personal / club / band knowledgeの承認・出典・確度・有効性・監査境界を実装。
+4. バンド申請/先生承認/バンマス選出、機材、トラブルの運用機能を実装。
+5. Gatewayのデプロイ前設定・レート制限・実Firebase ID token検証。AI Providerは別途審査後。
+6. PDF/写真/音声/VRM/通知/バックアップ、管理者画面を移植。
+7. 最後にFirebase Consoleのユーザー操作をまとめて依頼し、iPhone Safari実機QAへ進む。
