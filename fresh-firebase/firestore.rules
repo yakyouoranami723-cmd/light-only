@@ -377,7 +377,7 @@ service cloud.firestore {
         }
 
         match /events/{eventId} {
-          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
           allow create: if bandManager(clubId, bandId)
             && request.resource.data.createdByUid == request.auth.uid;
           allow update: if bandManager(clubId, bandId)
@@ -386,7 +386,7 @@ service cloud.firestore {
         }
 
         match /equipment/{equipmentId} {
-          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
           allow create: if bandManager(clubId, bandId)
             && bandIsActive(clubId, bandId)
             && request.resource.data.keys().hasOnly(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
@@ -420,7 +420,7 @@ service cloud.firestore {
         }
 
         match /troubles/{troubleId} {
-          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
           allow create: if activeBandMember(clubId, bandId)
             && bandIsActive(clubId, bandId)
             && request.resource.data.keys().hasOnly(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'reporterUid', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
@@ -465,7 +465,7 @@ service cloud.firestore {
         }
 
         match /documents/{documentId} {
-          allow read: if activeBandMember(clubId, bandId) || systemAdmin();
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
           allow create: if bandManager(clubId, bandId)
             && bandIsActive(clubId, bandId)
             && request.resource.data.createdByUid == request.auth.uid
