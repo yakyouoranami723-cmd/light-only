@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import {
   createPersonalBackupSnapshot,
   validatePersonalBackupSnapshot,
-  personalMemorySignature,
-  pdfDocumentMetadataMatches,
-  pdfDocumentTextMatches
+  personalMemorySignature
 } from "../src/backup-schema.js";
 
 function sample() {
@@ -14,12 +12,6 @@ function sample() {
     memories: [{
       sourceId: "memory-1", category: "note", details: "Keep the manual",
       source: "Manual entry", certainty: "confirmed", validity: "current"
-    }],
-    documents: [{
-      sourceId: "pdf-1", title: "PA manual", originalName: "pa.pdf",
-      originalSize: 1000, pageCount: 1, textLength: 11, chunkCount: 1,
-      source: "Teacher", certainty: "confirmed", validity: "current",
-      chunks: ["Hello world"]
     }],
     conversations: [{
       sourceId: "conversation-1", title: "PA setup", mode: "auto", status: "active",
@@ -31,12 +23,14 @@ function sample() {
   });
 }
 
-test("personal backup snapshot includes only personal data scopes", () => {
+test("personal backup includes account-owned memories and conversation history only", () => {
   const snapshot = sample();
   assert.equal(snapshot.uid, "uid-1");
-  assert.deepEqual(snapshot.included, ["memories", "personalPdfText", "conversationHistory"]);
+  assert.deepEqual(snapshot.included, ["memories", "conversationHistory"]);
   assert.ok(snapshot.excluded.includes("clubMembership"));
-  assert.equal(validatePersonalBackupSnapshot(snapshot, "uid-1").documents.length, 1);
+  assert.ok(snapshot.excluded.includes("pdfOriginalAndRenderedPages"));
+  assert.equal(validatePersonalBackupSnapshot(snapshot, "uid-1").memories.length, 1);
+  assert.equal(Object.hasOwn(snapshot, "documents"), false);
 });
 
 test("personal backup rejects another account and invalid conversation roles", () => {
@@ -47,34 +41,39 @@ test("personal backup rejects another account and invalid conversation roles", (
   assert.throws(() => validatePersonalBackupSnapshot(invalid, "uid-1"), /会話履歴/);
 });
 
-test("personal backup rejects invalid document chunks and oversized records", () => {
-  const invalid = sample();
-  invalid.documents[0].chunks[0] = "short";
-  assert.throws(() => validatePersonalBackupSnapshot(invalid, "uid-1"), /PDF資料/);
-  const tooMany = sample();
-  tooMany.memories = Array.from({ length: 501 }, () => tooMany.memories[0]);
-  assert.throws(() => validatePersonalBackupSnapshot(tooMany, "uid-1"), /個人記憶/);
+test("personal backup rejects old text-only PDF documents", () => {
+  const legacy = sample();
+  legacy.documents = [{
+    title: "Text only PDF", chunks: ["Diagram omitted"]
+  }];
+  assert.throws(() => validatePersonalBackupSnapshot(legacy, "uid-1"), /文字だけの旧PDF/);
 });
 
-test("backup deduplication signatures are stable and compare complete PDF text", () => {
+test("personal memory deduplication signatures are stable", () => {
   const memory = {
     category: "note", details: "PA setup", source: "Teacher",
     certainty: "confirmed", validity: "current"
   };
   assert.equal(personalMemorySignature(memory), personalMemorySignature({ ...memory }));
-  const left = {
-    title: "PA manual", originalName: "pa.pdf", originalSize: 1024,
-    pageCount: 2, textLength: 12, source: "Teacher",
-    certainty: "confirmed", validity: "current"
-  };
-  assert.equal(pdfDocumentMetadataMatches(left, { ...left }), true);
-  assert.equal(pdfDocumentMetadataMatches(left, { ...left, source: "Other" }), false);
-  assert.equal(pdfDocumentTextMatches(["one", "two"], ["one", "two"]), true);
-  assert.equal(pdfDocumentTextMatches(["one", "two"], ["one", "changed"]), false);
 });
 
 test("backup validation rejects records without stable source identifiers", () => {
   const snapshot = sample();
   delete snapshot.memories[0].sourceId;
   assert.throws(() => validatePersonalBackupSnapshot(snapshot, "uid-1"), /個人記憶/);
+});
+
+test("backup validation enforces memory, conversation and message limits", () => {
+  const tooManyMemories = sample();
+  tooManyMemories.memories = Array.from({ length: 501 }, (_, index) => ({
+    sourceId: "m" + index, category: "note", details: "Entry " + index,
+    source: "Manual", certainty: "confirmed", validity: "current"
+  }));
+  assert.throws(() => validatePersonalBackupSnapshot(tooManyMemories, "uid-1"), /個人記憶/);
+
+  const tooManyMessages = sample();
+  tooManyMessages.conversations[0].messages = Array.from({ length: 201 }, (_, index) => ({
+    sourceId: "message-" + index, role: "user", text: "A message"
+  }));
+  assert.throws(() => validatePersonalBackupSnapshot(tooManyMessages, "uid-1"), /会話履歴/);
 });
