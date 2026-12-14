@@ -841,7 +841,7 @@ async function refreshBands() {
         }
         card.append(election);
       }
-      if (membership?.status === "active") await renderBandOperations(card, band, membership, !$("band-request-admin").hidden);
+      if (membership?.status === "active" || isTeacher) await renderBandOperations(card, band, membership, isTeacher);
       bandList.append(card);
     }
   } catch (error) {
