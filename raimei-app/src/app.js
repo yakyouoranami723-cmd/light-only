@@ -7,7 +7,8 @@ import {
   requestPasswordReset,
   signInAccount,
   signOutAccount,
-  submitClubJoinRequest
+  submitClubJoinRequest,
+  updateOwnDisplayName
 } from "./auth.js";
 
 const $ = (id) => document.getElementById(id);
@@ -85,6 +86,18 @@ $("reset-panel").addEventListener("submit", (event) => {
   void runForm(form, (data) => requestPasswordReset(data.get("email")), "再設定メールを送信しました。受信箱を確認してください。");
 });
 
+$("profile-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  void runForm(form, async (data) => {
+    const name = String(data.get("displayName") || "").trim();
+    const state = await getOwnAccountState();
+    if (state.profile) await updateOwnDisplayName(name);
+    else await ensureOwnProfile(authUserUid, name);
+    await renderSignedInUser(currentAuthUser);
+  }, "プロフィールを保存しました。");
+});
+
 $("join-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -100,7 +113,12 @@ $("logout-button").addEventListener("click", async () => {
   }
 });
 
+let currentAuthUser = null;
+let authUserUid = "";
+
 async function renderSignedInUser(user) {
+  currentAuthUser = user;
+  authUserUid = user.uid;
   authArea.hidden = true;
   accountArea.hidden = false;
   setStatus("アカウント情報を確認中...");
@@ -114,14 +132,22 @@ async function renderSignedInUser(user) {
     $("account-summary").textContent = freshState.profile?.displayName
       ? freshState.profile.displayName + " さん"
       : "プロフィール未登録";
+    $("profile-form").hidden = Boolean(freshState.profile);
+    $("profile-form").elements.displayName.value = freshState.profile?.displayName || "";
     const membership = freshState.membership;
     const join = freshState.joinRequest;
-    if (membership?.status === "active") {
+    if (!freshState.profile) {
+      $("membership-state").textContent = "参加申請の前にプロフィールを登録してください。";
+      $("join-form").hidden = true;
+    } else if (membership?.status === "active") {
       $("membership-state").textContent = "軽音楽部への参加が承認されています。";
       $("join-form").hidden = true;
     } else if (join?.status === "pending") {
       $("membership-state").textContent = "参加申請は承認待ちです。";
       $("join-form").hidden = true;
+    } else if (join?.status === "rejected") {
+      $("membership-state").textContent = "前回の申請は承認されませんでした。内容を見直して再申請できます。";
+      $("join-form").hidden = false;
     } else {
       $("membership-state").textContent = "軽音楽部への参加申請が必要です。";
       $("join-form").hidden = false;
