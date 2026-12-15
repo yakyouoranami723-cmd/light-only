@@ -1,0 +1,7 @@
+name = "raimei-ai-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+
+[vars]
+# Set FIREBASE_PROJECT_ID and ALLOWED_ORIGINS in Cloudflare dashboard.
+# Never put provider API keys or service credentials in this file.

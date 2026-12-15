@@ -1,0 +1,143 @@
+# 新規Firebaseプロジェクト セットアップ
+
+**旧データ移行なし／旧ログイン廃止／新規環境専用**
+
+## 設計方針
+- 既存の light-65413 は使わず、新しいFirebase Project IDを使う。
+- Sparkプラン、GitHub Pages、Email/Password Auth、Cloud Firestoreを基本にする。
+- Cloud Functions、Cloud Storage、Firebase Hostingは初期基盤では使わない。
+- Firebase Auth UIDを唯一のユーザー内部IDとする。パスワードをFirestore・localStorage・画面へ保存しない。
+- 個人会話・個人記憶は本人だけが閲覧できる。先生・管理者に個人会話を自動公開しない。
+- 旧アカウント、旧userKey、旧記憶、旧写真、旧部史は移行しない。
+- PDF原本はPDF.js 3.4.120でページ画像として端末内表示し、原本BlobをIndexedDBへ保存。Firebase/外部AIへ送信しない。バンド共有PDFは視覚を保った安全な保存先が確定するまで無効。
+
+## Firestoreの構造
+Firestoreはフォルダ型ではなくDocument/Collection型です。コレクションは最初のドキュメントを書いたときに自動で現れます。空のコレクションだけを手作業で並べる必要はありません。
+
+このフォルダには次が含まれます。
+- firebase.json：Rules / Indexes / Emulator設定
+- firestore.rules：新規Security Rules
+- firestore.indexes.json：初期index定義
+- schema/manifest.json：コレクション設計の台帳
+- scripts/bootstrap-firestore.mjs：空DBへの初期設定
+- scripts/create-initial-club.mjs：最初の部活作成
+- tests/firestore.rules.test.mjs：Rules Emulatorテスト
+
+## Firebase Consoleで一度だけ行うこと
+1. Firebase Consoleで新しいプロジェクトを作成し、Sparkを選ぶ。
+2. Authentication → Sign-in method → Email/Passwordを有効化。
+3. Authentication → Usersから、最初の管理者用Email/Passwordユーザーを作成しUIDを控える。
+4. Firestore Database → Create databaseでCloud Firestoreを作成。リージョンを決める（あとから変更は簡単ではない）。
+5. AuthenticationのAuthorized domainsにGitHub Pagesのドメインを追加。
+
+Firebaseプロジェクト自体の作成は、プロジェクト作成権限のあるアカウントでConsole操作が必要です。GitHubへのコード追加だけではProject IDは発行されません。
+
+## コードを準備
+Node.js 24.12以降の環境でこのフォルダを開きます。Google Cloud Shellなどブラウザから使える開発環境を利用できます。
+
+```bash
+cd fresh-firebase
+npm install
+cp .firebaserc.example .firebaserc
+```
+
+.firebasercのYOUR_NEW_FIREBASE_PROJECT_IDを新しいProject IDに置き換えます。.firebasercはGitHubへコミットしません。
+
+Firebase CLIへログインして新プロジェクトを選択します。
+
+```bash
+npx firebase-tools login
+npx firebase-tools use --add
+```
+
+## Rulesをテストしてデプロイ
+Emulatorテストを先に実行します。
+
+```bash
+npm run test:emulator
+```
+
+成功した場合のみRulesとIndexesをデプロイします。
+
+```bash
+npx firebase-tools deploy --only firestore:rules,firestore:indexes --project YOUR_NEW_FIREBASE_PROJECT_ID
+```
+
+CLIによるRulesデプロイは、ConsoleにあるFirestore Rulesを置き換えます。対象Project IDを必ず確認してください。
+
+## 初期ドキュメントを作る
+Admin SDKはRulesを迂回できる強い権限を持つため、サービスアカウント秘密鍵をGitHubへ置かず、適切な権限でGoogle Cloud ShellのApplication Default Credentials等から実行します。
+
+```bash
+export FRESH_FIREBASE_PROJECT_ID="新しいProject ID"
+export CONFIRM_FRESH_FIREBASE_PROJECT_ID="新しいProject ID"
+export INITIAL_SYSTEM_ADMIN_UID="Firebase Authで作った管理者UID"
+gcloud auth application-default login
+npm run bootstrap
+```
+
+このスクリプトの安全弁：
+- light-65413への実行を拒否。
+- Project IDを2回確認し、一致しない場合は停止。
+- Email/Password Authに存在しない管理者UIDを拒否。
+- Firestoreに既存ルートコレクションがあれば停止。
+- 同じ初期化の再実行は「初期化済み」として何も書かない。
+- 旧データの検索・コピー・移行・削除はしない。
+
+最初の部活は別のスクリプトで作成します。
+
+```bash
+export INITIAL_CLUB_ID="light-music-club"
+export INITIAL_CLUB_NAME="軽音楽部"
+npm run create:club
+```
+
+## 初期DB構造
+- system/config、system/schema、system/bootstrap
+- system_admins/{uid}
+- users/{uid}/preferences
+- users/{uid}/conversations/{conversationId}/messages
+- users/{uid}/memories
+- users/{uid}/notifications
+- clubs/{clubId}/members、join_requests、knowledge、announcements、timetables、audit_logs
+- clubs/{clubId}/bands/{bandId}/members、join_requests、bandmaster_votes、knowledge、events、equipment、troubles
+
+最初のドキュメントが書かれるまでは、Firestore Consoleに各空コレクションが表示されないのが正常です。
+
+## アプリ実装の現状（2026-12-14）
+
+実装ブランチの raimei-app/ には、次のクライアント機能を追加しています。
+- UID-first Email/Password認証、プロフィール、部活参加申請/先生承認
+- 個人会話の履歴保存、一覧、タイトル変更、アーカイブ
+- 個人記憶、個人PDF原本の端末内保存/全ページ画像表示/原本書き出し/削除
+- 部活/バンド共有知識、お知らせ、予定、個人通知
+- バンド結成申請、初代バンマス投票、加入申請、機材カルテ、トラブル2軸/監査履歴、活動履歴
+- PBKDF2-SHA-256 + AES-256-GCMによる個人バックアップ（ローカルJSON / Firestore暗号化Vault）、UID一致確認付き復元、read-only会話アーカイブ
+- PWA manifest / service workerのアプリシェルキャッシュ
+
+現時点でAI応答は未接続。Gateway骨格は認証/入力検証までで、Provider呼び出しは AI_DISABLED のfail-closedを維持しています。バックアップは16〜128文字のパスフレーズでクライアント暗号化し、プロフィール・所属・共有データは含みません。会話履歴はread-only archiveとして戻し、通常のAIコンテキストには混ぜません。PDFは原本BlobをIndexedDBに保存し、PDF.jsでページ画像としてオンデマンド描画します。図・表・配線図・ページ配置を保持します。PDF本文を文字だけに変換する旧方式は削除し、Firestore側の個人/バンドPDF pathもRulesで拒否しています。現在は端末内のみで、別端末同期・バンド共有・AIによる図表自動解釈は未実装です。Service Workerはアプリシェル/静的JSのキャッシュのみで、Firestoreのデータ読み書きはオンライン必須です。
+
+## 未完了
+- 新規Firebase Project作成、Auth/Firestore実接続、Rules/Indexes本番デプロイ、GitHub Pages Authorized Domain、初期管理者/部活作成
+- AI Provider選定、未成年利用条件・外部送信範囲・保持期間・費用審査、Gateway deploy / rate limit
+- 写真/カメラ、音声入出力、VRM/3D、管理画面/監査の全体整備、通知生成、自動バックアップ運用
+- iPhone Safariでのホーム画面追加/実機QA
+
+Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Firebase環境・iPhoneでの成功を意味しません。本番デプロイは別ゲートとして扱います。
+
+
+## PDF視覚保持の補足
+- 個人PDFは端末のIndexedDBに原本Blobとして保存。原本はFirebaseにアップロードしない。
+- PDF.js 3.4.120で必要ページだけCanvasへ描画。画像をまとめて大量生成せず、ページ切替時に1枚ずつレンダリング。
+- 100ページ/20MB/端末あたり100資料が現行上限。1ページ描画は約4.2M pixelsを上限に縮小。
+- IndexedDBはブラウザ/端末内のみ。ブラウザのサイトデータ削除や容量整理で失われる可能性がある。現行暗号化バックアップにはPDF原本を含めない。
+- バンド共有PDFは停止中。Firebase StorageはSparkで利用できずBlazeが必要なため、現状の無料優先方針では使わない。Cloudflare R2も無料枠はあるが課金契約/支払方法の登録が関係するため、無断で採用しない。
+- Gemini APIは18歳以上を要求し、18歳未満がアクセスするアプリへの組み込みも規約上認められないため、現行RAIMEIのPDF視覚解析には使用しない。
+
+## 暗号化バックアップの補足
+- ローカル暗号化ファイルは暗号化前データ8MiBまで。
+- Firestore Vaultは暗号文9MiBまで。Firestoreにはパスフレーズ/復号鍵/個人本文を保存しない。
+- Vaultのメタデータ（日時、サイズ、暗号方式、分割数）は保存される。
+- 同じFirebase Auth UIDでの復元のみ許可。異なるUIDへ移行する機能ではない。
+- パスフレーズを忘れると復号できない。パスフレーズをアプリに保存する仕組みは設けていない。
+- App CI 55/55、Rules Emulator 39/39、Gateway 8/8 pass。実iPhone/実Firebase環境は未確認。

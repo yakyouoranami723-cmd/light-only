@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const html = await readFile(path.join(here, "..", "index.html"), "utf8");
+const app = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
+
+test("RAIMEI HTML contains no duplicate IDs", () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(ids.length, new Set(ids).size, "Duplicate id attributes found in index.html");
+});
+
+test("every static app.js element lookup exists in index.html", () => {
+  const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const lookedUp = new Set([...app.matchAll(/\$\("([a-zA-Z0-9_-]+)"\)/g)].map((match) => match[1]));
+  const missing = [...lookedUp].filter((id) => !htmlIds.has(id)).sort();
+  assert.deepEqual(missing, [], "Missing HTML IDs referenced by app.js: " + missing.join(", "));
+});
+
+test("workspace tabs reference existing workspace views", () => {
+  const views = new Set(
+    [...html.matchAll(/<[^>]*class="[^"]*\bworkspace-view\b[^"]*"[^>]*>/g)]
+      .map((match) => match[0].match(/\bid="([^"]+)"/)?.[1])
+      .filter(Boolean)
+  );
+  const tabs = [...html.matchAll(/class="workspace-tab"[^>]*data-view="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(tabs.length > 0, "No workspace tabs found");
+  for (const view of tabs) assert.ok(views.has(view), "Missing workspace view: " + view);
+});
+
+test("PWA manifest declares a standalone Japanese app shell", async () => {
+  const manifest = JSON.parse(await readFile(path.join(here, "..", "manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.lang, "ja");
+  assert.ok(manifest.icons.some((icon) => icon.src === "./icon.svg"));
+});
+
+test("PWA shell cache is explicit and does not cache Firebase data APIs", async () => {
+  const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
+  assert.ok(worker.includes('"www.gstatic.com"'));
+  assert.ok(worker.includes('"cdnjs.cloudflare.com"'));
+  assert.ok(worker.includes('if (request.method !== "GET") return;'));
+  assert.ok(worker.includes('if (url.origin !== self.location.origin)'));
+  assert.ok(worker.includes("Firebase REST APIs and all user-data endpoints remain network-only."));
+  assert.ok(!worker.includes('"firestore.googleapis.com"'));
+  assert.ok(!worker.includes('"identitytoolkit.googleapis.com"'));
+});
+
+test("HTML links the app manifest, iOS Home Screen metadata and service worker", () => {
+  assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
+  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.match(html, /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/);
+  assert.match(html, /connection-state/);
+});
+
+test("PWA shell cache includes every first-party app source module", async () => {
+  const sourceDirectory = path.join(here, "..", "src");
+  const sourceFiles = (await readdir(sourceDirectory)).filter((file) => file.endsWith(".js"));
+  const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
+  for (const file of sourceFiles) {
+    assert.ok(worker.includes("./src/" + file), "PWA shell cache is missing src/" + file);
+  }
+});
+
+test("local PDF vision controls are explicit and do not accept freeform prompts", () => {
+  for (const id of [
+    "local-vision-probe", "local-vision-load", "local-vision-unload",
+    "local-vision-status", "local-vision-progress", "local-vision-output"
+  ]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing local vision UI element: " + id);
+  }
+  const start = html.indexOf('<section class="local-vision-lab"');
+  const end = html.indexOf('<section class="personal-backup-section"', start);
+  assert.ok(start >= 0 && end > start);
+  const panel = html.slice(start, end);
+  assert.match(panel, /約770MB/);
+  assert.match(panel, /細かい文字・数値/);
+  assert.doesNotMatch(panel, /<textarea|type="text"|type="search"/);
+});
+
+test("app keeps local vision results disconnected from conversation persistence", async () => {
+  const appSource = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
+  assert.match(appSource, /analyzePdfPageLocally\(canvas\)/);
+  assert.match(appSource, /端末内視覚解析完了/);
+  assert.match(appSource, /setLocalVisionPageButtons/);
+  assert.ok(!appSource.includes("appendAssistantMessage"));
+});

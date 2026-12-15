@@ -1,0 +1,652 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function self(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function systemAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
+        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin';
+    }
+
+    function activeClubMember(clubId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function clubManager(clubId) {
+      return systemAdmin() || (
+        activeClubMember(clubId)
+        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
+      );
+    }
+
+    function activeBandMember(clubId, bandId) {
+      return activeClubMember(clubId)
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function bandManager(clubId, bandId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
+        && (clubManager(clubId) || (
+          activeBandMember(clubId, bandId)
+          && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.role == 'master'
+        ));
+    }
+
+    function bandIsActive(clubId, bandId) {
+      return existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+        && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active';
+    }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() <= maxLength;
+    }
+
+    // System settings contain public, non-secret configuration only.
+    match /system/{documentId} {
+      allow get: if signedIn() && documentId == 'config';
+      allow list: if false;
+      allow read: if systemAdmin();
+      allow write: if false;
+    }
+
+    // System administrator grants are provisioned only by the Admin SDK.
+    match /system_admins/{uid} {
+      allow get: if self(uid) || systemAdmin();
+      allow list: if systemAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // User profile: private to the account owner. Authentication email/password
+    // stay in Firebase Authentication, never in this document.
+    match /users/{uid} {
+      allow get: if self(uid);
+      allow list: if false;
+      allow create: if self(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'avatarAssetId', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && validText(request.resource.data.displayName, 80)
+        && request.resource.data.schemaVersion == 1;
+      allow update: if self(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'avatarAssetId', 'updatedAt'])
+        && validText(request.resource.data.displayName, 80);
+      allow delete: if false;
+
+      match /preferences/{preferenceId} {
+        allow read: if self(uid);
+        allow create, update: if self(uid)
+          && request.resource.data.keys().hasOnly(['theme', 'assistantMode', 'voiceEnabled', 'updatedAt'])
+          && request.resource.data.theme in ['light', 'dark', 'system']
+          && request.resource.data.assistantMode in ['auto', 'oto'];
+        allow delete: if self(uid);
+      }
+
+      match /conversations/{conversationId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'mode', 'title', 'summary', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.mode in ['auto', 'oto']
+          && request.resource.data.status in ['active', 'archived']
+          && request.resource.data.schemaVersion == 1;
+        allow update: if self(uid)
+          && resource.data.ownerUid == uid
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mode', 'title', 'summary', 'status', 'updatedAt'])
+          && request.resource.data.mode in ['auto', 'oto']
+          && request.resource.data.status in ['active', 'archived'];
+        allow delete: if false;
+
+        match /messages/{messageId} {
+          allow read: if self(uid);
+          // Client accounts may append user messages only. Assistant messages are
+          // reserved for the trusted server-side AI Gateway/Admin SDK.
+          allow create: if self(uid)
+            && exists(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId))
+            && get(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId)).data.status == 'active'
+            && request.resource.data.keys().hasOnly(['role', 'text', 'createdAt'])
+            && request.resource.data.role == 'user'
+            && validText(request.resource.data.text, 20000);
+          allow update, delete: if false;
+        }
+      }
+
+      match /memories/{memoryId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'category', 'details', 'source', 'certainty', 'validity', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500)
+          && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'both'];
+        allow update: if self(uid)
+          && resource.data.ownerUid == uid
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'details', 'source', 'certainty', 'validity', 'updatedAt'])
+          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500);
+        allow delete: if self(uid) && resource.data.ownerUid == uid;
+      }
+
+      // PDF binaries/pages are local-only until a visual-preserving storage path is approved.
+      // Never accept text-only PDF records as a substitute for the original document.
+      match /documents/{documentId} {
+        allow read, write: if false;
+        match /chunks/{chunkId} {
+          allow read, write: if false;
+        }
+      }
+
+      match /conversation_archives/{archiveId} {
+        allow read: if self(uid);
+        // Imported transcripts are read-only archives, never active AI conversation messages.
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'sourceConversationId', 'title', 'mode', 'sourceStatus', 'messageCount', 'status', 'schemaVersion', 'createdAt', 'importedAt'])
+          && request.resource.data.keys().hasAll(['ownerUid', 'sourceConversationId', 'title', 'mode', 'sourceStatus', 'messageCount', 'status', 'schemaVersion', 'createdAt', 'importedAt'])
+          && request.resource.data.ownerUid == uid
+          && validText(request.resource.data.sourceConversationId, 128)
+          && validText(request.resource.data.title, 120)
+          && request.resource.data.mode in ['auto', 'oto']
+          && request.resource.data.sourceStatus in ['active', 'archived']
+          && request.resource.data.messageCount is int
+          && request.resource.data.messageCount >= 0
+          && request.resource.data.messageCount <= 200
+          && request.resource.data.status == 'read_only_archive'
+          && request.resource.data.schemaVersion == 1;
+        allow update, delete: if false;
+
+        match /messages/{messageId} {
+          allow read: if self(uid);
+          allow create: if self(uid)
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/conversation_archives/$(archiveId))
+            && getAfter(/databases/$(database)/documents/users/$(uid)/conversation_archives/$(archiveId)).data.status == 'read_only_archive'
+            && request.resource.data.keys().hasOnly(['ownerUid', 'role', 'text', 'sourceMessageId', 'index', 'createdAt', 'importedAt'])
+            && request.resource.data.keys().hasAll(['ownerUid', 'role', 'text', 'sourceMessageId', 'index', 'createdAt', 'importedAt'])
+            && request.resource.data.ownerUid == uid
+            && request.resource.data.role in ['user', 'assistant']
+            && validText(request.resource.data.text, 20000)
+            && validText(request.resource.data.sourceMessageId, 128)
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0
+            && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/conversation_archives/$(archiveId)).data.messageCount
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.importedAt is timestamp;
+          allow update, delete: if false;
+        }
+      }
+
+      match /backups/{backupId} {
+        allow read: if self(uid);
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'format', 'version', 'cipher', 'kdf', 'iterations', 'encryptedBytes', 'chunkCount', 'status', 'createdAt'])
+          && request.resource.data.keys().hasAll(['ownerUid', 'format', 'version', 'cipher', 'kdf', 'iterations', 'encryptedBytes', 'chunkCount', 'status', 'createdAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.format == 'raimei-personal-backup'
+          && request.resource.data.version == 1
+          && request.resource.data.cipher == 'AES-256-GCM'
+          && request.resource.data.kdf == 'PBKDF2-SHA-256'
+          && request.resource.data.iterations == 600000
+          && request.resource.data.encryptedBytes is int
+          && request.resource.data.encryptedBytes > 0
+          && request.resource.data.encryptedBytes <= 9437184
+          && request.resource.data.chunkCount is int
+          && request.resource.data.chunkCount >= 1
+          && request.resource.data.chunkCount <= 40
+          && request.resource.data.status == 'ready';
+        allow update: if false;
+        allow delete: if self(uid) && resource.data.ownerUid == uid;
+
+        match /chunks/{chunkId} {
+          allow read: if self(uid);
+          allow create: if self(uid)
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/backups/$(backupId))
+            && getAfter(/databases/$(database)/documents/users/$(uid)/backups/$(backupId)).data.status == 'ready'
+            && request.resource.data.keys().hasOnly(['ownerUid', 'index', 'data', 'createdAt'])
+            && request.resource.data.keys().hasAll(['ownerUid', 'index', 'data', 'createdAt'])
+            && request.resource.data.ownerUid == uid
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0
+            && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/backups/$(backupId)).data.chunkCount
+            && validText(request.resource.data.data, 300000)
+            && request.resource.data.data.size() > 0;
+          allow update: if false;
+          allow delete: if self(uid) && resource.data.ownerUid == uid;
+        }
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if self(uid);
+        // Notifications are created by trusted server processes only.
+        // Read and completion are independent user-controlled states.
+        allow create, delete: if false;
+        allow update: if self(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'isCompleted', 'completedAt'])
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isRead', 'readAt'])
+            || (request.resource.data.isRead == true && request.resource.data.readAt == request.time)
+          )
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isCompleted', 'completedAt'])
+            || (request.resource.data.isCompleted == true && request.resource.data.completedAt == request.time)
+          );
+      }
+    }
+
+    match /clubs/{clubId} {
+      allow get: if activeClubMember(clubId) || systemAdmin();
+      allow list: if false;
+      allow create: if systemAdmin();
+      allow update: if clubManager(clubId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status']);
+      allow delete: if false;
+
+      match /members/{memberUid} {
+        // Active club members can see the club directory, but not private user profiles.
+        allow get: if self(memberUid) || activeClubMember(clubId) || systemAdmin();
+        allow list: if activeClubMember(clubId) || clubManager(clubId);
+        allow create, update, delete: if clubManager(clubId);
+      }
+
+      match /join_requests/{requestUid} {
+        allow read: if self(requestUid) || clubManager(clubId);
+        allow create: if self(requestUid)
+          && !activeClubMember(clubId)
+          && request.resource.data.keys().hasOnly(['userUid', 'displayName', 'status', 'message', 'createdAt', 'updatedAt'])
+          && request.resource.data.userUid == requestUid
+          && request.resource.data.status == 'pending'
+          && validText(request.resource.data.displayName, 80)
+          && validText(request.resource.data.message, 1000);
+        allow update: if (
+          self(requestUid)
+          && resource.data.userUid == requestUid
+          && resource.data.status == 'rejected'
+          && request.resource.data.userUid == requestUid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'message', 'updatedAt'])
+          && validText(request.resource.data.message, 1000)
+        ) || (
+          clubManager(clubId)
+          && resource.data.status == 'pending'
+          && request.resource.data.userUid == resource.data.userUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
+          && request.resource.data.status in ['approved', 'rejected']
+        );
+        allow delete: if false;
+      }
+
+      match /band_requests/{requestId} {
+        allow read: if self(resource.data.requestedByUid) || clubManager(clubId);
+        allow create: if activeClubMember(clubId)
+          && request.resource.data.keys().hasOnly(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.requestedByUid == request.auth.uid
+          && validText(request.resource.data.name, 80)
+          && validText(request.resource.data.description, 1000)
+          && request.resource.data.proposedMemberUids is list
+          && request.resource.data.proposedMemberUids.size() >= 1
+          && request.resource.data.proposedMemberUids.size() <= 10
+          && request.resource.data.proposedMemberUids.hasAny([request.auth.uid])
+          && request.resource.data.status == 'pending';
+        allow update: if clubManager(clubId)
+          && resource.data.status == 'pending'
+          && request.resource.data.requestedByUid == resource.data.requestedByUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt', 'bandId'])
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedByUid == request.auth.uid;
+        allow delete: if false;
+      }
+
+      match /knowledge/{knowledgeId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        // Shared knowledge is append-only to preserve provenance and audit history.
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid
+          && validText(request.resource.data.title, 120)
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500)
+          && request.resource.data.source.size() > 0
+          && request.resource.data.tags is list
+          && request.resource.data.tags.size() <= 10
+          && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'both'];
+        allow update, delete: if false;
+      }
+
+      match /announcements/{announcementId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid
+          && validText(request.resource.data.title, 120)
+          && validText(request.resource.data.body, 4000)
+          && request.resource.data.priority in ['P0', 'P1', 'P2', 'P3'];
+        allow update, delete: if false;
+      }
+
+      match /timetables/{entryId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['title', 'startAt', 'endAt', 'location', 'note', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'startAt', 'endAt', 'location', 'note', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.createdByUid == request.auth.uid
+          && validText(request.resource.data.title, 120)
+          && request.resource.data.startAt is timestamp
+          && request.resource.data.endAt is timestamp
+          && request.resource.data.endAt > request.resource.data.startAt
+          && validText(request.resource.data.location, 200)
+          && validText(request.resource.data.note, 1000);
+        allow update, delete: if false;
+      }
+
+      match /audit_logs/{logId} {
+        allow read: if systemAdmin();
+        allow write: if false;
+      }
+
+      match /bands/{bandId} {
+        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
+          && request.resource.data.bandId == bandId
+          && validText(request.resource.data.name, 80)
+          && validText(request.resource.data.description, 1000)
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdByUid is string
+          && request.resource.data.masterUid == null
+          && request.resource.data.masterElectionStatus == 'open';
+        allow update: if (
+          bandManager(clubId, bandId)
+          && resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'status', 'updatedAt'])
+          && request.resource.data.status in ['active', 'archived']
+        ) || (
+          clubManager(clubId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['masterUid', 'masterElectionStatus', 'updatedAt'])
+          && request.resource.data.masterUid is string
+          && resource.data.status == 'active'
+          && resource.data.masterUid == null
+          && resource.data.masterElectionStatus == 'open'
+          && request.resource.data.masterElectionStatus == 'elected'
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.role == 'master'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.status == 'active'
+          && (resource.data.masterUid == null
+            || resource.data.masterUid == request.resource.data.masterUid
+            || getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(resource.data.masterUid)).data.role == 'member')
+        );
+        allow delete: if false;
+
+        match /members/{memberUid} {
+          allow get: if self(memberUid) || bandManager(clubId, bandId);
+          allow list: if activeBandMember(clubId, bandId) || bandManager(clubId, bandId);
+          allow create: if (clubManager(clubId) || bandManager(clubId, bandId))
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.uid == memberUid
+            && validText(request.resource.data.displayName, 80)
+            && request.resource.data.role == 'member'
+            && request.resource.data.status == 'active'
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update: if clubManager(clubId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.role in ['member', 'master']
+            && request.resource.data.status == 'active'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt'])
+            && (
+              request.resource.data.role == resource.data.role
+              || (request.resource.data.role == 'master'
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid == memberUid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected')
+              || (resource.data.role == 'master'
+                && request.resource.data.role == 'member'
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid != memberUid)
+            );
+          allow delete: if clubManager(clubId) && bandIsActive(clubId, bandId);
+        }
+
+        match /bandmaster_votes/{voterUid} {
+          allow get: if self(voterUid) || bandManager(clubId, bandId);
+          allow list: if bandManager(clubId, bandId);
+          allow create: if self(voterUid)
+            && activeBandMember(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['voterUid', 'candidateUid', 'createdAt'])
+            && request.resource.data.keys().hasAll(['voterUid', 'candidateUid', 'createdAt'])
+            && request.resource.data.voterUid == voterUid
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'open'
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid == null
+            && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.candidateUid))
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.candidateUid)).data.status == 'active';
+          allow update, delete: if false;
+        }
+
+        match /join_requests/{requestUid} {
+          allow read: if self(requestUid) || bandManager(clubId, bandId);
+          allow create: if self(requestUid)
+            && activeClubMember(clubId)
+            && !activeBandMember(clubId, bandId)
+            && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected'
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid is string
+            && request.resource.data.keys().hasOnly(['userUid', 'status', 'createdAt', 'updatedAt'])
+            && request.resource.data.userUid == requestUid
+            && request.resource.data.status == 'pending';
+          allow update: if (
+            self(requestUid)
+            && resource.data.userUid == requestUid
+            && resource.data.status == 'rejected'
+            && request.resource.data.userUid == requestUid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) || (
+            bandManager(clubId, bandId)
+            && resource.data.status == 'pending'
+            && request.resource.data.userUid == resource.data.userUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
+            && request.resource.data.status in ['approved', 'rejected']
+          );
+          allow delete: if false;
+        }
+
+        match /knowledge/{knowledgeId} {
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
+          // Band knowledge is append-only; corrections are new records with explicit provenance.
+          allow create: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.details, 4000)
+            && request.resource.data.details.size() > 0
+            && validText(request.resource.data.source, 500)
+            && request.resource.data.source.size() > 0
+            && request.resource.data.tags is list
+            && request.resource.data.tags.size() <= 10
+            && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
+            && request.resource.data.validity in ['current', 'historical', 'both']
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update, delete: if false;
+        }
+
+        match /events/{eventId} {
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
+          allow create: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['type', 'title', 'occurredAt', 'location', 'summary', 'source', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['type', 'title', 'occurredAt', 'location', 'summary', 'source', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.type in ['live', 'rehearsal', 'meeting', 'recording', 'other']
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && request.resource.data.occurredAt is timestamp
+            && validText(request.resource.data.location, 200)
+            && validText(request.resource.data.summary, 4000)
+            && validText(request.resource.data.source, 500)
+            && request.resource.data.source.size() > 0
+            && request.resource.data.createdByUid == request.auth.uid;
+          allow update, delete: if false;
+        }
+
+        match /equipment/{equipmentId} {
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
+          allow create: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+            && validText(request.resource.data.name, 120)
+            && request.resource.data.name.size() > 0
+            && validText(request.resource.data.category, 60)
+            && request.resource.data.category.size() > 0
+            && validText(request.resource.data.manufacturer, 80)
+            && validText(request.resource.data.model, 80)
+            && validText(request.resource.data.location, 120)
+            && validText(request.resource.data.notes, 1000)
+            && request.resource.data.status in ['available', 'maintenance', 'retired']
+            && request.resource.data.createdByUid == request.auth.uid
+            && request.resource.data.updatedByUid == request.auth.uid;
+          allow update: if bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.updatedByUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status', 'updatedByUid', 'updatedAt'])
+            && validText(request.resource.data.name, 120)
+            && request.resource.data.name.size() > 0
+            && validText(request.resource.data.category, 60)
+            && request.resource.data.category.size() > 0
+            && validText(request.resource.data.manufacturer, 80)
+            && validText(request.resource.data.model, 80)
+            && validText(request.resource.data.location, 120)
+            && validText(request.resource.data.notes, 1000)
+            && request.resource.data.status in ['available', 'maintenance', 'retired'];
+          allow delete: if false;
+        }
+
+        match /troubles/{troubleId} {
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
+          allow create: if activeBandMember(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'reporterUid', 'createdByUid', 'updatedByUid', 'initialUpdateId', 'lastUpdateId', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'reporterUid', 'createdByUid', 'updatedByUid', 'initialUpdateId', 'lastUpdateId', 'createdAt', 'updatedAt'])
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.description, 4000)
+            && request.resource.data.description.size() > 0
+            && validText(request.resource.data.equipmentId, 128)
+            && request.resource.data.priority in ['P0', 'P1', 'P2', 'P3']
+            && request.resource.data.fieldStatus == 'open'
+            && request.resource.data.investigationStatus == 'not_started'
+            && request.resource.data.reporterUid == request.auth.uid
+            && request.resource.data.createdByUid == request.auth.uid
+            && request.resource.data.updatedByUid == request.auth.uid
+            && request.resource.data.initialUpdateId is string
+            && request.resource.data.lastUpdateId == request.resource.data.initialUpdateId
+            && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.initialUpdateId))
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.initialUpdateId)).data.action == 'reported'
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.initialUpdateId)).data.actorUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.initialUpdateId)).data.fieldStatus == 'open'
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.initialUpdateId)).data.investigationStatus == 'not_started';
+          allow update: if (
+            bandManager(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.reporterUid == resource.data.reporterUid
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.updatedByUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'equipmentId', 'priority', 'fieldStatus', 'investigationStatus', 'updatedByUid', 'updatedAt', 'lastUpdateId'])
+            && request.resource.data.lastUpdateId is string
+            && request.resource.data.lastUpdateId != resource.data.lastUpdateId
+            && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId))
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId)).data.action == 'status_change'
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId)).data.actorUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId)).data.previousFieldStatus == resource.data.fieldStatus
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId)).data.fieldStatus == request.resource.data.fieldStatus
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId)).data.previousInvestigationStatus == resource.data.investigationStatus
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)/updates/$(request.resource.data.lastUpdateId)).data.investigationStatus == request.resource.data.investigationStatus
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.description, 4000)
+            && validText(request.resource.data.equipmentId, 128)
+            && request.resource.data.priority in ['P0', 'P1', 'P2', 'P3']
+            && request.resource.data.fieldStatus in ['open', 'temporary_restored', 'restored']
+            && request.resource.data.investigationStatus in ['not_started', 'investigating', 'cause_identified', 'completed']
+          ) || (
+            activeBandMember(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && resource.data.reporterUid == request.auth.uid
+            && request.resource.data.reporterUid == resource.data.reporterUid
+            && request.resource.data.createdByUid == resource.data.createdByUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'updatedAt'])
+            && validText(request.resource.data.title, 120)
+            && request.resource.data.title.size() > 0
+            && validText(request.resource.data.description, 4000)
+          );
+          allow delete: if false;
+
+          match /updates/{updateId} {
+            allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
+            allow create: if (activeBandMember(clubId, bandId) || bandManager(clubId, bandId))
+              && bandIsActive(clubId, bandId)
+              && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId))
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.lastUpdateId == updateId
+              && request.resource.data.keys().hasOnly(['action', 'actorUid', 'createdByUid', 'previousFieldStatus', 'fieldStatus', 'previousInvestigationStatus', 'investigationStatus', 'note', 'createdAt'])
+              && request.resource.data.keys().hasAll(['action', 'actorUid', 'createdByUid', 'previousFieldStatus', 'fieldStatus', 'previousInvestigationStatus', 'investigationStatus', 'note', 'createdAt'])
+              && request.resource.data.actorUid == request.auth.uid
+              && request.resource.data.createdByUid == request.auth.uid
+              && validText(request.resource.data.note, 1000)
+              && request.resource.data.fieldStatus in ['open', 'temporary_restored', 'restored']
+              && request.resource.data.investigationStatus in ['not_started', 'investigating', 'cause_identified', 'completed']
+              && (
+                (request.resource.data.action == 'reported'
+                  && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.initialUpdateId == updateId
+                  && request.resource.data.previousFieldStatus == null
+                  && request.resource.data.fieldStatus == 'open'
+                  && request.resource.data.previousInvestigationStatus == null
+                  && request.resource.data.investigationStatus == 'not_started'
+                ) || (
+                  request.resource.data.action == 'status_change'
+                  && bandManager(clubId, bandId)
+                  && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId))
+                  && request.resource.data.previousFieldStatus == get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.fieldStatus
+                  && request.resource.data.previousInvestigationStatus == get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/troubles/$(troubleId)).data.investigationStatus
+                )
+              );
+            allow update, delete: if false;
+          }
+        }
+
+        // Band PDF sharing stays disabled until the original pages can be retained securely.
+        match /documents/{documentId} {
+          allow read, write: if false;
+          match /chunks/{chunkId} {
+            allow read, write: if false;
+          }
+        }
+      }
+    }
+  }
+}

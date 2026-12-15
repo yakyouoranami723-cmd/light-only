@@ -1,0 +1,12 @@
+# 新しいFirebase環境を使う場合の開始点
+
+今回の決定に合わせ、旧 `light-65413` を継続利用せず、新規Firebaseプロジェクトを作成するための基盤を `fresh-firebase/` に用意しました。
+
+- 旧ユーザー・旧ログイン・旧記憶・旧写真・旧部史は移行しません。
+- 旧Firebaseプロジェクトのデータ削除や設定変更は行いません。
+- `fresh-firebase/` は新規プロジェクト用のRules、Indexes、初期化コード、Emulatorテストを含みます。
+- GitHub ActionsのRules検証workflowは `.github/workflows/verify-fresh-firestore-rules.yml` にあります。
+- FirebaseプロジェクトIDはまだ割り当てていません。新規Project IDを設定してから初期化します。
+- プロジェクト作成・Auth有効化・最初の管理者作成・Firestore作成はFirebase Console側の操作が必要です。
+
+最初に `fresh-firebase/README_SETUP_JA.md` を読み、Node.js 24.12以降のGoogle Cloud Shell等で手順を進めます。Sparkのまま、Firestore Rules/Indexesだけをデプロイします。
