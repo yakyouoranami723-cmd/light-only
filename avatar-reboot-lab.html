@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RAIMEI Avatar Reboot Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#090d13;--panel:#111923;--line:#273443;--text:#edf3f7;--muted:#9aabba;--accent:#78d9d0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:18px clamp(14px,3vw,28px);border-bottom:1px solid var(--line);background:#0d141d}
+h1{margin:0;font-size:clamp(19px,3vw,27px);letter-spacing:.04em}
+header p{margin:5px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1200px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}
+#viewer{position:relative;height:min(70vh,700px);min-height:460px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#263544 0%,#111a25 48%,#080d13 100%);touch-action:none}
+#viewer canvas{display:block;width:100%;height:100%}
+.viewport-label{position:absolute;left:12px;top:10px;color:#bdcad5;background:#07101bbd;padding:5px 8px;border:1px solid #344555;border-radius:7px;font-size:11px;pointer-events:none}
+.view-buttons,.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+button,select{min-height:40px;border:1px solid #3a4b5d;border-radius:9px;background:#1b2937;color:var(--text);padding:8px 12px;font:inherit}
+button{cursor:pointer}
+button.primary{background:#b7f0e7;color:#10201f;border-color:#b7f0e7;font-weight:750}
+button.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:13px;margin:15px 0 6px}
+label{display:block;color:#c9d5df;font-size:12px;margin:11px 0}
+select{width:100%;margin-top:5px}
+input[type=range]{display:block;width:100%;margin-top:7px;accent-color:var(--accent)}
+.value{float:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.description{color:var(--muted);font-size:12px;min-height:53px;margin:7px 0 0}
+.note{border-left:3px solid var(--accent);padding:8px 10px;margin:12px 0;background:#17242c;color:#c9d9df;font-size:12px}
+.status{color:var(--muted);font-size:11px;margin-top:9px;min-height:18px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.person{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#0d151e}
+.person strong{display:block;font-size:13px}
+.person span{font-size:11px;color:var(--muted)}
+.metric{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #273443;font-size:12px}
+.metric:last-child{border:0}
+.metric span:last-child{color:#c4d3dc;font-variant-numeric:tabular-nums}
+.small{font-size:11px;color:var(--muted)}
+@media(max-width:820px){main{grid-template-columns:1fr}#viewer{height:58vh;min-height:420px}}
+@media(max-width:430px){main{padding:9px;gap:9px}.panel{padding:11px}.view-buttons button{flex:1 1 28%}#viewer{height:54vh;min-height:390px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>RAIMEI / AVATAR REBOOT LAB</h1>
+  <p>形を比較するための初期ブロックアウト。完成モデルではなく、身体構造の検討用。</p>
+</header>
+<main>
+  <section class="panel">
+    <div id="viewer">
+      <div class="viewport-label">共通身長 1.72 m ・ 人間比率 ・ 仮色</div>
+    </div>
+    <div class="view-buttons">
+      <button class="active" data-view="front">正面</button>
+      <button data-view="side">側面</button>
+      <button data-view="back">背面</button>
+      <button data-view="free">自由回転</button>
+    </div>
+    <div class="legend">
+      <div class="person"><strong>LIGHT</strong><span>左側 / 共通フレーム</span></div>
+      <div class="person"><strong>OTO</strong><span>右側 / 共通フレーム</span></div>
+    </div>
+    <div class="note">今は色・髪・模様を決めない。頭身、関節、外装の輪郭だけを比べる。ライトとオトは同じ身長・同じ基本骨格で表示。</div>
+    <div id="status" class="status">読み込み中...</div>
+  </section>
+  <aside class="panel">
+    <h2>造形パターン</h2>
+    <label>構造コンセプト
+      <select id="preset">
+        <option value="explorer">A / 探査ロボ型 — 滑らかな装甲・丸い関節</option>
+        <option value="signal">B / 電キャ型 — 生物感のある頭部・信号パーツ</option>
+        <option value="articulated">C / 関節機構型 — 骨格と分割装甲を見せる</option>
+        <option value="orbit">D / 浮遊外装型 — 人型コア＋独立パネル</option>
+      </select>
+    </label>
+    <p id="description" class="description"></p>
+    <h3>造形レバー</h3>
+    <label>頭部の存在感 <span class="value" id="headValue">1.00</span>
+      <input id="headScale" type="range" min=".90" max="1.12" step=".01" value="1">
+    </label>
+    <label>肩のボリューム <span class="value" id="shoulderValue">1.00</span>
+      <input id="shoulderScale" type="range" min=".75" max="1.30" step=".01" value="1">
+    </label>
+    <label>外装の厚み <span class="value" id="armorValue">1.00</span>
+      <input id="armorScale" type="range" min=".70" max="1.35" step=".01" value="1">
+    </label>
+    <div class="actions">
+      <button id="reset">初期値に戻す</button>
+      <button id="json">設計値 JSON</button>
+      <button id="glb" class="primary">ペアをGLB出力</button>
+    </div>
+    <h3>固定している条件</h3>
+    <div class="metric"><span>身長</span><span>1.72 m / 両者共通</span></div>
+    <div class="metric"><span>頭身</span><span>約 7.7 頭身</span></div>
+    <div class="metric"><span>骨格</span><span>人型・左右対称の基礎</span></div>
+    <div class="metric"><span>材質</span><span>仮の無彩色＋識別色</span></div>
+    <p class="small">GLBはこの段階の静的ブロックアウト。骨・表情・完成テクスチャはまだ含まない。ブラウザ内で生成し、サーバーへモデルを送信しない。</p>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const HEIGHT=1.72;
+const PRESETS={
+  explorer:{title:"探査ロボ型",text:"ピカイア！の探査ロボットから「丸みのある白い外装・暗い顔面バイザー・円形ジョイント」の構造だけを抽出した方向。元作品の形状はコピーしない。"},
+  signal:{title:"電キャ型",text:"人型のまま、頭部を生物・マスコット寄りにして、アンテナや信号器官で個性をつくる方向。顔の描き込みを減らせる。"},
+  articulated:{title:"関節機構型",text:"人間の骨格比率を残しつつ、関節・フレーム・交換式装甲を見せる方向。塗り込みよりパーツ分割で見せる。"},
+  orbit:{title:"浮遊外装型",text:"人型コアの周囲に肩・腰・背中の外装パネルを少し浮かせて配置する方向。身体と装甲を分けて拡張できる。"}
+};
+const viewer=$("viewer");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x101923);
+const camera=new THREE.PerspectiveCamera(35,1,.1,80);
+camera.position.set(0,1.05,4.7);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+viewer.appendChild(renderer.domElement);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(0,.91,0);
+controls.enableDamping=true;
+controls.dampingFactor=.07;
+controls.minDistance=2.5;
+controls.maxDistance=8;
+controls.maxPolarAngle=Math.PI*.88;
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x28313b,1.25));
+const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-3,5,5);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0x8bb8d7,1.0);rim.position.set(3,3,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x101923,roughness:.94,metalness:.05}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.012;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(12,24,0x435463,0x293845);grid.position.y=0;scene.add(grid);
+const pair=new THREE.Group();scene.add(pair);
+const neutral=new THREE.MeshStandardMaterial({color:0xc8d3da,roughness:.55,metalness:.28});
+const dark=new THREE.MeshStandardMaterial({color:0x283640,roughness:.7,metalness:.38});
+const jointMat=new THREE.MeshStandardMaterial({color:0x657782,roughness:.48,metalness:.5});
+const visorMat=new THREE.MeshStandardMaterial({color:0x0a1822,roughness:.24,metalness:.55});
+const lightAccent=new THREE.MeshStandardMaterial({color:0x7de0d0,roughness:.32,metalness:.35,emissive:0x16463f,emissiveIntensity:.25});
+const otoAccent=new THREE.MeshStandardMaterial({color:0xb6a2ed,roughness:.32,metalness:.35,emissive:0x33204f,emissiveIntensity:.22});
+let currentView="front";
+let avatarGroups=[];
+function materialClone(mat){return mat.clone();}
+function mesh(geo,mat,name,parent,pos,scale){
+  const m=new THREE.Mesh(geo,mat);m.name=name||"part";
+  if(pos)m.position.set(pos[0],pos[1],pos[2]);
+  if(scale)m.scale.set(scale[0],scale[1],scale[2]);
+  m.castShadow=true;m.receiveShadow=true;
+  parent.add(m);return m;
+}
+function ellipsoid(parent,name,pos,scale,mat,detail){
+  return mesh(new THREE.SphereGeometry(1,detail||16,12),mat,name,parent,pos,scale);
+}
+function box(parent,name,pos,size,mat){
+  return mesh(new THREE.BoxGeometry(size[0],size[1],size[2]),mat,name,parent,pos);
+}
+function link(parent,name,a,b,rTop,rBottom,mat,radial){
+  const start=new THREE.Vector3(a[0],a[1],a[2]);
+  const end=new THREE.Vector3(b[0],b[1],b[2]);
+  const vec=new THREE.Vector3().subVectors(end,start);
+  const m=mesh(new THREE.CylinderGeometry(rTop,rBottom,vec.length(),radial||10),mat,name,parent);
+  m.position.copy(start).add(end).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vec.normalize());
+  return m;
+}
+function torus(parent,name,pos,r,t,mat,rot){
+  const m=mesh(new THREE.TorusGeometry(r,t,8,24),mat,name,parent,pos);
+  if(rot)m.rotation.set(rot[0],rot[1],rot[2]);
+  return m;
+}
+function addLimb(parent,side,accent,preset,knobs){
+  const s=side;
+  const shoulder=[s*.205,1.405,0],elbow=[s*.292,1.105,.005],wrist=[s*.335,.855,.025],hand=[s*.34,.765,.045];
+  const hip=[s*.095,.91,0],knee=[s*.105,.485,.012],ankle=[s*.105,.105,0];
+  const armR=.052*knobs.armor;
+  link(parent,"upperArmFrame",shoulder,elbow,.052,.044,dark,10);
+  link(parent,"forearmFrame",elbow,wrist,.043,.031,dark,10);
+  ellipsoid(parent,"shoulderJoint",shoulder,[.074,.074,.074],jointMat);
+  ellipsoid(parent,"elbowJoint",elbow,[.049,.049,.049],jointMat);
+  ellipsoid(parent,"wristJoint",wrist,[.035,.035,.035],jointMat);
+  ellipsoid(parent,"hand",hand,[.043,.066,.035],dark);
+  if(preset==="explorer"||preset==="orbit"){
+    ellipsoid(parent,"roundedShoulderShell",[s*.213,1.43,.018],[.10*knobs.shoulder,.085*knobs.armor,.09*knobs.armor],neutral);
+    ellipsoid(parent,"forearmShell",[s*.318,.99,.012],[.066*knobs.armor,.15*knobs.armor,.066*knobs.armor],neutral);
+    ellipsoid(parent,"shinShell",[s*.106,.29,.018],[.073*knobs.armor,.17*knobs.armor,.085*knobs.armor],neutral);
+  }else if(preset==="signal"){
+    const cap=ellipsoid(parent,"signalShoulder",[s*.22,1.43,.012],[.095*knobs.shoulder,.07*knobs.armor,.09*knobs.armor],neutral);
+    cap.rotation.z=s*-.22;
+    box(parent,"signalForearm",[s*.318,.985,.015],[.105*knobs.armor,.22*knobs.armor,.12*knobs.armor],neutral).rotation.z=s*-.12;
+    box(parent,"signalShin",[s*.107,.29,.005],[.105*knobs.armor,.26*knobs.armor,.115*knobs.armor],neutral);
+  }else{
+    ellipsoid(parent,"shoulderRing",shoulder,[.083*knobs.shoulder,.083,.083],dark);
+    torus(parent,"shoulderBearing",[s*.205,1.405,.047],.063,.012,accent,[0,0,0]);
+    box(parent,"forearmPlate",[s*.318,.99,.03],[.10*knobs.armor,.23*knobs.armor,.105*knobs.armor],neutral).rotation.z=s*-.12;
+    box(parent,"shinPlate",[s*.107,.29,.025],[.105*knobs.armor,.25*knobs.armor,.11*knobs.armor],neutral);
+  }
+  link(parent,"thighFrame",hip,knee,.058,.047,dark,10);
+  link(parent,"shinFrame",knee,ankle,.042,.032,dark,10);
+  ellipsoid(parent,"kneeJoint",knee,[.055,.055,.055],jointMat);
+  ellipsoid(parent,"ankleJoint",ankle,[.038,.038,.038],jointMat);
+  box(parent,"foot",[s*.105,.055,.065],[.115,.095,.22],dark);
+  if(preset==="explorer"){
+    ellipsoid(parent,"kneeShell",[s*.105,.49,.045],[.072,.069,.055],neutral);
+    ellipsoid(parent,"ankleRing",[s*.105,.12,.025],[.056,.045,.05],accent);
+  }else if(preset==="signal"){
+    ellipsoid(parent,"kneeShell",[s*.105,.49,.025],[.067,.064,.064],accent);
+  }else{
+    torus(parent,"kneeBearing",[s*.105,.485,.048],.052,.012,accent,[0,0,0]);
+  }
+  if(preset==="orbit"){
+    box(parent,"floatingWristPanel",[s*.40,.96,-.015],[.06,.20,.17],neutral).rotation.z=s*.18;
+    box(parent,"floatingCalfPanel",[s*.16,.28,-.08],[.055,.23,.12],neutral);
+  }
+}
+function createRobot(label,x,preset,accent,knobs){
+  const root=new THREE.Group();root.name=label;
+  root.position.x=x;
+  const torsoMat=materialClone(dark),armorMat=materialClone(neutral);
+  // Human-scale inner frame and torso.
+  mesh(new THREE.CylinderGeometry(.115,.145,.40,12),torsoMat,"torsoFrame",root,[0,1.235,0]);
+  mesh(new THREE.CylinderGeometry(.11,.14,.15,10),torsoMat,"pelvisFrame",root,[0,.945,0]);
+  box(root,"chestArmor",[0,1.285,.075],[.265,.255,.105],armorMat);
+  box(root,"waistArmor",[0,1.04,.045],[.22,.17,.12],armorMat);
+  ellipsoid(root,"chestCore",[0,1.285,.138],[.045,.055,.022],accent);
+  // Neck and head remain inside the same 1.72 m envelope.
+  link(root,"neck",[0,1.43,0],[0,1.515,0],.047,.042,dark);
+  const headY=1.615;
+  if(preset==="explorer"){
+    ellipsoid(root,"helmet",[0,headY,0],[.118*knobs.head,.142*knobs.head,.12*knobs.head],armorMat,20);
+    box(root,"visor",[0,headY+.005,.104],[.17*knobs.head,.061*knobs.head,.025],visorMat);
+    ellipsoid(root,"visorEyeL",[-.041*knobs.head,headY+.004,.122],[.014,.012,.006],accent,12);
+    ellipsoid(root,"visorEyeR",[.041*knobs.head,headY+.004,.122],[.014,.012,.006],accent,12);
+    torus(root,"headSideRingL",[-.115,headY,0],.047,.009,accent,[0,Math.PI/2,0]);
+    torus(root,"headSideRingR",[.115,headY,0],.047,.009,accent,[0,Math.PI/2,0]);
+  }else if(preset==="signal"){
+    const h=ellipsoid(root,"signalHelmet",[0,headY,0],[.12*knobs.head,.14*knobs.head,.115*knobs.head],armorMat,8);
+    h.rotation.y=Math.PI/8;
+    box(root,"faceScreen",[0,headY,.105],[.14*knobs.head,.078*knobs.head,.026],visorMat);
+    ellipsoid(root,"screenEyeL",[-.038,headY+.005,.122],[.012,.018,.006],accent,12);
+    ellipsoid(root,"screenEyeR",[.038,headY+.005,.122],[.012,.018,.006],accent,12);
+    // Side fins are part of the head silhouette, not extra height.
+    for(const s of [-1,1]){
+      const fin=box(root,"signalFin",[s*.135,headY-.005,-.005],[.065,.10,.045],armorMat);fin.rotation.z=s*-.38;
+      ellipsoid(root,"signalTip",[s*.15,headY-.045,.02],[.018,.018,.018],accent,10);
+    }
+  }else if(preset==="articulated"){
+    ellipsoid(root,"headCore",[0,headY,0],[.107*knobs.head,.13*knobs.head,.108*knobs.head],dark,12);
+    mesh(new THREE.IcosahedronGeometry(.115*knobs.head,0),armorMat,"splitHelmet",root,[0,headY,0]);
+    box(root,"visor",[0,headY+.008,.103],[.145*knobs.head,.055*knobs.head,.024],visorMat);
+    torus(root,"headBearing",[0,headY-.075,.01],.09,.012,accent,[0,0,0]);
+  }else{
+    ellipsoid(root,"headCore",[0,headY,0],[.108*knobs.head,.13*knobs.head,.108*knobs.head],dark);
+    ellipsoid(root,"orbitHelmet",[0,headY,0],[.12*knobs.head,.14*knobs.head,.12*knobs.head],armorMat,12);
+    box(root,"visor",[0,headY+.005,.105],[.15*knobs.head,.06*knobs.head,.025],visorMat);
+    for(const s of [-1,1]){
+      const fin=box(root,"headOrbitPanel",[s*.16,headY,.0],[.045,.14,.055],armorMat);fin.rotation.z=s*.2;
+    }
+  }
+  addLimb(root,-1,accent,preset,knobs);
+  addLimb(root,1,accent,preset,knobs);
+  if(preset==="explorer"){
+    ellipsoid(root,"backpack",[0,1.25,-.15],[.105,.20,.075],dark);
+    ellipsoid(root,"backpackCap",[0,1.34,-.19],[.085,.07,.035],accent);
+    for(const s of [-1,1]) ellipsoid(root,"hipShell",[s*.115,.91,.025],[.075,.09,.065],armorMat);
+  }else if(preset==="signal"){
+    ellipsoid(root,"signalCore",[0,1.25,-.15],[.09,.17,.08],dark);
+    for(let i=0;i<3;i++) box(root,"signalBar",[0,1.31-i*.055,-.22],[.12,.018,.018],accent);
+    for(const s of [-1,1]){
+      const fin=box(root,"rearSignalFin",[s*.14,1.28,-.16],[.06,.25,.055],armorMat);fin.rotation.z=s*-.25;
+    }
+  }else if(preset==="articulated"){
+    for(const s of [-1,1]){
+      ellipsoid(root,"hipBearing",[s*.115,.91,.02],[.069,.07,.069],jointMat);
+      torus(root,"hipRing",[s*.115,.91,.065],.048,.009,accent,[0,0,0]);
+    }
+    box(root,"backSpine",[0,1.20,-.14],[.09,.42,.08],jointMat);
+  }else{
+    ellipsoid(root,"backCore",[0,1.24,-.18],[.09,.21,.08],dark);
+    for(const s of [-1,1]){
+      const panel=box(root,"floatingShoulderPanel",[s*.29,1.43,-.06],[.07,.24,.16],armorMat);panel.rotation.z=s*-.2;
+      const hip=box(root,"floatingHipPanel",[s*.18,.91,-.08],[.06,.20,.15],armorMat);hip.rotation.z=s*.18;
+    }
+  }
+  return root;
+}
+function rebuild(){
+  while(pair.children.length){const child=pair.children[0];pair.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  avatarGroups=[];
+  const preset=$("preset").value;
+  const knobs={head:Number($("headScale").value),shoulder:Number($("shoulderScale").value),armor:Number($("armorScale").value)};
+  avatarGroups.push(createRobot("LIGHT",-.48,preset,lightAccent,knobs));
+  avatarGroups.push(createRobot("OTO",.48,preset,otoAccent,knobs));
+  avatarGroups.forEach(g=>pair.add(g));
+  $("description").textContent=PRESETS[preset].text;
+  $("headValue").textContent=knobs.head.toFixed(2);
+  $("shoulderValue").textContent=knobs.shoulder.toFixed(2);
+  $("armorValue").textContent=knobs.armor.toFixed(2);
+  $("status").textContent=PRESETS[preset].title+" を表示中。ドラッグで回転、ホイール／ピンチで拡大縮小。";
+}
+function resize(){
+  const w=viewer.clientWidth,h=viewer.clientHeight;
+  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+}
+function setView(view){
+  currentView=view;
+  const target=new THREE.Vector3(0,.91,0);
+  const d=4.8;
+  if(view==="front")camera.position.set(0,1.05,d);
+  else if(view==="side")camera.position.set(d,1.05,0);
+  else if(view==="back")camera.position.set(0,1.05,-d);
+  else return;
+  controls.target.copy(target);controls.update();
+  document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+}
+function download(blob,name){
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$("preset").addEventListener("change",rebuild);
+["headScale","shoulderScale","armorScale"].forEach(id=>$(id).addEventListener("input",rebuild));
+$("reset").addEventListener("click",()=>{$("preset").value="explorer";$("headScale").value="1";$("shoulderScale").value="1";$("armorScale").value="1";rebuild();setView("front");});
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+$("json").addEventListener("click",()=>{
+  const data={project:"RAIMEI Avatar Reboot Lab",stage:"blockout",height_m:HEIGHT,head_ratio:"approx_7.7",equal_height:true,preset:$("preset").value,controls:{head:Number($("headScale").value),shoulder:Number($("shoulderScale").value),armor:Number($("armorScale").value)},note:"Temporary proportions and color accents; not a final character design."};
+  download(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"raimei-avatar-blockout.json");
+});
+$("glb").addEventListener("click",()=>{
+  if(!THREE.GLTFExporter){$("status").textContent="GLB exporter could not load. Check network and reload.";return;}
+  $("status").textContent="GLBを書き出し中...";
+  const exporter=new THREE.GLTFExporter();
+  exporter.parse(pair,result=>{
+    const blob=new Blob([result],{type:"model/gltf-binary"});
+    download(blob,"raimei-avatar-pair-blockout.glb");
+    $("status").textContent="GLB出力完了。静的ブロックアウトなので、次にリグ付けが必要。";
+  },error=>{$("status").textContent="GLB出力に失敗: "+(error&&error.message?error.message:"unknown");},{binary:true,onlyVisible:true});
+});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(resize).observe(viewer);else window.addEventListener("resize",resize);
+resize();rebuild();setView("front");animate();
+})();
+</script>
+</body>
+</html>
