@@ -334,11 +334,15 @@ $("glb").addEventListener("click",()=>{
   if(!THREE.GLTFExporter){$("status").textContent="GLB exporter could not load. Check network and reload.";return;}
   $("status").textContent="GLBを書き出し中...";
   const exporter=new THREE.GLTFExporter();
-  exporter.parse(pair,result=>{
-    const blob=new Blob([result],{type:"model/gltf-binary"});
-    download(blob,"raimei-avatar-pair-blockout.glb");
-    $("status").textContent="GLB出力完了。静的ブロックアウトなので、次にリグ付けが必要。";
-  },error=>{$("status").textContent="GLB出力に失敗: "+(error&&error.message?error.message:"unknown");},{binary:true,onlyVisible:true});
+  try{
+    exporter.parse(pair,result=>{
+      const blob=new Blob([result],{type:"model/gltf-binary"});
+      download(blob,"raimei-avatar-pair-blockout.glb");
+      $("status").textContent="GLB出力完了。静的ブロックアウトなので、次にリグ付けが必要。";
+    },{binary:true,onlyVisible:true});
+  }catch(error){
+    $("status").textContent="GLB出力に失敗: "+(error&&error.message?error.message:"unknown");
+  }
 });
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(resize).observe(viewer);else window.addEventListener("resize",resize);
