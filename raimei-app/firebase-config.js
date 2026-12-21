@@ -1,6 +1,7 @@
-// Firebase Web App configuration for the NEW Raimei project.
-// Firebase client config is public by design; never put service-account keys here.
-// Fill this file only after the new Firebase project and Web App have been created.
+// Public Firebase Web App configuration.
+// This app can use the existing light-65413 project. Keep this file empty
+// until the intended Web App config is confirmed; never put service-account
+// keys, private keys, or other server credentials here.
 export const firebaseConfig = Object.freeze({
   apiKey: "",
   authDomain: "",
@@ -13,12 +14,12 @@ export const raimeiClub = Object.freeze({
   name: "軽音楽部"
 });
 
-export function isFirebaseConfigured() {
+export function isFirebaseConfigured(config = firebaseConfig) {
   return Boolean(
-    firebaseConfig.apiKey &&
-    firebaseConfig.authDomain &&
-    firebaseConfig.projectId &&
-    firebaseConfig.appId &&
-    firebaseConfig.projectId !== "light-65413"
+    config &&
+    typeof config.apiKey === "string" && config.apiKey.trim() &&
+    typeof config.authDomain === "string" && config.authDomain.trim() &&
+    typeof config.projectId === "string" && config.projectId.trim() &&
+    typeof config.appId === "string" && config.appId.trim()
   );
 }
