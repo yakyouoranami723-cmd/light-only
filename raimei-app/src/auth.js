@@ -15,6 +15,7 @@ import {
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
 import { validateDisplayName, validateEmail, validateJoinMessage, validatePassword } from "./validation.js";
+import { deriveLegacyAuthEmail, mapLegacyProfileToNewProfile, normalizeLegacyPassphrase } from "./legacy-auth.js";
 
 function requireSignedInUser() {
   requireFirebase();
@@ -43,6 +44,47 @@ export async function registerAccount({ email, password, displayName }) {
     updatedAt: serverTimestamp()
   });
   return credential.user;
+}
+
+export async function signInLegacyAccount({ passphrase }) {
+  requireFirebase();
+  const normalizedPassphrase = normalizeLegacyPassphrase(passphrase);
+  const email = await deriveLegacyAuthEmail(normalizedPassphrase);
+  const credential = await signInWithEmailAndPassword(auth, email, normalizedPassphrase);
+
+  try {
+    // Read the legacy profile only after Firebase Auth has proven possession of
+    // the original passphrase-derived account. No legacy profile is overwritten.
+    const legacySnapshot = await getDoc(doc(db, "light_users", normalizedPassphrase));
+    if (!legacySnapshot.exists()) {
+      throw new Error("旧アカウントのプロフィールが見つかりません。既存の記録を変更せず、管理者確認を案内します。");
+    }
+
+    const mapped = mapLegacyProfileToNewProfile({
+      uid: credential.user.uid,
+      legacyProfile: legacySnapshot.data()
+    });
+    const profileRef = doc(db, "users", credential.user.uid);
+    const profileSnapshot = await getDoc(profileRef);
+
+    if (profileSnapshot.exists()) {
+      if (profileSnapshot.data()?.uid !== credential.user.uid) {
+        throw new Error("新プロフィールのUIDが一致しません。既存データを変更せず停止しました。");
+      }
+    } else {
+      await setDoc(profileRef, {
+        ...mapped,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+    return credential.user;
+  } catch (error) {
+    if (auth.currentUser?.uid === credential.user.uid) {
+      await signOut(auth).catch(() => {});
+    }
+    throw error;
+  }
 }
 
 export async function signInAccount({ email, password }) {
