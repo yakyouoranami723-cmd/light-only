@@ -1,6 +1,6 @@
 > **2026-12-21 現行方針による注意（最優先）**  
-> この文書は過去に検討した「新規Firebaseプロジェクト」案の履歴・参考資料であり、現行のデプロイ手順として実行しない。現在は既存 Firebase `light-65413` を維持する方針。新規Projectの作成、旧ProjectのRules変更、データ移行は行わない。実際の公開URL・配信元・Firebase構造をread-onlyで照合し、互換性を確認してから必要な作業を再設計する。既存のデータを破壊する可能性があるコマンドや設定変更は禁止。  
-> 現行の実装/ブロッカーは `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` を参照。
+> この文書は過去の「新規Firebaseプロジェクト」案の履歴・参考資料であり、現在の手順として実行しない。既存Firebase `light-65413` を維持する。ライメイに別の公開済みURLや実機環境がある前提はなく、開発対象は `yakyouoranami723-cmd/light-only` のDraft PR #4 / branch `raimei/app-rebuild-2026-12-14`。URLをユーザーに要求しない。旧mainと新branchのFirestore構造は異なるため、既存データ/Rulesを変更せず互換性を確認する。  
+> 詳細は `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` と `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を参照。
 
 # Deployment guardrails
 
