@@ -41,12 +41,13 @@
         })();
       </script>
       <div id="config-warning" class="warning" hidden>
-        新しいFirebaseのWebアプリ設定がまだありません。Firebaseプロジェクト作成後、<code>raimei-app/firebase-config.js</code>を設定してください。
+        Firebase Webアプリの設定がまだありません。既存の <code>light-65413</code> を含め、接続先を確認したうえで <code>raimei-app/firebase-config.js</code> を設定してください。
       </div>
 
       <div id="auth-area" hidden>
         <nav class="tabs" aria-label="アカウント操作">
           <button type="button" class="tab active" data-panel="login-panel">ログイン</button>
+          <button type="button" class="tab" data-panel="legacy-login-panel">旧版アカウント</button>
           <button type="button" class="tab" data-panel="register-panel">新規登録</button>
           <button type="button" class="tab" data-panel="reset-panel">パスワード再設定</button>
         </nav>
@@ -55,6 +56,12 @@
           <label>メールアドレス<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
           <label>パスワード<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
           <button class="primary" type="submit">ログイン</button>
+        </form>
+
+        <form id="legacy-login-panel" class="form-panel" hidden>
+          <label>旧版の合言葉<input name="passphrase" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+          <p class="hint">旧版のLight OSで使っていた合言葉で、同じFirebase Authアカウントへのログインを試みます。旧プロフィールからは表示名だけを新しい本人プロフィールへ追加します。記憶・バンド所属・共有データは自動移行しません。</p>
+          <button class="primary" type="submit">旧アカウントでログイン</button>
         </form>
 
         <form id="register-panel" class="form-panel" hidden>
