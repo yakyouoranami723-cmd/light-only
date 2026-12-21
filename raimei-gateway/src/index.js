@@ -239,8 +239,9 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
   }
 
+  let saved;
   try {
-    const saved = await saveReply({
+    saved = await saveReply({
       projectId: env.FIREBASE_PROJECT_ID,
       uid: identity.uid,
       conversationId: context.conversationId,
