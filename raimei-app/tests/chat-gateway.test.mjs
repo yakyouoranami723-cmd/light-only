@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { requestRaimeiChatReply } from "../src/chat-gateway.js";
+
+test("client sends only conversation identifiers and persona with a Firebase token", async () => {
+  let captured;
+  const result = await requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    persona: "oto",
+    fetcher: async (url, init) => {
+      captured = { url, init };
+      return new Response(JSON.stringify({
+        text: "確認したい条件を分けます。",
+        persona: "oto",
+        model: "@cf/google/gemma-4-26b-a4b-it",
+        cached: false
+      }), { status: 200 });
+    }
+  });
+
+  assert.equal(captured.url, "https://raimei-gateway.example/v1/chat");
+  assert.equal(captured.init.headers.authorization, "Bearer a-realistic-firebase-id-token");
+  assert.deepEqual(JSON.parse(captured.init.body), {
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    persona: "oto"
+  });
+  assert.equal(result.text, "確認したい条件を分けます。");
+  assert.equal(result.persona, "oto");
+  assert.equal(result.cached, false);
+});
+
+test("client rejects non-HTTPS endpoints and invalid identifiers", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "http://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }), /接続先設定が不正/);
+
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "../other-user",
+    clientMessageId: "message-1"
+  }), /情報が不足/);
+});
+
+test("client converts authorization and disabled errors to Japanese messages", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "AI_DISABLED" }
+    }), { status: 503 })
+  }), /有効化されていません/);
+});
+
+test("client does not expose a message body or user UID in the gateway request", async () => {
+  let body;
+  await requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async (_url, init) => {
+      body = JSON.parse(init.body);
+      return new Response(JSON.stringify({ text: "返信", persona: "light" }), { status: 200 });
+    }
+  });
+  assert.equal(Object.hasOwn(body, "message"), false);
+  assert.equal(Object.hasOwn(body, "uid"), false);
+});
