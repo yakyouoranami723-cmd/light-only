@@ -14,7 +14,7 @@
 
 ## 今回の実装（PR #4 / Draft）
 Branch: `raimei/app-rebuild-2026-12-14`  
-Current HEAD: `164973611a105003863c8ddad5af1f125c65b5c9`  
+Current HEAD: `567a6778749ed338694cb809448756094970ffb0`  
 PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 
 ### Gateway
@@ -40,7 +40,7 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - PWA shell cacheへ追加モジュールを登録。
 
 ## 自動検証結果
-- App: **74/74 tests pass**、syntax check pass（GitHub Actions run 50793680603）。
+- App: **74/74 tests pass**、syntax check pass（GitHub Actions run 50793680603）。この後に追加したコミットはデプロイ手順の注意書き/進捗文書のみで、Appのソースコードは変更していない。
 - Gateway: **27/27 tests pass**、syntax check pass（run 50793582946）。
 - Firestore Rules Emulator: **39/39 tests pass**（run 50793587577）。
 - いずれもモック/Emulatorでの検証。実Cloudflare AI推論・実Firebaseプロジェクト接続・iPhone実機からの往復を証明するものではない。
