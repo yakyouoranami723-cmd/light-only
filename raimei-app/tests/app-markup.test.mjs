@@ -88,3 +88,14 @@ test("app keeps local vision results disconnected from conversation persistence"
   assert.match(appSource, /setLocalVisionPageButtons/);
   assert.ok(!appSource.includes("appendAssistantMessage"));
 });
+
+test("legacy sign-in has a separate passphrase form and does not reuse the email form", () => {
+  assert.match(html, /data-panel="legacy-login-panel"/);
+  const start = html.indexOf('<form id="legacy-login-panel"');
+  const end = html.indexOf("</form>", start);
+  assert.ok(start >= 0 && end > start);
+  const panel = html.slice(start, end);
+  assert.match(panel, /name="passphrase"/);
+  assert.match(panel, /type="password"/);
+  assert.match(app, /signInLegacyAccount/);
+});
