@@ -68,6 +68,7 @@ async function getPreviouslySavedReply({
   uid,
   conversationId,
   messageId,
+  replyToMessageId,
   idToken,
   fetcher
 }) {
@@ -80,7 +81,7 @@ async function getPreviouslySavedReply({
   if (!document) return null;
   if (
     getStringField(document, "role") !== "assistant" ||
-    getStringField(document, "replyToMessageId") === ""
+    getStringField(document, "replyToMessageId") !== replyToMessageId
   ) {
     throw new Error("ASSISTANT_MESSAGE_CONFLICT");
   }
@@ -188,6 +189,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       uid: identity.uid,
       conversationId: context.conversationId,
       messageId: context.assistantMessageId,
+      replyToMessageId: body.clientMessageId,
       idToken,
       fetcher
     });
@@ -238,7 +240,7 @@ export async function handleRequest(request, env, dependencies = {}) {
   }
 
   try {
-    await saveReply({
+    const saved = await saveReply({
       projectId: env.FIREBASE_PROJECT_ID,
       uid: identity.uid,
       conversationId: context.conversationId,
@@ -246,6 +248,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       replyToMessageId: body.clientMessageId,
       text: replyText,
       model: RAIMEI_MODEL,
+      persona,
       clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
       privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
       fetcher
@@ -258,7 +261,7 @@ export async function handleRequest(request, env, dependencies = {}) {
     text: replyText,
     persona,
     model: RAIMEI_MODEL,
-    cached: false
+    cached: saved?.reused === true
   }, 200, cors);
 }
 
