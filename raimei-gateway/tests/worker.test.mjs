@@ -9,7 +9,8 @@ const baseEnv = {
   FIREBASE_SERVICE_ACCOUNT_EMAIL: "raimei-test@example.iam.gserviceaccount.com",
   FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY: "test-private-key",
   ALLOWED_ORIGINS: "https://raimei.example",
-  AI: { run: async () => ({ response: "unused" }) }
+  AI: { run: async () => ({ response: "unused" }) },
+  RATE_LIMITER: { limit: async () => ({ success: true }) }
 };
 
 function post(body, headers = {}) {
@@ -135,6 +136,30 @@ test("an authorized chat request calls the fixed model and persists its reply", 
   assert.equal(saved.messageId, "assistant_message-1");
 });
 
+test("AI inference is blocked when the authenticated user rate limit is exceeded", async () => {
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    RATE_LIMITER: { limit: async () => ({ success: false }) }
+  }, dependencies({
+    generateReply: async () => { generated = true; return "no"; }
+  }));
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).error.code, "RATE_LIMITED");
+  assert.equal(generated, false);
+});
+
+test("missing rate-limit binding fails closed before inference", async () => {
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }), { ...baseEnv, RATE_LIMITER: undefined });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "SERVER_NOT_CONFIGURED");
+});
 test("inference is not repeated when a deterministic assistant reply already exists", async () => {
   let generated = false;
   const fetcher = async () => new Response(JSON.stringify({
