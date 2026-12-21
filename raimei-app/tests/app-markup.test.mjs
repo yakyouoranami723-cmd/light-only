@@ -101,3 +101,17 @@ test("legacy sign-in has a separate passphrase form and does not reuse the email
   assert.match(panel, /Firestoreの文書IDとして再利用しません/);
   assert.match(app, /signInLegacyAccount/);
 });
+
+
+test("active club members also load their own personal memories", () => {
+  const renderStart = app.indexOf("async function renderSignedInUser");
+  const activeStart = app.indexOf('if (membership?.status === "active")', renderStart);
+  const elseStart = app.indexOf("    } else {", activeStart);
+  assert.ok(renderStart >= 0 && activeStart > renderStart && elseStart > activeStart);
+  assert.match(app.slice(activeStart, elseStart), /refreshMemoryList\(\)/);
+});
+
+test("Firebase setup guidance points to the maintained existing project", () => {
+  assert.match(app, /Firebase未設定。既存FirebaseプロジェクトのWebアプリ設定を確認してください。/);
+  assert.doesNotMatch(app, /新規ProjectのWebアプリ設定が必要/);
+});
