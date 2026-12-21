@@ -105,7 +105,7 @@
           <section id="chat-view" class="workspace-view" hidden>
             <h3>AIアシスタント</h3>
             <p>会話履歴はログイン中のアカウント内だけに保存されます。AI接続は安全なGateway完成まで無効です。</p>
-            <div class="chat-toolbar"><p id="chat-mode-status" class="chat-mode-status">通常モード：Light / Otoを自動判断</p><button id="new-conversation" class="secondary" type="button">＋ 新しい会話</button></div>
+            <div class="chat-toolbar"><p id="chat-mode-status" class="chat-mode-status">通常モード：Light / Otoを自動判断</p><button id="retry-ai" class="secondary" type="button" hidden>AI返信を再試行</button><button id="new-conversation" class="secondary" type="button">＋ 新しい会話</button></div>
             <div class="conversation-layout">
               <aside>
                 <h4>会話履歴</h4>
@@ -120,9 +120,9 @@
                 <form id="message-form" class="message-form">
                   <label class="sr-only" for="message-input">メッセージ</label>
                   <textarea id="message-input" name="text" rows="2" maxlength="20000" placeholder="メッセージを入力..." required disabled></textarea>
-                  <button class="primary" type="submit" disabled>保存</button>
+                  <button class="primary" type="submit" disabled>送信</button>
                 </form>
-                <p class="hint">現在は会話の保存・閲覧のみ対応。AIへの送信はまだ行いません。</p>
+                <p class="hint">会話は本人の履歴に保存されます。AI Gatewayが設定されると、認証済みのメッセージをLight/Otoへ送信できます。</p>
               </section>
             </div>
             <section class="local-ai-lab" aria-labelledby="local-ai-heading">
