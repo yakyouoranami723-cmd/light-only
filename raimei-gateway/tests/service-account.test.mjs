@@ -54,6 +54,7 @@ test("server credentials create a deterministic assistant reply document", async
   const body = JSON.parse(patch.init.body);
   assert.equal(body.fields.role.stringValue, "assistant");
   assert.equal(body.fields.text.stringValue, "回答です。");
+  assert.equal(body.fields.persona.stringValue, "light");
   assert.equal(body.fields.replyToMessageId.stringValue, "message-1");
   assert.equal(patch.init.headers.authorization, "Bearer mock-access-token");
 });
