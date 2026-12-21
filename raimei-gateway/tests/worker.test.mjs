@@ -100,7 +100,7 @@ test("membership and conversation authorization are checked before inference", a
   const response = await handleRequest(post({
     conversationId: "conversation-1",
     clientMessageId: "message-1"
-  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
     loadContext: async () => { throw new Error("NOT_ACTIVE_MEMBER"); },
     generateReply: async () => { generated = true; return "no"; }
   }));
@@ -116,7 +116,7 @@ test("an authorized chat request calls the fixed model and persists its reply", 
     conversationId: "conversation-1",
     clientMessageId: "message-1",
     persona: "auto"
-  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
     generateReply: async (binding, history, persona) => {
       generated = { binding, history, persona };
       return "ゲインは入力段のレベル調整です。";
@@ -147,7 +147,7 @@ test("inference is not repeated when a deterministic assistant reply already exi
   const response = await handleRequest(post({
     conversationId: "conversation-1",
     clientMessageId: "message-1"
-  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
     fetcher,
     generateReply: async () => { generated = true; return "重複"; }
   }));
@@ -162,7 +162,7 @@ test("gateway returns a controlled error when the model fails", async () => {
   const response = await handleRequest(post({
     conversationId: "conversation-1",
     clientMessageId: "message-1"
-  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
     generateReply: async () => { throw new Error("provider internal detail"); }
   }));
   assert.equal(response.status, 503);
