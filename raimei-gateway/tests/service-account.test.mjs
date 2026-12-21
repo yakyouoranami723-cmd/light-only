@@ -17,6 +17,47 @@ async function makePrivateKeyPem() {
   return "-----BEGIN PRIVATE KEY-----\n" + base64 + "\n-----END PRIVATE KEY-----";
 }
 
+test("retry after an existing assistant write reuses only the matching response and persona", async () => {
+  const privateKey = await makePrivateKeyPem();
+  const fetcher = async (input) => {
+    if (String(input).includes("oauth2.googleapis.com/token")) {
+      return new Response(JSON.stringify({
+        access_token: "mock-access-token-retry",
+        expires_in: 3600,
+        token_type: "Bearer"
+      }), { status: 200 });
+    }
+    if (String(input).includes("currentDocument.exists=false")) {
+      return new Response("precondition failed", { status: 409 });
+    }
+    return new Response(JSON.stringify({
+      fields: {
+        role: { stringValue: "assistant" },
+        text: { stringValue: "先に保存した回答" },
+        persona: { stringValue: "oto" },
+        replyToMessageId: { stringValue: "message-1" }
+      }
+    }), { status: 200 });
+  };
+  const result = await saveAssistantMessage({
+    projectId: "raimei-test",
+    uid: "uid-123",
+    conversationId: "conversation-1",
+    messageId: "assistant_message-1",
+    replyToMessageId: "message-1",
+    text: "後から生成した回答",
+    model: "@cf/google/gemma-4-26b-a4b-it",
+    persona: "light",
+    clientEmail: "raimei-test@example.iam.gserviceaccount.com",
+    privateKey,
+    fetcher,
+    nowMs: 1900000000001
+  });
+  assert.equal(result.reused, true);
+  assert.equal(result.text, "先に保存した回答");
+  assert.equal(result.persona, "oto");
+});
+
 test("server credentials create a deterministic assistant reply document", async () => {
   const privateKey = await makePrivateKeyPem();
   const requests = [];
