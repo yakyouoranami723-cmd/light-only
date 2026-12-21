@@ -40,9 +40,10 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - PWA shell cacheへ追加モジュールを登録。
 
 ## 自動検証結果
-- App: **83/83 tests pass**、syntax check pass（GitHub Actions run 50807325256）。既存Firebase config、旧Auth adapter、合言葉をFirestore pathとして使わない静的テストを含む。
-- Gateway: **28/28 tests pass**、syntax check pass（run 50807325155）。
-- Firestore Rules Emulator: **39/39 tests pass**（run 50807325122）。
+- App: **88/88 tests pass**、syntax check pass（GitHub Actions run 50821254384、commit `01207e594478e2702a67a3834d089edae805dcfc`）。既存Firebase config、旧Auth adapter、旧band membershipとclub membershipの分離、画面状態を含む静的テストを含む。
+- Gateway: **28/28 tests pass**、syntax check pass（run 50807574626、commit `f7e04ac85f67c1e5bb322471af50593fbbfde626`）。
+- Firestore Rules Emulator: **39/39 tests pass**（run 50807574583、同じくcommit `f7e04ac85f67c1e5bb322471af50593fbbfde626`）。
+- Gateway / Rules はこの後の更新で対象パスが変わっていないため、各テストの最後の成功runを記載。Appの最後の成功runは現行コードcommitと一致。
 - いずれもモック/Emulatorでの検証。実Cloudflare AI推論・実Firebaseプロジェクト接続・iPhone実機からの往復を証明するものではない。
 
 ## 現在の未解決点
@@ -73,6 +74,12 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - 誤コミット直後に `main` 上の同ファイルを削除し、revert commit `3deb06807225f950e2e037c6e981ba94ee8d9193` を作成。`main` の現在tree SHAは誤コミット前の `2a3d49ad1cb59ec6c18224100c19702cc7aea1ee` と完全一致（`a120652f940839ff9c3a3846632ee659de234a11`）。旧 `index.html` その他は変更していない。
 - 誤コミットに対するPages run `50804502647` はbuild成功後、deploy stageがcancelled。revert後の `main` に対するPages run `50804654455` はbuild/deploy successで、元のtreeを配信した。これはmain/旧コードでありDraft PR #4のbranchとは無関係。今後の書き込みは必ずbranch引数を明示する。
 
+
+## 2026-12-21 追加修正・回帰検証
+- 参加承認済みユーザーの初回表示フローで、個人記憶一覧の再読込が抜けていたため修正。未承認ユーザーだけでなく、active club memberでも個人記憶一覧を読み込む。
+- Firebase未設定時の起動メッセージから「新規Projectが必要」という誤案内を削除し、既存FirebaseプロジェクトのWebアプリ設定を確認する文言へ修正。
+- membership-compatibility.test.mjs を追加。旧アカウントログインが旧 light_users / light_band_members / light_bands や新club membershipを読み書きしないこと、旧アカウントでも独立したpending参加申請を必要とすること、pending申請をactive membershipへ変えるのはclub managerによる明示的approved処理だけであることを静的回帰テストで確認。
+- 上記追加後のApp CIは88/88 pass、syntax check pass。これはコード上の境界テストであり、実Firestore Rulesとの互換性を証明しない。
 
 ## 旧アカウントの非破壊ログイン対応（今回追加）
 - 旧mainのpassphrase-derived Auth email方式を再現する `raimei-app/src/legacy-auth.js` を追加。合言葉の正規化、旧SHA-256 email導出、新プロフィール最小mappingを分離。
