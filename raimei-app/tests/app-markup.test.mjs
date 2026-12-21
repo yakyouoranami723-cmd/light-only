@@ -97,5 +97,7 @@ test("legacy sign-in has a separate passphrase form and does not reuse the email
   const panel = html.slice(start, end);
   assert.match(panel, /name="passphrase"/);
   assert.match(panel, /type="password"/);
+  assert.match(panel, /name="displayName"/);
+  assert.match(panel, /Firestoreの文書IDとして再利用しません/);
   assert.match(app, /signInLegacyAccount/);
 });
