@@ -3,7 +3,7 @@ export function normalizeLegacyPassphrase(raw) {
   if (
     passphrase.length < 12 ||
     passphrase.length > 128 ||
-    /[\0-\x1F/\\]/.test(passphrase)
+    /[\0-\x1F\/\\]/.test(passphrase)
   ) {
     throw new Error("旧版の合言葉は12〜128文字で入力してください。");
   }
