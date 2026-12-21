@@ -2238,6 +2238,7 @@ async function renderSignedInUser(user) {
       await Promise.all([
         refreshConversationList(),
         refreshOwnPdfDocuments(),
+        refreshMemoryList(),
         refreshConversationArchives(),
         refreshBackupVault(),
         refreshNotifications(),
@@ -2283,7 +2284,7 @@ async function renderSignedInUser(user) {
 if (!firebaseConfigured) {
   configWarning.hidden = false;
   authArea.hidden = true;
-  setStatus("Firebase未設定。新規ProjectのWebアプリ設定が必要です。");
+  setStatus("Firebase未設定。既存FirebaseプロジェクトのWebアプリ設定を確認してください。");
 } else {
   authArea.hidden = false;
   showPanel("login-panel");
