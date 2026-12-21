@@ -106,6 +106,7 @@ export async function saveAssistantMessage({
   replyToMessageId,
   text,
   model,
+  persona = "light",
   clientEmail,
   privateKey,
   fetcher = fetch,
@@ -133,6 +134,7 @@ export async function saveAssistantMessage({
         role: { stringValue: "assistant" },
         text: { stringValue: text },
         model: { stringValue: model },
+        persona: { stringValue: persona },
         replyToMessageId: { stringValue: replyToMessageId },
         createdAt: { timestampValue: new Date(nowMs).toISOString() }
       }
