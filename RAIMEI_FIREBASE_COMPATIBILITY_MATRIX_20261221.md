@@ -30,7 +30,7 @@
 1. **Auth identity**: 既存passphrase-derived emailと新email loginを、同じUID維持・併存・移行のどれで扱うかを明示する。既存Auth accountを上書き/削除しない。
 2. **Membership authorization**: club-level approved membershipの根拠を決める。旧band membershipをclub membershipへ読み替えない。承認できないUIDはGateway拒否。
 3. **User profile**: 旧userKeyをAuth UIDと混同しない。既存 `light_users` は正本として保全し、新 `users/{uid}` は同じownerの追加profileとしてのみ検討。
-4. **Personal data**: `light_brains` と `light_memories` / `light_memory_files` のscopeを分け、本人owner proofとprivacyを検証。共有対象は自動コピーしない。
+4. **Personal data**: `light_brains` と `light_memories` / `light_memory_files` のscopeを分け、本人owner proofとprivacyを検証。共有対象は自動コピーしない。旧 `light_users/{passphrase}` は秘密の合言葉をdoc IDとして使うため、新branchからreadしない。
 5. **Club/band knowledge**: clubIdとbandIdの対応を別途定義し、legacy `light_people_index` などの検索用indexを権限データとして扱わない。
 6. **Firestore Rules**: 現在のConsole Rulesが未取得なので、existing rulesの上書き・置換はしない。追加Ruleを設計しても、既存Rules全文と合成しEmulatorでpositive/negative testするまでデプロイ禁止。
 
@@ -39,7 +39,7 @@
 - 新branchの `fresh-firebase/firestore.rules` を `light-65413` にそのままdeployしない。
 - `firebase-config.js` は空のまま維持し、既存Project IDを受け入れる関数に修正済み。実Web configはまだ接続しない。
 - Gatewayの `clubs/{clubId}/members/{uid}` active checkは、旧mainのmember schemaと接続方法が決まるまで fail-closed のまま。
-- 旧Authの非破壊ログインadapterを追加済み。旧合言葉→旧SHA-256 email→同じAuth UIDで認証し、旧プロフィールから新 `users/{uid}` へdisplayNameだけを追加する。既存旧プロフィールや旧記憶・バンド所属は変更しない。helper testsで旧ID導出/UID mismatch拒否/profile最小mappingを検証済み。
+- 旧Authの非破壊ログインadapterを追加済み。旧合言葉→旧SHA-256 email→同じAuth UIDで認証する。**新branchは旧 `light_users/{passphrase}` を読み出さない**（旧版では合言葉がFirestore document IDとして使われるため）。本人が新しい表示名を入力し、新 `users/{uid}` を必要時のみ作成する。旧プロフィール・記憶・バンド所属は変更/移行しない。
 - 次工程はclub membershipの承認根拠の対応付けと、実Rules不明のままでも安全なrepository boundary/permission testsを実装する。実Auth・実Firestore Rulesにはまだ接続しない。
 
 ## 未取得情報
