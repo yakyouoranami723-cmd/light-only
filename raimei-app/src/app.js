@@ -292,8 +292,26 @@ async function openConversation(conversationId) {
     $("chat-title").textContent = conversation.title || "新しい会話";
     refreshModeStatus();
     setChatEnabled(conversation.status === "active");
-    renderMessages(await listMessages(conversationId));
+    const messages = await listMessages(conversationId);
+    renderMessages(messages);
+
+    // Recover a user message whose Gateway response may have been interrupted
+    // by a page reload. The retry remains an explicit user action.
+    const latestMessage = messages[messages.length - 1];
+    if (conversation.status === "active" &&
+        isRaimeiGatewayConfigured() &&
+        latestMessage?.role === "user") {
+      appState.pendingReplyConversationId = conversationId;
+      appState.pendingReplyMessageId = latestMessage.id;
+      appState.pendingReplyPersona = "auto";
+    } else if (appState.pendingReplyConversationId === conversationId) {
+      appState.pendingReplyConversationId = null;
+      appState.pendingReplyMessageId = null;
+      appState.pendingReplyPersona = "auto";
+    }
+
     $("retry-ai").hidden = !(
+      conversation.status === "active" &&
       isRaimeiGatewayConfigured() &&
       appState.pendingReplyMessageId &&
       appState.pendingReplyConversationId === conversationId
