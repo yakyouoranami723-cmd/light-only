@@ -145,9 +145,16 @@ export async function saveAssistantMessage({
     if (existingResponse.ok) {
       const existing = await existingResponse.json();
       const existingText = existing?.fields?.text?.stringValue;
+      const existingPersona = existing?.fields?.persona?.stringValue;
       if (existing?.fields?.role?.stringValue === "assistant" &&
+          existing?.fields?.replyToMessageId?.stringValue === replyToMessageId &&
           typeof existingText === "string" && existingText.trim()) {
-        return { messageId, text: existingText, reused: true };
+        return {
+          messageId,
+          text: existingText,
+          persona: ["light", "oto"].includes(existingPersona) ? existingPersona : persona,
+          reused: true
+        };
       }
     }
     throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
