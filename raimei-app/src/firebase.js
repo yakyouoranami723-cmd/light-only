@@ -10,7 +10,7 @@ export const db = firebaseApp ? getFirestore(firebaseApp) : null;
 
 export function requireFirebase() {
   if (!firebaseConfigured || !auth || !db) {
-    throw new Error("新しいFirebaseのWebアプリ設定がまだ入力されていません。firebase-config.jsを設定してください。");
+    throw new Error("FirebaseのWebアプリ設定がまだ入力されていません。firebase-config.jsを設定してください。");
   }
   return { auth, db };
 }
