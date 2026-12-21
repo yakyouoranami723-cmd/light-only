@@ -42,3 +42,12 @@ test("only a club manager can approve a pending request into active membership",
   assert.match(flow, /status: "active"/);
   assert.match(flow, /batch\.set\(memberRef, memberData, \{ merge: true \}\)/);
 });
+
+
+test("approval never overwrites an existing membership document", () => {
+  assert.match(admin, /const memberSnapshot = await getDoc\(memberRef\)/);
+  assert.match(admin, /decision === "approved" && memberSnapshot\.exists\(\)/);
+  assert.match(admin, /既存の所属記録があるため、自動上書きせず停止しました/);
+  assert.match(admin, /batch\.set\(memberRef, memberData\);/);
+  assert.doesNotMatch(admin, /batch\.set\(memberRef, memberData, \{ merge: true \}\)/);
+});
