@@ -1,0 +1,166 @@
+const FIRESTORE_ROOT = "https://firestore.googleapis.com/v1";
+
+function validSegment(value) {
+  return typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 1500 &&
+    !value.includes("/") &&
+    value !== "." &&
+    value !== "..";
+}
+
+function encodePath(path) {
+  const segments = String(path || "").split("/");
+  if (!segments.length || segments.some((segment) => !validSegment(segment))) {
+    throw new Error("INVALID_DOCUMENT_PATH");
+  }
+  return segments.map(encodeURIComponent).join("/");
+}
+
+export function getStringField(document, fieldName) {
+  const value = document?.fields?.[fieldName];
+  return typeof value?.stringValue === "string" ? value.stringValue : "";
+}
+
+function documentUrl(projectId, path) {
+  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(String(projectId || ""))) {
+    throw new Error("INVALID_FIREBASE_PROJECT_ID");
+  }
+  return FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
+    "/databases/(default)/documents/" + encodePath(path);
+}
+
+async function authorizedFetch(url, idToken, fetcher) {
+  const response = await fetcher(url, {
+    method: "GET",
+    headers: {
+      authorization: "Bearer " + idToken,
+      accept: "application/json"
+    }
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("FIRESTORE_READ_FAILED");
+  return response.json();
+}
+
+export async function getUserScopedDocument({
+  projectId,
+  path,
+  idToken,
+  fetcher = fetch
+}) {
+  if (typeof idToken !== "string" || idToken.length < 20) {
+    throw new Error("MISSING_ID_TOKEN");
+  }
+  return authorizedFetch(documentUrl(projectId, path), idToken, fetcher);
+}
+
+async function listUserScopedDocuments({
+  projectId,
+  path,
+  idToken,
+  fetcher = fetch,
+  pageSize = 12
+}) {
+  const safePageSize = Math.max(1, Math.min(20, Math.floor(pageSize)));
+  const url = documentUrl(projectId, path) +
+    "?pageSize=" + safePageSize +
+    "&orderBy=" + encodeURIComponent("createdAt desc");
+  const result = await authorizedFetch(url, idToken, fetcher);
+  return Array.isArray(result?.documents) ? result.documents : [];
+}
+
+function documentId(document) {
+  const name = String(document?.name || "");
+  const parts = name.split("/");
+  return parts[parts.length - 1] || "";
+}
+
+function normalizeHistory(documents, clientMessageId) {
+  const chronological = [...documents].reverse();
+  const latest = chronological[chronological.length - 1];
+  if (!latest || documentId(latest) !== clientMessageId ||
+      getStringField(latest, "role") !== "user") {
+    throw new Error("MESSAGE_NOT_LATEST");
+  }
+
+  const allowed = chronological.filter((document) => {
+    const role = getStringField(document, "role");
+    return role === "user" || role === "assistant";
+  });
+
+  const selected = allowed.slice(-12);
+  const history = [];
+  let remaining = 12000;
+
+  for (let index = selected.length - 1; index >= 0; index -= 1) {
+    const role = getStringField(selected[index], "role");
+    const fullText = getStringField(selected[index], "text").trim();
+    if (!fullText || remaining <= 0) continue;
+    const text = fullText.length > remaining
+      ? fullText.slice(-remaining)
+      : fullText;
+    history.unshift({ role, content: text });
+    remaining -= text.length;
+  }
+
+  if (!history.length || history[history.length - 1].role !== "user") {
+    throw new Error("MESSAGE_NOT_LATEST");
+  }
+  return history;
+}
+
+export async function loadAuthorizedChatContext({
+  projectId,
+  clubId,
+  uid,
+  idToken,
+  conversationId,
+  clientMessageId,
+  fetcher = fetch
+}) {
+  if (!validSegment(clubId) || !validSegment(uid) ||
+      !validSegment(conversationId) || !validSegment(clientMessageId)) {
+    throw new Error("INVALID_DOCUMENT_PATH");
+  }
+
+  const member = await getUserScopedDocument({
+    projectId,
+    path: "clubs/" + clubId + "/members/" + uid,
+    idToken,
+    fetcher
+  });
+  if (!member || getStringField(member, "status") !== "active") {
+    throw new Error("NOT_ACTIVE_MEMBER");
+  }
+
+  const conversation = await getUserScopedDocument({
+    projectId,
+    path: "users/" + uid + "/conversations/" + conversationId,
+    idToken,
+    fetcher
+  });
+  if (
+    !conversation ||
+    getStringField(conversation, "ownerUid") !== uid ||
+    getStringField(conversation, "status") !== "active"
+  ) {
+    throw new Error("CONVERSATION_NOT_AVAILABLE");
+  }
+
+  const messageDocuments = await listUserScopedDocuments({
+    projectId,
+    path: "users/" + uid + "/conversations/" + conversationId + "/messages",
+    idToken,
+    fetcher,
+    pageSize: 12
+  });
+
+  return {
+    uid,
+    conversationId,
+    conversationMode: getStringField(conversation, "mode") || "auto",
+    history: normalizeHistory(messageDocuments, clientMessageId),
+    assistantMessageId: "assistant_" + clientMessageId
+  };
+}
