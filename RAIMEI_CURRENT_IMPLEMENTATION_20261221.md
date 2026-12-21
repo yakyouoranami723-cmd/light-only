@@ -65,8 +65,9 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - サービスアカウント秘密鍵をGitHub、フロントエンド、Firestoreに置かない。
 
 ## 次の再開点
-公開URLの要求は不要。次は `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を起点に、旧mainと現行branchのAuth identity・プロフィール・club membership・会話・個人記憶・共有知識のpath/fieldを機能単位で対応付ける互換性マトリクスを作る。
-その後、既存 `light-65413` のデータを壊さず新構造を併存させるrepository/Rules設計を、実Rules未取得の前提で検討する。実Rulesの取得またはFirebase Console操作が必要になった時点でのみユーザー側操作を依頼する。WorkerやRulesをデプロイしない。
+公開URLや実機テスト済みサイトの要求は不要。旧mainと現行branchのAuth identity・プロフィール・club membership・会話・個人記憶・共有知識のpath/field対応表と、旧band membershipをclub membershipへ自動昇格させない回帰テストまで完了。
+次のユーザー側作業は、既存 `light-65413` のFirebase Console → Firestore Database → Rulesに表示される**現在公開中のRules全文をコピーし、この会話へテキストで貼ること**。保存/公開/変更はしない。詳しくは `RAIMEI_FIREBASE_RULES_HANDOFF_20261221.md`。
+Rules本文が届いたら、旧 `light_*` への既存アクセスを維持しつつ新schemaに必要な最小Rules差分を設計し、Emulatorテストへ進む。受領前にRulesを置換・デプロイしたり、Firebaseへ接続したりしない。Workerも未デプロイ、AI disabledのまま維持する。
 
 
 ## 2026-12-21 GitHub mainへの誤コミットと復旧記録
