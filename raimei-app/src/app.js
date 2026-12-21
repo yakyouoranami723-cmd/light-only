@@ -1,4 +1,6 @@
 import { firebaseConfigured } from "./firebase.js";
+import { raimeiGateway, isRaimeiGatewayConfigured } from "../gateway-config.js";
+import { requestRaimeiChatReply } from "./chat-gateway.js";
 import {
   ensureOwnProfile,
   getOwnAccountState,
@@ -83,6 +85,9 @@ const appState = {
   activeConversationId: null,
   activeConversationMode: "auto",
   operationalOverride: null,
+  pendingReplyConversationId: null,
+  pendingReplyMessageId: null,
+  pendingReplyPersona: "auto",
   localAiCapability: null,
   localVisionCapability: null,
   localAiLoading: false,
@@ -204,7 +209,8 @@ function renderMessages(messages) {
   }
   for (const message of messages) {
     const bubble = makeElement("article", "message-bubble " + (message.role === "user" ? "from-user" : "from-assistant"));
-    const role = makeElement("strong", "", message.role === "user" ? "あなた" : "アシスタント");
+    const assistantLabel = message.persona === "oto" ? "Oto" : message.persona === "light" ? "Light" : "アシスタント";
+    const role = makeElement("strong", "", message.role === "user" ? "あなた" : assistantLabel);
     const body = makeElement("p", "", message.text);
     bubble.append(role, body);
     container.append(bubble);
@@ -287,6 +293,11 @@ async function openConversation(conversationId) {
     refreshModeStatus();
     setChatEnabled(conversation.status === "active");
     renderMessages(await listMessages(conversationId));
+    $("retry-ai").hidden = !(
+      isRaimeiGatewayConfigured() &&
+      appState.pendingReplyMessageId &&
+      appState.pendingReplyConversationId === conversationId
+    );
     await refreshConversationList();
   } catch (error) {
     setStatus("会話を開けませんでした: " + (error?.message || error));
@@ -1560,6 +1571,58 @@ $("new-conversation").addEventListener("click", async () => {
   }
 });
 
+async function retryPendingChatReply() {
+  const conversationId = appState.pendingReplyConversationId;
+  const clientMessageId = appState.pendingReplyMessageId;
+  const retryButton = $("retry-ai");
+  if (!conversationId || !clientMessageId || !isRaimeiGatewayConfigured()) {
+    setStatus("AI Gatewayの接続先が未設定です。");
+    return false;
+  }
+  if (!appState.user || typeof appState.user.getIdToken !== "function") {
+    setStatus("ログイン状態を確認できません。");
+    return false;
+  }
+
+  retryButton.disabled = true;
+  try {
+    const result = await requestRaimeiChatReply({
+      gatewayUrl: raimeiGateway.url,
+      getIdToken: () => appState.user.getIdToken(),
+      conversationId,
+      clientMessageId,
+      persona: appState.pendingReplyPersona || "auto"
+    });
+    appState.pendingReplyConversationId = null;
+    appState.pendingReplyMessageId = null;
+    appState.pendingReplyPersona = "auto";
+    retryButton.hidden = true;
+
+    if (appState.activeConversationId === conversationId) {
+      const [messages, conversation] = await Promise.all([
+        listMessages(conversationId),
+        getConversation(conversationId)
+      ]);
+      $("chat-title").textContent = conversation?.title || "新しい会話";
+      renderMessages(messages);
+    }
+    await refreshConversationList();
+    setStatus((result.persona === "oto" ? "Oto" : "Light") + "の返信を保存しました。");
+    return true;
+  } catch (error) {
+    retryButton.hidden = appState.activeConversationId !== conversationId;
+    setStatus("AI返信を取得できませんでした。送信済みメッセージは保存されています。再試行できます。" +
+      (error?.message ? " " + error.message : ""));
+    return false;
+  } finally {
+    retryButton.disabled = false;
+  }
+}
+
+$("retry-ai").addEventListener("click", () => {
+  void retryPendingChatReply();
+});
+
 $("message-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = $("message-input");
@@ -1575,10 +1638,14 @@ $("message-form").addEventListener("submit", async (event) => {
     setStatus("先に新しい会話を作成してください。");
     return;
   }
+  if (appState.pendingReplyMessageId) {
+    setStatus("前のAI返信が未完了です。先に「AI返信を再試行」してください。");
+    return;
+  }
   const button = event.currentTarget.querySelector("button[type='submit']");
   button.disabled = true;
   try {
-    await appendUserMessage(appState.activeConversationId, input.value);
+    const savedMessage = await appendUserMessage(appState.activeConversationId, input.value);
     input.value = "";
     const [messages, conversation] = await Promise.all([
       listMessages(appState.activeConversationId),
@@ -1587,7 +1654,17 @@ $("message-form").addEventListener("submit", async (event) => {
     $("chat-title").textContent = conversation?.title || "新しい会話";
     renderMessages(messages);
     await refreshConversationList();
-    setStatus("メッセージを会話履歴に保存しました。AIへの送信はまだ行っていません。");
+
+    if (!isRaimeiGatewayConfigured()) {
+      setStatus("メッセージを会話履歴に保存しました。AI Gatewayの接続先はまだ未設定です。");
+      return;
+    }
+
+    appState.pendingReplyConversationId = appState.activeConversationId;
+    appState.pendingReplyMessageId = savedMessage.id;
+    appState.pendingReplyPersona = appState.operationalOverride === "oto" ? "oto" : "auto";
+    $("retry-ai").hidden = false;
+    await retryPendingChatReply();
   } catch (error) {
     setStatus("メッセージを保存できませんでした: " + (error?.message || error));
   } finally {
