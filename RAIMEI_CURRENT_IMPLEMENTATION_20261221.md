@@ -75,8 +75,9 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 
 
 ## 旧アカウントの非破壊ログイン対応（今回追加）
-- 旧mainのpassphrase-derived Auth email方式を再現する `raimei-app/src/legacy-auth.js` を追加。合言葉の正規化、旧SHA-256 email導出、UID一致検査付きの新プロフィール最小mappingを分離。
-- 認証画面に「旧版アカウント」タブを追加。旧合言葉でFirebase Authへログイン後、本人の `light_users/{passphrase}` を読み、`authUid` が別UIDなら拒否する。
-- 旧プロフィールから新 `users/{uid}` へコピーするのは `uid`、`displayName`、`schemaVersion` のみ。旧 `light_users` は更新/削除しない。誕生日、userKey、バンド所属、個人記憶、共有知識は移行しない。
-- 既存新プロフィールがある場合はUID一致だけ確認し、上書きしない。ログイン後の部活参加状態は新しいclub membership側で別確認・再申請となる。
+- 旧mainのpassphrase-derived Auth email方式を再現する `raimei-app/src/legacy-auth.js` を追加。合言葉の正規化、旧SHA-256 email導出、新プロフィール最小mappingを分離。
+- 認証画面に「旧版アカウント」タブを追加。旧合言葉から旧版と同じAuth emailを導出してFirebase Authへログインし、同じAuth UIDを維持する。
+- **旧合言葉はFirestoreの文書ID/pathとして一切使用しない。** 旧mainは合言葉を `light_users/{userKey}` の文書IDとして使っていたが、新branchは `light_users` を読まない。本人がログイン画面で入力した新しい表示名だけで `users/{uid}` を新規作成する。
+- 旧 `light_users`、誕生日、userKey、バンド所属、個人記憶、共有知識は読み出し/更新/削除/移行しない。既存新プロフィールがある場合はUID一致だけを確認し、上書きしない。
+- ログイン後の部活参加状態は新しいclub membership側で別確認・再申請となる。旧band membershipをclub membershipに読み替えない。
 - これはコード/合成テスト段階。既存 `light-65413` の現行Rulesが新しい `users/{uid}` のcreate/readと新 `clubs/{clubId}` の読み書きを許可するか未確認なので、実アカウント接続は未実施。Rules統合まではログイン成功を保証しない。
