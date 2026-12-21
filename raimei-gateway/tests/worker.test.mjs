@@ -2,47 +2,169 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleRequest } from "../src/index.js";
 
-test("health endpoint reports that AI remains disabled", async () => {
-  const response = await handleRequest(new Request("https://gateway.example/health"), {});
+const baseEnv = {
+  AI_ENABLED: "true",
+  FIREBASE_PROJECT_ID: "raimei-test",
+  RAIMEI_CLUB_ID: "light-music-club",
+  FIREBASE_SERVICE_ACCOUNT_EMAIL: "raimei-test@example.iam.gserviceaccount.com",
+  FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY: "test-private-key",
+  ALLOWED_ORIGINS: "https://raimei.example",
+  AI: { run: async () => ({ response: "unused" }) }
+};
+
+function post(body, headers = {}) {
+  return new Request("https://gateway.example/v1/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body)
+  });
+}
+
+function dependencies(overrides = {}) {
+  return {
+    fetcher: async () => new Response("not found", { status: 404 }),
+    verifyToken: async () => ({ uid: "uid-123", claims: {} }),
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      assistantMessageId: "assistant_message-1",
+      history: [{ role: "user", content: "ミキサーのゲインについて" }]
+    }),
+    generateReply: async () => "ゲインは入力段のレベル調整です。",
+    saveReply: async () => ({ reused: false }),
+    ...overrides
+  };
+}
+
+test("health endpoint keeps AI off until explicitly enabled", async () => {
+  const response = await handleRequest(
+    new Request("https://gateway.example/health"),
+    { ...baseEnv, AI_ENABLED: undefined }
+  );
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { status: "ok", aiEnabled: false });
+  const body = await response.json();
+  assert.equal(body.aiEnabled, false);
+  assert.equal(body.model, "@cf/google/gemma-4-26b-a4b-it");
 });
 
-test("gateway rejects unapproved browser origins", async () => {
-  const response = await handleRequest(new Request("https://gateway.example/v1/chat", {
-    method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" },
-    body: JSON.stringify({ conversationId: "c1", message: "hello" })
-  }), { ALLOWED_ORIGINS: "https://raimei.example", FIREBASE_PROJECT_ID: "raimei-test" });
+test("gateway rejects browser origins outside the allowlist", async () => {
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { origin: "https://evil.example" }), baseEnv);
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error.code, "ORIGIN_NOT_ALLOWED");
 });
 
-test("gateway does not accept chat requests without server configuration", async () => {
-  const response = await handleRequest(new Request("https://gateway.example/v1/chat", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ conversationId: "c1", message: "hello" })
-  }), {});
+test("AI remains disabled unless the deployment flag is exactly true", async () => {
+  let verified = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }), { ...baseEnv, AI_ENABLED: "false" }, {
+    verifyToken: async () => { verified = true; return { uid: "uid-123" }; }
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "AI_DISABLED");
+  assert.equal(verified, false);
+});
+
+test("gateway requires all server-side bindings and service credentials", async () => {
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }), { ...baseEnv, FIREBASE_SERVICE_ACCOUNT_EMAIL: "" });
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error.code, "SERVER_NOT_CONFIGURED");
 });
 
-test("gateway rejects invalid and oversized request bodies before authentication", async () => {
-  const invalid = await handleRequest(new Request("https://gateway.example/v1/chat", {
-    method: "POST", headers: { "content-type": "application/json" }, body: "{"
-  }), { FIREBASE_PROJECT_ID: "raimei-test" });
+test("gateway rejects invalid payloads and missing bearer tokens", async () => {
+  const invalid = await handleRequest(post({
+    conversationId: "../other-user",
+    clientMessageId: "message-1"
+  }), baseEnv);
   assert.equal(invalid.status, 400);
-  const oversized = await handleRequest(new Request("https://gateway.example/v1/chat", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ conversationId: "c1", message: "x".repeat(31000) })
-  }), { FIREBASE_PROJECT_ID: "raimei-test" });
-  assert.equal(oversized.status, 413);
+  assert.equal((await invalid.json()).error.code, "INVALID_REQUEST");
+
+  const unauthenticated = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }), baseEnv);
+  assert.equal(unauthenticated.status, 401);
+  assert.equal((await unauthenticated.json()).error.code, "UNAUTHENTICATED");
 });
 
-test("gateway rejects malformed chat payloads", async () => {
-  const response = await handleRequest(new Request("https://gateway.example/v1/chat", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ conversationId: "", message: "hello" })
-  }), { FIREBASE_PROJECT_ID: "raimei-test" });
-  assert.equal(response.status, 400);
-  assert.equal((await response.json()).error.code, "INVALID_REQUEST");
+test("membership and conversation authorization are checked before inference", async () => {
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+    loadContext: async () => { throw new Error("NOT_ACTIVE_MEMBER"); },
+    generateReply: async () => { generated = true; return "no"; }
+  }));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error.code, "NOT_AUTHORIZED_MEMBER");
+  assert.equal(generated, false);
+});
+
+test("an authorized chat request calls the fixed model and persists its reply", async () => {
+  let saved;
+  let generated;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    persona: "auto"
+  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+    generateReply: async (binding, history, persona) => {
+      generated = { binding, history, persona };
+      return "ゲインは入力段のレベル調整です。";
+    },
+    saveReply: async (args) => { saved = args; }
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.text, "ゲインは入力段のレベル調整です。");
+  assert.equal(body.persona, "oto");
+  assert.equal(body.model, "@cf/google/gemma-4-26b-a4b-it");
+  assert.equal(body.cached, false);
+  assert.equal(generated.persona, "oto");
+  assert.equal(saved.uid, "uid-123");
+  assert.equal(saved.replyToMessageId, "message-1");
+  assert.equal(saved.messageId, "assistant_message-1");
+});
+
+test("inference is not repeated when a deterministic assistant reply already exists", async () => {
+  let generated = false;
+  const fetcher = async () => new Response(JSON.stringify({
+    fields: {
+      role: { stringValue: "assistant" },
+      text: { stringValue: "保存済みの返答です。" },
+      replyToMessageId: { stringValue: "message-1" }
+    }
+  }), { status: 200 });
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+    fetcher,
+    generateReply: async () => { generated = true; return "重複"; }
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.text, "保存済みの返答です。");
+  assert.equal(body.cached, true);
+  assert.equal(generated, false);
+});
+
+test("gateway returns a controlled error when the model fails", async () => {
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-token" }), baseEnv, dependencies({
+    generateReply: async () => { throw new Error("provider internal detail"); }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "AI_INFERENCE_FAILED");
 });
