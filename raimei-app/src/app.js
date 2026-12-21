@@ -2138,6 +2138,12 @@ $("band-request-form").addEventListener("submit", async (event) => {
 $("refresh-bands").addEventListener("click", () => void refreshBands());
 
 async function renderSignedInUser(user) {
+  if (appState.uid && appState.uid !== user.uid) {
+    appState.pendingReplyConversationId = null;
+    appState.pendingReplyMessageId = null;
+    appState.pendingReplyPersona = "auto";
+    $("retry-ai").hidden = true;
+  }
   appState.user = user;
   appState.uid = user.uid;
   authArea.hidden = true;
@@ -2259,6 +2265,10 @@ if (!firebaseConfigured) {
     appState.canManageClub = false;
     appState.activeConversationId = null;
     appState.operationalOverride = null;
+    appState.pendingReplyConversationId = null;
+    appState.pendingReplyMessageId = null;
+    appState.pendingReplyPersona = "auto";
+    $("retry-ai").hidden = true;
     accountArea.hidden = true;
     authArea.hidden = false;
     $("workspace").hidden = true;
