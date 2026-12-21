@@ -14,7 +14,7 @@
 
 ## 今回の実装（PR #4 / Draft）
 Branch: `raimei/app-rebuild-2026-12-14`  
-Current HEAD: `567a6778749ed338694cb809448756094970ffb0`  
+Current HEAD: PR #4の最新headを参照（固定値をここに複製しない）。  
 PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 
 ### Gateway
