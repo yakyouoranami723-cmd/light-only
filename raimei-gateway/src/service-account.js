@@ -1,0 +1,163 @@
+const OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
+const FIRESTORE_ROOT = "https://firestore.googleapis.com/v1";
+const tokenCache = new Map();
+
+function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function encodeJson(value) {
+  return base64Url(new TextEncoder().encode(JSON.stringify(value)));
+}
+
+function decodePem(privateKey) {
+  const base64 = String(privateKey || "")
+    .replace(/\\n/g, "\n")
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s+/g, "");
+  if (!base64 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
+    throw new Error("INVALID_SERVICE_ACCOUNT_KEY");
+  }
+  const binary = atob(base64);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+async function createSignedAssertion(clientEmail, privateKey, nowSeconds) {
+  const header = encodeJson({ alg: "RS256", typ: "JWT" });
+  const claims = encodeJson({
+    iss: clientEmail,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: OAUTH_TOKEN_URL,
+    iat: nowSeconds,
+    exp: nowSeconds + 3600
+  });
+  const unsigned = header + "." + claims;
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    decodePem(privateKey),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    new TextEncoder().encode(unsigned)
+  );
+  return unsigned + "." + base64Url(new Uint8Array(signature));
+}
+
+export async function getServiceAccountAccessToken({
+  clientEmail,
+  privateKey,
+  fetcher = fetch,
+  nowMs = Date.now()
+}) {
+  if (typeof clientEmail !== "string" || !clientEmail.includes("@") ||
+      typeof privateKey !== "string" || privateKey.length < 100) {
+    throw new Error("SERVICE_ACCOUNT_NOT_CONFIGURED");
+  }
+
+  const cached = tokenCache.get(clientEmail);
+  if (cached && cached.expiresAt > nowMs + 60000) return cached.accessToken;
+
+  const assertion = await createSignedAssertion(clientEmail, privateKey, Math.floor(nowMs / 1000));
+  const response = await fetcher(OAUTH_TOKEN_URL, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion
+    }).toString()
+  });
+
+  if (!response.ok) throw new Error("SERVICE_ACCOUNT_TOKEN_FAILED");
+  const payload = await response.json();
+  if (typeof payload?.access_token !== "string" ||
+      !Number.isFinite(payload?.expires_in)) {
+    throw new Error("SERVICE_ACCOUNT_TOKEN_INVALID");
+  }
+
+  tokenCache.set(clientEmail, {
+    accessToken: payload.access_token,
+    expiresAt: nowMs + Math.max(60, payload.expires_in) * 1000
+  });
+  return payload.access_token;
+}
+
+function encodeDocumentPath(path) {
+  const segments = String(path || "").split("/");
+  if (!segments.length || segments.some((segment) =>
+    !segment || segment.includes("/") || segment === "." || segment === ".."
+  )) {
+    throw new Error("INVALID_DOCUMENT_PATH");
+  }
+  return segments.map(encodeURIComponent).join("/");
+}
+
+export async function saveAssistantMessage({
+  projectId,
+  uid,
+  conversationId,
+  messageId,
+  replyToMessageId,
+  text,
+  model,
+  clientEmail,
+  privateKey,
+  fetcher = fetch,
+  nowMs = Date.now()
+}) {
+  const accessToken = await getServiceAccountAccessToken({
+    clientEmail,
+    privateKey,
+    fetcher,
+    nowMs
+  });
+  const path = "users/" + uid + "/conversations/" + conversationId + "/messages/" + messageId;
+  const url = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
+    "/databases/(default)/documents/" + encodeDocumentPath(path) +
+    "?currentDocument.exists=false";
+
+  const response = await fetcher(url, {
+    method: "PATCH",
+    headers: {
+      authorization: "Bearer " + accessToken,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      fields: {
+        role: { stringValue: "assistant" },
+        text: { stringValue: text },
+        model: { stringValue: model },
+        replyToMessageId: { stringValue: replyToMessageId },
+        createdAt: { timestampValue: new Date(nowMs).toISOString() }
+      }
+    })
+  });
+
+  if (response.status === 409 || response.status === 400) {
+    // A retry may have reached the Worker after the first response was stored.
+    // Read the deterministic response document rather than creating a duplicate.
+    const existingResponse = await fetcher(
+      FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
+      "/databases/(default)/documents/" + encodeDocumentPath(path),
+      { headers: { authorization: "Bearer " + accessToken, accept: "application/json" } }
+    );
+    if (existingResponse.ok) {
+      const existing = await existingResponse.json();
+      const existingText = existing?.fields?.text?.stringValue;
+      if (existing?.fields?.role?.stringValue === "assistant" &&
+          typeof existingText === "string" && existingText.trim()) {
+        return { messageId, text: existingText, reused: true };
+      }
+    }
+    throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
+  }
+
+  if (!response.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
+  return { messageId, text, reused: false };
+}
