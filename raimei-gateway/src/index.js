@@ -124,6 +124,7 @@ export async function handleRequest(request, env, dependencies = {}) {
   }
 
   if (!env.FIREBASE_PROJECT_ID || !env.RAIMEI_CLUB_ID || !env.AI ||
+      !env.RATE_LIMITER || typeof env.RATE_LIMITER.limit !== "function" ||
       !env.FIREBASE_SERVICE_ACCOUNT_EMAIL || !env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY) {
     return json({ error: { code: "SERVER_NOT_CONFIGURED" } }, 503, cors);
   }
@@ -204,6 +205,16 @@ export async function handleRequest(request, env, dependencies = {}) {
     }
   } catch {
     return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
+  }
+
+  let rateLimit;
+  try {
+    rateLimit = await env.RATE_LIMITER.limit({ key: "raimei-chat:" + identity.uid });
+  } catch {
+    return json({ error: { code: "RATE_LIMIT_UNAVAILABLE" } }, 503, cors);
+  }
+  if (!rateLimit?.success) {
+    return json({ error: { code: "RATE_LIMITED" } }, 429, cors);
   }
 
   const latestText = context.history[context.history.length - 1]?.content || "";
