@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { saveAssistantMessage } from "../src/service-account.js";
+
+globalThis.crypto ||= webcrypto;
+
+async function makePrivateKeyPem() {
+  const pair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: "SHA-256"
+  }, true, ["sign", "verify"]);
+  const bytes = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  const base64 = Buffer.from(bytes).toString("base64");
+  return "-----BEGIN PRIVATE KEY-----\n" + base64 + "\n-----END PRIVATE KEY-----";
+}
+
+test("server credentials create a deterministic assistant reply document", async () => {
+  const privateKey = await makePrivateKeyPem();
+  const requests = [];
+  const fetcher = async (input, init = {}) => {
+    requests.push({ url: String(input), init });
+    if (String(input).includes("oauth2.googleapis.com/token")) {
+      return new Response(JSON.stringify({
+        access_token: "mock-access-token",
+        expires_in: 3600,
+        token_type: "Bearer"
+      }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ name: "assistant_doc" }), { status: 200 });
+  };
+
+  const result = await saveAssistantMessage({
+    projectId: "raimei-test",
+    uid: "uid-123",
+    conversationId: "conversation-1",
+    messageId: "assistant_message-1",
+    replyToMessageId: "message-1",
+    text: "回答です。",
+    model: "@cf/google/gemma-4-26b-a4b-it",
+    clientEmail: "raimei-test@example.iam.gserviceaccount.com",
+    privateKey,
+    fetcher,
+    nowMs: 1900000000000
+  });
+
+  assert.equal(result.reused, false);
+  assert.equal(result.messageId, "assistant_message-1");
+  const patch = requests.find((item) => item.init.method === "PATCH");
+  assert.ok(patch);
+  assert.match(patch.url, /currentDocument\.exists=false/);
+  const body = JSON.parse(patch.init.body);
+  assert.equal(body.fields.role.stringValue, "assistant");
+  assert.equal(body.fields.text.stringValue, "回答です。");
+  assert.equal(body.fields.replyToMessageId.stringValue, "message-1");
+  assert.equal(patch.init.headers.authorization, "Bearer mock-access-token");
+});
