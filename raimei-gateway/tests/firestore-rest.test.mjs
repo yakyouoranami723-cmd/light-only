@@ -35,11 +35,11 @@ function createFetcher({ memberStatus = "active", conversationStatus = "active",
     }
     if (url.includes("/messages?")) {
       const documents = [
-        document("projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/message-1", {
-          role: "user", text: "前の質問"
-        }),
         document("projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/" + latestMessageId, {
           role: "user", text: "今の質問"
+        }),
+        document("projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/message-1", {
+          role: "user", text: "前の質問"
         })
       ];
       return new Response(JSON.stringify({ documents }), { status: 200 });
