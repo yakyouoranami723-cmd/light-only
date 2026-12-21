@@ -1,0 +1,84 @@
+const ERROR_MESSAGES = Object.freeze({
+  AI_DISABLED: "AI応答はまだ有効化されていません。",
+  NOT_AUTHORIZED_MEMBER: "部活メンバーとしての利用権限を確認できませんでした。",
+  CONVERSATION_NOT_AVAILABLE: "この会話を利用できません。状態を更新してください。",
+  MESSAGE_NOT_LATEST: "会話が更新されています。履歴を更新してから再試行してください。",
+  UNAUTHENTICATED: "ログイン状態を確認できません。再ログインしてください。",
+  AUTH_UNAVAILABLE: "認証サーバーに接続できませんでした。",
+  AI_INFERENCE_FAILED: "AIから応答を取得できませんでした。時間をおいて再試行してください。",
+  ASSISTANT_SAVE_FAILED: "AIの応答を保存できませんでした。再試行してください。",
+  CHAT_STATE_UNAVAILABLE: "会話の状態を確認できませんでした。再試行してください。",
+  SERVER_NOT_CONFIGURED: "AI Gatewayの設定がまだ完了していません。"
+});
+
+function validId(value) {
+  return typeof value === "string" &&
+    value.length >= 1 &&
+    value.length <= 128 &&
+    /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+export async function requestRaimeiChatReply({
+  gatewayUrl,
+  getIdToken,
+  conversationId,
+  clientMessageId,
+  persona = "auto",
+  fetcher = fetch
+}) {
+  let endpoint;
+  try {
+    endpoint = new URL(gatewayUrl);
+  } catch {
+    throw new Error("AI Gatewayの接続先が設定されていません。");
+  }
+  if (endpoint.protocol !== "https:" || endpoint.pathname !== "/" ||
+      endpoint.search || endpoint.hash) {
+    throw new Error("AI Gatewayの接続先設定が不正です。");
+  }
+  if (typeof getIdToken !== "function" ||
+      !validId(conversationId) ||
+      !validId(clientMessageId) ||
+      !["auto", "oto"].includes(persona)) {
+    throw new Error("AI送信に必要な情報が不足しています。");
+  }
+
+  const idToken = await getIdToken();
+  if (typeof idToken !== "string" || idToken.length < 20) {
+    throw new Error(ERROR_MESSAGES.UNAUTHENTICATED);
+  }
+
+  let response;
+  try {
+    response = await fetcher(endpoint.origin + "/v1/chat", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + idToken,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ conversationId, clientMessageId, persona })
+    });
+  } catch {
+    throw new Error("AI Gatewayに接続できませんでした。通信状態を確認してください。");
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("AI Gatewayから正しい応答を受け取れませんでした。");
+  }
+  if (!response.ok) {
+    const code = payload?.error?.code;
+    throw new Error(ERROR_MESSAGES[code] || "AI応答を取得できませんでした。");
+  }
+  if (typeof payload?.text !== "string" || !payload.text.trim()) {
+    throw new Error("AIから空の応答が返されました。");
+  }
+  return {
+    text: payload.text,
+    persona: payload.persona === "oto" ? "oto" : "light",
+    model: typeof payload.model === "string" ? payload.model : "",
+    cached: payload.cached === true
+  };
+}
