@@ -40,7 +40,7 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - PWA shell cacheへ追加モジュールを登録。
 
 ## 自動検証結果
-- App: **77/77 tests pass**、syntax check pass（GitHub Actions run 50804851766）。既存 `light-65413` を設定対象として受け入れること、config空欄ではFirebaseを初期化しないことのテスト3件を追加。
+- App: **83/83 tests pass**、syntax check pass（GitHub Actions run 50805889359）。既存Firebase configの互換性テストと旧Auth adapter/最小profile mappingのテストを追加。
 - Gateway: **28/28 tests pass**、syntax check pass（run 50804851777）。
 - Firestore Rules Emulator: **39/39 tests pass**（run 50804851907）。
 - いずれもモック/Emulatorでの検証。実Cloudflare AI推論・実Firebaseプロジェクト接続・iPhone実機からの往復を証明するものではない。
@@ -72,3 +72,11 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - `raimei-app/tests/firebase-config.test.mjs` を追加した1回だけ、GitHub Contents APIのbranch指定を漏らし、誤って `main` にcommit `a2b2fa7d5e32af900ba92e0c89977872126e6bc1` として追加した。
 - 誤コミット直後に `main` 上の同ファイルを削除し、revert commit `3deb06807225f950e2e037c6e981ba94ee8d9193` を作成。`main` の現在tree SHAは誤コミット前の `2a3d49ad1cb59ec6c18224100c19702cc7aea1ee` と完全一致（`a120652f940839ff9c3a3846632ee659de234a11`）。旧 `index.html` その他は変更していない。
 - 誤コミットに対するPages run `50804502647` はbuild成功後、deploy stageがcancelled。revert後の `main` に対するPages run `50804654455` はbuild/deploy successで、元のtreeを配信した。これはmain/旧コードでありDraft PR #4のbranchとは無関係。今後の書き込みは必ずbranch引数を明示する。
+
+
+## 旧アカウントの非破壊ログイン対応（今回追加）
+- 旧mainのpassphrase-derived Auth email方式を再現する `raimei-app/src/legacy-auth.js` を追加。合言葉の正規化、旧SHA-256 email導出、UID一致検査付きの新プロフィール最小mappingを分離。
+- 認証画面に「旧版アカウント」タブを追加。旧合言葉でFirebase Authへログイン後、本人の `light_users/{passphrase}` を読み、`authUid` が別UIDなら拒否する。
+- 旧プロフィールから新 `users/{uid}` へコピーするのは `uid`、`displayName`、`schemaVersion` のみ。旧 `light_users` は更新/削除しない。誕生日、userKey、バンド所属、個人記憶、共有知識は移行しない。
+- 既存新プロフィールがある場合はUID一致だけ確認し、上書きしない。ログイン後の部活参加状態は新しいclub membership側で別確認・再申請となる。
+- これはコード/合成テスト段階。既存 `light-65413` の現行Rulesが新しい `users/{uid}` のcreate/readと新 `clubs/{clubId}` の読み書きを許可するか未確認なので、実アカウント接続は未実施。Rules統合まではログイン成功を保証しない。
