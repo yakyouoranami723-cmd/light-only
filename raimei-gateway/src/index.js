@@ -85,7 +85,13 @@ async function getPreviouslySavedReply({
   ) {
     throw new Error("ASSISTANT_MESSAGE_CONFLICT");
   }
-  return getStringField(document, "text") || null;
+  const text = getStringField(document, "text");
+  if (!text) return null;
+  const storedPersona = getStringField(document, "persona");
+  return {
+    text,
+    persona: ["light", "oto"].includes(storedPersona) ? storedPersona : "light"
+  };
 }
 
 export async function handleRequest(request, env, dependencies = {}) {
@@ -196,9 +202,8 @@ export async function handleRequest(request, env, dependencies = {}) {
     });
     if (previousReply) {
       return json({
-        text: previousReply,
-        persona: choosePersona(body.persona || "auto", context.conversationMode,
-          context.history[context.history.length - 1]?.content),
+        text: previousReply.text,
+        persona: previousReply.persona,
         model: RAIMEI_MODEL,
         cached: true
       }, 200, cors);
@@ -270,8 +275,8 @@ export async function handleRequest(request, env, dependencies = {}) {
   }
 
   return json({
-    text: replyText,
-    persona,
+    text: typeof saved?.text === "string" ? saved.text : replyText,
+    persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
     model: RAIMEI_MODEL,
     cached: saved?.reused === true
   }, 200, cors);
