@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import {
+  createLegacyLinkedProfile,
   deriveLegacyAuthEmail,
-  mapLegacyProfileToNewProfile,
   normalizeLegacyPassphrase
 } from "../src/legacy-auth.js";
 
@@ -15,7 +15,7 @@ test("legacy passphrases retain the old length and forbidden-character rules", (
   assert.throws(() => normalizeLegacyPassphrase("x".repeat(129)), /12〜128文字/);
 });
 
-test("legacy Auth email derivation matches the existing SHA-256 account scheme", async () => {
+test("legacy Auth email derivation matches the old SHA-256 account scheme", async () => {
   const passphrase = "lx-0123456789abcdef";
   const digest = await webcrypto.subtle.digest(
     "SHA-256",
@@ -30,22 +30,14 @@ test("legacy Auth email derivation matches the existing SHA-256 account scheme",
   );
 });
 
-test("legacy profile mapping copies only the new owner's display profile", () => {
-  const mapped = mapLegacyProfileToNewProfile({
+test("legacy profile linking uses a display name entered by the user and copies no old data", () => {
+  const mapped = createLegacyLinkedProfile({
     uid: "firebase-uid-123",
-    legacyProfile: {
-      authUid: "firebase-uid-123",
-      name: "旧表示名",
-      userKey: "secret-old-key",
-      birthday: "04-21",
-      bandId: "old-band",
-      bandName: "旧バンド",
-      role: "member"
-    }
+    displayName: "本人が入力した表示名"
   });
   assert.deepEqual(mapped, {
     uid: "firebase-uid-123",
-    displayName: "旧表示名",
+    displayName: "本人が入力した表示名",
     schemaVersion: 1
   });
   assert.equal(Object.hasOwn(mapped, "userKey"), false);
@@ -53,20 +45,17 @@ test("legacy profile mapping copies only the new owner's display profile", () =>
   assert.equal(Object.hasOwn(mapped, "bandId"), false);
 });
 
-test("legacy profile mapping rejects a conflicting UID and invalid display name", () => {
-  assert.throws(() => mapLegacyProfileToNewProfile({
-    uid: "firebase-uid-123",
-    legacyProfile: { authUid: "different-uid", name: "名前" }
-  }), /UIDが一致しません/);
-  assert.throws(() => mapLegacyProfileToNewProfile({
-    uid: "firebase-uid-123",
-    legacyProfile: { name: "" }
-  }), /表示名が不正です/);
-});
-
-test("legacy profile mapping never manufactures a UID or empty identity", () => {
-  assert.throws(() => mapLegacyProfileToNewProfile({
+test("legacy profile linking rejects missing identity or display name", () => {
+  assert.throws(() => createLegacyLinkedProfile({
     uid: "",
-    legacyProfile: { name: "名前" }
+    displayName: "名前"
   }), /UIDを確認できません/);
+  assert.throws(() => createLegacyLinkedProfile({
+    uid: "firebase-uid-123",
+    displayName: ""
+  }), /表示名を1〜80文字/);
+  assert.throws(() => createLegacyLinkedProfile({
+    uid: "firebase-uid-123",
+    displayName: "x".repeat(81)
+  }), /表示名を1〜80文字/);
 });
