@@ -40,14 +40,14 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - PWA shell cacheへ追加モジュールを登録。
 
 ## 自動検証結果
-- App: **74/74 tests pass**、syntax check pass（GitHub Actions run 50793680603）。この後に追加したコミットはデプロイ手順の注意書き/進捗文書のみで、Appのソースコードは変更していない。
-- Gateway: **28/28 tests pass**、syntax check pass（run 50804584619）。
-- Firestore Rules Emulator: **39/39 tests pass**（run 50793587577）。
+- App: **77/77 tests pass**、syntax check pass（GitHub Actions run 50804851766）。既存 `light-65413` を設定対象として受け入れること、config空欄ではFirebaseを初期化しないことのテスト3件を追加。
+- Gateway: **28/28 tests pass**、syntax check pass（run 50804851777）。
+- Firestore Rules Emulator: **39/39 tests pass**（run 50804851907）。
 - いずれもモック/Emulatorでの検証。実Cloudflare AI推論・実Firebaseプロジェクト接続・iPhone実機からの往復を証明するものではない。
 
 ## 現在の未解決点
 1. **P0 正本repo/branchは確定済み。** 正本は `yakyouoranami723-cmd/light-only`、Draft PR #4、branch `raimei/app-rebuild-2026-12-14`。ユーザーは実機未テストで、別の公開済みURLは作業前提に存在しないと明言。URLを要求しない。
-2. **実行環境は未作成/未検証。** iPhone実機試験・公開URL・Pages配信・本番Workerは現在の完了条件ではない。開発ブランチが当面の正本。
+2. **新branchの実行環境は未検証。** iPhone実機のend-to-end試験は未実施。GitHub Pages workflowは `main` に対して存在し、2026-12-21に `main` のrevert後のtreeをdeploymentした(run 50804654455)が、これは旧main側でありDraft PR #4のbranchを配信したものではない。ユーザーはこのURLを普段使い/実機試験していない。開発ブランチが当面の実装正本。
 3. `firebase-config.js` は空のまま。ただし、既存 `light-65413` を正しく設定できるよう「旧Project ID除外」ガードを削除済み。設定値はまだ入れていない。
 4. main `index.html` の静的監査で既存 `light-65413` と旧 `light_users` / `light_bands` / `light_memory_files` 等の構造を確認。詳細は `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md`。これはコード上の静的確認で、実Firestore/現行Security Rulesの確認ではない。
 5. `fresh-firebase/` のRulesは `clubs/{clubId}/members/{uid}` と `users/{uid}/conversations/{conversationId}` を前提とし、旧mainの `light_*` collectionsとは別構造。現行Rulesを取得できていないため、そのまま既存Projectへデプロイしない。
@@ -66,3 +66,9 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 ## 次の再開点
 公開URLの要求は不要。次は `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を起点に、旧mainと現行branchのAuth identity・プロフィール・club membership・会話・個人記憶・共有知識のpath/fieldを機能単位で対応付ける互換性マトリクスを作る。
 その後、既存 `light-65413` のデータを壊さず新構造を併存させるrepository/Rules設計を、実Rules未取得の前提で検討する。実Rulesの取得またはFirebase Console操作が必要になった時点でのみユーザー側操作を依頼する。WorkerやRulesをデプロイしない。
+
+
+## 2026-12-21 GitHub mainへの誤コミットと復旧記録
+- `raimei-app/tests/firebase-config.test.mjs` を追加した1回だけ、GitHub Contents APIのbranch指定を漏らし、誤って `main` にcommit `a2b2fa7d5e32af900ba92e0c89977872126e6bc1` として追加した。
+- 誤コミット直後に `main` 上の同ファイルを削除し、revert commit `3deb06807225f950e2e037c6e981ba94ee8d9193` を作成。`main` の現在tree SHAは誤コミット前の `2a3d49ad1cb59ec6c18224100c19702cc7aea1ee` と完全一致（`a120652f940839ff9c3a3846632ee659de234a11`）。旧 `index.html` その他は変更していない。
+- 誤コミットに対するPages run `50804502647` はbuild成功後、deploy stageがcancelled。revert後の `main` に対するPages run `50804654455` はbuild/deploy successで、元のtreeを配信した。これはmain/旧コードでありDraft PR #4のbranchとは無関係。今後の書き込みは必ずbranch引数を明示する。
