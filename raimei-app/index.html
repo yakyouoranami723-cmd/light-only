@@ -60,7 +60,8 @@
 
         <form id="legacy-login-panel" class="form-panel" hidden>
           <label>旧版の合言葉<input name="passphrase" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
-          <p class="hint">旧版のLight OSで使っていた合言葉で、同じFirebase Authアカウントへのログインを試みます。旧プロフィールからは表示名だけを新しい本人プロフィールへ追加します。記憶・バンド所属・共有データは自動移行しません。</p>
+          <label>新しいプロフィールの表示名<input name="displayName" autocomplete="name" maxlength="80" required></label>
+          <p class="hint">旧版と同じFirebase Authアカウントへのログインを試みます。合言葉はFirestoreの文書IDとして再利用しません。新しい表示名だけを本人プロフィールへ登録します。記憶・バンド所属・共有データは自動移行しません。</p>
           <button class="primary" type="submit">旧アカウントでログイン</button>
         </form>
 
