@@ -25,31 +25,20 @@ export async function deriveLegacyAuthEmail(raw, cryptoProvider = globalThis.cry
   return "student-" + hash + "@light-65413.firebaseapp.com";
 }
 
-export function mapLegacyProfileToNewProfile({ uid, legacyProfile }) {
+export function createLegacyLinkedProfile({ uid, displayName }) {
   if (typeof uid !== "string" || !uid.trim()) {
     throw new Error("Firebase Auth UIDを確認できません。");
   }
-  if (!legacyProfile || typeof legacyProfile !== "object") {
-    throw new Error("旧プロフィールが見つかりません。");
+  const safeName = String(displayName || "").trim();
+  if (!safeName || safeName.length > 80) {
+    throw new Error("新しいプロフィールの表示名を1〜80文字で入力してください。");
   }
 
-  const linkedUid = String(legacyProfile.authUid || "").trim();
-  if (linkedUid && linkedUid !== uid) {
-    throw new Error("旧プロフィールと認証UIDが一致しません。管理者確認が必要です。");
-  }
-
-  const displayName = String(
-    legacyProfile.displayName || legacyProfile.name || ""
-  ).trim();
-  if (!displayName || displayName.length > 80) {
-    throw new Error("旧プロフィールの表示名が不正です。管理者確認が必要です。");
-  }
-
-  // Only copy the minimum profile fields allowed by the new owner-only schema.
-  // userKey, birthday, band membership, memories and shared content are excluded.
+  // The old passphrase doubled as a Firestore document ID. Never use it as a
+  // Firestore path in the new app. The user re-enters only their display name.
   return {
     uid,
-    displayName,
+    displayName: safeName,
     schemaVersion: 1
   };
 }
