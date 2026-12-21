@@ -40,9 +40,9 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - PWA shell cacheへ追加モジュールを登録。
 
 ## 自動検証結果
-- App: **83/83 tests pass**、syntax check pass（GitHub Actions run 50805889359）。既存Firebase configの互換性テストと旧Auth adapter/最小profile mappingのテストを追加。
-- Gateway: **28/28 tests pass**、syntax check pass（run 50804851777）。
-- Firestore Rules Emulator: **39/39 tests pass**（run 50804851907）。
+- App: **83/83 tests pass**、syntax check pass（GitHub Actions run 50807325256）。既存Firebase config、旧Auth adapter、合言葉をFirestore pathとして使わない静的テストを含む。
+- Gateway: **28/28 tests pass**、syntax check pass（run 50807325155）。
+- Firestore Rules Emulator: **39/39 tests pass**（run 50807325122）。
 - いずれもモック/Emulatorでの検証。実Cloudflare AI推論・実Firebaseプロジェクト接続・iPhone実機からの往復を証明するものではない。
 
 ## 現在の未解決点
@@ -78,6 +78,6 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - 旧mainのpassphrase-derived Auth email方式を再現する `raimei-app/src/legacy-auth.js` を追加。合言葉の正規化、旧SHA-256 email導出、新プロフィール最小mappingを分離。
 - 認証画面に「旧版アカウント」タブを追加。旧合言葉から旧版と同じAuth emailを導出してFirebase Authへログインし、同じAuth UIDを維持する。
 - **旧合言葉はFirestoreの文書ID/pathとして一切使用しない。** 旧mainは合言葉を `light_users/{userKey}` の文書IDとして使っていたが、新branchは `light_users` を読まない。本人がログイン画面で入力した新しい表示名だけで `users/{uid}` を新規作成する。
-- 旧 `light_users`、誕生日、userKey、バンド所属、個人記憶、共有知識は読み出し/更新/削除/移行しない。既存新プロフィールがある場合はUID一致だけを確認し、上書きしない。
+- 旧 `light_users`、誕生日、userKey、バンド所属、個人記憶、共有知識は読み出し/更新/削除/移行しない。旧合言葉は新Firestore path/fieldへ送らない。既存新プロフィールがある場合はUID一致だけを確認し、上書きしない。
 - ログイン後の部活参加状態は新しいclub membership側で別確認・再申請となる。旧band membershipをclub membershipに読み替えない。
 - これはコード/合成テスト段階。既存 `light-65413` の現行Rulesが新しい `users/{uid}` のcreate/readと新 `clubs/{clubId}` の読み書きを許可するか未確認なので、実アカウント接続は未実施。Rules統合まではログイン成功を保証しない。
