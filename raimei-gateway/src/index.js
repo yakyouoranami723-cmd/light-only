@@ -1,6 +1,16 @@
 import { readBearerToken, verifyFirebaseIdToken } from "./auth.js";
+import {
+  getStringField,
+  getUserScopedDocument,
+  loadAuthorizedChatContext
+} from "./firestore-rest.js";
+import { choosePersona, generateRaimeiReply, RAIMEI_MODEL } from "./chat-engine.js";
+import { saveAssistantMessage } from "./service-account.js";
 
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const JSON_HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store"
+};
 
 function json(body, status, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -10,7 +20,10 @@ function json(body, status, extraHeaders = {}) {
 }
 
 function allowedOrigin(origin, env) {
-  const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
+  const allowed = String(env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
   return Boolean(origin && allowed.includes(origin));
 }
 
@@ -23,26 +36,101 @@ function corsHeaders(origin) {
   };
 }
 
-export async function handleRequest(request, env) {
+function validId(value) {
+  return typeof value === "string" &&
+    value.length >= 1 &&
+    value.length <= 128 &&
+    /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+function errorStatus(error) {
+  switch (error?.message) {
+    case "NOT_ACTIVE_MEMBER": return 403;
+    case "CONVERSATION_NOT_AVAILABLE": return 404;
+    case "MESSAGE_NOT_LATEST": return 409;
+    case "INVALID_DOCUMENT_PATH": return 400;
+    default: return 503;
+  }
+}
+
+function publicErrorCode(error) {
+  switch (error?.message) {
+    case "NOT_ACTIVE_MEMBER": return "NOT_AUTHORIZED_MEMBER";
+    case "CONVERSATION_NOT_AVAILABLE": return "CONVERSATION_NOT_AVAILABLE";
+    case "MESSAGE_NOT_LATEST": return "MESSAGE_NOT_LATEST";
+    case "INVALID_DOCUMENT_PATH": return "INVALID_REQUEST";
+    default: return "AUTHORIZATION_UNAVAILABLE";
+  }
+}
+
+async function getPreviouslySavedReply({
+  projectId,
+  uid,
+  conversationId,
+  messageId,
+  idToken,
+  fetcher
+}) {
+  const document = await getUserScopedDocument({
+    projectId,
+    path: "users/" + uid + "/conversations/" + conversationId + "/messages/" + messageId,
+    idToken,
+    fetcher
+  });
+  if (!document) return null;
+  if (
+    getStringField(document, "role") !== "assistant" ||
+    getStringField(document, "replyToMessageId") === ""
+  ) {
+    throw new Error("ASSISTANT_MESSAGE_CONFLICT");
+  }
+  return getStringField(document, "text") || null;
+}
+
+export async function handleRequest(request, env, dependencies = {}) {
+  const fetcher = dependencies.fetcher || fetch;
+  const verifyToken = dependencies.verifyToken || verifyFirebaseIdToken;
+  const loadContext = dependencies.loadContext || loadAuthorizedChatContext;
+  const generateReply = dependencies.generateReply || generateRaimeiReply;
+  const saveReply = dependencies.saveReply || saveAssistantMessage;
   const url = new URL(request.url);
   const origin = request.headers.get("origin") || "";
-  if (origin && !allowedOrigin(origin, env)) return json({ error: { code: "ORIGIN_NOT_ALLOWED" } }, 403);
+
+  if (origin && !allowedOrigin(origin, env)) {
+    return json({ error: { code: "ORIGIN_NOT_ALLOWED" } }, 403);
+  }
   const cors = origin ? corsHeaders(origin) : {};
 
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: cors });
   }
   if (url.pathname === "/health" && request.method === "GET") {
-    return json({ status: "ok", aiEnabled: false }, 200, cors);
+    return json({
+      status: "ok",
+      aiEnabled: env.AI_ENABLED === "true",
+      model: RAIMEI_MODEL
+    }, 200, cors);
   }
   if (url.pathname !== "/v1/chat" || request.method !== "POST") {
     return json({ error: { code: "NOT_FOUND" } }, 404, cors);
   }
-  if (!env.FIREBASE_PROJECT_ID) {
+
+  // This feature flag is intentionally off by default. Enabling it is a
+  // separate deployment gate after provider terms, privacy, school approval,
+  // retention, and abuse controls have been reviewed.
+  if (env.AI_ENABLED !== "true") {
+    return json({ error: { code: "AI_DISABLED" } }, 503, cors);
+  }
+
+  if (!env.FIREBASE_PROJECT_ID || !env.RAIMEI_CLUB_ID || !env.AI ||
+      !env.FIREBASE_SERVICE_ACCOUNT_EMAIL || !env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY) {
     return json({ error: { code: "SERVER_NOT_CONFIGURED" } }, 503, cors);
   }
+
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 30000) return json({ error: { code: "PAYLOAD_TOO_LARGE" } }, 413, cors);
+  if (contentLength > 30000) {
+    return json({ error: { code: "PAYLOAD_TOO_LARGE" } }, 413, cors);
+  }
 
   let body;
   try {
@@ -54,33 +142,124 @@ export async function handleRequest(request, env) {
   } catch {
     return json({ error: { code: "INVALID_JSON" } }, 400, cors);
   }
+
   if (
     !body ||
-    typeof body.conversationId !== "string" ||
-    body.conversationId.length < 1 ||
-    body.conversationId.length > 128 ||
-    typeof body.message !== "string" ||
-    body.message.trim().length < 1 ||
-    body.message.length > 20000
+    !validId(body.conversationId) ||
+    !validId(body.clientMessageId) ||
+    (body.persona !== undefined && !["auto", "oto"].includes(body.persona))
   ) {
     return json({ error: { code: "INVALID_REQUEST" } }, 400, cors);
   }
 
+  const idToken = readBearerToken(request);
+  if (!idToken) return json({ error: { code: "UNAUTHENTICATED" } }, 401, cors);
+
   let identity;
   try {
-    identity = await verifyFirebaseIdToken(readBearerToken(request), env.FIREBASE_PROJECT_ID);
+    identity = await verifyToken(idToken, env.FIREBASE_PROJECT_ID, fetcher);
   } catch (error) {
-    const code = error?.message === "AUTH_KEY_UNAVAILABLE" ? "AUTH_UNAVAILABLE" : "UNAUTHENTICATED";
+    const code = error?.message === "AUTH_KEY_UNAVAILABLE"
+      ? "AUTH_UNAVAILABLE"
+      : "UNAUTHENTICATED";
     return json({ error: { code } }, code === "AUTH_UNAVAILABLE" ? 503 : 401, cors);
   }
 
-  // AI is intentionally disabled until provider, privacy, retention, and teen-use
-  // requirements are reviewed. Never forward or log the submitted message here.
+  let context;
+  try {
+    context = await loadContext({
+      projectId: env.FIREBASE_PROJECT_ID,
+      clubId: env.RAIMEI_CLUB_ID,
+      uid: identity.uid,
+      idToken,
+      conversationId: body.conversationId,
+      clientMessageId: body.clientMessageId,
+      fetcher
+    });
+  } catch (error) {
+    return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
+  }
+
+  // Idempotency: a client retry returns the existing assistant message rather
+  // than spending model usage or adding another reply.
+  try {
+    const previousReply = await getPreviouslySavedReply({
+      projectId: env.FIREBASE_PROJECT_ID,
+      uid: identity.uid,
+      conversationId: context.conversationId,
+      messageId: context.assistantMessageId,
+      idToken,
+      fetcher
+    });
+    if (previousReply) {
+      return json({
+        text: previousReply,
+        persona: choosePersona(body.persona || "auto", context.conversationMode,
+          context.history[context.history.length - 1]?.content),
+        model: RAIMEI_MODEL,
+        cached: true
+      }, 200, cors);
+    }
+  } catch {
+    return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
+  }
+
+  const latestText = context.history[context.history.length - 1]?.content || "";
+  const persona = choosePersona(
+    body.persona || "auto",
+    context.conversationMode,
+    latestText
+  );
+
+  let replyText;
+  try {
+    replyText = await generateReply(env.AI, context.history, persona);
+  } catch {
+    return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
+  }
+
+  // Re-check membership, conversation ownership/state, and latest message
+  // after inference so a revoked member or archived conversation is not saved.
+  try {
+    const refreshed = await loadContext({
+      projectId: env.FIREBASE_PROJECT_ID,
+      clubId: env.RAIMEI_CLUB_ID,
+      uid: identity.uid,
+      idToken,
+      conversationId: body.conversationId,
+      clientMessageId: body.clientMessageId,
+      fetcher
+    });
+    if (refreshed.assistantMessageId !== context.assistantMessageId) {
+      throw new Error("MESSAGE_NOT_LATEST");
+    }
+  } catch (error) {
+    return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
+  }
+
+  try {
+    await saveReply({
+      projectId: env.FIREBASE_PROJECT_ID,
+      uid: identity.uid,
+      conversationId: context.conversationId,
+      messageId: context.assistantMessageId,
+      replyToMessageId: body.clientMessageId,
+      text: replyText,
+      model: RAIMEI_MODEL,
+      clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
+      privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
+      fetcher
+    });
+  } catch {
+    return json({ error: { code: "ASSISTANT_SAVE_FAILED" } }, 503, cors);
+  }
+
   return json({
-    error: { code: "AI_DISABLED", message: "AI接続はまだ有効化されていません。" },
-    requestId: crypto.randomUUID(),
-    authenticated: true
-  }, 503, cors);
+    text: replyText,
+    persona,
+    model: RAIMEI_MODEL,
+    cached: false
+  }, 200, cors);
 }
 
 export default {
