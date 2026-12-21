@@ -105,7 +105,7 @@ test("legacy sign-in has a separate passphrase form and does not reuse the email
 
 test("active club members also load their own personal memories", () => {
   const renderStart = app.indexOf("async function renderSignedInUser");
-  const activeStart = app.indexOf('if (membership?.status === "active")', renderStart);
+  const activeStart = app.indexOf('if (membership?.status === "active") {\n      setChatEnabled(false);', renderStart);
   const elseStart = app.indexOf("    } else {", activeStart);
   assert.ok(renderStart >= 0 && activeStart > renderStart && elseStart > activeStart);
   assert.match(app.slice(activeStart, elseStart), /refreshMemoryList\(\)/);
