@@ -65,5 +65,5 @@ import { readFile } from "node:fs/promises";
 test("legacy sign-in never uses the passphrase as a Firestore document ID", async () => {
   const authSource = await readFile(new URL("../src/auth.js", import.meta.url), "utf8");
   assert.match(authSource, /signInWithEmailAndPassword\(auth, email, normalizedPassphrase\)/);
-  assert.doesNotMatch(authSource, /doc\(db,\s*["']light_users["']/);
+  assert.doesNotMatch(authSource, /light_users/);
 });
