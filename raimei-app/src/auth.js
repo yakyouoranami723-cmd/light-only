@@ -15,7 +15,7 @@ import {
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
 import { validateDisplayName, validateEmail, validateJoinMessage, validatePassword } from "./validation.js";
-import { deriveLegacyAuthEmail, mapLegacyProfileToNewProfile, normalizeLegacyPassphrase } from "./legacy-auth.js";
+import { createLegacyLinkedProfile, deriveLegacyAuthEmail, normalizeLegacyPassphrase } from "./legacy-auth.js";
 
 function requireSignedInUser() {
   requireFirebase();
@@ -46,24 +46,15 @@ export async function registerAccount({ email, password, displayName }) {
   return credential.user;
 }
 
-export async function signInLegacyAccount({ passphrase }) {
+export async function signInLegacyAccount({ passphrase, displayName }) {
   requireFirebase();
   const normalizedPassphrase = normalizeLegacyPassphrase(passphrase);
   const email = await deriveLegacyAuthEmail(normalizedPassphrase);
   const credential = await signInWithEmailAndPassword(auth, email, normalizedPassphrase);
 
   try {
-    // Read the legacy profile only after Firebase Auth has proven possession of
-    // the original passphrase-derived account. No legacy profile is overwritten.
-    const legacySnapshot = await getDoc(doc(db, "light_users", normalizedPassphrase));
-    if (!legacySnapshot.exists()) {
-      throw new Error("旧アカウントのプロフィールが見つかりません。既存の記録を変更せず、管理者確認を案内します。");
-    }
-
-    const mapped = mapLegacyProfileToNewProfile({
-      uid: credential.user.uid,
-      legacyProfile: legacySnapshot.data()
-    });
+    // Do not read light_users/{passphrase}: the legacy passphrase was also used
+    // as a Firestore document ID. Only the Firebase Auth identity is reused.
     const profileRef = doc(db, "users", credential.user.uid);
     const profileSnapshot = await getDoc(profileRef);
 
@@ -72,6 +63,10 @@ export async function signInLegacyAccount({ passphrase }) {
         throw new Error("新プロフィールのUIDが一致しません。既存データを変更せず停止しました。");
       }
     } else {
+      const mapped = createLegacyLinkedProfile({
+        uid: credential.user.uid,
+        displayName
+      });
       await setDoc(profileRef, {
         ...mapped,
         createdAt: serverTimestamp(),
