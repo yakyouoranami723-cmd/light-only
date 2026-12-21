@@ -1,3 +1,7 @@
+> **2026-12-21 現行方針の追記・この文書の古いFirebase案を停止**  
+> 本文中の「新規Firebase Projectを作成する」「既存 `light-65413` を使わない」「旧Firebaseを一切再利用しない」という方針は、後からの本人の決定で superseded。現行方針は既存 `light-65413` を維持すること。ここに書かれた新規Project用セットアップ手順は実行しない。現在のDraft branchは新規Firebase向けschema/configが残るため、実際の公開URLと現行Firestore/Auth/Rulesをread-onlyで照合し、既存データを保ったまま互換性を確認するまで接続・デプロイ・Rules変更・移行を行わない。  
+> 最新実装・CI・ブロッカーはrepository rootの `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` を参照。
+
 # ライメイ本体 再構築・開発引継ぎ
 
 更新日: 2026-12-14 JST
