@@ -166,7 +166,8 @@ test("inference is not repeated when a deterministic assistant reply already exi
     fields: {
       role: { stringValue: "assistant" },
       text: { stringValue: "保存済みの返答です。" },
-      replyToMessageId: { stringValue: "message-1" }
+      replyToMessageId: { stringValue: "message-1" },
+      persona: { stringValue: "oto" }
     }
   }), { status: 200 });
   const response = await handleRequest(post({
@@ -179,8 +180,29 @@ test("inference is not repeated when a deterministic assistant reply already exi
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.text, "保存済みの返答です。");
+  assert.equal(body.persona, "oto");
   assert.equal(body.cached, true);
   assert.equal(generated, false);
+});
+
+test("concurrent create conflict returns the text and persona actually saved", async () => {
+  let saved;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    saveReply: async () => ({
+      messageId: "assistant_message-1",
+      text: "最初のリクエストで保存された返答。",
+      persona: "oto",
+      reused: true
+    })
+  }));
+  assert.equal(response.status, 200);
+  saved = await response.json();
+  assert.equal(saved.text, "最初のリクエストで保存された返答。");
+  assert.equal(saved.persona, "oto");
+  assert.equal(saved.cached, true);
 });
 
 test("gateway returns a controlled error when the model fails", async () => {
