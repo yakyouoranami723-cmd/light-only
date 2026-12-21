@@ -39,7 +39,8 @@
 - 新branchの `fresh-firebase/firestore.rules` を `light-65413` にそのままdeployしない。
 - `firebase-config.js` は空のまま維持し、既存Project IDを受け入れる関数に修正済み。実Web configはまだ接続しない。
 - Gatewayの `clubs/{clubId}/members/{uid}` active checkは、旧mainのmember schemaと接続方法が決まるまで fail-closed のまま。
-- 次工程はAuth/membership/profileのadapter境界をコード化し、synthetic testsで旧ID/新IDの混同を拒否する。実Auth・実Firestore Rulesにはまだ接続しない。
+- 旧Authの非破壊ログインadapterを追加済み。旧合言葉→旧SHA-256 email→同じAuth UIDで認証し、旧プロフィールから新 `users/{uid}` へdisplayNameだけを追加する。既存旧プロフィールや旧記憶・バンド所属は変更しない。helper testsで旧ID導出/UID mismatch拒否/profile最小mappingを検証済み。
+- 次工程はclub membershipの承認根拠の対応付けと、実Rules不明のままでも安全なrepository boundary/permission testsを実装する。実Auth・実Firestore Rulesにはまだ接続しない。
 
 ## 未取得情報
 - Firebase Console上の現在のSecurity Rules全文とRules publish history
