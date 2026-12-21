@@ -6,7 +6,7 @@
 - AIの標準モデルは Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`。問題が具体的に発生するまではモデル比較を再開しない。
 - Light / Oto は当面同じモデルを使い、サーバー側の役割プロンプトとルーティングで区別する。
 - Firebaseは既存プロジェクト `light-65413` を維持する。新規Firebaseプロジェクト作成・旧プロジェクトの変更・データ移行は現在のタスクではない。
-- ただし、現在の開発ブランチのFirebaseスキーマは新規プロジェクト向けのままなので、既存 `light-65413` の実Firestore構造/Rulesと照合して互換性を解決するまでは接続・デプロイしない。
+- ただし、開発ブランチのFirebaseスキーマは旧mainの `light_*` 構造と異なる。既存 `light-65413` の実Firestore Rulesは未取得なので、互換性を解決するまでは接続・Rulesデプロイしない。既存コレクションを削除・移行せず、新構造を併存させる方法も検討する。
 - フロントはHTML/CSS/Vanilla JS。Reactを導入しない。スマートフォン、特にiPhoneを優先。
 - アバター制作は独立工程。本体開発を止めず、完成素材ができたら受け入れ確認・軽量化・組み込み・iPhone検証を行う。
 - 短い空き時間でも成果を積めるよう、5分/10分/20〜30分の小タスクに分割し、毎回ログと再開位置を残す。
@@ -41,17 +41,19 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 
 ## 自動検証結果
 - App: **74/74 tests pass**、syntax check pass（GitHub Actions run 50793680603）。この後に追加したコミットはデプロイ手順の注意書き/進捗文書のみで、Appのソースコードは変更していない。
-- Gateway: **28/28 tests pass**、syntax check pass（run 50794338217）。
+- Gateway: **28/28 tests pass**、syntax check pass（run 50804584619）。
 - Firestore Rules Emulator: **39/39 tests pass**（run 50793587577）。
 - いずれもモック/Emulatorでの検証。実Cloudflare AI推論・実Firebaseプロジェクト接続・iPhone実機からの往復を証明するものではない。
 
-## 現在の重大な未解決点
-1. 実際にユーザーが開いているライメイの公開URLが未確認。正本repo/branch/Pages sourceを断定できない。
-2. 現行 branchの `firebase-config.js` は未設定で、`light-65413` を除外している。
-3. `fresh-firebase/` のRulesは `clubs/{clubId}/members/{uid}` と `users/{uid}/conversations/{conversationId}` を前提とし、既存 `light-65413` のRules/schemaとは未照合。
-4. Cloudflare Workerは未デプロイ。AI binding、Firebase project/club variables、rate limiter、管理者が保管するサービス資格情報も未設定。
-5. 実モデル接続、実ユーザーの権限境界、iPhoneでの会話、障害/費用監視は未検証。
-6. プロバイダー利用条件、未成年ユーザーへの適用、データ処理/保持、学校承認の実運用確認は未完了。
+## 現在の未解決点
+1. **P0 正本repo/branchは確定済み。** 正本は `yakyouoranami723-cmd/light-only`、Draft PR #4、branch `raimei/app-rebuild-2026-12-14`。ユーザーは実機未テストで、別の公開済みURLは作業前提に存在しないと明言。URLを要求しない。
+2. **実行環境は未作成/未検証。** iPhone実機試験・公開URL・Pages配信・本番Workerは現在の完了条件ではない。開発ブランチが当面の正本。
+3. `firebase-config.js` は空のまま。ただし、既存 `light-65413` を正しく設定できるよう「旧Project ID除外」ガードを削除済み。設定値はまだ入れていない。
+4. main `index.html` の静的監査で既存 `light-65413` と旧 `light_users` / `light_bands` / `light_memory_files` 等の構造を確認。詳細は `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md`。これはコード上の静的確認で、実Firestore/現行Security Rulesの確認ではない。
+5. `fresh-firebase/` のRulesは `clubs/{clubId}/members/{uid}` と `users/{uid}/conversations/{conversationId}` を前提とし、旧mainの `light_*` collectionsとは別構造。現行Rulesを取得できていないため、そのまま既存Projectへデプロイしない。
+6. Cloudflare Workerは未デプロイ。AI binding、Firebase project/club variables、rate limiter、最小権限サービス資格情報も未設定。
+7. 実モデル接続、実ユーザーの権限境界、実機での会話、障害/費用監視は未検証。
+8. プロバイダー利用条件、未成年ユーザーへの適用、データ処理/保持、学校承認の実運用確認は配布ゲートとして未完了。
 
 ## 絶対に未実施のまま保つ操作
 - Draft PR #4をmainへマージしない。
@@ -62,5 +64,5 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - サービスアカウント秘密鍵をGitHub、フロントエンド、Firestoreに置かない。
 
 ## 次の再開点
-最初に実公開URLを確認する。URLだけでよく、ログイン情報・APIキー・秘密鍵は共有しない。そこからGitHub Pagesの配信元、commit、Firebase projectを照合する。
-その後、既存 `light-65413` の実schemaとcurrent branchのrepository/rulesをread-onlyで調べ、破壊的変更なしに適合させる方針を立てる。Project IDが一致しない状態でWorkerやRulesをデプロイしない。
+公開URLの要求は不要。次は `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を起点に、旧mainと現行branchのAuth identity・プロフィール・club membership・会話・個人記憶・共有知識のpath/fieldを機能単位で対応付ける互換性マトリクスを作る。
+その後、既存 `light-65413` のデータを壊さず新構造を併存させるrepository/Rules設計を、実Rules未取得の前提で検討する。実Rulesの取得またはFirebase Console操作が必要になった時点でのみユーザー側操作を依頼する。WorkerやRulesをデプロイしない。
