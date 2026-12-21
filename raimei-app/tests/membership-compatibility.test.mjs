@@ -28,7 +28,7 @@ test("a legacy user must submit a separate pending club request", () => {
   const flow = auth.slice(start, end);
   assert.match(flow, /"join_requests", user\.uid/);
   assert.match(flow, /status: "pending"/);
-  assert.match(flow, /already approved/);
+  assert.match(flow, /memberSnapshot\.data\(\)\?\.status === "active"/);
   assert.doesNotMatch(flow, /setDoc\(memberRef|updateDoc\(memberRef/);
 });
 
