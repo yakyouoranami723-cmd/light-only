@@ -1538,7 +1538,10 @@ $("legacy-login-panel").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   void runForm(form, async (data) => {
-    const user = await signInLegacyAccount({ passphrase: data.get("passphrase") });
+    const user = await signInLegacyAccount({
+      passphrase: data.get("passphrase"),
+      displayName: data.get("displayName")
+    });
     form.reset();
     return user;
   }, "旧アカウントでログインしました。旧データは自動移行していません。");
