@@ -50,6 +50,9 @@ export async function reviewJoinRequest({ uid, decision, note = "" }) {
   if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
     throw new Error("この申請は既に処理済みか、存在しません。一覧を更新してください。");
   }
+  if (decision === "approved" && memberSnapshot.exists()) {
+    throw new Error("既存の所属記録があるため、自動上書きせず停止しました。既存状態を確認してから管理者が対応してください。");
+  }
 
   const now = serverTimestamp();
   const batch = writeBatch(db);
@@ -71,7 +74,7 @@ export async function reviewJoinRequest({ uid, decision, note = "" }) {
       updatedAt: now
     };
     if (!memberSnapshot.exists()) memberData.createdAt = now;
-    batch.set(memberRef, memberData, { merge: true });
+    batch.set(memberRef, memberData);
   }
   await batch.commit();
 }
