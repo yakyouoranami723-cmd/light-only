@@ -1,7 +1,5 @@
 const OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const FIRESTORE_ROOT = "https://firestore.googleapis.com/v1";
-const tokenCache = new Map();
-
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -61,9 +59,6 @@ export async function getServiceAccountAccessToken({
     throw new Error("SERVICE_ACCOUNT_NOT_CONFIGURED");
   }
 
-  const cached = tokenCache.get(clientEmail);
-  if (cached && cached.expiresAt > nowMs + 60000) return cached.accessToken;
-
   const assertion = await createSignedAssertion(clientEmail, privateKey, Math.floor(nowMs / 1000));
   const response = await fetcher(OAUTH_TOKEN_URL, {
     method: "POST",
@@ -81,10 +76,8 @@ export async function getServiceAccountAccessToken({
     throw new Error("SERVICE_ACCOUNT_TOKEN_INVALID");
   }
 
-  tokenCache.set(clientEmail, {
-    accessToken: payload.access_token,
-    expiresAt: nowMs + Math.max(60, payload.expires_in) * 1000
-  });
+  // A fresh token is minted per request so a rotated Cloudflare Secret is
+  // observed immediately instead of reusing a token derived from old material.
   return payload.access_token;
 }
 
