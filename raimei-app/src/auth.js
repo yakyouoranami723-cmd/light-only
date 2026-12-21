@@ -53,8 +53,8 @@ export async function signInLegacyAccount({ passphrase, displayName }) {
   const credential = await signInWithEmailAndPassword(auth, email, normalizedPassphrase);
 
   try {
-    // Do not read light_users/{passphrase}: the legacy passphrase was also used
-    // as a Firestore document ID. Only the Firebase Auth identity is reused.
+    // Never use the old passphrase as a Firestore document ID or path.
+    // Only the Firebase Auth identity is reused.
     const profileRef = doc(db, "users", credential.user.uid);
     const profileSnapshot = await getDoc(profileRef);
 
