@@ -40,7 +40,8 @@
 - `firebase-config.js` は空のまま維持し、既存Project IDを受け入れる関数に修正済み。実Web configはまだ接続しない。
 - Gatewayの `clubs/{clubId}/members/{uid}` active checkは、旧mainのmember schemaと接続方法が決まるまで fail-closed のまま。
 - 旧Authの非破壊ログインadapterを追加済み。旧合言葉→旧SHA-256 email→同じAuth UIDで認証する。**新branchは旧 `light_users/{passphrase}` を読み出さない**（旧版では合言葉がFirestore document IDとして使われるため）。本人が新しい表示名を入力し、新 `users/{uid}` を必要時のみ作成する。旧プロフィール・記憶・バンド所属は変更/移行しない。
-- 次工程はclub membershipの承認根拠の対応付けと、実Rules不明のままでも安全なrepository boundary/permission testsを実装する。実Auth・実Firestore Rulesにはまだ接続しない。
+- `raimei-app/tests/membership-compatibility.test.mjs` で、旧Auth loginが旧プロフィール/旧band membershipを読まず、別途pendingのclub参加申請が必要で、club managerの承認処理だけがactive membershipを作ることを静的テスト化した。
+- 実Rules不明のまま可能な静的境界テストは完了。次に必要なユーザー側入力は、既存 `light-65413` のConsoleで現在公開中のFirestore Security Rules全文。取得手順は `RAIMEI_FIREBASE_RULES_HANDOFF_20261221.md`。実Auth・実Firestore Rulesにはまだ接続しない。
 
 ## 未取得情報
 - Firebase Console上の現在のSecurity Rules全文とRules publish history
