@@ -4,9 +4,9 @@ import {
   getDoc,
   getDocs,
   query,
+  runTransaction,
   serverTimestamp,
-  where,
-  writeBatch
+  where
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
@@ -43,40 +43,42 @@ export async function reviewJoinRequest({ uid, decision, note = "" }) {
   if (!uid || !["approved", "rejected"].includes(decision)) {
     throw new Error("申請IDまたは審査結果が不正です。");
   }
+
   const requestRef = doc(db, "clubs", raimeiClub.id, "join_requests", uid);
   const memberRef = doc(db, "clubs", raimeiClub.id, "members", uid);
-  const [requestSnapshot, memberSnapshot] = await Promise.all([
-    getDoc(requestRef),
-    getDoc(memberRef)
-  ]);
-  if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
-    throw new Error("この申請は既に処理済みか、存在しません。一覧を更新してください。");
-  }
-  if (decision === "approved" && memberSnapshot.exists()) {
-    throw new Error("既存の所属記録があるため、自動上書きせず停止しました。既存状態を確認してから管理者が対応してください。");
-  }
 
-  const now = serverTimestamp();
-  const batch = writeBatch(db);
-  batch.update(requestRef, {
-    status: decision,
-    reviewedByUid: reviewerUid,
-    reviewedAt: now,
-    reviewNote: String(note).slice(0, 1000),
-    updatedAt: now
-  });
+  await runTransaction(db, async (transaction) => {
+    const [requestSnapshot, memberSnapshot] = await Promise.all([
+      transaction.get(requestRef),
+      transaction.get(memberRef)
+    ]);
+    if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
+      throw new Error("この申請は既に処理済みか、存在しません。一覧を更新してください。");
+    }
+    if (decision === "approved" && memberSnapshot.exists()) {
+      throw new Error("既存の所属記録があるため、自動上書きせず停止しました。既存状態を確認してから管理者が対応してください。");
+    }
 
-  if (decision === "approved") {
-    const memberData = {
-      uid,
-      displayName: String(requestSnapshot.data()?.displayName || "").slice(0, 80),
-      role: "member",
-      status: "active",
-      createdByUid: reviewerUid,
+    const request = requestSnapshot.data();
+    const now = serverTimestamp();
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: reviewerUid,
+      reviewedAt: now,
+      reviewNote: String(note).slice(0, 1000),
       updatedAt: now
-    };
-    if (!memberSnapshot.exists()) memberData.createdAt = now;
-    batch.set(memberRef, memberData);
-  }
-  await batch.commit();
+    });
+
+    if (decision === "approved") {
+      transaction.set(memberRef, {
+        uid,
+        displayName: String(request.displayName || "").slice(0, 80),
+        role: "member",
+        status: "active",
+        createdByUid: reviewerUid,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+  });
 }
