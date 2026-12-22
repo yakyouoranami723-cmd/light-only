@@ -493,11 +493,13 @@ test('a club member can request a band and a teacher can approve it atomically',
   batch.set(bandRef, {
     bandId: 'band-new', name: 'Blue Echo', description: 'Test band',
     status: 'active', createdByUid: 'member-uid-0001', masterUid: null,
-    masterElectionStatus: 'pending_policy', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    masterElectionStatus: 'pending_policy', sourceRequestId: 'request-1',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
   batch.set(memberRef, {
     uid: 'member-uid-0001', displayName: 'Member', role: 'member', status: 'active',
-    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdByUid: 'teacher-uid-0001', sourceRequestId: 'request-1',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
   batch.update(requestRef, {
     status: 'approved', reviewedByUid: 'teacher-uid-0001',
