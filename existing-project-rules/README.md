@@ -1,56 +1,48 @@
 # Existing light-65413 Rules compatibility work
 
-This directory contains an **additive Rules overlay**, a local composer, and the regression-test fixture for preserving the existing Light OS collections while introducing the Raimei UID-first paths.
+This directory contains the additive Raimei Rules, a local composer, and synthetic regression fixtures for extending the existing Firebase project without replacing its legacy data model.
 
-## Safety boundary
+## Non-negotiable safety boundaries
 
-- Never deploy `fresh-firebase/firestore.rules` to the existing `light-65413` project.
-- Never replace the current published Rules with the overlay by itself.
-- Keep the published `light-*` matches, helpers, and final catch-all deny intact.
-- The overlay must be inserted inside the existing `match /databases/{database}/documents` block. The composer does this without rewriting the old text.
-- The complete Rules text copied from Firebase Console is a private local test input. Do not commit it, upload it to GitHub, or put credentials/user data in it.
-- No script in this directory deploys or publishes Rules. It only composes source text.
+- The production project remains the existing Firebase project `light-65413`.
+- Never deploy `fresh-firebase/firestore.rules` as a replacement to `light-65413`.
+- Never publish the overlay file by itself. It is only a component of the full replacement Rules document.
+- The published `light_*` helper functions and match blocks must be retained exactly during the compatibility integration. Do not mix legacy band membership with new club membership.
+- The actual Rules text supplied by the user is a private source input. Do not commit it, a test copy, or a combined document containing it to this public repository.
+- No script in this directory deploys or publishes Firestore Rules.
+- PR #4 remains Draft. Do not merge or deploy from this branch.
 
 ## Files
 
-- `firestore.rules.overlay`: additive `system_*`, `users`, and `clubs` rules. It has unique `raimei*` helper names and bridges enabled legacy administrators using the existing `isAdmin()` helper.
-- `compose.mjs`: validates expected markers and inserts the overlay before the documents block's closing brace, after the legacy catch-all.
-- `tests/fixtures/light-legacy-baseline.rules`: synthetic baseline used by CI. It is not a copy of the user's full published Rules.
-- `fresh-firebase/tests/existing-project-compatibility.test.mjs`: positive and negative emulator tests. CI uses the synthetic baseline; a local run can instead load the exact Rules text from a file path outside the repository.
+- `firestore.rules.overlay`: additive Raimei paths using namespaced `raimei*` helpers and the existing `isAdmin()` bridge.
+- `compose.mjs`: validates the legacy base and inserts additive rules inside the existing documents block **before** the final legacy catch-all.
+- `tests/fixtures/light-legacy-baseline.rules`: simplified synthetic baseline used by public CI. It is not the user's full published Rules.
+- `fresh-firebase/tests/existing-project-compatibility.test.mjs`: compatibility tests. Public CI uses the synthetic fixture unless a private local Rules path is explicitly supplied.
 
-## Verify against the exact currently published Rules
+## Current verification status
 
-On the development machine, save the full text copied from Firebase Console to a private file outside the cloned repository, for example:
+Public CI is useful for checking the app code and the overlay against a synthetic legacy fixture. It does **not** prove that the exact 2026-12-22 published Rules have passed the Firestore Emulator.
 
-```text
-~/light-65413-current.rules
-```
+The exact published Rules supplied by the user are not stored in this repository, so no CI job may silently substitute the synthetic fixture and report it as an exact-production-rules test. Any final handoff must state this distinction explicitly.
 
-Then from the repository root, install the test dependencies once and run the emulator suite:
+## User-side workflow
 
-```sh
-cd fresh-firebase
-npm install --no-audit --no-fund
-RAIMEI_LEGACY_RULES_PATH="$HOME/light-65413-current.rules" npm run test:emulator
-```
+The user is not required to run the composer or edit individual Rules fragments. When the complete replacement document is ready:
 
-The test harness composes that private source with `existing-project-rules/firestore.rules.overlay` and supplies the combined source to the **local Firestore Emulator**. It does not connect to or modify the real Firebase project.
+1. Save a private backup of the currently published Rules from Firebase Console.
+2. Receive one complete replacement Rules document (not this overlay).
+3. Paste that complete document into the existing project's Firestore Rules editor and review the diff before publishing.
+4. Publish only after the user explicitly decides to do so.
 
-The test input is checked for the expected legacy helper and match declarations before composition. A mismatch stops the run instead of guessing where rules should be inserted.
+Until then, no live Rules have been changed. If a Rules test cannot be run against the exact private source in the current environment, that limitation must be stated rather than hidden.
 
-To use only the synthetic CI fixture, run:
+## Compatibility principles
 
-```sh
-npm run test:emulator
-```
-
-## What the regression suite covers
-
-- Legacy `light_users` / `light_memories` owner access remains unchanged.
-- Legacy shared club/band scope and band membership do not become new Raimei club membership.
-- Enabled legacy `light_admins` grants are recognized by new admin rules; disabled grants are not.
-- New user profiles, conversations, user messages, memories, and club/band knowledge enforce owner/member boundaries.
-- Client-created assistant messages and self-approved club membership are denied.
-- Club manager approval and member provisioning work only through the approved path.
-
-The CI fixture is intentionally synthetic. Only a local run with `RAIMEI_LEGACY_RULES_PATH` validates the exact current Rules text supplied by the user.
+- Keep the legacy `light_*` paths and behavior intact.
+- New profiles, conversations, and memories use UID-first `users/{uid}` paths.
+- Old passphrases are not reused as new Firestore document IDs.
+- A legacy band membership does not create a new club membership.
+- Club membership approval and member creation must be one atomic operation.
+- New band member creation must be tied to an approved request and an active club membership.
+- Existing membership records are never overwritten automatically.
+- Timetables are a read-only mirror: the teacher-managed Google Sheet remains authoritative.
