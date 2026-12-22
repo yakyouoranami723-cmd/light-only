@@ -1,16 +1,12 @@
 import {
-  addDoc,
   collection,
   getDocs,
   limit,
   orderBy,
-  query,
-  serverTimestamp,
-  Timestamp
+  query
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
-import { createTimetableRecord } from "./timetable-schema.js";
 
 function currentUid() {
   requireFirebase();
@@ -19,6 +15,8 @@ function currentUid() {
   return uid;
 }
 
+// Read-only mirror. The teacher-managed Google Sheet remains the source of truth.
+// No client-side create/update/delete operation is exposed here.
 export async function listTimetableEntries() {
   currentUid();
   const q = query(
@@ -28,17 +26,4 @@ export async function listTimetableEntries() {
   );
   const snapshot = await getDocs(q);
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
-}
-
-export async function createTimetableEntry(input) {
-  const uid = currentUid();
-  const record = createTimetableRecord({ uid, ...input });
-  const ref = await addDoc(collection(db, "clubs", raimeiClub.id, "timetables"), {
-    ...record,
-    startAt: Timestamp.fromDate(record.startAt),
-    endAt: Timestamp.fromDate(record.endAt),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  });
-  return { id: ref.id, ...record };
 }
