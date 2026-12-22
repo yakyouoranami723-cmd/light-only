@@ -35,23 +35,53 @@ test("a legacy user must submit a separate pending club request", () => {
   assert.doesNotMatch(flow, /setDoc\(memberRef|updateDoc\(memberRef/);
 });
 
-test("only a club manager can approve a pending request into active membership", () => {
+test("club membership approval uses a manager-authorized transaction", () => {
   const start = admin.indexOf("export async function reviewJoinRequest");
   assert.ok(start >= 0);
   const flow = admin.slice(start);
   assert.match(flow, /const reviewerUid = await assertClubManager\(\)/);
+  assert.match(flow, /runTransaction\(db, async \(transaction\)/);
+  assert.match(flow, /transaction\.get\(requestRef\)/);
   assert.match(flow, /requestSnapshot\.data\(\)\?\.status !== "pending"/);
-  assert.match(flow, /if \(decision === "approved"\)/);
+  assert.match(flow, /transaction\.update\(requestRef/);
+  assert.match(flow, /transaction\.set\(memberRef/);
   assert.match(flow, /status: "active"/);
-  assert.match(flow, /batch\.set\(memberRef, memberData\);/);
+  assert.match(flow, /createdByUid: reviewerUid/);
 });
 
 test("approval never overwrites an existing membership document", () => {
-  assert.match(admin, /getDoc\(memberRef\)/);
-  assert.match(admin, /decision === "approved" && memberSnapshot\.exists\(\)/);
-  assert.match(admin, /既存の所属記録があるため、自動上書きせず停止しました/);
-  assert.match(admin, /batch\.set\(memberRef, memberData\);/);
-  assert.doesNotMatch(admin, /batch\.set\(memberRef, memberData,\s*\{\s*merge:\s*true\s*\}\)/);
+  const start = admin.indexOf("export async function reviewJoinRequest");
+  const flow = admin.slice(start);
+  assert.match(flow, /transaction\.get\(memberRef\)/);
+  assert.match(flow, /decision === "approved" && memberSnapshot\.exists\(\)/);
+  assert.match(flow, /既存の所属記録があるため、自動上書きせず停止しました/);
+  assert.doesNotMatch(flow, /merge:\s*true/);
+});
+
+test("band formation is created only within one approved-request transaction", () => {
+  const start = bands.indexOf("export async function reviewBandRequest");
+  const end = bands.indexOf("export async function listBands", start);
+  assert.ok(start >= 0 && end > start);
+  const flow = bands.slice(start, end);
+  assert.match(flow, /runTransaction\(db, async \(transaction\)/);
+  assert.match(flow, /transaction\.get\(requestRef\)/);
+  assert.match(flow, /transaction\.get\(ref\)/);
+  assert.match(flow, /sourceRequestId: requestId/);
+  assert.match(flow, /transaction\.set\(bandRef/);
+  assert.match(flow, /transaction\.update\(requestRef/);
+  assert.match(flow, /if \(!snapshot\.exists\(\) \|\| snapshot\.data\(\)\?\.status !== "active"\)/);
+});
+
+test("band join approval checks and never overwrites an existing membership", () => {
+  const start = bands.indexOf("export async function reviewBandJoinRequest");
+  assert.ok(start >= 0);
+  const flow = bands.slice(start);
+  assert.match(flow, /runTransaction\(db, async \(transaction\)/);
+  assert.match(flow, /transaction\.get\(bandMemberRef\)/);
+  assert.match(flow, /decision === "approved" && bandMemberSnapshot\.exists\(\)/);
+  assert.match(flow, /重複登録を停止しました/);
+  assert.match(flow, /transaction\.set\(bandMemberRef/);
+  assert.match(flow, /transaction\.update\(requestRef/);
 });
 
 test("legacy admin compatibility reads only the signed-in UID's enabled admin grant", () => {
