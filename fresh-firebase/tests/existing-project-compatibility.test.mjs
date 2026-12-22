@@ -23,8 +23,12 @@ import { composeExistingProjectRules } from "../../existing-project-rules/compos
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
+const providedLegacyRulesPath = process.env.RAIMEI_LEGACY_RULES_PATH;
+const legacyRulesPath = providedLegacyRulesPath
+  ? path.resolve(providedLegacyRulesPath)
+  : path.join(repoRoot, "existing-project-rules/tests/fixtures/light-legacy-baseline.rules");
 const [baseRules, overlayRules] = await Promise.all([
-  readFile(path.join(repoRoot, "existing-project-rules/tests/fixtures/light-legacy-baseline.rules"), "utf8"),
+  readFile(legacyRulesPath, "utf8"),
   readFile(path.join(repoRoot, "existing-project-rules/firestore.rules.overlay"), "utf8")
 ]);
 const combinedRules = composeExistingProjectRules(baseRules, overlayRules);
