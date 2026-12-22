@@ -409,7 +409,7 @@ function raimeiSignedIn() {
           && request.resource.data.status == 'active'
           && request.resource.data.createdByUid is string
           && request.resource.data.masterUid == null
-          && request.resource.data.masterElectionStatus == 'open'
+          && request.resource.data.masterElectionStatus == 'pending_policy'
           && request.resource.data.sourceRequestId is string
           && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
