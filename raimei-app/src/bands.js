@@ -14,6 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
+import { hasLegacyAdminGrant } from "./admin-compat.js";
 import { createBandRequestRecord } from "./band-schema.js";
 
 function currentUid() {
@@ -25,13 +26,14 @@ function currentUid() {
 
 async function requireClubManager() {
   const uid = currentUid();
-  const [memberSnapshot, adminSnapshot] = await Promise.all([
+  const [memberSnapshot, adminSnapshot, legacyAdmin] = await Promise.all([
     getDoc(doc(db, "clubs", raimeiClub.id, "members", uid)),
-    getDoc(doc(db, "system_admins", uid))
+    getDoc(doc(db, "system_admins", uid)),
+    hasLegacyAdminGrant(uid)
   ]);
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
   const admin = adminSnapshot.exists() ? adminSnapshot.data() : null;
-  if (!(admin?.enabled === true && admin?.role === "system_admin") &&
+  if (!legacyAdmin && !(admin?.enabled === true && admin?.role === "system_admin") &&
       !(member?.status === "active" && ["teacher", "club_admin"].includes(member?.role))) {
     throw new Error("バンド作成申請を審査する権限がありません。");
   }
@@ -159,15 +161,16 @@ export async function getOwnBandMembership(bandId) {
 
 async function requireBandManager(bandId) {
   const uid = currentUid();
-  const [membership, clubMember, admin] = await Promise.all([
+  const [membership, clubMember, admin, legacyAdmin] = await Promise.all([
     getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", uid)),
     getDoc(doc(db, "clubs", raimeiClub.id, "members", uid)),
-    getDoc(doc(db, "system_admins", uid))
+    getDoc(doc(db, "system_admins", uid)),
+    hasLegacyAdminGrant(uid)
   ]);
   const bandRole = membership.exists() ? membership.data() : null;
   const clubRole = clubMember.exists() ? clubMember.data() : null;
   const systemRole = admin.exists() ? admin.data() : null;
-  if (!(systemRole?.enabled === true && systemRole?.role === "system_admin") &&
+  if (!legacyAdmin && !(systemRole?.enabled === true && systemRole?.role === "system_admin") &&
       !(clubRole?.status === "active" && ["teacher", "club_admin"].includes(clubRole?.role)) &&
       !(bandRole?.status === "active" && bandRole?.role === "master")) {
     throw new Error("このバンドを管理する権限がありません。");
