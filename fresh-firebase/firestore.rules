@@ -379,13 +379,32 @@ service cloud.firestore {
           allow list: if activeBandMember(clubId, bandId) || bandManager(clubId, bandId);
           allow create: if (clubManager(clubId) || bandManager(clubId, bandId))
             && bandIsActive(clubId, bandId)
-            && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
-            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+            && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid))
+            && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid)).data.status == 'active'
+            && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'sourceRequestId', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid'])
             && request.resource.data.uid == memberUid
             && validText(request.resource.data.displayName, 80)
             && request.resource.data.role == 'member'
             && request.resource.data.status == 'active'
-            && request.resource.data.createdByUid == request.auth.uid;
+            && request.resource.data.createdByUid == request.auth.uid
+            && (
+              (
+                existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid)).data.userUid == memberUid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid)).data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid)).data.reviewedByUid == request.auth.uid
+              ) || (
+                request.resource.data.sourceRequestId is string
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.bandId == bandId
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.reviewedByUid == request.auth.uid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.proposedMemberUids.hasAny([memberUid])
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.sourceRequestId == request.resource.data.sourceRequestId
+              )
+            );
           allow update: if clubManager(clubId)
             && bandIsActive(clubId, bandId)
             && request.resource.data.uid == resource.data.uid
@@ -393,7 +412,7 @@ service cloud.firestore {
             && request.resource.data.status == resource.data.status
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
             && validText(request.resource.data.displayName, 80);
-          allow delete: if clubManager(clubId) && bandIsActive(clubId, bandId);
+          allow delete: if false;
         }
 
         match /join_requests/{requestUid} {
