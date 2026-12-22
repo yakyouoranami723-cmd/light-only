@@ -43,7 +43,7 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 
 - App: **93/93 tests pass**、syntax check pass（GitHub Actions run 50990978238、code commit `f160c90e5230519babd49f3f237a5c77dc308181`）。旧admin grant compatibility、PWA cache module、legacy login境界を含む。
 - Gateway: **28/28 tests pass**（run 50990978208、同じcode commit）。
-- Firestore Rules Emulator: **50/50 tests pass**（run 50990967983、同じcode commit）。内訳は既存fresh Rules suite 39件 + 旧Rules代表fixtureと追加overlayの互換テスト11件。
+- Firestore Rules Emulator: **53/53 tests pass**（GitHub Actions run 51043803471、commit `03a8839`）。CIは簡略化したsynthetic legacy fixtureを使用し、ユーザー提供の実Rules全文ではない。
 - Firestoreの互換テストは合成fixtureで実施した。ユーザーから受け取った現行Rules全文はrepoへcommitしておらず、その全文を使ったローカルEmulatorテストは未実施。
 - これらは静的テスト/Firestore Emulatorでの検証。実Cloudflare AI推論・実Firebase project接続・iPhone実機end-to-endを証明するものではない。
 - PR #4はDraftのまま、未マージ。Firebase Rulesは未公開・未変更。
@@ -66,19 +66,26 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - 実部員のメッセージ/個人情報を外部AIへ送らない。
 - サービスアカウント秘密鍵をGitHub、フロントエンド、Firestoreに置かない。
 
-## 次の再開点（2026-12-22）
+## 2026-12-22 追加再構築・現行状態
 
 現行Rules全文をFirebase Consoleから受領済み。内容は公開repoへ複製せずに照合した。旧 `light_*` の既存match/helper/catch-allを維持するため、追加Rulesを `existing-project-rules/firestore.rules.overlay` に分離し、`existing-project-rules/compose.mjs` でローカル合成できるようにした。
 
 - 既存のenabled `light_admins/{uid}` を新Rulesの管理者判定へ橋渡し。Frontendの `admin-compat.js` も同じdocumentのenabled状態だけをreadし、`auth.js` / `club-admin.js` / `bands.js` の管理者判定に反映。
 - 旧 `light_band_members` は新club membershipに自動昇格させない。新 `clubs/{clubId}/members/{uid}` は明示的な承認記録が必要。
-- `raimei-app/sw.js` はcache version v8へ上げ、追加モジュールをshell cacheへ登録。
-- `fresh-firebase/tests/existing-project-compatibility.test.mjs` にpositive/negative互換テスト11件を追加。CI上ではfresh Rules suite 39件と合わせて50/50成功（ただしCIは合成legacy fixture）。
+- `raimei-app/sw.js` はcache version v9へ更新。時間割書き込みモジュールをshell cacheから外した。
+- 時間割は先生管理Google Sheetsを正本とし、アプリの登録/編集UIと書き込みAPIを削除。Firestore側もread-only mirrorに固定。
+- Club membershipの承認は `runTransaction` へ変更。既存member docがあれば上書きせず停止し、join request approvalとmembership作成を同一transactionで確定する。
+- バンド結成は承認済み `band_requests` とバンド本体・初期メンバーを同じtransactionで紐付ける。バンド加入も申請とmember作成を同じtransactionにし、既存membershipの上書きを禁止。
+- 初代バンマスの決め方は2026-11-22監査で未決定。以前の「メンバー投票→先生が最多得票者を確定」はコードに存在した仮案で、ユーザー承認済み仕様ではない。投票UI/関数/Rulesの昇格許可を無効化し、新バンドは `masterElectionStatus: pending_policy` で作成。決定まで新規バンド加入を停止する。既存の正式なmasterによる加入承認は引き続き可能。
+- バンド結成申請を誰が起案できるかも未確定。現行の「active club memberが起案し、managerが承認」は暫定扱い。役割や募集窓口の決定と混同しない。
+- 現行Rules全文（ユーザー提供）はrepo外に保持。最新overlayを反映した合成ファイル `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules` を作成。
+- 合成Rulesは **1,122行 / 60,907 bytes**。既存Rulesの本文はoverlay挿入部を除いてbyte-for-byte一致。旧 `light_*` match 26個、helper群、末尾catch-all denyを維持。新Rulesはcatch-allの直前へ挿入。
+- 静的検査: delimiter balance、単一wrapper/documents match/catch-all、既存Rules exact preservation、時間割read-only、初代master promotion/vote禁止をPASS。実Rules全文をFirebase Emulatorへ渡すテストは未実施。
+- CI（commit `03a8839`）: App **93/93 pass**、Gateway **28/28 pass**、Firestore Emulator **53/53 pass**。Rules suiteはsynthetic legacy fixtureを使用し、実Rules全文 + overlayの結果ではない。
+- Firebase CLI / Emulatorの追加取得はこの実行環境でタイムアウトしたため、無理に続行せず停止。実RulesのEmulator検証を未実施として明示する。
 - 詳細: `RAIMEI_FIRESTORE_RULES_REVIEW_20261222.md`、`RAIMEI_FIREBASE_RULES_HANDOFF_20261221.md`、`existing-project-rules/README.md`。
 
-**次に必要なユーザー側作業は1つだけ**：貼ってくれた現行Rules全文をChromebook上でrepo外のローカルファイル `$HOME/light-65413-current.rules` として保存し、`existing-project-rules/README.md` の手順どおりに `RAIMEI_LEGACY_RULES_PATH="$HOME/light-65413-current.rules" npm run test:emulator` を実行する。結果を受け取ったら差分を調整する。これはlocal Emulatorのみで、Firebase Consoleには接続しない。
-
-Rules全文を使ったテストが成功するまで、Firebase Web configは空のまま、Worker未デプロイ、AI disabledを維持する。PR #4をmergeしない。初期管理者/teacherのprovisionとGatewayのactive membership gateも、本番接続前の別レビュー項目として残す。
+Firebase Web configは空のまま、Worker未デプロイ、AI disabled、PR #4 Draft/未マージを維持する。Firebase ConsoleでのRules公開・実データ接続・iPhone実機試験は未実施。次にユーザーの操作が必要なのは、未決定のバンドマスター制度を決める時点、または実Rules検証後のConsoleレビュー/公開判断。Chromebookでcomposerを実行させる工程は不要。
 
 ## 2026-12-21 GitHub mainへの誤コミットと復旧記録
 - `raimei-app/tests/firebase-config.test.mjs` を追加した1回だけ、GitHub Contents APIのbranch指定を漏らし、誤って `main` にcommit `a2b2fa7d5e32af900ba92e0c89977872126e6bc1` として追加した。
