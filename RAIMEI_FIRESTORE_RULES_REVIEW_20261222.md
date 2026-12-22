@@ -73,20 +73,24 @@
 - active band member / band master / club managerの境界をpositive/negativeの両方で確認。
 - 旧 `light_band_members` が存在しても、新 `clubs/{clubId}/members/{uid}` のactive権限に自動変換されないこと。
 
-## 2026-12-22 追加overlay実装・CI検証
+## 2026-12-22 追加overlay実装・CI検証（最新）
 
-- `existing-project-rules/firestore.rules.overlay` を追加。新helper名は `raimei*` に統一し、既存 `signedIn()` 等と衝突させない。新しい `system_*` / `system_admins` / `users` / `clubs` 配下だけを定義し、旧 `light_*` matchは含まない。
-- `raimeiSystemAdmin()` は既存 `isAdmin()`（enabledな `light_admins/{uid}`）またはAdmin SDKが作成したenabled `system_admins/{uid}` grantのみを認識。clientからadmin grantを書き込めない境界を維持。
-- `raimei-app/src/admin-compat.js` を作成し、本人UIDの `light_admins/{uid}` だけを読み、`enabled === true` の場合に限りlegacy adminと判定。これを `auth.js` / `club-admin.js` / `bands.js` に接続。PWA shell cacheはv8へ更新。
-- `existing-project-rules/compose.mjs` を追加。公開中Rules本文をローカルファイルから読み、既存documents matchの最後へoverlayを挿入して、既存catch-all denyを保持した合成Rulesを生成する。上書き・publishはしない。
-- `fresh-firebase/tests/existing-project-compatibility.test.mjs` に11件のpositive/negative testを追加。CI用legacy baselineは簡略fixtureであり、現行Rules全文の公開コピーではない。
-- CI結果（commit `f160c90e5230519babd49f3f237a5c77dc308181`）: Firestore Rules Emulator **50/50 pass**（run 50990967983）、App **93/93 pass**（run 50990978238）、Gateway **28/28 pass**（run 50990978208）。Rulesの50件は39件の既存suite + 11件の互換suite。
-- この成功は合成fixtureによる。会話で受領した現行Rules全文そのものを使ったローカルEmulator実行はまだ行っていない。全文はprivate local inputとして保持し、public repoへcommitしない。
+- `existing-project-rules/firestore.rules.overlay` は新helperを `raimei*` にnamespacingし、既存の `signedIn()` / `isAdmin()` と衝突させない。旧 `light_*` matchはoverlayに含めず、既存Rulesを維持する。
+- `raimeiSystemAdmin()` は既存 `isAdmin()` とAdmin SDKが作成した `system_admins/{uid}` grantを橋渡しする。クライアントからsystem admin grantを書き込めない。
+- `raimei-app/src/admin-compat.js` は本人UIDの `light_admins/{uid}` だけを読み、`enabled === true` の場合に限り旧admin grantを反映。
+- `compose.mjs` は現行Rules全文を保持したまま、overlayをdocuments match内の**既存catch-all直前**へ挿入する。overlay単体・fresh Rules全体を既存projectへ置換しない。
+- 旧Rulesの実本文はrepo外のprivate inputとして保持し、public repoへcommitしていない。今回の合成版は `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules`（1,122行 / 60,907 bytes）。
+- 合成前後の照合: 元Rulesのoverlay挿入点より前のprefixと後ろのcatch-all suffixを完全保持し、挿入部を外すと受領原文へbyte-for-byte復元できる。旧 `light_*` match 26個、helper群、最後のcatch-all denyを維持。
+- 合成版の静的検査: brace/parenthesis/bracket balance、rules_version/service/documents match/catch-allが各1つであること、新規timetable write拒否、bandmaster vote pathとrole昇格経路の不許可を確認。
+- バンド所属の初回付与は、申請承認とmember作成を同一transactionで行う。申請のないmanager作成、別UIDへの昇格、既存membership上書きは拒否。
+- 初代バンマス制度は未決定。以前のメンバー投票→先生が最多得票者を確定する実装案を撤去し、新バンドは `masterElectionStatus: pending_policy`。決定まで初代master選出・役割昇格・新規バンド加入を停止する。既存のmasterがいるバンドの加入承認はatomicな申請/member作成条件を維持。
+- 時間割は先生管理Google Sheetsが正本。アプリの書き込みUI/APIと新Rulesのwrite権限を停止し、read-only扱い。
+- GitHub Actions（commit `03a8839`）: App **93/93 pass**、Gateway **28/28 pass**、Firestore Emulator **53/53 pass**。Rules EmulatorはCI用synthetic legacy fixtureを利用。ユーザー提供の実Rules全文そのものをEmulatorへ読み込ませた結果ではない。
+- 実Rules全文 + overlay のEmulator検証は未実施。ローカルEmulator CLI取得はこの環境でタイムアウトした。Firebase Console上のRulesは未変更、実Firestore接続も未実施。
 
 ## 次の作業順
 
-1. Chromebook上で会話から受領した現行Rules全文をrepo外の `$HOME/light-65413-current.rules` として保存。
-2. repo内 `fresh-firebase` directoryで `RAIMEI_LEGACY_RULES_PATH="$HOME/light-65413-current.rules" npm run test:emulator` を実行し、現行Rules全文 + overlayの合成Rulesをlocal Emulatorで検証。詳細は `existing-project-rules/README.md`。
-3. failがあれば、旧pathの許可/拒否を変えない範囲でoverlay/testだけ修正。旧Rules本体の改善や破壊的移行は別タスクとして分離。
-4. exact Rules test成功後に、差分/rollback手順、管理者・teacherのprovision方法、Gatewayのactive membership gateをレビューする。
-5. これらが終わるまでFirebase Consoleへの貼付け、Rules公開、実Auth/Firestore接続、Worker deployはしない。
+1. 既存Rulesと新Rulesの操作pathを照合し、CI testのpositive/negative coverageを継続追加。
+2. 実Rules全文 + overlay のEmulator testを安全に実施できる環境が得られた段階で実行する。ユーザーに手動composer操作を要求しない。
+3. 管理者/teacherの初期provision、Gatewayのactive membership gate、学校/プライバシー条件を別途レビューする。
+4. 上記レビューとユーザーのバックアップ・差分確認を終えるまで、Firebase Consoleへの貼付け・publish、Firebase Web configの設定、Worker deploy、AI enableは行わない。
