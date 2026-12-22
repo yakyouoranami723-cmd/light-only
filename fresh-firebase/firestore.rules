@@ -546,6 +546,54 @@ service cloud.firestore {
           allow delete: if false;
         }
 
+        // Members submit proposed changes; only an authorized band/club manager may finalize them.
+        match /equipment_proposals/{proposalId} {
+          allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
+          allow create: if activeBandMember(clubId, bandId)
+            && bandIsActive(clubId, bandId)
+            && request.resource.data.keys().hasOnly(['equipmentId', 'changes', 'comment', 'proposedByUid', 'status', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['equipmentId', 'changes', 'comment', 'proposedByUid', 'status', 'createdAt', 'updatedAt'])
+            && request.resource.data.equipmentId is string
+            && request.resource.data.equipmentId.size() > 0
+            && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(request.resource.data.equipmentId))
+            && request.resource.data.changes is map
+            && request.resource.data.changes.keys().hasOnly(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status'])
+            && request.resource.data.changes.keys().hasAny(['name', 'category', 'manufacturer', 'model', 'location', 'notes', 'status'])
+            && (!request.resource.data.changes.keys().hasAny(['name']) || (validText(request.resource.data.changes.name, 120) && request.resource.data.changes.name.size() > 0))
+            && (!request.resource.data.changes.keys().hasAny(['category']) || (validText(request.resource.data.changes.category, 60) && request.resource.data.changes.category.size() > 0))
+            && (!request.resource.data.changes.keys().hasAny(['manufacturer']) || validText(request.resource.data.changes.manufacturer, 80))
+            && (!request.resource.data.changes.keys().hasAny(['model']) || validText(request.resource.data.changes.model, 80))
+            && (!request.resource.data.changes.keys().hasAny(['location']) || validText(request.resource.data.changes.location, 120))
+            && (!request.resource.data.changes.keys().hasAny(['notes']) || validText(request.resource.data.changes.notes, 1000))
+            && (!request.resource.data.changes.keys().hasAny(['status']) || request.resource.data.changes.status in ['available', 'maintenance', 'retired'])
+            && validText(request.resource.data.comment, 1000)
+            && request.resource.data.proposedByUid == request.auth.uid
+            && request.resource.data.status == 'pending';
+          allow update: if bandManager(clubId, bandId)
+            && resource.data.status == 'pending'
+            && request.resource.data.keys().hasAll(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt'])
+            && request.resource.data.status in ['approved', 'rejected']
+            && request.resource.data.reviewedByUid == request.auth.uid
+            && (
+              request.resource.data.status == 'rejected'
+              || (
+                existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.updatedByUid == request.auth.uid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.updatedAt == request.resource.data.updatedAt
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.updatedAt != get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.updatedAt
+                && (!resource.data.changes.keys().hasAny(['name']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.name == resource.data.changes.name && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['name'])))
+                && (!resource.data.changes.keys().hasAny(['category']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.category == resource.data.changes.category && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['category'])))
+                && (!resource.data.changes.keys().hasAny(['manufacturer']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.manufacturer == resource.data.changes.manufacturer && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['manufacturer'])))
+                && (!resource.data.changes.keys().hasAny(['model']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.model == resource.data.changes.model && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['model'])))
+                && (!resource.data.changes.keys().hasAny(['location']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.location == resource.data.changes.location && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['location'])))
+                && (!resource.data.changes.keys().hasAny(['notes']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.notes == resource.data.changes.notes && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['notes'])))
+                && (!resource.data.changes.keys().hasAny(['status']) || (getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.status == resource.data.changes.status && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data.diff(get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/equipment/$(resource.data.equipmentId)).data).affectedKeys().hasAny(['status'])))
+              )
+            );
+          allow delete: if false;
+        }
+
         match /troubles/{troubleId} {
           allow read: if activeBandMember(clubId, bandId) || clubManager(clubId) || systemAdmin();
           allow create: if activeBandMember(clubId, bandId)
