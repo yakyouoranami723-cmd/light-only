@@ -493,7 +493,7 @@ test('a club member can request a band and a teacher can approve it atomically',
   batch.set(bandRef, {
     bandId: 'band-new', name: 'Blue Echo', description: 'Test band',
     status: 'active', createdByUid: 'member-uid-0001', masterUid: null,
-    masterElectionStatus: 'open', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    masterElectionStatus: 'pending_policy', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
   batch.set(memberRef, {
     uid: 'member-uid-0001', displayName: 'Member', role: 'member', status: 'active',
@@ -522,17 +522,17 @@ test('ordinary club members cannot approve band requests or create bands directl
   }));
   await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-forged'), {
     bandId: 'band-forged', name: 'Forged', description: '', status: 'active',
-    createdByUid: 'member-uid-0001', masterUid: null, masterElectionStatus: 'open',
+    createdByUid: 'member-uid-0001', masterUid: null, masterElectionStatus: 'pending_policy',
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
 
-test('bandmaster election votes are one-per-member and only active band members can vote', async () => {
+test('bandmaster voting is denied while the club policy is undecided', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, 'clubs/club-a/bands/band-vote'), {
       bandId: 'band-vote', name: 'Vote Band', status: 'active', masterUid: null,
-      masterElectionStatus: 'open'
+      masterElectionStatus: 'pending_policy'
     });
     await setDoc(doc(db, 'clubs/club-a/bands/band-vote/members/member-uid-0001'), {
       uid: 'member-uid-0001', role: 'member', status: 'active'
@@ -542,30 +542,20 @@ test('bandmaster election votes are one-per-member and only active band members 
     });
   });
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
-  await assertSucceeds(setDoc(doc(memberDb, 'clubs/club-a/bands/band-vote/bandmaster_votes/member-uid-0001'), {
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-vote/bandmaster_votes/member-uid-0001'), {
     voterUid: 'member-uid-0001', candidateUid: 'teacher-uid-0001', createdAt: Timestamp.now()
-  }));
-  await assertFails(updateDoc(doc(memberDb, 'clubs/club-a/bands/band-vote/bandmaster_votes/member-uid-0001'), {
-    candidateUid: 'member-uid-0001'
-  }));
-  const outsiderDb = env.authenticatedContext('new-user-uid-0999').firestore();
-  await assertFails(setDoc(doc(outsiderDb, 'clubs/club-a/bands/band-vote/bandmaster_votes/new-user-uid-0999'), {
-    voterUid: 'new-user-uid-0999', candidateUid: 'member-uid-0001', createdAt: Timestamp.now()
   }));
 });
 
-test('teacher confirms one elected bandmaster and cannot leave two masters active', async () => {
+test('club managers cannot assign a bandmaster or elevate a member before policy approval', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, 'clubs/club-a/bands/band-master'), {
       bandId: 'band-master', name: 'Master Band', status: 'active',
-      masterUid: null, masterElectionStatus: 'open'
+      masterUid: null, masterElectionStatus: 'pending_policy'
     });
     await setDoc(doc(db, 'clubs/club-a/bands/band-master/members/member-uid-0001'), {
       uid: 'member-uid-0001', role: 'member', status: 'active'
-    });
-    await setDoc(doc(db, 'clubs/club-a/bands/band-master/members/teacher-uid-0001'), {
-      uid: 'teacher-uid-0001', role: 'member', status: 'active'
     });
   });
   const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
@@ -574,19 +564,11 @@ test('teacher confirms one elected bandmaster and cannot leave two masters activ
   batch.update(doc(teacherDb, 'clubs/club-a/bands/band-master'), {
     masterUid: 'member-uid-0001', masterElectionStatus: 'elected', updatedAt: Timestamp.now()
   });
-  await assertSucceeds(batch.commit());
-  await assertFails(updateDoc(doc(teacherDb, 'clubs/club-a/bands/band-master/members/teacher-uid-0001'), {
-    role: 'master'
+  await assertFails(batch.commit());
+  await assertFails(updateDoc(doc(teacherDb, 'clubs/club-a/bands/band-master'), {
+    masterUid: 'member-uid-0001', masterElectionStatus: 'elected', updatedAt: Timestamp.now()
   }));
-
-  const invalidBatch = writeBatch(teacherDb);
-  invalidBatch.update(doc(teacherDb, 'clubs/club-a/bands/band-master/members/teacher-uid-0001'), { role: 'master' });
-  invalidBatch.update(doc(teacherDb, 'clubs/club-a/bands/band-master'), {
-    masterUid: 'teacher-uid-0001', masterElectionStatus: 'elected', updatedAt: Timestamp.now()
-  });
-  await assertFails(invalidBatch.commit());
 });
-
 
 test('a club member can request band membership and a band authority can approve', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
