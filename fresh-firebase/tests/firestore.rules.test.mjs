@@ -53,12 +53,6 @@ beforeEach(async () => {
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
     });
-    await setDoc(doc(db, 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
-      name: 'Main Mixer', category: 'PA', manufacturer: 'Example', model: 'M-8',
-      location: 'Locker A', notes: '', status: 'available',
-      createdByUid: 'teacher-uid-0001', updatedByUid: 'teacher-uid-0001',
-      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
-    });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a'), {
       title: 'Test live', createdByUid: 'admin-uid-0001'
     });
@@ -72,6 +66,14 @@ beforeEach(async () => {
 });
 
 test('active band members can propose equipment corrections, but managers must finalize the matching update atomically', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+      name: 'Main Mixer', category: 'PA', manufacturer: 'Example', model: 'M-8',
+      location: 'Locker A', notes: '', status: 'available',
+      createdByUid: 'teacher-uid-0001', updatedByUid: 'teacher-uid-0001',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const proposalRef = doc(memberDb, 'clubs/club-a/bands/band-a/equipment_proposals/p1');
   await assertSucceeds(setDoc(proposalRef, {
@@ -116,6 +118,14 @@ test('active band members can propose equipment corrections, but managers must f
 });
 
 test('a manager can reject an equipment correction proposal without changing the equipment record', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+      name: 'Main Mixer', category: 'PA', manufacturer: 'Example', model: 'M-8',
+      location: 'Locker A', notes: '', status: 'available',
+      createdByUid: 'teacher-uid-0001', updatedByUid: 'teacher-uid-0001',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const proposalRef = doc(memberDb, 'clubs/club-a/bands/band-a/equipment_proposals/p2');
   await assertSucceeds(setDoc(proposalRef, {
