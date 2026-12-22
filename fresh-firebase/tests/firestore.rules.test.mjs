@@ -451,17 +451,24 @@ test('club announcements are manager-authored, readable by members and immutable
 });
 
 
-test('club timetable is manager-authored, member-readable and append-only', async () => {
+test('club timetable is read-only and mirrors the teacher-managed source of truth', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/timetables/t1'), {
+      title: 'PA講習', startAt: Timestamp.fromDate(new Date('2026-12-20T04:00:00Z')),
+      endAt: Timestamp.fromDate(new Date('2026-12-20T06:00:00Z')),
+      location: '視聴覚室', note: 'ミキサー基礎', createdByUid: 'teacher-uid-0001',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
   const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const entryRef = doc(teacherDb, 'clubs/club-a/timetables/t1');
-  await assertSucceeds(setDoc(entryRef, {
-    title: 'PA講習', startAt: Timestamp.fromDate(new Date('2026-12-20T04:00:00Z')),
-    endAt: Timestamp.fromDate(new Date('2026-12-20T06:00:00Z')),
-    location: '視聴覚室', note: 'ミキサー基礎', createdByUid: 'teacher-uid-0001',
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/timetables/t1')));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/timetables/new'), {
+    title: 'Unauthorized source edit', startAt: Timestamp.now(), endAt: Timestamp.now(),
+    location: '', note: '', createdByUid: 'teacher-uid-0001',
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
-  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/timetables/t1')));
   await assertFails(updateDoc(entryRef, { title: '変更' }));
   await assertFails(setDoc(doc(memberDb, 'clubs/club-a/timetables/forbidden'), {
     title: 'No', startAt: Timestamp.now(), endAt: Timestamp.now(),
