@@ -99,7 +99,8 @@ Known related constraints:
 - Band join requests are pending until approved by an authorized band authority. Pending status grants no band data access.
 - Bands and role assignments do not roll over automatically to the next academic year.
 - Separate operational staff roles (PA, roadie, promoter, lighting, etc.) are not the same thing as bandmaster authority.
-- The current code contains a provisional band request/approval and first-master election workflow. Keep it marked provisional; do not present its requester authority, majority/tie logic, or teacher finalization as user-approved until explicitly confirmed.
+- Band-request initiation authority remains provisional: current UI lets an active club member submit a proposal and a club manager approve it, but that exact product rule is not yet confirmed.
+- The former first-master workflow (member vote → teacher confirms top vote-getter) was only an implementation proposal, not a user-approved decision. It has now been disabled in app code and Rules. New bands are created with `masterElectionStatus: pending_policy`; no bandmaster vote collection or client role-promotion path is active. New band joins remain paused until the user decides who may become master and how that authority is assigned. Existing active bandmasters can still approve band join requests through the guarded atomic request/member operation.
 
 ## 9. Current known implementation / next work
 
@@ -109,7 +110,8 @@ Known related constraints:
 - PDF original storage/rendering is local-only; image/diagram comprehension and cross-device document sync remain incomplete.
 - Band/equipment/trouble/event/knowledge modules exist in differing maturity levels; do not treat their current UI as confirmation of unresolved product decisions.
 - Timetable write UI, write function, and proposed timetable Rules permission have been removed/disabled to preserve the Google Sheets source of truth.
-- Current CI has synthetic tests only. A passing synthetic fixture is not proof that the exact 2026-12-22 published Rules have passed the Firestore Emulator.
+- Current CI has synthetic legacy Rules tests only: at commit `03a8839`, App 93/93, Gateway 28/28, Firestore Emulator 53/53 passed. The 53 Rules tests use a synthetic legacy fixture, not the exact 2026-12-22 user-supplied Rules.
+- A local combined Rules file has been generated outside the public repo and statically checked: original legacy Rules text remains byte-for-byte intact except the additive insertion point; there is one Firestore wrapper/documents match/catch-all; delimiters balance; timetable writes and provisional bandmaster promotion/voting are disabled. Exact supplied Rules + overlay have **not** yet run in the Emulator.
 - No phone acceptance test has been completed.
 - Never merge PR #4, publish the combined Rules, deploy the Worker, set Firebase config, or enable AI without the user's explicit action.
 
