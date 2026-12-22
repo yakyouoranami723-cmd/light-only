@@ -1,0 +1,124 @@
+# RAIMEI decision ledger — 2026-12-22
+
+This document is a guardrail for continuing development. It is not a substitute for later direct user corrections. It deliberately separates confirmed decisions from implementation and unresolved proposals.
+
+## 1. Authority and version precedence
+
+When sources disagree, apply this order:
+
+1. The user's latest explicit correction or decision in conversation.
+2. Earlier explicit user decisions and accepted requirements, interpreted with later corrections.
+3. The latest consolidated project specification and decision/history audit.
+4. Current code, tests, and reports as evidence of implementation state only.
+5. Technical proposals, experiments, drafts, and older code snapshots.
+
+A feature being present in code does **not** prove that the user approved its product behavior. Do not restore older behavior merely because it appears in a previous commit, report, mockup, or specification draft.
+
+For any change, record whether it is: **confirmed**, **implemented**, **provisional**, **blocked**, or **superseded**. Keep those labels separate.
+
+## 2. Confirmed project foundation
+
+- Project purpose: a light-music-club knowledge handover and support system, not a generic public chat app.
+- Continue using the existing Firebase project `light-65413` and its current data. No destructive migration and no replacement Firebase project.
+- Firebase Spark/free-tier compatibility is a hard constraint. Do not introduce a required Blaze/paid dependency.
+- Frontend is HTML/CSS/vanilla JavaScript. Do not introduce React.
+- Main target is the user's iPhone/smartphone PWA. Chromebook is a development machine only, not the product target.
+- The app is not yet deployed or tested on the user's phone. Do not refer to a deployed "usual URL".
+- The current development branch is `raimei/app-rebuild-2026-12-14`; PR #4 remains Draft and must not be merged without an explicit instruction.
+- Use synthetic test data only. Never put real member records, credentials, or private user data in the public repository.
+- Avatar redesign is independent work and must not block core app development.
+
+## 3. Firebase and existing-account compatibility
+
+- Keep the currently published `light-65413` Firestore Rules as the legacy baseline. The full 2026-12-22 source supplied by the user is the canonical reference.
+- Preserve the existing `light_*` helpers, matches, and permission behavior while adding the new Raimei paths. Do not silently "clean up" legacy permissions in the compatibility pass.
+- The actual full published Rules text is a private source input. Never commit it or a combined file containing it to this public repository.
+- New app data uses UID-first paths such as `users/{uid}` and `clubs/{clubId}/...`. The old passphrase-derived `light_users/{userKey}` path is not reused for new profile storage.
+- The old sign-in compatibility adapter may reuse the existing Firebase Authentication identity, but must not read/write a passphrase as a Firestore document ID.
+- A legacy `light_band_members` record means membership of that old band only. It does not confer membership in the new club or any new band. Old band memberships are not silently migrated; users must use the new request/approval process.
+- A new club member is not allowed to self-assign an elevated role. A manager can create only an ordinary active member record as part of the same atomic operation that approves that person's own pending club join request. Initial teacher/admin provisioning must be done through a trusted administrative path, not an ordinary client write.
+- Club join requests and membership creation must be linked atomically. Existing membership records must never be overwritten automatically.
+- New band membership must be linked to an approved club/band request and an active club membership. Arbitrary manager-created members are not acceptable.
+- Current Rules composer inserts additive Raimei rules inside the existing documents match, before the legacy catch-all, leaving the original legacy block text intact.
+- Never deploy/publish Firestore Rules on the user's behalf. The user reviews and pastes the complete replacement Rules text in Firebase Console.
+
+## 4. AI and assistant architecture
+
+- The selected cloud model is Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`. Do not reopen provider/model comparisons without a concrete implementation or policy blocker.
+- Light and Oto use the same selected model with separate server-side persona instructions/routing.
+- Light's role is approachable, fast preparation/basic support; Oto emphasizes PA/hardware/analysis/troubleshooting and factual precision.
+- The model is not enabled by default. Gateway URL remains blank and the Worker is not deployed. Keep AI disabled until configuration, authorization, and review gates are complete.
+- API/provider credentials must remain server-side; do not place API keys in frontend code, Firestore documents exposed to clients, or test fixtures.
+- The AI response should distinguish confirmed facts, inference/hypothesis, and unknowns. It should not pretend uncertain information is verified.
+- Do not force follow-up questions when a user is closing or tired; ask at most one useful follow-up when needed.
+- Ordinary user clients must not create assistant-role chat messages. Assistant responses come through the trusted server gateway.
+
+## 5. Memory, privacy, and knowledge handling
+
+- Separate **data scope**, **privacy level**, **user role**, **certainty**, and **validity**. They are not interchangeable.
+- Personal memories and private conversations are account-owner-only. Club managers/teachers do not get blanket access to all personal conversations or private personal memory.
+- Shared club/band knowledge is separate from personal memory and should retain provenance/source, certainty, validity, and author/owner.
+- Personal-to-shared knowledge is a proposal/confirmation workflow, not silent auto-sharing.
+- AI-suggested corrections to shared records must be confirmed by the responsible person before they become authoritative.
+- Sensitive, ambiguous, or high-impact personal information should not be automatically promoted to shared records.
+- "Stop referencing/forget" and physical deletion are separate operations. A suppression record can stop use without claiming that the underlying source was erased.
+- Conversation retention/compaction duration and some automatic memory thresholds remain open unless a later direct decision is recorded.
+
+## 6. External source-of-truth and records
+
+- Existing teacher-managed Google Sheets/setlists remain the source of truth. Raimei must not overwrite, edit, duplicate, or silently replace those records.
+- Google Sheets integration is intended to be read-only/automatic sync. That sync is not yet implemented.
+- Accordingly, the app timetable UI and Firestore mirror are read-only. Do not reintroduce client-side timetable creation/editing.
+- Equipment records need a proposal/correction flow: members can propose corrections and the responsible person finalizes them. Current implementation is incomplete and must not be mistaken for the final workflow.
+- Trouble handling keeps field restoration and investigation/cause conclusion as independent states. Do not collapse them into one completion flag.
+- PDF/document support must preserve the page's visual content (diagrams, tables, photos, wiring layouts). Text-only PDF extraction is not an acceptable substitute.
+- The current safe path stores original PDFs locally in browser IndexedDB and renders actual pages. Cloud Storage/Google Drive integration is not enabled; do not invent a working sync path.
+
+## 7. Notifications and operational roles
+
+- Notification priority (P0–P3) is separate from source, read/unread, mention, and completion state.
+- Red denotes administrator/management-originated notice; blue denotes Light-originated notice. Do not infer source from priority.
+- P0 notices are restricted to authorized teachers/system administrators and specifically permitted staff leads; not every staff member receives blanket P0 authority.
+- Read state and completion state are separate, independently managed fields.
+- AI-generated notices must use a trusted server path; a client cannot forge a Light-authored notice.
+
+## 8. Club and band rules — unresolved product decisions
+
+The 2026-11-22 decision/history audit explicitly left several band-management decisions unresolved. Current code is not proof of final approval.
+
+- Who has authority to formally create a band.
+- How the first bandmaster is chosen, including who may vote and whether a teacher confirms the result.
+- The minimum participation/quorum and tie-handling rule for a first-master election.
+- Whether a band can have one or multiple masters at once.
+- The exceptional master replacement/absence process.
+- Who approves memberships after the ordinary recruitment window closes.
+
+Known related constraints:
+- A submaster role was rejected in the decision audit.
+- A user can have zero, one, or multiple band memberships; club membership and band membership are separate.
+- Band join requests are pending until approved by an authorized band authority. Pending status grants no band data access.
+- Bands and role assignments do not roll over automatically to the next academic year.
+- Separate operational staff roles (PA, roadie, promoter, lighting, etc.) are not the same thing as bandmaster authority.
+- The current code contains a provisional band request/approval and first-master election workflow. Keep it marked provisional; do not present its requester authority, majority/tie logic, or teacher finalization as user-approved until explicitly confirmed.
+
+## 9. Current known implementation / next work
+
+- Existing-account Auth adapter and UID-first profile path exist, but real login against the published rules has not been verified.
+- Gateway code includes token validation, membership checks, server-side prompts/history, fixed Gemma 4 model routing, and explicit AI enable gate. Worker deployment and real provider verification remain outstanding.
+- Personal conversation/memory and encrypted backup-vault paths exist; no real data migration has been run.
+- PDF original storage/rendering is local-only; image/diagram comprehension and cross-device document sync remain incomplete.
+- Band/equipment/trouble/event/knowledge modules exist in differing maturity levels; do not treat their current UI as confirmation of unresolved product decisions.
+- Timetable write UI, write function, and proposed timetable Rules permission have been removed/disabled to preserve the Google Sheets source of truth.
+- Current CI has synthetic tests only. A passing synthetic fixture is not proof that the exact 2026-12-22 published Rules have passed the Firestore Emulator.
+- No phone acceptance test has been completed.
+- Never merge PR #4, publish the combined Rules, deploy the Worker, set Firebase config, or enable AI without the user's explicit action.
+
+## 10. Guardrail for future changes
+
+Before editing a feature:
+1. Locate the latest explicit decision and any later correction.
+2. Compare it with the current branch implementation and test assumptions.
+3. Mark any old behavior as superseded rather than restoring it.
+4. Change code, tests, Rules, PWA cache, and documentation together where they represent the same behavior.
+5. Verify all relevant CI checks and state exactly what was and was not tested.
+6. Ask the user only when a genuinely unresolved product decision or a user-side Console/device action blocks safe progress.
