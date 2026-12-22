@@ -97,6 +97,15 @@ beforeEach(async () => {
     await setDoc(doc(db, "clubs/club-a/bands/band-a/members/member-uid"), {
       uid: "member-uid", status: "active", role: "master"
     });
+    await setDoc(doc(db, "clubs/club-a/bands/band-a/members/new-band-joiner-uid"), {
+      uid: "new-band-joiner-uid", status: "active", role: "member"
+    });
+    await setDoc(doc(db, "clubs/club-a/bands/band-a/equipment/mixer-1"), {
+      name: "Main Mixer", category: "PA", manufacturer: "Example", model: "M-8",
+      location: "Locker A", notes: "", status: "available",
+      createdByUid: "teacher-uid", updatedByUid: "teacher-uid",
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
     await setDoc(doc(db, "clubs/club-a/bands/band-a/knowledge/band-note"), {
       title: "Stage setup", details: "Synthetic band note", tags: ["stage"],
       source: "Synthetic fixture", certainty: "confirmed", validity: "current",
@@ -231,6 +240,38 @@ test("only an active bandmaster or club manager can atomically approve a band jo
 
   const normalMember = env.authenticatedContext("new-band-joiner-uid").firestore();
   await assertSucceeds(getDoc(doc(normalMember, "clubs/club-a/bands/band-a/members/new-band-joiner-uid")));
+});
+
+test("band members can propose equipment corrections and existing bandmasters finalize them atomically", async () => {
+  const proposer = env.authenticatedContext("new-band-joiner-uid").firestore();
+  const proposalRef = doc(proposer, "clubs/club-a/bands/band-a/equipment_proposals/p1");
+  await assertSucceeds(setDoc(proposalRef, {
+    equipmentId: "mixer-1", changes: { location: "Locker B" },
+    comment: "Moved after rehearsal", proposedByUid: "new-band-joiner-uid",
+    status: "pending", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const selfApproval = writeBatch(proposer);
+  selfApproval.update(proposalRef, {
+    status: "approved", reviewedByUid: "new-band-joiner-uid",
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  selfApproval.update(doc(proposer, "clubs/club-a/bands/band-a/equipment/mixer-1"), {
+    location: "Locker B", updatedByUid: "new-band-joiner-uid", updatedAt: Timestamp.now()
+  });
+  await assertFails(selfApproval.commit());
+
+  const master = env.authenticatedContext("member-uid").firestore();
+  const now = Timestamp.now();
+  const approval = writeBatch(master);
+  approval.update(doc(master, "clubs/club-a/bands/band-a/equipment_proposals/p1"), {
+    status: "approved", reviewedByUid: "member-uid",
+    reviewedAt: now, updatedAt: now
+  });
+  approval.update(doc(master, "clubs/club-a/bands/band-a/equipment/mixer-1"), {
+    location: "Locker B", updatedByUid: "member-uid", updatedAt: now
+  });
+  await assertSucceeds(approval.commit());
 });
 
 test("the existing timetable mirror is readable but no client can write to it", async () => {
