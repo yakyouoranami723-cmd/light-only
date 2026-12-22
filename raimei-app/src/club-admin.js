@@ -10,18 +10,20 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
+import { hasLegacyAdminGrant } from "./admin-compat.js";
 
 async function assertClubManager() {
   requireFirebase();
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error("ログイン状態を確認できません。");
-  const [memberSnapshot, adminSnapshot] = await Promise.all([
+  const [memberSnapshot, adminSnapshot, legacyAdmin] = await Promise.all([
     getDoc(doc(db, "clubs", raimeiClub.id, "members", uid)),
-    getDoc(doc(db, "system_admins", uid))
+    getDoc(doc(db, "system_admins", uid)),
+    hasLegacyAdminGrant(uid)
   ]);
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
   const admin = adminSnapshot.exists() ? adminSnapshot.data() : null;
-  const allowed = admin?.enabled === true && admin?.role === "system_admin";
+  const allowed = legacyAdmin || (admin?.enabled === true && admin?.role === "system_admin");
   const clubRole = member?.status === "active" && ["teacher", "club_admin"].includes(member?.role);
   if (!allowed && !clubRole) throw new Error("部活管理者権限がありません。");
   return uid;
