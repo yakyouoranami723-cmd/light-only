@@ -6,9 +6,12 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, "..", "src");
-const [auth, admin] = await Promise.all([
+const [auth, admin, compat, bands, packageJson] = await Promise.all([
   readFile(path.join(src, "auth.js"), "utf8"),
-  readFile(path.join(src, "club-admin.js"), "utf8")
+  readFile(path.join(src, "club-admin.js"), "utf8"),
+  readFile(path.join(src, "admin-compat.js"), "utf8"),
+  readFile(path.join(src, "bands.js"), "utf8"),
+  readFile(path.join(here, "..", "package.json"), "utf8")
 ]);
 
 test("legacy sign-in reuses Auth identity without reading legacy profile or membership paths", () => {
@@ -40,7 +43,7 @@ test("only a club manager can approve a pending request into active membership",
   assert.match(flow, /requestSnapshot\.data\(\)\?\.status !== "pending"/);
   assert.match(flow, /if \(decision === "approved"\)/);
   assert.match(flow, /status: "active"/);
-  assert.match(flow, /batch\.set\(memberRef, memberData, \{ merge: true \}\)/);
+  assert.match(flow, /batch\.set\(memberRef, memberData\);/);
 });
 
 
@@ -50,4 +53,33 @@ test("approval never overwrites an existing membership document", () => {
   assert.match(admin, /既存の所属記録があるため、自動上書きせず停止しました/);
   assert.match(admin, /batch\.set\(memberRef, memberData\);/);
   assert.doesNotMatch(admin, /batch\.set\(memberRef, memberData, \{ merge: true \}\)/);
+});
+
+
+test("legacy admin compatibility reads only the signed-in UID's enabled admin grant", () => {
+  assert.match(compat, /doc\(db, "light_admins", uid\)/);
+  assert.match(compat, /snapshot\.data\(\)\?\.enabled === true/);
+  assert.match(compat, /error\?\.code === "permission-denied"/);
+  assert.doesNotMatch(compat, /light_users|light_band_members|light_bands|setDoc|updateDoc|deleteDoc/);
+});
+
+test("account and club moderation capability state includes the legacy admin grant", () => {
+  const start = auth.indexOf("export async function getOwnAccountState");
+  assert.ok(start >= 0);
+  const flow = auth.slice(start);
+  assert.match(flow, /hasLegacyAdminGrant\(user\.uid\)/);
+  assert.match(flow, /isSystemAdmin: legacyAdmin \|\|/);
+  assert.match(admin, /hasLegacyAdminGrant\(uid\)/);
+  assert.match(admin, /legacyAdmin \|\| \(admin\?\.enabled === true/);
+});
+
+test("band moderation accepts the same legacy admin bridge without granting legacy members admin rights", () => {
+  assert.match(bands, /hasLegacyAdminGrant\(uid\)/);
+  assert.match(bands, /if \(!legacyAdmin &&/);
+  assert.doesNotMatch(bands, /light_band_members/);
+});
+
+test("admin compatibility module is included in the automated syntax check", () => {
+  const scripts = JSON.parse(packageJson).scripts;
+  assert.match(scripts.check, /node --check src\/admin-compat\.js/);
 });
