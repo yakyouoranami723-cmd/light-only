@@ -265,7 +265,24 @@ function raimeiSignedIn() {
         // Active club members can see the club directory, but not private user profiles.
         allow get: if raimeiSelf(memberUid) || raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
         allow list: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
-        allow create, update, delete: if raimeiClubManager(clubId);
+
+        // A manager may create only a basic member record, and only in the same
+        // atomic write that approves that person's own pending club request.
+        // Teacher/club_admin provisioning remains an Admin-SDK operation.
+        allow create: if raimeiClubManager(clubId)
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdByUid == request.auth.uid
+          && raimeiValidText(request.resource.data.displayName, 80)
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.userUid == memberUid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.reviewedByUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.displayName == request.resource.data.displayName;
+        allow update, delete: if false;
       }
 
       match /join_requests/{requestUid} {
@@ -291,6 +308,17 @@ function raimeiSignedIn() {
           && request.resource.data.userUid == resource.data.userUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
           && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedByUid == request.auth.uid
+          && (
+            request.resource.data.status == 'rejected'
+            || (
+              request.resource.data.status == 'approved'
+              && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid))
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.role == 'member'
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.createdByUid == request.auth.uid
+            )
+          )
         );
         allow delete: if false;
       }
@@ -313,7 +341,16 @@ function raimeiSignedIn() {
           && request.resource.data.requestedByUid == resource.data.requestedByUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt', 'bandId'])
           && request.resource.data.status in ['approved', 'rejected']
-          && request.resource.data.reviewedByUid == request.auth.uid;
+          && request.resource.data.reviewedByUid == request.auth.uid
+          && (
+            request.resource.data.status == 'rejected'
+            || (
+              request.resource.data.status == 'approved'
+              && request.resource.data.bandId is string
+              && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId))
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId)).data.sourceRequestId == requestId
+            )
+          );
         allow delete: if false;
       }
 
@@ -348,18 +385,10 @@ function raimeiSignedIn() {
       }
 
       match /timetables/{entryId} {
+        // The existing teacher-managed Google Sheet remains the source of truth.
+        // Firestore entries are a read-only mirror until a verified read-only sync exists.
         allow read: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
-        allow create: if raimeiClubManager(clubId)
-          && request.resource.data.keys().hasOnly(['title', 'startAt', 'endAt', 'location', 'note', 'createdByUid', 'createdAt', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['title', 'startAt', 'endAt', 'location', 'note', 'createdByUid', 'createdAt', 'updatedAt'])
-          && request.resource.data.createdByUid == request.auth.uid
-          && raimeiValidText(request.resource.data.title, 120)
-          && request.resource.data.startAt is timestamp
-          && request.resource.data.endAt is timestamp
-          && request.resource.data.endAt > request.resource.data.startAt
-          && raimeiValidText(request.resource.data.location, 200)
-          && raimeiValidText(request.resource.data.note, 1000);
-        allow update, delete: if false;
+        allow create, update, delete: if false;
       }
 
       match /audit_logs/{logId} {
@@ -369,16 +398,26 @@ function raimeiSignedIn() {
 
       match /bands/{bandId} {
         allow read: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+        // A band can only be created as the result of an approved band request.
+        // The manager's approval and the band document must be committed atomically.
         allow create: if raimeiClubManager(clubId)
-          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'sourceRequestId', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'sourceRequestId', 'createdAt', 'updatedAt'])
           && request.resource.data.bandId == bandId
           && raimeiValidText(request.resource.data.name, 80)
           && raimeiValidText(request.resource.data.description, 1000)
           && request.resource.data.status == 'active'
           && request.resource.data.createdByUid is string
           && request.resource.data.masterUid == null
-          && request.resource.data.masterElectionStatus == 'open';
+          && request.resource.data.masterElectionStatus == 'open'
+          && request.resource.data.sourceRequestId is string
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.bandId == bandId
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.reviewedByUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.requestedByUid == request.resource.data.createdByUid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.name == request.resource.data.name
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.description == request.resource.data.description;
         allow update: if (
           raimeiBandManager(clubId, bandId)
           && resource.data.status == 'active'
@@ -404,15 +443,34 @@ function raimeiSignedIn() {
         match /members/{memberUid} {
           allow get: if raimeiSelf(memberUid) || raimeiBandManager(clubId, bandId);
           allow list: if raimeiActiveBandMember(clubId, bandId) || raimeiBandManager(clubId, bandId);
-          allow create: if (raimeiClubManager(clubId) || raimeiBandManager(clubId, bandId))
+          allow create: if raimeiClubManager(clubId)
             && raimeiBandIsActive(clubId, bandId)
-            && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
-            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+            && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid))
+            && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid)).data.status == 'active'
+            && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'sourceRequestId', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid'])
             && request.resource.data.uid == memberUid
             && raimeiValidText(request.resource.data.displayName, 80)
             && request.resource.data.role == 'member'
             && request.resource.data.status == 'active'
-            && request.resource.data.createdByUid == request.auth.uid;
+            && request.resource.data.createdByUid == request.auth.uid
+            && (
+              (
+                existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid)).data.userUid == memberUid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid)).data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/join_requests/$(memberUid)).data.reviewedByUid == request.auth.uid
+              ) || (
+                request.resource.data.sourceRequestId is string
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.bandId == bandId
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.reviewedByUid == request.auth.uid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.proposedMemberUids.hasAny([memberUid])
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.sourceRequestId == request.resource.data.sourceRequestId
+              )
+            );
           allow update: if raimeiClubManager(clubId)
             && raimeiBandIsActive(clubId, bandId)
             && request.resource.data.uid == resource.data.uid
@@ -430,7 +488,8 @@ function raimeiSignedIn() {
                 && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
                 && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid != memberUid)
             );
-          allow delete: if raimeiClubManager(clubId) && raimeiBandIsActive(clubId, bandId);
+          // Membership is never removed through the student client. Archive/revoke workflow needs an audited path.
+          allow delete: if false;
         }
 
         match /bandmaster_votes/{voterUid} {
@@ -474,6 +533,18 @@ function raimeiSignedIn() {
             && request.resource.data.userUid == resource.data.userUid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
             && request.resource.data.status in ['approved', 'rejected']
+            && request.resource.data.reviewedByUid == request.auth.uid
+            && (
+              request.resource.data.status == 'rejected'
+              || (
+                request.resource.data.status == 'approved'
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.uid == requestUid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.status == 'active'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.role == 'member'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.createdByUid == request.auth.uid
+              )
+            )
           );
           allow delete: if false;
         }
