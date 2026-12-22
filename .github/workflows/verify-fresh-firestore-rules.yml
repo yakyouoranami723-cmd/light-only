@@ -1,15 +1,18 @@
-name: Verify fresh Firebase Firestore rules
+name: Verify Firestore rules (fresh and existing-project compatibility)
 
 on:
   pull_request:
     paths:
       - 'fresh-firebase/**'
+      - 'existing-project-rules/**'
       - '.github/workflows/verify-fresh-firestore-rules.yml'
   push:
     branches:
       - 'raimei/fresh-firebase-foundation'
+      - 'raimei/app-rebuild-2026-12-14'
     paths:
       - 'fresh-firebase/**'
+      - 'existing-project-rules/**'
       - '.github/workflows/verify-fresh-firestore-rules.yml'
   workflow_dispatch:
 
@@ -34,4 +37,4 @@ jobs:
 
       - name: Run Firestore Rules Emulator tests
         working-directory: fresh-firebase
-        run: npx firebase-tools emulators:exec --project demo-raimei-fresh-rules --only firestore "npm run test:rules"
+        run: npx firebase-tools emulators:exec --project demo-raimei-existing-rules --only firestore "npm run test:rules"
