@@ -35,6 +35,18 @@ jobs:
         working-directory: fresh-firebase
         run: npm install --no-audit --no-fund
 
-      - name: Run Firestore Rules Emulator tests
+      - name: Run Firestore Rules Emulator tests and capture output
         working-directory: fresh-firebase
-        run: npx firebase-tools emulators:exec --project demo-raimei-fresh-rules --only firestore "npm run test:rules"
+        run: |
+          set +e
+          npx firebase-tools emulators:exec --project demo-raimei-fresh-rules --only firestore "npm run test:rules" 2>&1 | tee "$RUNNER_TEMP/firestore-rules-tests.log"
+          result=${PIPESTATUS[0]}
+          exit "$result"
+
+      - name: Upload Firestore Rules test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firestore-rules-test-log
+          path: ${{ runner.temp }}/firestore-rules-tests.log
+          if-no-files-found: ignore
