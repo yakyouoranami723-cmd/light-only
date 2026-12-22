@@ -82,13 +82,16 @@ export function composeExistingProjectRules(baseRules, overlayRules) {
   for (const marker of requiredBaseMarkers) {
     if (!baseRules.includes(marker)) throw new Error("UNEXPECTED_BASE_RULES_MISSING:" + marker);
   }
-  for (const marker of [
-    "rules_version",
-    "service cloud.firestore",
-    "match /databases/{database}/documents",
-    "match /light_"
-  ]) {
-    if (overlayRules.includes(marker)) throw new Error("OVERLAY_CONTAINS_FORBIDDEN_WRAPPER_OR_LEGACY_PATH:" + marker);
+  const forbiddenOverlayDeclarations = [
+    ["rules_version", /^\\s*rules_version\\s*=/m],
+    ["service cloud.firestore", /^\\s*service\\s+cloud\\.firestore\\b/m],
+    ["documents match wrapper", /^\\s*match\\s+\\/databases\\/\\{database\\}\\/documents\\b/m],
+    ["legacy light_* match", /^\\s*match\\s+\\/light_/m]
+  ];
+  for (const [label, pattern] of forbiddenOverlayDeclarations) {
+    if (pattern.test(overlayRules)) {
+      throw new Error("OVERLAY_CONTAINS_FORBIDDEN_WRAPPER_OR_LEGACY_PATH:" + label);
+    }
   }
   if (!overlayRules.includes("function raimeiSystemAdmin()") ||
       !overlayRules.includes("return isAdmin() ||") ||
