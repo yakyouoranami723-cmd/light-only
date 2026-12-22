@@ -309,7 +309,16 @@ service cloud.firestore {
           && request.resource.data.requestedByUid == resource.data.requestedByUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt', 'bandId'])
           && request.resource.data.status in ['approved', 'rejected']
-          && request.resource.data.reviewedByUid == request.auth.uid;
+          && request.resource.data.reviewedByUid == request.auth.uid
+          && (
+            request.resource.data.status == 'rejected'
+            || (
+              request.resource.data.status == 'approved'
+              && request.resource.data.bandId is string
+              && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId))
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId)).data.sourceRequestId == requestId
+            )
+          );
         allow delete: if false;
       }
 
@@ -357,15 +366,23 @@ service cloud.firestore {
       match /bands/{bandId} {
         allow read: if activeClubMember(clubId) || systemAdmin();
         allow create: if clubManager(clubId)
-          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'sourceRequestId', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'sourceRequestId', 'createdAt', 'updatedAt'])
           && request.resource.data.bandId == bandId
           && validText(request.resource.data.name, 80)
           && validText(request.resource.data.description, 1000)
           && request.resource.data.status == 'active'
           && request.resource.data.createdByUid is string
           && request.resource.data.masterUid == null
-          && request.resource.data.masterElectionStatus == 'pending_policy';
+          && request.resource.data.masterElectionStatus == 'pending_policy'
+          && request.resource.data.sourceRequestId is string
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.bandId == bandId
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.reviewedByUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.requestedByUid == request.resource.data.createdByUid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.name == request.resource.data.name
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.description == request.resource.data.description;
         // Master assignment is disabled until the club's election/appointment
         // policy is explicitly decided by the user.
         allow update: if bandManager(clubId, bandId)
@@ -440,6 +457,18 @@ service cloud.firestore {
             && request.resource.data.userUid == resource.data.userUid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
             && request.resource.data.status in ['approved', 'rejected']
+            && request.resource.data.reviewedByUid == request.auth.uid
+            && (
+              request.resource.data.status == 'rejected'
+              || (
+                request.resource.data.status == 'approved'
+                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid))
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.uid == requestUid
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.status == 'active'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.role == 'member'
+                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.createdByUid == request.auth.uid
+              )
+            )
           );
           allow delete: if false;
         }
