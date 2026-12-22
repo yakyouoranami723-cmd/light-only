@@ -209,66 +209,6 @@ export async function listBandMembers(bandId) {
   return snapshot.docs.map((item) => ({ uid: item.id, ...item.data() }));
 }
 
-export async function getOwnBandVote(bandId) {
-  const uid = currentUid();
-  const snapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "bandmaster_votes", uid));
-  return snapshot.exists() ? snapshot.data() : null;
-}
-
-export async function castBandmasterVote(bandId, candidateUid) {
-  const uid = currentUid();
-  if (!bandId || !candidateUid) throw new Error("投票先を選択してください。");
-  await setDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId, "bandmaster_votes", uid), {
-    voterUid: uid,
-    candidateUid,
-    createdAt: serverTimestamp()
-  });
-}
-
-export async function listBandVotes(bandId) {
-  await requireClubManager();
-  const q = query(
-    collection(db, "clubs", raimeiClub.id, "bands", bandId, "bandmaster_votes"),
-    limit(200)
-  );
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
-}
-
-export async function finalizeBandmasterElection(bandId) {
-  const reviewerUid = await requireClubManager();
-  const bandRef = doc(db, "clubs", raimeiClub.id, "bands", bandId);
-  const bandSnapshot = await getDoc(bandRef);
-  if (!bandSnapshot.exists() || bandSnapshot.data().status !== "active" || bandSnapshot.data().masterUid || bandSnapshot.data().masterElectionStatus !== "open") {
-    throw new Error("初代バンマス選出の対象ではありません。");
-  }
-  const [votes, activeMembers] = await Promise.all([listBandVotes(bandId), listBandMembers(bandId)]);
-  const activeUids = new Set(activeMembers.map((member) => member.uid));
-  const validVotes = votes.filter((vote) => activeUids.has(vote.id) && activeUids.has(vote.candidateUid));
-  if (!validVotes.length) throw new Error("有効な投票がまだありません。");
-  const counts = new Map();
-  for (const vote of validVotes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  if (sorted.length > 1 && sorted[0][1] === sorted[1][1]) {
-    return { tie: true, topVotes: sorted[0][1] };
-  }
-  const [candidateUid, voteCount] = sorted[0];
-  const candidateRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", candidateUid);
-  const candidateSnapshot = await getDoc(candidateRef);
-  if (!candidateSnapshot.exists() || candidateSnapshot.data().status !== "active") {
-    throw new Error("最多得票者が現在のバンドメンバーではありません。");
-  }
-  const batch = writeBatch(db);
-  batch.update(candidateRef, { role: "master", updatedAt: serverTimestamp() });
-  batch.update(bandRef, {
-    masterUid: candidateUid,
-    masterElectionStatus: "elected",
-    updatedAt: serverTimestamp()
-  });
-  await batch.commit();
-  return { tie: false, candidateUid, voteCount, reviewerUid };
-}
-
 export async function submitBandJoinRequest(bandId) {
   const uid = currentUid();
   const bandSnapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "bands", bandId));
