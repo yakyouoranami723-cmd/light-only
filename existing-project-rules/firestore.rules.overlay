@@ -418,26 +418,12 @@ function raimeiSignedIn() {
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.requestedByUid == request.resource.data.createdByUid
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.name == request.resource.data.name
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.description == request.resource.data.description;
-        allow update: if (
-          raimeiBandManager(clubId, bandId)
+        // Master assignment remains disabled until the club's election/appointment
+        // policy is explicitly decided. Managers can edit metadata or archive only.
+        allow update: if raimeiBandManager(clubId, bandId)
           && resource.data.status == 'active'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'status', 'updatedAt'])
-          && request.resource.data.status in ['active', 'archived']
-        ) || (
-          raimeiClubManager(clubId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['masterUid', 'masterElectionStatus', 'updatedAt'])
-          && request.resource.data.masterUid is string
-          && resource.data.status == 'active'
-          && resource.data.masterUid == null
-          && resource.data.masterElectionStatus == 'open'
-          && request.resource.data.masterElectionStatus == 'elected'
-          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid))
-          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.role == 'master'
-          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.masterUid)).data.status == 'active'
-          && (resource.data.masterUid == null
-            || resource.data.masterUid == request.resource.data.masterUid
-            || getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(resource.data.masterUid)).data.role == 'member')
-        );
+          && request.resource.data.status in ['active', 'archived'];
         allow delete: if false;
 
         match /members/{memberUid} {
@@ -474,38 +460,12 @@ function raimeiSignedIn() {
           allow update: if raimeiClubManager(clubId)
             && raimeiBandIsActive(clubId, bandId)
             && request.resource.data.uid == resource.data.uid
-            && request.resource.data.role in ['member', 'master']
-            && request.resource.data.status == 'active'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt'])
-            && (
-              request.resource.data.role == resource.data.role
-              || (request.resource.data.role == 'master'
-                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
-                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid == memberUid
-                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected')
-              || (resource.data.role == 'master'
-                && request.resource.data.role == 'member'
-                && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId))
-                && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid != memberUid)
-            );
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+            && raimeiValidText(request.resource.data.displayName, 80);
           // Membership is never removed through the student client. Archive/revoke workflow needs an audited path.
           allow delete: if false;
-        }
-
-        match /bandmaster_votes/{voterUid} {
-          allow get: if raimeiSelf(voterUid) || raimeiBandManager(clubId, bandId);
-          allow list: if raimeiBandManager(clubId, bandId);
-          allow create: if raimeiSelf(voterUid)
-            && raimeiActiveBandMember(clubId, bandId)
-            && raimeiBandIsActive(clubId, bandId)
-            && request.resource.data.keys().hasOnly(['voterUid', 'candidateUid', 'createdAt'])
-            && request.resource.data.keys().hasAll(['voterUid', 'candidateUid', 'createdAt'])
-            && request.resource.data.voterUid == voterUid
-            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'open'
-            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid == null
-            && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.candidateUid))
-            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.resource.data.candidateUid)).data.status == 'active';
-          allow update, delete: if false;
         }
 
         match /join_requests/{requestUid} {
