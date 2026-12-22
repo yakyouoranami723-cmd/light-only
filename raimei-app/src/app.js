@@ -31,7 +31,6 @@ import { listOwnNotifications, markNotificationCompleted, markNotificationRead }
 import {
   listActiveClubMembers, listBands, listMyBandRequests, listPendingBandRequests,
   reviewBandRequest, submitBandRequest, getOwnBandMembership, listBandMembers,
-  getOwnBandVote, castBandmasterVote, listBandVotes, finalizeBandmasterElection,
   submitBandJoinRequest, getOwnBandJoinRequest, listPendingBandJoinRequests,
   reviewBandJoinRequest
 } from "./bands.js";
@@ -1250,7 +1249,7 @@ async function refreshPendingBandRequests() {
           button.disabled = true;
           try {
             const result = await reviewBandRequest({ requestId: request.id, decision });
-            setStatus(decision === "approved" ? "バンドを作成しました。初代バンマスの投票が必要です。" : "結成申請を却下しました。");
+            setStatus(decision === "approved" ? "バンドを作成しました。初代バンマスの決め方が未確定のため、加入受付は保留中です。" : "結成申請を却下しました。");
             if (result.bandId) await refreshBands();
             await refreshPendingBandRequests();
           } catch (error) {
@@ -1296,7 +1295,7 @@ async function refreshBands() {
       const card = makeElement("article", "memory-card band-card");
       card.append(
         makeElement("strong", "", band.name || "名称未設定"),
-        makeElement("p", "", band.masterUid ? "バンマス選出済み" : "初代バンマス選出中"),
+        makeElement("p", "", band.masterUid ? "バンマス決定済み" : "バンマス決定待ち"),
         makeElement("small", "", membership?.status === "active"
           ? (membership.role === "master" ? "所属中 / バンマス" : "所属中 / メンバー")
           : (isTeacher ? "先生・管理者として閲覧中" : "未所属"))
@@ -1319,31 +1318,12 @@ async function refreshBands() {
       }
 
       if (membership?.status === "active" && !band.masterUid) {
-        const ownVote = await getOwnBandVote(band.id);
-        const voting = makeElement("div", "band-voting");
-        voting.append(makeElement("small", "", ownVote
-          ? "投票済み: " + (members.find((item) => item.uid === ownVote.candidateUid)?.displayName || ownVote.candidateUid)
-          : "初代バンマスに投票"));
-        if (!ownVote) {
-          for (const candidate of members) {
-            const voteButton = makeElement("button", "", (candidate.displayName || candidate.uid) + " に投票");
-            voteButton.type = "button";
-            voteButton.addEventListener("click", async () => {
-              voteButton.disabled = true;
-              try {
-                await castBandmasterVote(band.id, candidate.uid);
-                setStatus("初代バンマスへの投票を記録しました。投票後の変更はできません。");
-                await refreshBands();
-              } catch (error) {
-                setStatus("投票できませんでした: " + (error?.message || error));
-                voteButton.disabled = false;
-              }
-            });
-            voting.append(voteButton);
-          }
-        }
-        card.append(voting);
-      } else if ((!membership?.status || membership.status !== "active") && !isTeacher) {
+        card.append(makeElement(
+          "small",
+          "hint",
+          "初代バンマスの決め方は未確定のため、選出・投票機能はまだ有効化していません。"
+        ));
+      }else if ((!membership?.status || membership.status !== "active") && !isTeacher) {
         if (!band.masterUid) {
           card.append(makeElement("small", "", "初代バンマス選出後に加入申請できます。"));
         } else {
@@ -1404,44 +1384,11 @@ async function refreshBands() {
       }
 
       if (isTeacher && !band.masterUid) {
-        const election = makeElement("div", "band-election");
-        try {
-          const votes = await listBandVotes(band.id);
-          const activeMembers = bandMembers;
-          const activeUids = new Set(activeMembers.map((member) => member.uid));
-          const validVotes = votes.filter((vote) => activeUids.has(vote.id) && activeUids.has(vote.candidateUid));
-          const counts = new Map();
-          for (const vote of validVotes) counts.set(vote.candidateUid, (counts.get(vote.candidateUid) || 0) + 1);
-          const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-          election.append(makeElement("small", "", ranked.length
-            ? "投票集計: " + ranked.map(([uid, count]) => uid + " " + count + "票").join(" / ")
-            : "まだ投票はありません。"));
-          const hasUniqueWinner = ranked.length > 0 && (ranked.length === 1 || ranked[0][1] > ranked[1][1]);
-          if (hasUniqueWinner) {
-            const button = makeElement("button", "", "最多得票者を初代バンマスに確定");
-            button.type = "button";
-            button.addEventListener("click", async () => {
-              button.disabled = true;
-              try {
-                const result = await finalizeBandmasterElection(band.id);
-                if (result.tie) setStatus("同票のため確定できません。投票同票時の運用ルールが未設定です。");
-                else {
-                  setStatus("初代バンマスを確定しました。");
-                  await refreshBands();
-                }
-              } catch (error) {
-                setStatus("バンマスを確定できませんでした: " + (error?.message || error));
-                button.disabled = false;
-              }
-            });
-            election.append(button);
-          } else if (ranked.length > 1 && ranked[0][1] === ranked[1][1]) {
-            election.append(makeElement("small", "", "同票のため確定を停止中。"));
-          }
-        } catch (error) {
-          election.append(makeElement("small", "", "投票集計を読み込めません: " + (error?.message || error)));
-        }
-        card.append(election);
+        card.append(makeElement(
+          "small",
+          "hint",
+          "初代バンマスの決定方法（選出権限・投票方式・承認者）は未確定です。決定後に機能を有効化します。"
+        ));
       }
 
       if (membership?.status === "active" || isTeacher) {
