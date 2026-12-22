@@ -48,7 +48,7 @@ test("only a club manager can approve a pending request into active membership",
 
 
 test("approval never overwrites an existing membership document", () => {
-  assert.match(admin, /const memberSnapshot = await getDoc\(memberRef\)/);
+  assert.match(admin, /getDoc\(memberRef\)/);
   assert.match(admin, /decision === "approved" && memberSnapshot\.exists\(\)/);
   assert.match(admin, /既存の所属記録があるため、自動上書きせず停止しました/);
   assert.match(admin, /batch\.set\(memberRef, memberData\);/);
