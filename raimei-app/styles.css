@@ -121,6 +121,16 @@ footer{text-align:center;color:#8190a0;font-size:.76rem;line-height:1.6;padding:
 .band-equipment-form,.band-trouble-form{display:grid;gap:7px;padding:10px;border:1px solid #2e4050;border-radius:10px;background:#101923}
 .band-equipment-form input,.band-equipment-form textarea,.band-trouble-form input,.band-trouble-form textarea,.band-trouble-form select,.equipment-row select,.trouble-controls select,.trouble-controls textarea{width:100%;min-width:0;min-height:38px;padding:8px;border:1px solid #394e61;border-radius:8px;background:#0b121a;color:#eef4fa;font:inherit;font-size:.76rem}
 .band-equipment-form button,.band-trouble-form button,.trouble-controls button,.band-voting button,.band-pending-joins button{min-height:34px;padding:7px 10px;border:1px solid #52677d;border-radius:8px;background:#1b2a39;color:#edf4fb;font-size:.74rem}
+.equipment-correction-form,.equipment-proposal-review{display:grid;gap:7px;margin-top:8px;padding:9px;border:1px solid #34485b;border-radius:9px;background:#111b25}
+.equipment-correction-form input,.equipment-correction-form textarea,.equipment-correction-form select{width:100%;min-width:0;min-height:36px;padding:7px;border:1px solid #394e61;border-radius:8px;background:#0b121a;color:#eef4fa;font:inherit;font-size:.74rem}
+.equipment-correction-form button,.equipment-proposal-actions button{min-height:34px;padding:7px 10px;border:1px solid #52677d;border-radius:8px;background:#1b2a39;color:#edf4fb;font-size:.74rem}
+.equipment-proposal-review>strong{font-size:.78rem;color:#d4e1ee}
+.equipment-proposal-row{display:grid;gap:5px;padding:9px;border:1px solid #2d3d4d;border-radius:8px;background:#0d151e}
+.equipment-proposal-row p{margin:0;font-size:.74rem;line-height:1.5;overflow-wrap:anywhere}
+.equipment-proposal-actions{display:flex;gap:7px}
+.equipment-proposal-actions button{flex:1}
+.equipment-proposal-actions button:first-child{background:#263b4f;border-color:#637e99}
+@media(max-width:390px){.equipment-proposal-actions{display:grid;grid-template-columns:1fr 1fr}}
 .equipment-row,.trouble-row{display:grid;gap:6px;padding:10px;border:1px solid #2d3d4d;border-radius:10px;background:#101821}
 .equipment-row strong,.trouble-row strong{font-size:.8rem;overflow-wrap:anywhere}
 .equipment-row small,.trouble-row small{color:#aebdcd;font-size:.7rem;line-height:1.5;overflow-wrap:anywhere}
