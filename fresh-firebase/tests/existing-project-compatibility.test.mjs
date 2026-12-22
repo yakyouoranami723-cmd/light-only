@@ -85,6 +85,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "clubs/club-a/members/new-band-joiner-uid"), {
       uid: "new-band-joiner-uid", status: "active", role: "member"
     });
+    await setDoc(doc(db, "clubs/club-a/members/pending-band-applicant-uid"), {
+      uid: "pending-band-applicant-uid", status: "active", role: "member"
+    });
     await setDoc(doc(db, "clubs/club-a/knowledge/known-note"), {
       title: "PA basics", details: "Signal flow", tags: ["PA"],
       source: "Synthetic fixture", certainty: "confirmed", validity: "current",
@@ -207,39 +210,39 @@ test("a band manager cannot create arbitrary band members or bands outside appro
 });
 
 test("only an active bandmaster or club manager can atomically approve a band join", async () => {
-  const applicant = env.authenticatedContext("new-band-joiner-uid").firestore();
-  const requestRef = doc(applicant, "clubs/club-a/bands/band-a/join_requests/new-band-joiner-uid");
+  const applicant = env.authenticatedContext("pending-band-applicant-uid").firestore();
+  const requestRef = doc(applicant, "clubs/club-a/bands/band-a/join_requests/pending-band-applicant-uid");
   await assertSucceeds(setDoc(requestRef, {
-    userUid: "new-band-joiner-uid", status: "pending",
+    userUid: "pending-band-applicant-uid", status: "pending",
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 
   const selfApproval = writeBatch(applicant);
   selfApproval.update(requestRef, {
-    status: "approved", reviewedByUid: "new-band-joiner-uid",
+    status: "approved", reviewedByUid: "pending-band-applicant-uid",
     reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
-  selfApproval.set(doc(applicant, "clubs/club-a/bands/band-a/members/new-band-joiner-uid"), {
-    uid: "new-band-joiner-uid", displayName: "Joiner", role: "member", status: "active",
-    createdByUid: "new-band-joiner-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  selfApproval.set(doc(applicant, "clubs/club-a/bands/band-a/members/pending-band-applicant-uid"), {
+    uid: "pending-band-applicant-uid", displayName: "Joiner", role: "member", status: "active",
+    createdByUid: "pending-band-applicant-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
   await assertFails(selfApproval.commit());
 
   const master = env.authenticatedContext("member-uid").firestore();
-  const masterRequest = doc(master, "clubs/club-a/bands/band-a/join_requests/new-band-joiner-uid");
+  const masterRequest = doc(master, "clubs/club-a/bands/band-a/join_requests/pending-band-applicant-uid");
   const masterApproval = writeBatch(master);
   masterApproval.update(masterRequest, {
     status: "approved", reviewedByUid: "member-uid",
     reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
-  masterApproval.set(doc(master, "clubs/club-a/bands/band-a/members/new-band-joiner-uid"), {
-    uid: "new-band-joiner-uid", displayName: "Joiner", role: "member", status: "active",
+  masterApproval.set(doc(master, "clubs/club-a/bands/band-a/members/pending-band-applicant-uid"), {
+    uid: "pending-band-applicant-uid", displayName: "Joiner", role: "member", status: "active",
     createdByUid: "member-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
   await assertSucceeds(masterApproval.commit());
 
-  const normalMember = env.authenticatedContext("new-band-joiner-uid").firestore();
-  await assertSucceeds(getDoc(doc(normalMember, "clubs/club-a/bands/band-a/members/new-band-joiner-uid")));
+  const normalMember = env.authenticatedContext("pending-band-applicant-uid").firestore();
+  await assertSucceeds(getDoc(doc(normalMember, "clubs/club-a/bands/band-a/members/pending-band-applicant-uid")));
 });
 
 test("band members can propose equipment corrections and existing bandmasters finalize them atomically", async () => {
