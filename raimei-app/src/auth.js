@@ -16,6 +16,7 @@ import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
 import { validateDisplayName, validateEmail, validateJoinMessage, validatePassword } from "./validation.js";
 import { createLegacyLinkedProfile, deriveLegacyAuthEmail, normalizeLegacyPassphrase } from "./legacy-auth.js";
+import { hasLegacyAdminGrant } from "./admin-compat.js";
 
 function requireSignedInUser() {
   requireFirebase();
@@ -171,11 +172,12 @@ export async function submitClubJoinRequest(message = "") {
 
 export async function getOwnAccountState() {
   const user = requireSignedInUser();
-  const [profileSnapshot, memberSnapshot, adminSnapshot, joinSnapshot] = await Promise.all([
+  const [profileSnapshot, memberSnapshot, adminSnapshot, joinSnapshot, legacyAdmin] = await Promise.all([
     getDoc(doc(db, "users", user.uid)),
     getDoc(doc(db, "clubs", raimeiClub.id, "members", user.uid)),
     getDoc(doc(db, "system_admins", user.uid)),
-    getDoc(doc(db, "clubs", raimeiClub.id, "join_requests", user.uid))
+    getDoc(doc(db, "clubs", raimeiClub.id, "join_requests", user.uid)),
+    hasLegacyAdminGrant(user.uid)
   ]);
 
   const membership = memberSnapshot.exists() ? memberSnapshot.data() : null;
@@ -186,7 +188,7 @@ export async function getOwnAccountState() {
     profile: profileSnapshot.exists() ? profileSnapshot.data() : null,
     membership,
     joinRequest: joinSnapshot.exists() ? joinSnapshot.data() : null,
-    isSystemAdmin: admin?.enabled === true && admin?.role === "system_admin",
+    isSystemAdmin: legacyAdmin || (admin?.enabled === true && admin?.role === "system_admin"),
     isClubManager: membership?.status === "active" && ["teacher", "club_admin"].includes(membership?.role)
   };
 }
