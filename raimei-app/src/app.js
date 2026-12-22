@@ -2203,7 +2203,6 @@ async function renderSignedInUser(user) {
         : "一般アカウント";
     $("club-knowledge-form").hidden = !appState.canManageClub;
     $("announcement-form").hidden = !appState.canManageClub;
-    $("timetable-form").hidden = !appState.canManageClub;
     $("band-request-admin").hidden = !appState.canManageClub;
     $("admin-area").hidden = !appState.canManageClub;
     $("workspace-welcome").textContent = (account.profile?.displayName || "RAIMEI") + " さん";
