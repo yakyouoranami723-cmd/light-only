@@ -53,6 +53,12 @@ beforeEach(async () => {
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
     });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+      name: 'Main Mixer', category: 'PA', manufacturer: 'Example', model: 'M-8',
+      location: 'Locker A', notes: '', status: 'available',
+      createdByUid: 'teacher-uid-0001', updatedByUid: 'teacher-uid-0001',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/events/event-a'), {
       title: 'Test live', createdByUid: 'admin-uid-0001'
     });
@@ -63,6 +69,65 @@ beforeEach(async () => {
       title: 'Test notice', isRead: false, isCompleted: false
     });
   });
+});
+
+test('active band members can propose equipment corrections, but managers must finalize the matching update atomically', async () => {
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const proposalRef = doc(memberDb, 'clubs/club-a/bands/band-a/equipment_proposals/p1');
+  await assertSucceeds(setDoc(proposalRef, {
+    equipmentId: 'mixer-1', changes: { location: 'Locker B' }, comment: 'Relocated after rehearsal',
+    proposedByUid: 'member-uid-0001', status: 'pending',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const selfApproval = writeBatch(memberDb);
+  selfApproval.update(proposalRef, {
+    status: 'approved', reviewedByUid: 'member-uid-0001',
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  selfApproval.update(doc(memberDb, 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+    location: 'Locker B', updatedByUid: 'member-uid-0001', updatedAt: Timestamp.now()
+  });
+  await assertFails(selfApproval.commit());
+
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const mismatchTime = Timestamp.now();
+  const mismatchedApproval = writeBatch(teacherDb);
+  mismatchedApproval.update(doc(teacherDb, 'clubs/club-a/bands/band-a/equipment_proposals/p1'), {
+    status: 'approved', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: mismatchTime, updatedAt: mismatchTime
+  });
+  mismatchedApproval.update(doc(teacherDb, 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+    location: 'Wrong Locker', updatedByUid: 'teacher-uid-0001', updatedAt: mismatchTime
+  });
+  await assertFails(mismatchedApproval.commit());
+
+  const now = Timestamp.now();
+  const validApproval = writeBatch(teacherDb);
+  validApproval.update(doc(teacherDb, 'clubs/club-a/bands/band-a/equipment_proposals/p1'), {
+    status: 'approved', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: now, updatedAt: now
+  });
+  validApproval.update(doc(teacherDb, 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
+    location: 'Locker B', updatedByUid: 'teacher-uid-0001', updatedAt: now
+  });
+  await assertSucceeds(validApproval.commit());
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/bands/band-a/equipment/mixer-1')));
+});
+
+test('a manager can reject an equipment correction proposal without changing the equipment record', async () => {
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const proposalRef = doc(memberDb, 'clubs/club-a/bands/band-a/equipment_proposals/p2');
+  await assertSucceeds(setDoc(proposalRef, {
+    equipmentId: 'mixer-1', changes: { notes: 'Check connector' }, comment: '',
+    proposedByUid: 'member-uid-0001', status: 'pending',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  await assertSucceeds(updateDoc(doc(teacherDb, 'clubs/club-a/bands/band-a/equipment_proposals/p2'), {
+    status: 'rejected', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
 });
 
 test('unauthenticated visitors cannot read system config or user profiles', async () => {
