@@ -429,7 +429,7 @@ function raimeiSignedIn() {
         match /members/{memberUid} {
           allow get: if raimeiSelf(memberUid) || raimeiBandManager(clubId, bandId);
           allow list: if raimeiActiveBandMember(clubId, bandId) || raimeiBandManager(clubId, bandId);
-          allow create: if raimeiClubManager(clubId)
+          allow create: if (raimeiClubManager(clubId) || raimeiBandManager(clubId, bandId))
             && raimeiBandIsActive(clubId, bandId)
             && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid))
             && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid)).data.status == 'active'
