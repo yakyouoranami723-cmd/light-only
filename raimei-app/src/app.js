@@ -977,11 +977,13 @@ async function renderBandOperations(card, band, membership, isTeacher) {
           valueControl = document.createElement("textarea");
           valueControl.rows = 2;
           valueControl.maxLength = equipmentCorrectionFieldLimits[field];
+          valueControl.value = item[field] || "";
           valueControl.placeholder = "修正後のメモ（空欄で消去）";
           valueControl.setAttribute("aria-label", "修正後のメモ");
         } else {
           valueControl = document.createElement("input");
           valueControl.maxLength = equipmentCorrectionFieldLimits[field];
+          valueControl.value = item[field] || "";
           valueControl.placeholder = "修正後の" + equipmentCorrectionFieldLabels[field];
           valueControl.setAttribute("aria-label", valueControl.placeholder);
           valueControl.required = field === "name" || field === "category";
