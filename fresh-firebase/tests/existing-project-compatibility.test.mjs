@@ -107,8 +107,9 @@ test("composer retains the legacy catch-all and inserts only additive paths", ()
   const addedRules = combinedRules.indexOf("match /users/{uid}");
   const finalBrace = combinedRules.lastIndexOf("\n}");
   assert.ok(legacyCatchAll >= 0);
-  assert.ok(addedRules > legacyCatchAll);
-  assert.ok(finalBrace > addedRules);
+  assert.ok(addedRules < legacyCatchAll, "the additive Raimei rules must be inserted before the legacy catch-all");
+  assert.ok(finalBrace > legacyCatchAll);
+  assert.equal(combinedRules.indexOf("match /{document=**}", legacyCatchAll + 1), -1);
   assert.match(combinedRules, /function isAdmin\(\)/);
   assert.match(combinedRules, /function raimeiSystemAdmin\(\)/);
 });
@@ -139,6 +140,74 @@ test("legacy membership documents remain self-owned and do not grant new club ac
   await assertSucceeds(getDoc(doc(owner, "light_band_members/band-old_legacy-user-uid")));
   await assertFails(getDoc(doc(other, "light_band_members/band-old_legacy-user-uid")));
   await assertFails(getDoc(doc(owner, "clubs/club-a/knowledge/known-note")));
+});
+
+test("club managers cannot create membership without approving that user's request atomically", async () => {
+  const teacher = env.authenticatedContext("teacher-uid").firestore();
+  await assertFails(setDoc(doc(teacher, "clubs/club-a/members/arbitrary-user"), {
+    uid: "arbitrary-user", displayName: "Forged", role: "member", status: "active",
+    createdByUid: "teacher-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const applicant = env.authenticatedContext("applicant-uid").firestore();
+  const requestRef = doc(applicant, "clubs/club-a/join_requests/applicant-uid");
+  await assertSucceeds(setDoc(requestRef, {
+    userUid: "applicant-uid", displayName: "Applicant", status: "pending",
+    message: "", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const elevated = writeBatch(teacher);
+  elevated.update(doc(teacher, "clubs/club-a/join_requests/applicant-uid"), {
+    status: "approved", reviewedByUid: "teacher-uid",
+    reviewedAt: Timestamp.now(), reviewNote: "", updatedAt: Timestamp.now()
+  });
+  elevated.set(doc(teacher, "clubs/club-a/members/applicant-uid"), {
+    uid: "applicant-uid", displayName: "Applicant", role: "teacher", status: "active",
+    createdByUid: "teacher-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  await assertFails(elevated.commit());
+
+  const valid = writeBatch(teacher);
+  valid.update(doc(teacher, "clubs/club-a/join_requests/applicant-uid"), {
+    status: "approved", reviewedByUid: "teacher-uid",
+    reviewedAt: Timestamp.now(), reviewNote: "", updatedAt: Timestamp.now()
+  });
+  valid.set(doc(teacher, "clubs/club-a/members/applicant-uid"), {
+    uid: "applicant-uid", displayName: "Applicant", role: "member", status: "active",
+    createdByUid: "teacher-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  await assertSucceeds(valid.commit());
+});
+
+test("a band manager cannot create arbitrary band members or bands outside approved requests", async () => {
+  const teacher = env.authenticatedContext("teacher-uid").firestore();
+  await assertFails(setDoc(doc(teacher, "clubs/club-a/bands/band-a/members/teacher-uid"), {
+    uid: "teacher-uid", displayName: "Teacher", role: "member", status: "active",
+    createdByUid: "teacher-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(teacher, "clubs/club-a/bands/unrequested-band"), {
+    bandId: "unrequested-band", name: "Forged", description: "", status: "active",
+    createdByUid: "teacher-uid", masterUid: null, masterElectionStatus: "open",
+    sourceRequestId: "missing-request", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
+test("the existing timetable mirror is readable but no client can write to it", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "clubs/club-a/timetables/mirror"), {
+      title: "Read-only", startAt: Timestamp.now(), endAt: Timestamp.fromMillis(Date.now() + 3600000),
+      location: "", note: "", createdByUid: "teacher-uid",
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  const member = env.authenticatedContext("member-uid").firestore();
+  const teacher = env.authenticatedContext("teacher-uid").firestore();
+  await assertSucceeds(getDoc(doc(member, "clubs/club-a/timetables/mirror")));
+  await assertFails(setDoc(doc(teacher, "clubs/club-a/timetables/new"), {
+    title: "Must not write", startAt: Timestamp.now(), endAt: Timestamp.fromMillis(Date.now() + 3600000),
+    location: "", note: "", createdByUid: "teacher-uid",
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
 });
 
 test("enabled legacy administrators inherit new manager authority; disabled admins do not", async () => {
