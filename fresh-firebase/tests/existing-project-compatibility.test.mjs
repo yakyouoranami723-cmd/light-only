@@ -103,13 +103,15 @@ beforeEach(async () => {
 });
 
 test("composer retains the legacy catch-all and inserts only additive paths", () => {
-  const legacyCatchAll = baseRules.indexOf("match /{document=**}");
+  const baseLegacyCatchAll = baseRules.indexOf("match /{document=**}");
+  const combinedLegacyCatchAll = combinedRules.indexOf("match /{document=**}");
   const addedRules = combinedRules.indexOf("match /users/{uid}");
   const finalBrace = combinedRules.lastIndexOf("\n}");
-  assert.ok(legacyCatchAll >= 0);
-  assert.ok(addedRules < legacyCatchAll, "the additive Raimei rules must be inserted before the legacy catch-all");
-  assert.ok(finalBrace > legacyCatchAll);
-  assert.equal(combinedRules.indexOf("match /{document=**}", legacyCatchAll + 1), -1);
+  assert.ok(baseLegacyCatchAll >= 0);
+  assert.ok(combinedLegacyCatchAll >= 0);
+  assert.ok(addedRules < combinedLegacyCatchAll, "the additive Raimei rules must be inserted before the legacy catch-all");
+  assert.ok(finalBrace > combinedLegacyCatchAll);
+  assert.equal(combinedRules.indexOf("match /{document=**}", combinedLegacyCatchAll + 1), -1);
   assert.match(combinedRules, /function isAdmin\(\)/);
   assert.match(combinedRules, /function raimeiSystemAdmin\(\)/);
 });
