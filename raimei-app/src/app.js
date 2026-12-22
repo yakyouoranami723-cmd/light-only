@@ -1325,7 +1325,7 @@ async function refreshBands() {
         ));
       }else if ((!membership?.status || membership.status !== "active") && !isTeacher) {
         if (!band.masterUid) {
-          card.append(makeElement("small", "", "初代バンマス選出後に加入申請できます。"));
+          card.append(makeElement("small", "", "バンマスの決定方法が未確定のため、加入申請は現在受け付けていません。"));
         } else {
           const joinRequest = await getOwnBandJoinRequest(band.id);
           if (!joinRequest || joinRequest.status === "rejected") {
