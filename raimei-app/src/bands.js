@@ -6,6 +6,7 @@ import {
   getDocs,
   limit,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   where,
@@ -86,59 +87,78 @@ export async function listPendingBandRequests() {
 
 export async function reviewBandRequest({ requestId, decision }) {
   const reviewerUid = await requireClubManager();
-  if (!requestId || !["approved", "rejected"].includes(decision)) throw new Error("審査内容が不正です。");
-  const requestRef = doc(db, "clubs", raimeiClub.id, "band_requests", requestId);
-  const requestSnapshot = await getDoc(requestRef);
-  if (!requestSnapshot.exists() || requestSnapshot.data().status !== "pending") {
-    throw new Error("申請は既に処理済みです。一覧を更新してください。");
+  if (!requestId || !["approved", "rejected"].includes(decision)) {
+    throw new Error("審査内容が不正です。");
   }
-  const request = requestSnapshot.data();
-  const batch = writeBatch(db);
-  const now = serverTimestamp();
-  let bandId = "";
-  if (decision === "approved") {
-    const proposed = Array.isArray(request.proposedMemberUids) ? request.proposedMemberUids : [];
-    const members = await Promise.all(proposed.map(async (uid) => {
-      const snapshot = await getDoc(doc(db, "clubs", raimeiClub.id, "members", uid));
-      if (!snapshot.exists() || snapshot.data()?.status !== "active") {
-        throw new Error("結成メンバーに未承認/在籍していないアカウントがあります。申請を差し戻してください。");
+
+  const requestRef = doc(db, "clubs", raimeiClub.id, "band_requests", requestId);
+  // Allocate the document ID before the transaction so retries use the same path.
+  const bandRef = decision === "approved"
+    ? doc(collection(db, "clubs", raimeiClub.id, "bands"))
+    : null;
+
+  return await runTransaction(db, async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
+      throw new Error("申請は既に処理済みです。一覧を更新してください。");
+    }
+
+    const request = requestSnapshot.data();
+    let bandId = "";
+    const now = serverTimestamp();
+
+    if (decision === "approved") {
+      const proposed = Array.isArray(request.proposedMemberUids) ? request.proposedMemberUids : [];
+      if (proposed.length < 1 || proposed.length > 10 || !proposed.includes(request.requestedByUid)) {
+        throw new Error("結成メンバーの申請内容が不正です。");
       }
-      return { uid, ...snapshot.data() };
-    }));
-    const bandRef = doc(collection(db, "clubs", raimeiClub.id, "bands"));
-    bandId = bandRef.id;
-    batch.set(bandRef, {
-      bandId,
-      name: request.name,
-      description: request.description || "",
-      status: "active",
-      createdByUid: request.requestedByUid,
-      masterUid: null,
-      masterElectionStatus: "open",
-      createdAt: now,
-      updatedAt: now
-    });
-    for (const member of members) {
-      batch.set(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", member.uid), {
-        uid: member.uid,
-        displayName: member.displayName || "",
-        role: "member",
+
+      const memberRefs = proposed.map((uid) => doc(db, "clubs", raimeiClub.id, "members", uid));
+      const memberSnapshots = await Promise.all(memberRefs.map((ref) => transaction.get(ref)));
+      const members = memberSnapshots.map((snapshot, index) => {
+        if (!snapshot.exists() || snapshot.data()?.status !== "active") {
+          throw new Error("結成メンバーに未承認/在籍していないアカウントがあります。申請を差し戻してください。");
+        }
+        return { uid: proposed[index], ...snapshot.data() };
+      });
+
+      bandId = bandRef.id;
+      transaction.set(bandRef, {
+        bandId,
+        name: request.name,
+        description: request.description || "",
         status: "active",
-        createdByUid: reviewerUid,
+        createdByUid: request.requestedByUid,
+        masterUid: null,
+        masterElectionStatus: "open",
+        sourceRequestId: requestId,
         createdAt: now,
         updatedAt: now
       });
+
+      for (const member of members) {
+        transaction.set(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", member.uid), {
+          uid: member.uid,
+          displayName: member.displayName || "",
+          role: "member",
+          status: "active",
+          createdByUid: reviewerUid,
+          sourceRequestId: requestId,
+          createdAt: now,
+          updatedAt: now
+        });
+      }
     }
-  }
-  batch.update(requestRef, {
-    status: decision,
-    reviewedByUid: reviewerUid,
-    reviewedAt: now,
-    updatedAt: now,
-    ...(bandId ? { bandId } : {})
+
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: reviewerUid,
+      reviewedAt: now,
+      updatedAt: now,
+      ...(bandId ? { bandId } : {})
+    });
+    return { bandId };
   });
-  await batch.commit();
-  return { bandId };
 }
 
 export async function listBands() {
@@ -289,34 +309,52 @@ export async function listPendingBandJoinRequests(bandId) {
 
 export async function reviewBandJoinRequest({ bandId, requestUid, decision }) {
   const reviewerUid = await requireBandManager(bandId);
-  if (!["approved", "rejected"].includes(decision)) throw new Error("審査内容が不正です。");
-  const requestRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", requestUid);
-  const requestSnapshot = await getDoc(requestRef);
-  if (!requestSnapshot.exists() || requestSnapshot.data().status !== "pending") {
-    throw new Error("加入申請は既に処理済みです。");
+  if (!requestUid || !["approved", "rejected"].includes(decision)) {
+    throw new Error("審査内容が不正です。");
   }
-  const batch = writeBatch(db);
-  const now = serverTimestamp();
-  if (decision === "approved") {
-    const clubMember = await getDoc(doc(db, "clubs", raimeiClub.id, "members", requestUid));
-    if (!clubMember.exists() || clubMember.data().status !== "active") {
+
+  const requestRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "join_requests", requestUid);
+  const bandRef = doc(db, "clubs", raimeiClub.id, "bands", bandId);
+  const clubMemberRef = doc(db, "clubs", raimeiClub.id, "members", requestUid);
+  const bandMemberRef = doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", requestUid);
+
+  await runTransaction(db, async (transaction) => {
+    const [requestSnapshot, bandSnapshot, clubMemberSnapshot, bandMemberSnapshot] = await Promise.all([
+      transaction.get(requestRef),
+      transaction.get(bandRef),
+      transaction.get(clubMemberRef),
+      transaction.get(bandMemberRef)
+    ]);
+    if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
+      throw new Error("加入申請は既に処理済みです。");
+    }
+    if (!bandSnapshot.exists() || bandSnapshot.data()?.status !== "active") {
+      throw new Error("バンドが活動中ではありません。");
+    }
+    if (!clubMemberSnapshot.exists() || clubMemberSnapshot.data()?.status !== "active") {
       throw new Error("軽音楽部の在籍が確認できません。");
     }
-    batch.set(doc(db, "clubs", raimeiClub.id, "bands", bandId, "members", requestUid), {
-      uid: requestUid,
-      displayName: clubMember.data().displayName || "",
-      role: "member",
-      status: "active",
-      createdByUid: reviewerUid,
-      createdAt: now,
+    if (decision === "approved" && bandMemberSnapshot.exists()) {
+      throw new Error("既にバンド所属記録があるため、重複登録を停止しました。");
+    }
+
+    const now = serverTimestamp();
+    if (decision === "approved") {
+      transaction.set(bandMemberRef, {
+        uid: requestUid,
+        displayName: clubMemberSnapshot.data().displayName || "",
+        role: "member",
+        status: "active",
+        createdByUid: reviewerUid,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: reviewerUid,
+      reviewedAt: now,
       updatedAt: now
     });
-  }
-  batch.update(requestRef, {
-    status: decision,
-    reviewedByUid: reviewerUid,
-    reviewedAt: now,
-    updatedAt: now
   });
-  await batch.commit();
 }
