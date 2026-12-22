@@ -4,7 +4,7 @@
 - 旧mainの静的コード: `index.html` commit `66089556d2ec3a575dc93f466ab0c522599b2e15`
 - 新branch: `raimei/app-rebuild-2026-12-14`、Draft PR #4
 - 既存Firebase project: mainのWeb configで `light-65413` と確認
-- 実FirebaseのFirestore Security Rules、Indexes、Console設定は未取得。以下はGitHub上のコードから分かる構造比較のみ。
+- 現行Firestore Security Rules全文は2026-12-22にユーザーから受領。Rules内容は会話内で照合し、公開repoへ全文を複製していない。Indexes、Console設定、Firestore実データは未取得。
 - ユーザー方針: 既存 `light-65413` を維持。既存データを破壊・削除・一括移行しない。新しい公開URLや実機テスト済みサイトがある前提にしない。
 
 ## 互換性マトリクス
@@ -32,7 +32,7 @@
 3. **User profile**: 旧userKeyをAuth UIDと混同しない。既存 `light_users` は正本として保全し、新 `users/{uid}` は同じownerの追加profileとしてのみ検討。
 4. **Personal data**: `light_brains` と `light_memories` / `light_memory_files` のscopeを分け、本人owner proofとprivacyを検証。共有対象は自動コピーしない。旧 `light_users/{passphrase}` は秘密の合言葉をdoc IDとして使うため、新branchからreadしない。
 5. **Club/band knowledge**: clubIdとbandIdの対応を別途定義し、legacy `light_people_index` などの検索用indexを権限データとして扱わない。
-6. **Firestore Rules**: 現在のConsole Rulesが未取得なので、existing rulesの上書き・置換はしない。追加Ruleを設計しても、既存Rules全文と合成しEmulatorでpositive/negative testするまでデプロイ禁止。
+6. **Firestore Rules**: 現行Rules全文を受領済み。旧Rulesを保持した追加overlayを用意した。合成fixtureでpositive/negative testは通過したが、受領した全文そのものと合成したローカルEmulatorテストが成功するまでデプロイ禁止。
 
 ## 実装判断（今回確定したこと）
 - 旧mainの既存コレクションを新branchのpathへrename/migrateしない。
@@ -41,11 +41,21 @@
 - Gatewayの `clubs/{clubId}/members/{uid}` active checkは、旧mainのmember schemaと接続方法が決まるまで fail-closed のまま。
 - 旧Authの非破壊ログインadapterを追加済み。旧合言葉→旧SHA-256 email→同じAuth UIDで認証する。**新branchは旧 `light_users/{passphrase}` を読み出さない**（旧版では合言葉がFirestore document IDとして使われるため）。本人が新しい表示名を入力し、新 `users/{uid}` を必要時のみ作成する。旧プロフィール・記憶・バンド所属は変更/移行しない。
 - `raimei-app/tests/membership-compatibility.test.mjs` で、旧Auth loginが旧プロフィール/旧band membershipを読まず、別途pendingのclub参加申請が必要で、club managerの承認処理だけがactive membershipを作ることを静的テスト化した。
-- 実Rules不明のまま可能な静的境界テストは完了。次に必要なユーザー側入力は、既存 `light-65413` のConsoleで現在公開中のFirestore Security Rules全文。取得手順は `RAIMEI_FIREBASE_RULES_HANDOFF_20261221.md`。実Auth・実Firestore Rulesにはまだ接続しない。
+- 現行Rulesを受領したので、旧Rulesの代表fixtureと新Rules overlayを合成するEmulatorテスト11件を追加。既存のfresh Rules test39件と合わせて50/50成功。App 93/93、Gateway 28/28も成功。いずれもCI/Emulatorであり、実Firebase接続ではない。
+
+## 2026-12-22 現行Rules受領後の実装・検証
+
+- 現行Rules全文をFirebase Consoleから受領。`light-65413`の既存 `light_*` rulesは変更せず、新pathだけを許可するoverlay `existing-project-rules/firestore.rules.overlay` を作成した。
+- `existing-project-rules/compose.mjs` は、ローカル保存した現行Rulesを読み、元の `match /databases/{database}/documents` の内側かつ既存catch-all denyの後へoverlayを合成する。Firebaseへpublish/deployする機能は持たない。
+- CI用のlegacy baselineは**合成・簡略fixture**であり、ユーザーが貼った実Rulesの全コピーではない。実Rules全文はrepoに保存しない。
+- 旧 `light_admins/{uid}` の `enabled == true` を新しい `raimeiSystemAdmin()` と画面上の管理者状態へ橋渡し。disabled adminは許可しない。
+- 旧 `light_band_members` は本人作成可能な旧schemaであり、新しいclub membershipの正本として使わない。新 `clubs/{clubId}/members/{uid}` は独立した承認記録を要求。
+- Emulator CI: 50/50 pass（旧Rules compatibility 11件 + existing fresh Rules suite 39件）。App CI 93/93 pass、Gateway CI 28/28 pass。実Rules全文のローカルEmulator検証は未実施。
+- ローカル実Rules test: Chromebook上のrepo外に `light-65413-current.rules` を保存し、`cd fresh-firebase` のうえ `RAIMEI_LEGACY_RULES_PATH="$HOME/light-65413-current.rules" npm run test:emulator` を実行。詳細は `existing-project-rules/README.md` と `RAIMEI_FIREBASE_RULES_HANDOFF_20261221.md`。
+- 実Rules test成功後も、rollback plan、管理者/teacher provision、Gatewayのactive membership gate、学校/プライバシー条件の確認は別途必要。Firebase Rules公開・実接続は未実施。
 
 ## 未取得情報
-- Firebase Console上の現在のSecurity Rules全文とRules publish history
-- Firestoreに実在するcollection/document・indexes・件数・実データ分布
+- Firestore indexes、Console設定、実データのcollection/document分布とアクセス分布（個人情報・実データはこのrepoに取得しない）
 - Firebase Authentication Users一覧とUID mapping（個人情報なのでこのファイルに取得・記録しない）
 - App Check enforcement、Authorized domains、Auth provider settings
 - mainのGitHub Pages配信URLと実機実行結果（ユーザーは未テストと説明済み。現状は必須ブロッカーではない）
