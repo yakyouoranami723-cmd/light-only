@@ -8,8 +8,8 @@
     "node": ">=24.12.0"
   },
   "scripts": {
-    "test:rules": "node --test tests/firestore.rules.test.mjs ../existing-project-rules/tests/combined-rules.test.mjs",
-    "test:emulator": "firebase emulators:exec --only firestore \\\"npm run test:rules\\\"",
+    "test:rules": "node --test tests/firestore.rules.test.mjs tests/existing-project-compatibility.test.mjs",
+    "test:emulator": "firebase emulators:exec --only firestore \"npm run test:rules\"",
     "bootstrap": "node scripts/bootstrap-firestore.mjs",
     "create:club": "node scripts/create-initial-club.mjs"
   },
