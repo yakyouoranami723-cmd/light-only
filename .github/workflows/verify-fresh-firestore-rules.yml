@@ -50,3 +50,12 @@ jobs:
           name: firestore-rules-test-log
           path: ${{ runner.temp }}/firestore-rules-tests.log
           if-no-files-found: ignore
+
+      - name: Upload reusable Rules composer source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raimei-rules-composer-source
+          path: |
+            existing-project-rules/firestore.rules.overlay
+            existing-project-rules/compose.mjs
