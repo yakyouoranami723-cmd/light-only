@@ -129,7 +129,7 @@ export async function reviewBandRequest({ requestId, decision }) {
         status: "active",
         createdByUid: request.requestedByUid,
         masterUid: null,
-        masterElectionStatus: "open",
+        masterElectionStatus: "pending_policy",
         sourceRequestId: requestId,
         createdAt: now,
         updatedAt: now
