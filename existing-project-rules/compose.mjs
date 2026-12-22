@@ -109,9 +109,23 @@ export function composeExistingProjectRules(baseRules, overlayRules) {
   }
 
   const closeIndex = findDocumentsBlockEnd(baseRules);
-  const insertion = "\n\n    // ---- Raimei additive overlay (existing light_* rules are retained) ----\n" +
-    overlayRules.trimEnd() + "\n";
-  return baseRules.slice(0, closeIndex) + insertion + baseRules.slice(closeIndex);
+  const documentsMarker = "match /databases/{database}/documents";
+  const documentsStart = baseRules.indexOf(documentsMarker);
+  const documentsOpen = baseRules.indexOf("{", documentsStart + documentsMarker.length);
+  const catchAllMarker = "match /{document=**}";
+  const catchAllIndex = baseRules.indexOf(catchAllMarker, documentsOpen + 1);
+  if (catchAllIndex < 0 || catchAllIndex >= closeIndex) {
+    throw new Error("BASE_LEGACY_CATCH_ALL_NOT_FOUND_INSIDE_DOCUMENTS_BLOCK");
+  }
+  if (baseRules.indexOf(catchAllMarker, catchAllIndex + catchAllMarker.length) >= 0) {
+    throw new Error("BASE_HAS_MULTIPLE_CATCH_ALL_MATCHES");
+  }
+
+  const insertion = "\n\n    // ---- Raimei additive rules (legacy light_* matches remain unchanged) ----\n" +
+    overlayRules.trimEnd() + "\n\n    ";
+  // Place additive rules before the catch-all so the legacy catch-all remains
+  // visibly last. Firestore still ORs overlapping allow expressions.
+  return baseRules.slice(0, catchAllIndex) + insertion + baseRules.slice(catchAllIndex);
 }
 
 function readOption(args, name) {
