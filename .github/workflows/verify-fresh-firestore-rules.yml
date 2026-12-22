@@ -37,4 +37,4 @@ jobs:
 
       - name: Run Firestore Rules Emulator tests
         working-directory: fresh-firebase
-        run: npx firebase-tools emulators:exec --project demo-raimei-existing-rules --only firestore "npm run test:rules"
+        run: npx firebase-tools emulators:exec --project demo-raimei-fresh-rules --only firestore "npm run test:rules"
