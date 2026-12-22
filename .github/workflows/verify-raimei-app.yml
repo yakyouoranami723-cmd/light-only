@@ -23,7 +23,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: npm test
+      - name: Run app tests and capture output
+        run: |
+          set +e
+          npm test 2>&1 | tee "$RUNNER_TEMP/raimei-app-npm-test.log"
+          result=${PIPESTATUS[0]}
+          exit "$result"
         working-directory: raimei-app
+      - name: Upload app test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raimei-app-test-log
+          path: ${{ runner.temp }}/raimei-app-npm-test.log
+          if-no-files-found: ignore
       - run: npm run check
         working-directory: raimei-app
