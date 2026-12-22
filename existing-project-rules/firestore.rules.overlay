@@ -1,6 +1,6 @@
 // ADDITIVE OVERLAY for existing Firebase project light-65413.
 // Insert inside match /databases/{database}/documents. Do not replace existing rules.
-// Uses the existing signedIn() and isAdmin() helpers; existing light_* rules remain untouched.
+// Defines namespaced auth/scope helpers; reuses existing isAdmin() only for the legacy-admin bridge.
 // New authorizations apply only to system/, system_admins/, users/, and clubs/.
 function raimeiSignedIn() {
       return request.auth != null;
