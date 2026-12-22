@@ -34,7 +34,7 @@ import {
   submitBandJoinRequest, getOwnBandJoinRequest, listPendingBandJoinRequests,
   reviewBandJoinRequest
 } from "./bands.js";
-import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus } from "./equipment.js";
+import { listBandEquipment, createBandEquipment, updateBandEquipmentStatus, listBandEquipmentCorrectionProposals, submitEquipmentCorrectionProposal, reviewEquipmentCorrectionProposal } from "./equipment.js";
 import { listBandTroubles, listBandTroubleUpdates, reportBandTrouble, updateBandTroubleStatuses } from "./troubles.js";
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
@@ -846,6 +846,13 @@ async function refreshNotifications() {
 /* Band membership, founding vote, band operations */
 const bandRequestStatusLabels = { pending: "先生の承認待ち", approved: "承認済み", rejected: "差し戻し" };
 const equipmentStatusLabels = { available: "使用可能", maintenance: "点検・修理中", retired: "使用終了" };
+const equipmentCorrectionFieldLabels = {
+  name: "機材名", category: "分類", manufacturer: "メーカー",
+  model: "型番", location: "保管場所", notes: "メモ", status: "状態"
+};
+const equipmentCorrectionFieldLimits = {
+  name: 120, category: 60, manufacturer: 80, model: 80, location: 120, notes: 1000
+};
 const fieldStatusLabels = { open: "未復旧", temporary_restored: "仮復旧", restored: "現場復旧" };
 const investigationStatusLabels = {
   not_started: "未着手", investigating: "原因調査中",
@@ -930,6 +937,7 @@ async function renderBandOperations(card, band, membership, isTeacher) {
       item.location, item.notes, equipmentStatusLabels[item.status] || item.status
     ].filter(Boolean).join(" / "));
     row.append(makeElement("strong", "", item.name), detail);
+
     if (canManage) {
       const select = makeSelect(Object.entries(equipmentStatusLabels), item.status, item.name + " の状態");
       select.addEventListener("change", async () => {
@@ -937,16 +945,126 @@ async function renderBandOperations(card, band, membership, isTeacher) {
         try {
           await updateBandEquipmentStatus(band.id, item.id, select.value);
           setStatus("機材状態を更新しました。");
+          await refreshBands();
         } catch (error) {
           setStatus("機材状態を更新できませんでした: " + (error?.message || error));
           select.value = item.status;
-        } finally {
           select.disabled = false;
         }
       });
       row.append(select);
     }
+
+    if (membership?.status === "active") {
+      const proposalForm = makeElement("form", "equipment-correction-form");
+      const fieldSelect = makeSelect(
+        Object.entries(equipmentCorrectionFieldLabels),
+        "location",
+        item.name + " の修正項目"
+      );
+      const valueSlot = makeElement("div", "equipment-correction-value");
+      let valueControl;
+      const renderValueControl = () => {
+        valueSlot.replaceChildren();
+        const field = fieldSelect.value;
+        if (field === "status") {
+          valueControl = makeSelect(
+            Object.entries(equipmentStatusLabels),
+            item.status,
+            "変更後の機材状態"
+          );
+        } else if (field === "notes") {
+          valueControl = document.createElement("textarea");
+          valueControl.rows = 2;
+          valueControl.maxLength = equipmentCorrectionFieldLimits[field];
+          valueControl.placeholder = "修正後のメモ（空欄で消去）";
+          valueControl.setAttribute("aria-label", "修正後のメモ");
+        } else {
+          valueControl = document.createElement("input");
+          valueControl.maxLength = equipmentCorrectionFieldLimits[field];
+          valueControl.placeholder = "修正後の" + equipmentCorrectionFieldLabels[field];
+          valueControl.setAttribute("aria-label", valueControl.placeholder);
+          valueControl.required = field === "name" || field === "category";
+        }
+        valueSlot.append(valueControl);
+      };
+      fieldSelect.addEventListener("change", renderValueControl);
+      renderValueControl();
+
+      const commentInput = document.createElement("textarea");
+      commentInput.rows = 2;
+      commentInput.maxLength = 1000;
+      commentInput.placeholder = "修正理由・根拠（任意）";
+      commentInput.setAttribute("aria-label", "修正理由・根拠");
+      const submit = makeElement("button", "", "修正案を提出");
+      submit.type = "submit";
+      proposalForm.append(fieldSelect, valueSlot, commentInput, submit);
+      proposalForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        try {
+          await submitEquipmentCorrectionProposal(
+            band.id, item.id, { [fieldSelect.value]: valueControl.value }, commentInput.value
+          );
+          setStatus("機材の修正案を責任者へ提出しました。");
+          await refreshBands();
+        } catch (error) {
+          setStatus("修正案を提出できませんでした: " + (error?.message || error));
+          submit.disabled = false;
+        }
+      });
+      row.append(proposalForm);
+    }
     section.append(row);
+  }
+
+  if (canManage) {
+    const proposalSection = makeElement("section", "equipment-proposal-review");
+    proposalSection.append(makeElement("strong", "", "機材修正案（確認待ち）"));
+    try {
+      const proposals = await listBandEquipmentCorrectionProposals(band.id);
+      if (!proposals.length) {
+        proposalSection.append(makeElement("small", "", "確認待ちの修正案はありません。"));
+      }
+      for (const proposal of proposals) {
+        const target = equipment.find((item) => item.id === proposal.equipmentId);
+        const proposalRow = makeElement("article", "equipment-proposal-row");
+        const proposed = Object.entries(proposal.changes || {}).map(([field, value]) => {
+          const display = field === "status"
+            ? (equipmentStatusLabels[value] || value)
+            : value || "（空欄）";
+          return equipmentCorrectionFieldLabels[field] + " → " + display;
+        }).join(" / ");
+        proposalRow.append(
+          makeElement("strong", "", target?.name || "機材情報の修正案"),
+          makeElement("small", "", proposed),
+          makeElement("small", "", "提出者: " + (proposal.proposedByUid || "不明"))
+        );
+        if (proposal.comment) proposalRow.append(makeElement("p", "", proposal.comment));
+        const actions = makeElement("div", "equipment-proposal-actions");
+        for (const [decision, label] of [["approved", "採用"], ["rejected", "却下"]]) {
+          const button = makeElement("button", "secondary", label);
+          button.type = "button";
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              await reviewEquipmentCorrectionProposal(band.id, proposal.id, decision);
+              setStatus(decision === "approved" ? "修正案を採用し、機材カルテを更新しました。" : "修正案を却下しました。");
+              await refreshBands();
+            } catch (error) {
+              setStatus("修正案を処理できませんでした: " + (error?.message || error));
+              button.disabled = false;
+            }
+          });
+          actions.append(button);
+        }
+        proposalRow.append(actions);
+        proposalSection.append(proposalRow);
+      }
+    } catch (error) {
+      proposalSection.append(makeElement("small", "", "修正案を読み込めません: " + (error?.message || error)));
+    }
+    section.append(proposalSection);
   }
 
   section.append(makeElement("strong", "", "トラブル記録"));
