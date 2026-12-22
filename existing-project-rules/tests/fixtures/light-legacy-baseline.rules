@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/light_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function isSelfUserDoc(userKey) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/light_users/$(userKey))
+        && get(/databases/$(database)/documents/light_users/$(userKey)).data.authUid == request.auth.uid;
+    }
+
+    function isMemberOfBand(bandId) {
+      return signedIn()
+        && bandId != null
+        && exists(/databases/$(database)/documents/light_band_members/$(bandId + '_' + request.auth.uid))
+        && get(/databases/$(database)/documents/light_band_members/$(bandId + '_' + request.auth.uid)).data.uid == request.auth.uid;
+    }
+
+    function canUseScope(data) {
+      return signedIn() && (
+        data.scopeType == 'club'
+        || (data.scopeType == 'band' && isMemberOfBand(data.scopeId))
+        || (data.scopeType == 'personal' && data.scopeId == request.auth.uid)
+        || (data.scopeType == 'related'
+            && data.relatedUids != null
+            && request.auth.uid in data.relatedUids)
+      );
+    }
+
+    function own(data) {
+      return signedIn() && (
+        data.ownerUid == request.auth.uid
+        || data.authUid == request.auth.uid
+        || data.scopeId == request.auth.uid
+      );
+    }
+
+    function adminVisible(data) {
+      return data.adminVisible == true;
+    }
+
+    match /light_admins/{uid} {
+      allow read: if signedIn() && uid == request.auth.uid && resource.data.enabled == true;
+      allow write: if false;
+    }
+
+    match /light_users/{userKey} {
+      allow read: if isAdmin() || isSelfUserDoc(userKey)
+        || (signedIn() && !exists(/databases/$(database)/documents/light_users/$(userKey)));
+      allow create: if signedIn()
+        && request.resource.data.authUid == request.auth.uid;
+      allow update: if isAdmin() || (
+        isSelfUserDoc(userKey)
+        && request.resource.data.authUid == resource.data.authUid
+      );
+      allow delete: if isAdmin() || isSelfUserDoc(userKey);
+    }
+
+    match /light_band_members/{membershipId} {
+      allow read: if isAdmin() || (signedIn() && (
+        resource.data.uid == request.auth.uid
+        || membershipId == resource.data.bandId + '_' + request.auth.uid
+      ));
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && membershipId == request.resource.data.bandId + '_' + request.auth.uid
+      );
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && membershipId == request.resource.data.bandId + '_' + request.auth.uid
+      );
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /light_memories/{userKey} {
+      allow read, write: if isAdmin() || isSelfUserDoc(userKey);
+    }
+
+    match /light_memory_files/{id} {
+      allow read: if (signedIn() && own(resource.data))
+        || (signedIn() && canUseScope(resource.data))
+        || (isAdmin() && adminVisible(resource.data));
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isAdmin() && resource.data.scopeType != 'personal';
+    }
+
+    match /light_history/{id} {
+      allow read: if isAdmin() || (signedIn() && (
+        resource.data.scopeType == 'club'
+        || (resource.data.bandId != null && isMemberOfBand(resource.data.bandId))
+      ));
+      allow create, update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
