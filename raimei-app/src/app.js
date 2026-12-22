@@ -26,7 +26,7 @@ import {
 import { createOwnMemory, listOwnMemories, deleteOwnMemory } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
-import { createTimetableEntry, listTimetableEntries } from "./timetable.js";
+import { listTimetableEntries } from "./timetable.js";
 import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
 import {
   listActiveClubMembers, listBands, listMyBandRequests, listPendingBandRequests,
@@ -770,7 +770,7 @@ async function refreshTimetable() {
   try {
     const entries = await listTimetableEntries();
     if (!entries.length) {
-      container.append(makeElement("p", "hint", "予定はまだ登録されていません。"));
+      container.append(makeElement("p", "hint", "先生管理のGoogle Sheetsとの読み取り連携がまだ接続されていません。予定の正本は既存のSheetsです。"));
       return;
     }
     for (const entry of entries) {
@@ -2118,30 +2118,6 @@ $("announcement-form").addEventListener("submit", async (event) => {
 });
 $("refresh-announcements").addEventListener("click", () => void refreshAnnouncements());
 
-$("timetable-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector("button[type='submit']");
-  button.disabled = true;
-  try {
-    const data = new FormData(form);
-    await createTimetableEntry({
-      title: data.get("title"),
-      startAt: data.get("startAt"),
-      endAt: data.get("endAt"),
-      location: data.get("location"),
-      note: data.get("note")
-    });
-    form.reset();
-    await refreshTimetable();
-    setStatus("部活予定を登録しました。既存予定は上書きしていません。");
-  } catch (error) {
-    setStatus("予定を登録できませんでした: " + (error?.message || error));
-  } finally {
-    button.disabled = false;
-  }
-});
-$("refresh-timetable").addEventListener("click", () => void refreshTimetable());
 $("refresh-notifications").addEventListener("click", () => void refreshNotifications());
 
 $("band-request-form").addEventListener("submit", async (event) => {
