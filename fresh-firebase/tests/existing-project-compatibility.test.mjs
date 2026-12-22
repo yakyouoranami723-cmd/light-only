@@ -127,7 +127,10 @@ test("legacy club and band scope behavior remains separate from new club members
   await assertSucceeds(getDoc(doc(legacy, "light_memory_files/legacy-club-note")));
   await assertSucceeds(getDoc(doc(legacy, "light_memory_files/legacy-band-note")));
   await assertFails(getDoc(doc(legacy, "clubs/club-a/knowledge/known-note")));
-  await assertFails(getDoc(doc(legacy, "clubs/club-a/members/legacy-user-uid")));
+  const ownMembership = await assertSucceeds(
+    getDoc(doc(legacy, "clubs/club-a/members/legacy-user-uid"))
+  );
+  assert.equal(ownMembership.exists(), false, "legacy band membership must not become new club membership");
 });
 
 test("legacy membership documents remain self-owned and do not grant new club access", async () => {
