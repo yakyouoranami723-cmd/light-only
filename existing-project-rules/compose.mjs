@@ -83,10 +83,10 @@ export function composeExistingProjectRules(baseRules, overlayRules) {
     if (!baseRules.includes(marker)) throw new Error("UNEXPECTED_BASE_RULES_MISSING:" + marker);
   }
   const forbiddenOverlayDeclarations = [
-    ["rules_version", /^\\s*rules_version\\s*=/m],
-    ["service cloud.firestore", /^\\s*service\\s+cloud\\.firestore\\b/m],
-    ["documents match wrapper", /^\\s*match\\s+\\/databases\\/\\{database\\}\\/documents\\b/m],
-    ["legacy light_* match", /^\\s*match\\s+\\/light_/m]
+    ["rules_version", /^\s*rules_version\s*=/m],
+    ["service cloud.firestore", /^\s*service\s+cloud\.firestore\b/m],
+    ["documents match wrapper", /^\s*match\s+\/databases\/\{database\}\/documents\b/m],
+    ["legacy light_* match", /^\s*match\s+\/light_/m]
   ];
   for (const [label, pattern] of forbiddenOverlayDeclarations) {
     if (pattern.test(overlayRules)) {
