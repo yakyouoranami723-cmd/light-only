@@ -188,10 +188,12 @@ test("the standalone admin page contains the new-schema membership queue without
 
 test("the standalone admin page module script is syntactically valid JavaScript", () => {
   const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
-  const script = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
-  assert.ok(script, "admin.html module script must exist");
+  const marker = '<script type="module">';
+  const scriptStart = html.indexOf(marker);
+  const scriptEnd = html.indexOf("</script>", scriptStart + marker.length);
+  assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, "admin.html module script must exist");
   const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], {
-    input: script[1],
+    input: html.slice(scriptStart + marker.length, scriptEnd),
     encoding: "utf8"
   });
   assert.equal(checked.status, 0, checked.stderr || checked.stdout || "node --check failed");
