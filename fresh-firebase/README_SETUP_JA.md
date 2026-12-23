@@ -33,22 +33,32 @@ npm run test:existing-project:emulator
 - このコマンドはまだユーザー提供のRulesファイルでは実行されていません。CIのsynthetic fixture結果と区別して記録してください。
 
 ### 何を作るか
-`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、Admin SDKを使い、以下の**不足している文書だけを1つのFirestore transactionでcreate-only作成**します。
 
-- `system_admins/{initialAdminUid}`：`light_admins/{uid}.enabled == true` の既存管理者だけを初回System Adminに昇格登録。
-- `clubs/light-music-club`：まだ存在しない場合のみ、初期の軽音楽部文書を作成。
-- `clubs/light-music-club/members/{initialTeacherUid}`：先生用UIDのactive teacher membershipが存在しない場合のみ作成。
+`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、既存Firebase `light-65413` の最初のシステム管理者権限と、新しいRaimei側の部活ルート文書を準備するためのAdmin SDK手順です。
 
-既存の `light_*` 文書・既存プロフィール・会話・記憶・共有データは読み取り対象の確認以外に変更しません。既存文書のupdate/deleteは一切行いません。すでに同じ内容の文書がそろっていればno-opです。既存クラブがinactive、教師UIDがmemberとして既に在籍、既存権限文書が不整合などの場合は停止します。既存memberを自動でteacherへ昇格することはありません。
+作成候補は不足している次の文書だけです。
+
+- `system_admins/{initialAdminUid}`：既存の管理者用サイトで使うAuthアカウントと、既存の `light_admins/{uid}.enabled == true` を確認したうえで、新しいRaimei側のシステム管理者権限を追加する。
+- `clubs/light-music-club`：まだ存在しない場合だけ、Raimei側の軽音楽部ルート文書を作成する。
+
+**先生用のFirebase Authアカウント、`users/{uid}` プロフィール、teacher membershipは前提にしません。作成もしません。** 先生がRaimeiを使い始める前から先生アカウントが存在する、という運用を想定しないでください。先生が後日実際に利用することになった時点で、通常の初回登録・部活承認の流れを別途検討します。
+
+管理権限は、既存管理者用サイトの管理者ID（legacy `light_admins/{uid}`）を起点にします。新Raimei側では、既存管理者権限を `system_admins/{uid}` へ橋渡しして、teacher membershipがなくてもSystem Adminとして管理操作を行える設計です。管理者権限の追加はAdmin SDKの信頼された経路だけに限定します。
+
+注意：ルートの `admin.html` は旧 `light_*` データを扱う既存管理者サイトです。新しい `clubs/*` スキーマの承認キューは、現行Raimeiアプリの管理者領域にあります。旧サイトが新スキーマ全体を直接管理できると誤認しないでください。今回の準備で管理画面の機能を勝手に増やすことはしません。
+
+既存の `light_*` 文書・既存プロフィール・会話・記憶・共有データは更新・削除しません。既存文書の上書き・昇格も行わず、管理権限や部活文書に不整合があれば停止します。既に同じ内容の文書が揃っていればno-opです。
 
 ### 必要な前提
-- 初期System Admin UIDは、既存Firebase Authの有効なEmail/Passwordアカウントであり、かつ既存の `light_admins/{uid}` が `enabled: true` であること（または同じ形の `system_admins/{uid}` が既に正しく存在すること）。
-- 初期Teacher UIDは、既存Firebase Authの有効なEmail/Passwordアカウントで、`users/{uid}` に本人プロフィール（表示名）が存在すること。
-- UIDの選定は、プロジェクト所有者・学校側の正当な管理者が確認した後に行うこと。UIDを推測してはならない。
-- Google Cloud ADC（Application Default Credentials）で、対象ProjectへのAuth/Firestore Admin操作権限があること。サービスアカウント秘密鍵ファイルをrepoやアプリへ置かない。
+
+- 既存管理者用サイトで初期管理者のEmail/Password Authアカウントを作成し、Firebase Consoleで対応する `light_admins/{uid}` の `enabled: true` を設定済みであること。これは将来初期設定するときの手順であり、**現在すでにアカウントがあるという意味ではありません**。
+- 既存 `system_admins/{uid}` がまだない場合は、上記の有効なlegacy Admin grantが必要。既に正しい `system_admins/{uid}` がある場合は、legacy grantがなくても整合性を検査してno-op/不足分作成を判断する。
+- Google Cloud ADC（Application Default Credentials）で、対象ProjectへのAuth/Firestore Admin操作権限があること。サービスアカウント秘密鍵をrepoやアプリへ置かない。
+- UIDは管理者アカウントの初回登録が実際に行われた後、権限者がFirebase Authで確認する。まだ発行されていないUIDを推測・仮置きしない。
 
 ### 実行モード
-初期値はdry-runで、Firestoreへ書き込みません。出力された作成予定pathを人間が確認してから、明示確認tokenを設定した場合だけ同じtransactionを適用します。
+
+初期値はdry-runで、Firestoreへ書き込みません。出力された作成予定pathを権限者が確認した後、明示確認tokenを設定した場合だけ同じtransactionを適用します。
 
 ```bash
 cd fresh-firebase
@@ -57,8 +67,7 @@ gcloud auth application-default login
 
 export RAIMEI_PROVISION_PROJECT_ID="light-65413"
 export CONFIRM_RAIMEI_PROVISION_PROJECT_ID="light-65413"
-export RAIMEI_INITIAL_ADMIN_UID="確認済みの既存legacy-admin UID"
-export RAIMEI_INITIAL_TEACHER_UID="確認済みの初期先生UID"
+export RAIMEI_INITIAL_ADMIN_UID="管理者用サイトで作成し、Authで確認したUID"
 
 # 最初はdry-run。Firestoreへの書き込みは発生しない。
 npm run provision:existing-project
@@ -68,9 +77,9 @@ export RAIMEI_PROVISION_APPLY="APPLY_NONDESTRUCTIVE_PROVISION"
 npm run provision:existing-project
 ```
 
-`RAIMEI_PROVISION_APPLY` を設定しなければ常にdry-runです。project IDの2重一致、Auth UID・アカウント状態・legacy admin grant・Teacherプロフィール・既存文書の整合性を検証し、条件が満たされないときは書込み前に停止します。
+`RAIMEI_PROVISION_APPLY` を設定しなければ常にdry-runです。Project IDの2重一致、管理者Auth UID/アカウント状態、legacy Admin grant、既存管理者/部活文書の整合性を検証し、条件が満たされないときは書込み前に停止します。作成対象は不足している `system_admins/{uid}` と `clubs/light-music-club` だけです。teacher/member文書、Authユーザー、プロフィールは作成しません。
 
-この手順はコードとdry-run用の計画ロジックを用意した段階です。**実UIDの入力、dry-run、applyのいずれもまだ実行していません。** 実行には権限を持つ人によるUID確認とConsole/Google Cloud側の操作が必要です。
+この手順はコードとdry-run用の計画ロジックを用意した段階です。**実UIDの入力、dry-run、applyのいずれもまだ実行していません。** Firebase実運用・部内試用・iPhone実機受入テストも、まだ一度も実施していません。
 
 # 新規Firebaseプロジェクト セットアップ
 
