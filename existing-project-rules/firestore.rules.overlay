@@ -10,28 +10,24 @@ function raimeiSignedIn() {
       return raimeiSignedIn() && request.auth.uid == uid;
     }
 
-    function raimeiLegacyAdminPath() {
-      return /databases/$(database)/documents/light_admins/$(request.auth.uid);
-    }
-
     function raimeiLegacyAdminEnabled() {
       return raimeiSignedIn()
-        && exists(raimeiLegacyAdminPath())
-        && get(raimeiLegacyAdminPath()).data.enabled == true;
+        && exists(/databases/$(database)/documents/light_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.enabled == true;
     }
 
     function raimeiLegacyTeacher() {
       return raimeiLegacyAdminEnabled()
-        && ('role' in get(raimeiLegacyAdminPath()).data)
-        && get(raimeiLegacyAdminPath()).data.role == 'teacher';
+        && ('role' in get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data)
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role == 'teacher';
     }
 
     function raimeiLegacySystemAdmin() {
       // Keep the existing role-less legacy developer grant; explicit teacher grants are not system admins.
       return raimeiLegacyAdminEnabled()
         && (
-          !('role' in get(raimeiLegacyAdminPath()).data)
-          || get(raimeiLegacyAdminPath()).data.role in ['system_admin', 'developer']
+          !('role' in get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role in ['system_admin', 'developer']
         );
     }
 
