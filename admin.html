@@ -227,7 +227,7 @@ async function checkAdminDocument(user){
   if(!user)return false;
   try{
     const s=await getDoc(doc(db,'light_admins',user.uid));
-    return s.exists()&&s.data()?.enabled!==false;
+    return s.exists()&&s.data()?.enabled===true;
   }catch(e){return false;}
 }
 function adminSetupHint(){
