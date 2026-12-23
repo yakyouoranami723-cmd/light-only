@@ -165,5 +165,5 @@ test("student and manager history views both expose record validity", () => {
   assert.match(app, /describeClubHistoryRecord\(record\)/);
   assert.match(app, /有効期間: "\s*\+ labels\.validity/);
   assert.match(admin, /describeClubHistoryRecord\(record\)/);
-  assert.match(admin, /有効期間: "\s*\+ labels\.validity/);
+  assert.ok(admin.includes('" / 有効期間: "+labels.validity'), "manager history view is missing the validity label");
 });
