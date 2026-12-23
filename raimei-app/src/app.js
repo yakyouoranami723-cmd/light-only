@@ -304,7 +304,8 @@ async function openConversation(conversationId) {
     // Recover a user message whose Gateway response may have been interrupted
     // by a page reload. The retry remains an explicit user action.
     const latestMessage = messages[messages.length - 1];
-    if (conversation.status === "active" &&
+    if (appState.hasActiveClubMembership &&
+        conversation.status === "active" &&
         isRaimeiGatewayConfigured() &&
         latestMessage?.role === "user") {
       appState.pendingReplyConversationId = conversationId;
