@@ -160,3 +160,14 @@ Before editing a feature:
 - App CI for code commit `284c9dff6c6566471dbb0bce17dba1eaa523d478`, run `51219608356`: **98/98 tests pass, 0 fail**, and `npm run check` passes.
 - First App CI run `51219474938` exposed a missing membership guard in pending-reply recovery; it was fixed before the passing run. No unresolved App test failures remain at this checkpoint.
 - This policy decision is unrelated to the future physical Light Driver / Denkyaku-inspired concept. No hardware or standalone Light/Oto architecture was introduced. Light and Oto names remain provisional.
+
+
+## 2026-12-23 follow-up — confirmed AI gate and current dashboard state
+
+- Confirmed policy B: Light/Oto AI conversation access requires an active approved club membership. Pre-approval account holders may still use owner-only personal PDF/memory/backup areas and view existing conversation history, but cannot create, send, or retry AI messages. The UI, event handlers, and Gateway active-membership check remain aligned.
+- This is not a decision to build or enable a physical Light Driver / Denkyaku-inspired unit or per-user AI identities. Light and Oto names remain provisional.
+- Home dashboard and club/records copy were corrected to reflect actual implemented modules and unresolved scope. Removed false “not migrated” labels for chat UI/history, knowledge, equipment, trouble, band operations, and band event records; removed the obsolete claim that the first bandmaster is selected by a founding-member vote.
+- The current first-master method remains undecided. New bandmaster assignment and join requests to bands without an elected master remain paused; existing master-managed bands continue to process join requests.
+- Timetable remains a read-only Firestore mirror; automatic Google Sheets synchronization is still unimplemented. Photos/camera, club-wide event timeline, voice I/O, and 3D avatar remain unimplemented.
+- App CI after the dashboard/status correction: run `51223696919`, commit `b18004135156c30cd206153f34e9d0e26af9bd4d`: **99/99 pass** and syntax check pass. Initial run `51223586498` failed only because the newly authored test regex had a syntax error; it was corrected without weakening the test.
+- No feature behavior beyond the approved AI membership gate was changed in this pass; the dashboard work corrects status text only.
