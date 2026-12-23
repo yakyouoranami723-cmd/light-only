@@ -89,6 +89,31 @@ test("only an enabled system admin or active teacher/club_admin can use the stan
   await assert.rejects(assertRaimeiAdminSiteManager(inactiveTeacher.deps), /管理者権限がありません/);
 });
 
+test("an enabled legacy system admin can use the management site without a teacher account", async () => {
+  const legacyAdmin = makeHarness({ adminDoc: null });
+  legacyAdmin.deps.getDoc = async (ref) => {
+    if (ref === "light_admins/" + ADMIN_UID) return makeSnapshot({ enabled: true, role: "system_admin" });
+    return makeSnapshot(null);
+  };
+  assert.equal(await assertRaimeiAdminSiteManager(legacyAdmin.deps), ADMIN_UID);
+
+  const legacyAdminWithoutRole = makeHarness({ adminDoc: null });
+  legacyAdminWithoutRole.deps.getDoc = async (ref) => {
+    if (ref === "light_admins/" + ADMIN_UID) return makeSnapshot({ enabled: true });
+    return makeSnapshot(null);
+  };
+  assert.equal(await assertRaimeiAdminSiteManager(legacyAdminWithoutRole.deps), ADMIN_UID);
+});
+
+test("a disabled legacy admin grant is not accepted", async () => {
+  const disabledLegacyAdmin = makeHarness({ adminDoc: null });
+  disabledLegacyAdmin.deps.getDoc = async (ref) => {
+    if (ref === "light_admins/" + ADMIN_UID) return makeSnapshot({ enabled: false, role: "system_admin" });
+    return makeSnapshot(null);
+  };
+  await assert.rejects(assertRaimeiAdminSiteManager(disabledLegacyAdmin.deps), /管理者権限がありません/);
+});
+
 test("an ordinary member or disabled system admin cannot use the management site", async () => {
   const member = makeHarness({
     uid: USER_UID,
