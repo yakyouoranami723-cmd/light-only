@@ -5,4 +5,4 @@ Clean Firebase project only. No legacy migration. See [README_SETUP_JA.md](./REA
 
 ## 既存Project向け Admin SDK provision
 
-`light-65413` の初期System AdminとRaimei側の部活ルート文書を用意する場合は、`README_SETUP_JA.md` の既存Project向け手順を参照。先生用Authアカウント・プロフィール・membershipは前提にせず、作成もしない。新規Firebase専用の `bootstrap` / `create:club` は既存Project IDを拒否するため流用しない。専用スクリプトはdry-runが既定で、既存legacy admin grantを確認し、create-only transactionで不足文書のみ作成する。実UIDを使ったdry-run/applyは未実施。ライメイの実運用・部内試用・iPhone実機受入テストもまだ一度も実施していない。
+`light-65413` のRaimei管理は既存 `admin.html` の管理者ログイン（`light_admins/{uid}.enabled == true`）を使用する。先生用Authアカウント・プロフィール・membershipは不要。既存Project向けAdmin SDKスクリプトは任意の正規化のみで、管理サイト利用の前提ではない。新規Firebase専用の `bootstrap` / `create:club` は既存Project IDを拒否するため流用しない。Raimeiの実運用・部内試用・iPhone実機受入テストは一度も実施していない。
