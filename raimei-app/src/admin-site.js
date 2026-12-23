@@ -12,18 +12,22 @@ export async function assertRaimeiAdminSiteManager(deps) {
   if (!uid) throw new Error("ログイン状態を確認できません。");
 
   const clubId = deps.clubId || DEFAULT_CLUB_ID;
-  const [adminSnapshot, memberSnapshot] = await Promise.all([
+  const [adminSnapshot, memberSnapshot, legacyAdminSnapshot] = await Promise.all([
     deps.getDoc(deps.doc(deps.db, "system_admins", uid)),
-    deps.getDoc(deps.doc(deps.db, "clubs", clubId, "members", uid))
+    deps.getDoc(deps.doc(deps.db, "clubs", clubId, "members", uid)),
+    deps.getDoc(deps.doc(deps.db, "light_admins", uid))
   ]);
 
   const admin = adminSnapshot.exists() ? adminSnapshot.data() : null;
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
+  const legacyAdmin = legacyAdminSnapshot.exists() ? legacyAdminSnapshot.data() : null;
   const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
+  const hasLegacySystemAdminGrant = legacyAdmin?.enabled === true &&
+    (!Object.hasOwn(legacyAdmin, "role") || legacyAdmin.role === "system_admin");
   const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
 
-  if (!isSystemAdmin && !isClubManager) {
+  if (!isSystemAdmin && !hasLegacySystemAdminGrant && !isClubManager) {
     throw new Error("新Raimeiの管理者権限がありません。System Adminまたは有効な部活管理者だけが操作できます。");
   }
   return uid;
