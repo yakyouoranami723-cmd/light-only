@@ -5,3 +5,8 @@ export function getWorkspaceAccess({ hasProfile, membershipStatus }) {
     clubWorkspace: personalWorkspace && membershipStatus === "active"
   };
 }
+
+
+export function canUseAiChat({ membershipStatus }) {
+  return membershipStatus === "active";
+}
