@@ -94,3 +94,12 @@
 2. 実Rules全文 + overlay のEmulator testを安全に実施できる環境が得られた段階で実行する。ユーザーに手動composer操作を要求しない。
 3. 管理者/teacherの初期provision、Gatewayのactive membership gate、学校/プライバシー条件を別途レビューする。
 4. 上記レビューとユーザーのバックアップ・差分確認を終えるまで、Firebase Consoleへの貼付け・publish、Firebase Web configの設定、Worker deploy、AI enableは行わない。
+
+
+## 2026-12-23 follow-up
+
+- The additive overlay was re-fetched from the latest CI artifact and composed with the exact private base supplied on 2026-12-22. The regenerated private output is `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules` (1,170 lines; 68,463 bytes). The former claimed 2026-12-22 combined output was not present in the working container; this new file was built afresh.
+- Static verification passed: the original published Rules text is byte-for-byte retained outside the insertion point; all 26 legacy `light_*` matches remain; wrapper/documents/catch-all counts are each one; delimiters balance; the additive rules are before catch-all; timetable writes and band vote paths remain disabled.
+- Firestore Rules Emulator CI run `51216158044` passed **60/60** with the synthetic legacy fixture. Three additional equipment-correction tests cover proposal confidentiality/immutability, requiring a matching equipment write for approval, rejection without an equipment update, and atomic multi-field approval by a club teacher.
+- Important: this is still not the exact user-provided full Rules base. The local environment could not run the exact private source because Node.js is 22.16 (< the repo's >=24.12 requirement), Firebase CLI is absent, and npm DNS retrieval failed. Exact-source Emulator verification is still a release blocker.
+- Firebase Console Rules remain unchanged. Do not publish or paste the regenerated output until exact-source Emulator verification and user's backup/diff review are complete.
