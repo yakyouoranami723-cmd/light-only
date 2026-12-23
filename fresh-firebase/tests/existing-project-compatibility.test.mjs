@@ -50,6 +50,7 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, "light_admins/legacy-admin-uid"), { enabled: true });
+    await setDoc(doc(db, "light_admins/legacy-teacher-admin-uid"), { enabled: true, role: "teacher" });
     await setDoc(doc(db, "light_admins/disabled-admin-uid"), { enabled: false });
 
     await setDoc(doc(db, "light_users/legacy-user-key"), {
@@ -129,6 +130,17 @@ test("composer retains the legacy catch-all and inserts only additive paths", ()
   assert.equal(combinedRules.indexOf("match /{document=**}", combinedLegacyCatchAll + 1), -1);
   assert.match(combinedRules, /function isAdmin\(\)/);
   assert.match(combinedRules, /function raimeiSystemAdmin\(\)/);
+});
+
+test("legacy teacher grants are club managers, not system administrators", async () => {
+  const teacher = env.authenticatedContext("legacy-teacher-admin-uid").firestore();
+  const developer = env.authenticatedContext("legacy-admin-uid").firestore();
+
+  await assertSucceeds(getDoc(doc(teacher, "clubs/club-a/knowledge/known-note")));
+  await assertFails(getDoc(doc(teacher, "system/config")));
+
+  await assertSucceeds(getDoc(doc(developer, "system/config")));
+  await assertSucceeds(getDoc(doc(developer, "clubs/club-a/knowledge/known-note")));
 });
 
 test("legacy light_users and light_memories retain their existing owner boundary", async () => {
