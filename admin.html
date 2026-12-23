@@ -716,14 +716,19 @@ async function loadRaimeiBandOperations(){
 
       const joinHeading=raimeiAdminNode("strong","加入申請 ("+joinRequests.length+"件)");
       joinHeading.style.marginTop="12px";card.append(joinHeading);
+      const canApproveBandJoins = band.masterElectionStatus === "elected" &&
+        typeof band.masterUid === "string" && band.masterUid.trim().length > 0;
+      if(!canApproveBandJoins && joinRequests.length){
+        card.append(raimeiAdminNode("small","初代バンマスの決定が完了するまで、加入申請の承認は停止しています。却下のみ操作できます。","muted"));
+      }
       if(!joinRequests.length)card.append(raimeiAdminNode("small","承認待ちの加入申請はありません。","muted"));
       for(const request of joinRequests){
         const row=raimeiAdminNode("div","","row");
         row.append(raimeiAdminNode("small",request.userUid||request.id));
-        row.append(
-          raimeiAdminAction("承認","approved",()=>reviewRaimeiBandJoinRequestFromSite(band.id,request.userUid||request.id,"approved")),
-          raimeiAdminAction("却下","rejected",()=>reviewRaimeiBandJoinRequestFromSite(band.id,request.userUid||request.id,"rejected"))
-        );
+        if(canApproveBandJoins){
+          row.append(raimeiAdminAction("承認","approved",()=>reviewRaimeiBandJoinRequestFromSite(band.id,request.userUid||request.id,"approved")));
+        }
+        row.append(raimeiAdminAction("却下","rejected",()=>reviewRaimeiBandJoinRequestFromSite(band.id,request.userUid||request.id,"rejected")));
         card.append(row);
       }
 

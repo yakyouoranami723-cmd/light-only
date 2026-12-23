@@ -252,6 +252,12 @@ export async function reviewRaimeiBandJoinRequest(deps, { bandId, requestUid, de
     if (!bandSnapshot.exists() || bandSnapshot.data()?.status !== "active") {
       throw new Error("バンドが活動中ではありません。");
     }
+    const band = bandSnapshot.data();
+    if (decision === "approved" &&
+        (band.masterElectionStatus !== "elected" ||
+         typeof band.masterUid !== "string" || !band.masterUid.trim())) {
+      throw new Error("初代バンマスの決定が完了するまで、バンド加入の承認はできません。");
+    }
     if (!clubMemberSnapshot.exists() || clubMemberSnapshot.data()?.status !== "active") {
       throw new Error("軽音楽部の在籍が確認できません。");
     }

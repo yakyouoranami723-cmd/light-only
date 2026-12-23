@@ -386,7 +386,7 @@ test("band join approval atomically links an active club member and blocks overw
   const { deps, calls } = makeOperationsHarness({
     transactionDocuments: {
       ["clubs/light-music-club/bands/band-1/join_requests/" + USER_UID]: { userUid: USER_UID, status: "pending" },
-      "clubs/light-music-club/bands/band-1": { status: "active" },
+      "clubs/light-music-club/bands/band-1": { status: "active", masterUid: "master-uid", masterElectionStatus: "elected" },
       ["clubs/light-music-club/members/" + USER_UID]: { status: "active", displayName: "Applicant" }
     }
   });
@@ -398,7 +398,7 @@ test("band join approval atomically links an active club member and blocks overw
   const conflicting = makeOperationsHarness({
     transactionDocuments: {
       ["clubs/light-music-club/bands/band-1/join_requests/" + USER_UID]: { userUid: USER_UID, status: "pending" },
-      "clubs/light-music-club/bands/band-1": { status: "active" },
+      "clubs/light-music-club/bands/band-1": { status: "active", masterUid: "master-uid", masterElectionStatus: "elected" },
       ["clubs/light-music-club/members/" + USER_UID]: { status: "active", displayName: "Applicant" },
       ["clubs/light-music-club/bands/band-1/members/" + USER_UID]: { uid: USER_UID, status: "active" }
     }
@@ -408,6 +408,28 @@ test("band join approval atomically links an active club member and blocks overw
     /重複登録/
   );
   assert.deepEqual(conflicting.calls.writes, []);
+});
+
+test("band join approval is blocked until the initial master policy is resolved, but rejection remains available", async () => {
+  const transactionDocuments = {
+    ["clubs/light-music-club/bands/band-1/join_requests/" + USER_UID]: { userUid: USER_UID, status: "pending" },
+    "clubs/light-music-club/bands/band-1": { status: "active", masterUid: null, masterElectionStatus: "pending_policy" },
+    ["clubs/light-music-club/members/" + USER_UID]: { status: "active", displayName: "Applicant" }
+  };
+  const blocked = makeOperationsHarness({ transactionDocuments });
+  await assert.rejects(
+    reviewRaimeiBandJoinRequest(blocked.deps, { bandId: "band-1", requestUid: USER_UID, decision: "approved" }),
+    /初代バンマスの決定が完了するまで/
+  );
+  assert.deepEqual(blocked.calls.writes, []);
+
+  const rejected = makeOperationsHarness({ transactionDocuments });
+  await reviewRaimeiBandJoinRequest(rejected.deps, {
+    bandId: "band-1", requestUid: USER_UID, decision: "rejected"
+  });
+  assert.equal(rejected.calls.writes.length, 1);
+  assert.equal(rejected.calls.writes[0].type, "update");
+  assert.equal(rejected.calls.writes[0].data.status, "rejected");
 });
 
 test("equipment correction approval updates only the proposed fields and the matching proposal atomically", async () => {
@@ -574,6 +596,9 @@ test("the standalone admin page contains the new-schema membership queue without
   assert.match(html, /id="raimeiClubOperationsAdmin"/);
   assert.match(html, /id="loadRaimeiBandRequestsBtn"/);
   assert.match(html, /id="loadRaimeiBandOperationsBtn"/);
+  assert.match(html, /const canApproveBandJoins = band\.masterElectionStatus === "elected"/);
+  assert.match(html, /if\(canApproveBandJoins\)/);
+  assert.match(html, /初代バンマスの決定が完了するまで、加入申請の承認は停止しています/);
   assert.match(html, /id="createRaimeiKnowledgeBtn"/);
   assert.match(html, /id="createRaimeiAnnouncementBtn"/);
   const gateStart = html.indexOf("async function checkAdminDocument");

@@ -1445,14 +1445,17 @@ async function refreshBands() {
         }
       }
 
-      if (membership?.status === "active" && !band.masterUid) {
+      const bandJoinPolicyReady = band.masterElectionStatus === "elected" &&
+        typeof band.masterUid === "string" && band.masterUid.trim().length > 0;
+
+      if (membership?.status === "active" && !bandJoinPolicyReady) {
         card.append(makeElement(
           "small",
           "hint",
           "初代バンマスの決め方は未確定のため、選出・投票機能はまだ有効化していません。"
         ));
       }else if ((!membership?.status || membership.status !== "active") && !isTeacher) {
-        if (!band.masterUid) {
+        if (!bandJoinPolicyReady) {
           card.append(makeElement("small", "", "バンマスの決定方法が未確定のため、加入申請は現在受け付けていません。"));
         } else {
           const joinRequest = await getOwnBandJoinRequest(band.id);
@@ -1484,10 +1487,13 @@ async function refreshBands() {
         try {
           const requests = await listPendingBandJoinRequests(band.id);
           if (!requests.length) pending.append(makeElement("small", "", "承認待ちなし"));
+          if (!bandJoinPolicyReady && requests.length) {
+            pending.append(makeElement("small", "hint", "初代バンマスの決定が完了するまで、加入申請の承認は停止しています。却下のみ操作できます。"));
+          }
           for (const request of requests) {
             const row = makeElement("div", "band-join-request");
             row.append(makeElement("small", "", request.userUid));
-            for (const decision of ["approved", "rejected"]) {
+            for (const decision of (bandJoinPolicyReady ? ["approved", "rejected"] : ["rejected"])) {
               const button = makeElement("button", "", decision === "approved" ? "承認" : "却下");
               button.type = "button";
               button.addEventListener("click", async () => {
@@ -1511,7 +1517,7 @@ async function refreshBands() {
         card.append(pending);
       }
 
-      if (isTeacher && !band.masterUid) {
+      if (isTeacher && !bandJoinPolicyReady) {
         card.append(makeElement(
           "small",
           "hint",

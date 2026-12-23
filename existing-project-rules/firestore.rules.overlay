@@ -522,6 +522,9 @@ function raimeiSignedIn() {
               request.resource.data.status == 'rejected'
               || (
                 request.resource.data.status == 'approved'
+                && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected'
+                && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid is string
+                && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid.size() > 0
                 && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid))
                 && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.uid == requestUid
                 && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.status == 'active'

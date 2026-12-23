@@ -136,6 +136,12 @@ test("pre-approval account can retain personal conversation history as read-only
 });
 
 
+test("band join approval controls stay unavailable until the initial master policy is resolved", () => {
+  assert.match(app, /const bandJoinPolicyReady = band\.masterElectionStatus === "elected"/);
+  assert.match(app, /bandJoinPolicyReady \? \["approved", "rejected"\] : \["rejected"\]/);
+  assert.match(app, /バンマスの決定方法が未確定のため、加入申請は現在受け付けていません。/);
+});
+
 test("home dashboard describes implemented features and current policy without stale migration labels", () => {
   assert.match(html, /会話画面・履歴を実装済み／AI Gateway未接続/);
   assert.match(html, /登録・状態更新・修正提案と審査を実装済み/);

@@ -256,6 +256,47 @@ test("a band manager cannot create arbitrary band members or bands outside appro
   }));
 });
 
+test("a stale band join request cannot be approved while the initial master policy is pending, but can be rejected", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await updateDoc(doc(db, "clubs/club-a/bands/band-a"), {
+      masterUid: null,
+      masterElectionStatus: "pending_policy"
+    });
+    await setDoc(doc(db, "clubs/club-a/members/stale-applicant-uid"), {
+      uid: "stale-applicant-uid", status: "active", role: "member"
+    });
+    await setDoc(doc(db, "clubs/club-a/bands/band-a/join_requests/stale-applicant-uid"), {
+      userUid: "stale-applicant-uid",
+      status: "pending",
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now()
+    });
+  });
+
+  const manager = env.authenticatedContext("teacher-uid").firestore();
+  const requestRef = doc(manager, "clubs/club-a/bands/band-a/join_requests/stale-applicant-uid");
+  const memberRef = doc(manager, "clubs/club-a/bands/band-a/members/stale-applicant-uid");
+  const approval = writeBatch(manager);
+  approval.update(requestRef, {
+    status: "approved", reviewedByUid: "teacher-uid",
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  approval.set(memberRef, {
+    uid: "stale-applicant-uid", displayName: "Stale Applicant",
+    role: "member", status: "active", createdByUid: "teacher-uid",
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  await assertFails(approval.commit());
+
+  await assertSucceeds(updateDoc(requestRef, {
+    status: "rejected", reviewedByUid: "teacher-uid",
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  const unchangedMember = await assertSucceeds(getDoc(memberRef));
+  assert.equal(unchangedMember.exists(), false);
+});
+
 test("only an active bandmaster or club manager can atomically approve a band join", async () => {
   const applicant = env.authenticatedContext("pending-band-applicant-uid").firestore();
   const requestRef = doc(applicant, "clubs/club-a/bands/band-a/join_requests/pending-band-applicant-uid");
