@@ -121,3 +121,24 @@
 - 制限: 20MB、100ページ、端末/UIDごと100資料。ストレージ容量の利用可能量を表示し、永続化を要求するが、ブラウザが拒否したり後から削除する可能性は残る。
 - 原本のエクスポート/削除が可能。PDF原本は現行暗号化バックアップの対象外。
 - 自動要約・図表/配線図理解・OCR・バンド共有・クラウド同期は未実装。現時点で原本ページを見られるだけで、AIが内容を理解したとは扱わない。
+
+
+## 2026-12-23 current implementation correction
+
+This dated inventory above records the earlier 2026-12-14 implementation snapshot. For current status, use the following corrections; they take precedence over stale “未移植” rows in the earlier table.
+
+| Area | Current development-branch state | Remaining limits |
+|---|---|---|
+| Light/Oto chat | Conversation UI/history and Gateway client exist. Composer/new chats/retry require active club membership. | Gateway URL blank; Worker not deployed; AI remains disabled. |
+| Knowledge | Personal memory CRUD, club knowledge, and band knowledge foundation exist. | Automatic candidate extraction, full conflict/suppression/restore/search workflows remain incomplete. |
+| PDF | Original personal PDF is held locally in IndexedDB and rendered page-by-page with PDF.js. Experimental local vision can analyze a rendered page. | No cloud/band PDF storage or cross-device sync; no automatic AI interpretation in normal chat. |
+| Equipment | Band equipment register, status updates, member correction proposals, and manager review exist. | No broader inventory-import/history workflow. |
+| Trouble | Field restoration and investigation states are independent; update/audit history exists. | Advanced reporting/search and club-wide incident analytics remain incomplete. |
+| Band operations | Band applications/teacher review, rosters, membership requests, equipment and events are implemented in part. | Initial bandmaster policy undecided; new joins remain paused for bands without a master. Band-request initiation authority remains provisional. |
+| Events / history | Band-level event records exist. | Club-wide historical timeline and automated reconciliation are not implemented. |
+| Timetable | Read-only Firestore mirror in app. | Automatic synchronization from teacher-managed Google Sheets is not implemented; Sheets remains authoritative. |
+| Notices | Club announcements and personal notifications have basic UI/data support. | Trusted server-side generation/delivery and full operational workflow remain incomplete. |
+| Photos / camera | Not implemented. | Storage, permissions, media lifecycle, and privacy design are still required. |
+| Voice / 3D avatar | Not implemented. | Separate future work; not part of the current core release gate. |
+
+The dashboard status cards were updated on 2026-12-23 to reflect the table above. No new product features were introduced by that copy correction.
