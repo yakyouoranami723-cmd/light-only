@@ -8,6 +8,30 @@
 
 この節だけが既存の `light-65413` 向けです。下の歴史的な「新規Firebaseプロジェクト」手順と、既存Project用スクリプトを混同しないでください。既存Project向けの処理はまだ実行していません。
 
+
+
+### ユーザー提供の現行Rules全文をEmulatorで検証する（deployなし）
+
+`existing-project-rules/tests/fixtures/light-legacy-baseline.rules` は互換性テスト専用の合成fixtureです。実際の現行Rules全文を検証する場合は、手元で保管しているRulesファイルを非公開の場所に置き、次の専用コマンドを使います。
+
+```bash
+cd fresh-firebase
+npm ci
+
+# Rules原文はpublic repository内へ置かず、絶対パスで指定する。
+export RAIMEI_LEGACY_RULES_PATH="/absolute/private/path/current-firestore.rules"
+
+# demo project IDのFirestore Emulatorのみを起動して互換性テストを実行。
+npm run test:existing-project:emulator
+```
+
+- Node.js 24.12以上が必要です。
+- テストはRules原文を現在のoverlayとメモリ上で合成し、Firestore Emulatorへ渡します。合成Rulesを本番Firestoreへdeployしません。
+- Emulator内のデータはテスト用の合成アカウント/合成文書です。既存Projectの実データへ接続・読書きしません。
+- 実行結果は「正確なRulesソース + 合成データでのRules評価」です。実データ構造やFirebase Authの実アカウント統合が確認できたことを意味しません。
+- 元ファイルと合成RulesをGitへ追加しないでください。実行後はEmulatorを終了し、Rules差分を人がレビューします。
+- このコマンドはまだユーザー提供のRulesファイルでは実行されていません。CIのsynthetic fixture結果と区別して記録してください。
+
 ### 何を作るか
 `fresh-firebase/scripts/provision-existing-project-admin.mjs` は、Admin SDKを使い、以下の**不足している文書だけを1つのFirestore transactionでcreate-only作成**します。
 
