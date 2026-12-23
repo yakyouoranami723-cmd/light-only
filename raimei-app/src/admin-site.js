@@ -1,19 +1,3 @@
-import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  runTransaction,
-  serverTimestamp,
-  where,
-  updateDoc,
-  writeBatch,
-  Timestamp
-} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { createAnnouncementRecord } from "./announcement-schema.js";
 import { createClubKnowledgeRecord } from "./club-knowledge-schema.js";
 import {
