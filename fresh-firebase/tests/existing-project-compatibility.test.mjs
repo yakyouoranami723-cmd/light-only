@@ -21,13 +21,22 @@ import {
   writeBatch
 } from "firebase/firestore";
 import { composeExistingProjectRules } from "../../existing-project-rules/compose.mjs";
+import { loadPrivateLegacyRulesInput } from "../../existing-project-rules/private-rules-input.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const providedLegacyRulesPath = process.env.RAIMEI_LEGACY_RULES_PATH;
-const legacyRulesPath = providedLegacyRulesPath
+const syntheticLegacyRulesPath = path.join(repoRoot, "existing-project-rules/tests/fixtures/light-legacy-baseline.rules");
+const privateBaseRequired = process.env.RAIMEI_REQUIRE_PRIVATE_BASE === "1";
+const privateLegacyRulesInput = privateBaseRequired
+  ? await loadPrivateLegacyRulesInput({
+      providedPath: providedLegacyRulesPath,
+      syntheticFixturePath: syntheticLegacyRulesPath
+    })
+  : null;
+const legacyRulesPath = privateLegacyRulesInput?.path ?? (providedLegacyRulesPath
   ? path.resolve(providedLegacyRulesPath)
-  : path.join(repoRoot, "existing-project-rules/tests/fixtures/light-legacy-baseline.rules");
+  : syntheticLegacyRulesPath);
 const [baseRules, overlayRules] = await Promise.all([
   readFile(legacyRulesPath, "utf8"),
   readFile(path.join(repoRoot, "existing-project-rules/firestore.rules.overlay"), "utf8")

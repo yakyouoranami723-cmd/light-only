@@ -131,3 +131,27 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Latest checked branch HEAD: `3fe683b25b75cbb23b0f75d4542258c838cf4447`. CI on that exact commit: App **127/127 PASS** (including syntax checks); AI Gateway **28/28 PASS**; Firestore Rules Emulator **80/80 PASS**.
 - The 80 Rules tests run against the synthetic legacy fixture plus the new overlay. They are **not** a test of the user's exact private, currently deployed Firestore Rules source. The exact latest Rules file is still required for a source-preserving composition, legacy privacy review, and Emulator validation before release. This is a blocker for release, not a request for any account detail.
 - No Firestore Rules deployment, Firebase Auth or document write, Cloudflare Worker deployment, AI activation, Pages deployment, PR merge, live operation or club trial occurred. PR #4 remains Draft/open/unmerged. No changes have been made to live Firebase data/configuration.
+
+
+## Exact private Rules Emulator command — fail closed
+
+The two test paths are deliberately separate:
+
+- `npm run test:existing-project:synthetic:emulator` runs the public synthetic compatibility fixture. It is CI/development coverage only and is **not** evidence that the 2026-12-22 production Rules were tested.
+- `npm run test:existing-project:emulator` requires the original private 2026-12-22 Console export. It does not fall back to the synthetic fixture. It checks the historical source metadata (1,122 lines / 60,907 bytes), rejects the synthetic fixture and byte-identical copies, validates the composer in memory, and then starts only the local Firestore Emulator.
+
+For the private command, set an absolute path to the **original base Rules export**, not the previously combined output:
+
+```bash
+export RAIMEI_LEGACY_RULES_PATH="/mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules"
+npm run test:existing-project:emulator
+```
+
+On PowerShell:
+
+```powershell
+$env:RAIMEI_LEGACY_RULES_PATH = "C:\\path\\to\\RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules"
+npm run test:existing-project:emulator
+```
+
+The runner prints only source metadata and SHA-256, keeps the private Rules text in memory, and does not write a combined Rules file, upload the source, contact production Firebase, or deploy anything. If the recorded file cannot be recovered, the command stops; do not substitute an older Rules export. The public CI suite continues to use only the synthetic fixture unless explicitly given another test path.
