@@ -133,3 +133,14 @@ test("pre-approval account can retain personal conversation history as read-only
   assert.match(app, /if \(appState\.hasActiveClubMembership &&\s*conversation\.status === "active"/);
   assert.match(html, /既存の会話履歴は閲覧できます/);
 });
+
+
+test("home dashboard describes implemented features and current policy without stale migration labels", () => {
+  assert.match(html, /会話画面・履歴を実装済み／AI Gateway未接続/);
+  assert.match(html, /登録・状態更新・修正提案と審査を実装済み/);
+  assert.match(html, /復旧・調査の独立状態と変更履歴を実装済み/);
+  assert.match(html, /初代バンマスの決定方法は未確定/);
+  assert.match(html, /部活全体の年表は未実装/);
+  assert.match(html, /Google Sheetsとの自動同期は未実装/);
+  assert.doesNotMatch(html, /AIチャット移植予定|記憶基盤の設計中|<small>未移植<\\/small>|結成メンバーの投票|順次移植します/);
+});
