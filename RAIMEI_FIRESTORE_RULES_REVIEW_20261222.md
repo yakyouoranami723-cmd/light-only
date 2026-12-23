@@ -124,3 +124,23 @@
 - App CI for code commit `284c9dff6c6566471dbb0bce17dba1eaa523d478`, run `51219608356`: **98/98 tests pass, 0 fail**, and `npm run check` passes.
 - First App CI run `51219474938` exposed a missing membership guard in pending-reply recovery; it was fixed before the passing run. No unresolved App test failures remain at this checkpoint.
 - This policy decision is unrelated to the future physical Light Driver / Denkyaku-inspired concept. No hardware or standalone Light/Oto architecture was introduced. Light and Oto names remain provisional.
+
+
+## 2026-12-23 latest correction — band join approval guard
+
+This entry supersedes older test counts and any earlier description that implies the first-bandmaster gate applies only to new requests.
+
+- New band formation still leaves `masterUid: null` and `masterElectionStatus: "pending_policy"` until the user decides the first-bandmaster method. This policy remains **unresolved**; no vote or appointment path was introduced.
+- New join-request creation was already denied while that state was pending. The audit found that a previously-created / stale pending request could still be approved by a club manager or System Admin.
+- The approval branch in `existing-project-rules/firestore.rules.overlay` now independently requires `masterElectionStatus == 'elected'` and a non-empty `masterUid`. The rejection branch remains usable.
+- Both the existing management site's `admin.html` queue and the student app's band-manager queue hide the Approve action while the first-master policy is pending, while retaining Reject. Both review handlers independently reject an approval, so this is not UI-only enforcement.
+- A Rules Emulator regression test seeds a valid active club applicant and a stale pending request, verifies that the atomic approve+membership batch is denied, verifies rejection succeeds, and verifies no band membership document is created.
+- App handler/UI regression tests were added. Service Worker cache name advanced from v19 to v20.
+
+### Latest CI on code HEAD `1c23fce2de1897504d75ec9047d87f1db1814de8`
+- App: **129/129 PASS**; push run `51239472210`, PR run `51239478960`.
+- AI Gateway: **28/28 PASS**; PR run `51239478948`.
+- Firestore Rules Emulator: **81/81 PASS**; push run `51239472217`, PR run `51239478963`.
+- The Rules tests continue to use the synthetic legacy fixture plus additive overlay. They do not establish that the exact private, currently deployed Rules source has passed Emulator testing.
+- The exact source and combined artifact were recorded in the earlier work session under `/mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules` and `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules`, outside the public repo. Their contents are not mounted in the current runtime. Do not substitute the November trial Rules or ask the user to reattach before exhausting the saved work areas and logs again.
+- No Firebase Console Rules publish, live data/configuration write, Worker deploy, AI activation, Pages deploy, PR merge, actual operation, school trial, or iPhone acceptance test occurred. PR #4 remains Draft/open/unmerged.
