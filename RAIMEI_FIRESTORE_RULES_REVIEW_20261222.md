@@ -103,3 +103,12 @@
 - Firestore Rules Emulator CI run `51216158044` passed **60/60** with the synthetic legacy fixture. Three additional equipment-correction tests cover proposal confidentiality/immutability, requiring a matching equipment write for approval, rejection without an equipment update, and atomic multi-field approval by a club teacher.
 - Important: this is still not the exact user-provided full Rules base. The local environment could not run the exact private source because Node.js is 22.16 (< the repo's >=24.12 requirement), Firebase CLI is absent, and npm DNS retrieval failed. Exact-source Emulator verification is still a release blocker.
 - Firebase Console Rules remain unchanged. Do not publish or paste the regenerated output until exact-source Emulator verification and user's backup/diff review are complete.
+
+
+## 2026-12-23 final checkpoint (after work-log commit)
+
+- Work log: `RAIMEI_WORK_LOG_20261223.md`.
+- Latest Firestore Rules compatibility test commit: `7fae7f8339b956802a5d197fbf9f730d38dc6997`; GitHub Actions run `51216751822`: **62/62 pass, 0 fail** against the synthetic legacy fixture + current overlay. This includes five new equipment-proposal boundary tests. It is not a test of the exact private published Rules source.
+- The private combined Rules were statically checked and remain outside the public repository. Exact-source Emulator verification is still blocked by the current execution environment (Node 22.16 vs required >=24.12; Firebase CLI absent; npm DNS `EAI_AGAIN`).
+- **New product decision needed:** before club approval, the personal workspace's memory/PDF/backup/history areas are accessible, but opening a new personal conversation enables the composer while the Gateway rejects inference unless the user has active club membership. Decide whether AI conversation itself should be allowed before approval (then revisit the Gateway gate) or remain locked until approval (then align the UI). No change has been made pending user decision.
+- PR #4 remains Draft/open/unmerged. Firebase/Worker/AI/Pages production actions remain untouched.
