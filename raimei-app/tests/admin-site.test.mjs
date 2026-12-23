@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import {
   assertRaimeiAdminSiteManager,
+  normalizeLegacyAdministratorRole,
   listRaimeiAdminJoinRequests,
   reviewRaimeiAdminJoinRequest,
   listRaimeiPendingBandRequests,
@@ -84,6 +85,16 @@ function makeHarness({
   };
   return { deps, calls };
 }
+
+test("legacy admin role normalization distinguishes developer from teacher and rejects unknown or disabled roles", () => {
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true }), "system_admin");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "developer" }), "system_admin");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "system_admin" }), "system_admin");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "teacher" }), "teacher");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: false, role: "teacher" }), null);
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "student" }), null);
+  assert.equal(normalizeLegacyAdministratorRole(null), null);
+});
 
 test("only an enabled system admin or active teacher/club_admin can use the standalone management site", async () => {
   const admin = makeHarness();
