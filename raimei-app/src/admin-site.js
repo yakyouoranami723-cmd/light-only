@@ -9,11 +9,21 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  where
+  where,
+  updateDoc,
+  writeBatch,
+  Timestamp
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { createAnnouncementRecord } from "./announcement-schema.js";
 import { createClubKnowledgeRecord } from "./club-knowledge-schema.js";
-import { normalizeEquipmentCorrectionChanges } from "./equipment-schema.js";
+import {
+  createEquipmentRecord,
+  normalizeEquipmentCorrectionChanges,
+  EQUIPMENT_STATES
+} from "./equipment-schema.js";
+import { createTroubleRecord, validateTroubleStatuses } from "./trouble-schema.js";
+import { createBandKnowledgeRecord } from "./band-knowledge-schema.js";
+import { createBandEventRecord } from "./event-schema.js";
 
 const DEFAULT_CLUB_ID = "light-music-club";
 
@@ -372,6 +382,192 @@ export async function createRaimeiClubKnowledge(deps, input) {
   const clubId = deps.clubId || DEFAULT_CLUB_ID;
   const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "knowledge"), {
     ...record,
+    createdAt: deps.serverTimestamp(),
+    updatedAt: deps.serverTimestamp()
+  });
+  return { id: reference.id, ...record };
+}
+
+
+export async function listRaimeiBandMembers(deps, bandId) {
+  await assertRaimeiAdminSiteManager(deps);
+  if (!bandId || typeof bandId !== "string") throw new Error("バンドIDが不正です。");
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "members"),
+    deps.where("status", "==", "active"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ uid: item.id, ...item.data() }));
+}
+
+export async function listRaimeiBandEquipment(deps, bandId) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "equipment"),
+    deps.orderBy("name", "asc"),
+    deps.limit ? deps.limit(200) : 200
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function createRaimeiBandEquipment(deps, bandId, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createEquipmentRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "bands", bandId, "equipment"), {
+    ...record,
+    createdAt: deps.serverTimestamp(),
+    updatedAt: deps.serverTimestamp()
+  });
+  return { id: reference.id, ...record };
+}
+
+export async function updateRaimeiBandEquipmentStatus(deps, bandId, equipmentId, status) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  if (!EQUIPMENT_STATES.includes(status)) throw new Error("機材状態が不正です。");
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  await deps.updateDoc(deps.doc(deps.db, "clubs", clubId, "bands", bandId, "equipment", equipmentId), {
+    status,
+    updatedByUid: uid,
+    updatedAt: deps.serverTimestamp()
+  });
+}
+
+export async function listRaimeiBandTroubles(deps, bandId) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "troubles"),
+    deps.orderBy("createdAt", "desc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function listRaimeiBandTroubleUpdates(deps, bandId, troubleId) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const parent = deps.doc(deps.db, "clubs", clubId, "bands", bandId, "troubles", troubleId);
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(parent, "updates"),
+    deps.orderBy("createdAt", "asc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function reportRaimeiBandTrouble(deps, bandId, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createTroubleRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const parentRef = deps.doc(deps.collection(deps.db, "clubs", clubId, "bands", bandId, "troubles"));
+  const updateRef = deps.doc(deps.collection(parentRef, "updates"));
+  const batch = deps.writeBatch(deps.db);
+  const timestamp = deps.serverTimestamp();
+  batch.set(parentRef, {
+    ...record,
+    updatedByUid: uid,
+    initialUpdateId: updateRef.id,
+    lastUpdateId: updateRef.id,
+    createdAt: timestamp,
+    updatedAt: timestamp
+  });
+  batch.set(updateRef, {
+    action: "reported",
+    actorUid: uid,
+    createdByUid: uid,
+    previousFieldStatus: null,
+    fieldStatus: "open",
+    previousInvestigationStatus: null,
+    investigationStatus: "not_started",
+    note: record.description.slice(0, 1000),
+    createdAt: timestamp
+  });
+  await batch.commit();
+  return { id: parentRef.id, ...record };
+}
+
+export async function updateRaimeiBandTroubleStatuses(deps, bandId, troubleId, fieldStatus, investigationStatus, note = "") {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  if (!validateTroubleStatuses(fieldStatus, investigationStatus)) throw new Error("トラブル状態が不正です。");
+  const safeNote = String(note || "").trim();
+  if (safeNote.length > 1000) throw new Error("対応メモは1000文字以内です。");
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const parentRef = deps.doc(deps.db, "clubs", clubId, "bands", bandId, "troubles", troubleId);
+  const parentSnapshot = await deps.getDoc(parentRef);
+  if (!parentSnapshot.exists()) throw new Error("トラブル記録が見つかりません。");
+  const previous = parentSnapshot.data();
+  if (previous.fieldStatus === fieldStatus && previous.investigationStatus === investigationStatus && !safeNote) {
+    return { unchanged: true };
+  }
+  const updateRef = deps.doc(deps.collection(parentRef, "updates"));
+  const batch = deps.writeBatch(deps.db);
+  const timestamp = deps.serverTimestamp();
+  batch.update(parentRef, {
+    fieldStatus,
+    investigationStatus,
+    updatedByUid: uid,
+    lastUpdateId: updateRef.id,
+    updatedAt: timestamp
+  });
+  batch.set(updateRef, {
+    action: "status_change",
+    actorUid: uid,
+    createdByUid: uid,
+    previousFieldStatus: previous.fieldStatus,
+    fieldStatus,
+    previousInvestigationStatus: previous.investigationStatus,
+    investigationStatus,
+    note: safeNote,
+    createdAt: timestamp
+  });
+  await batch.commit();
+  return { updateId: updateRef.id };
+}
+
+export async function listRaimeiBandKnowledge(deps, bandId) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "knowledge"),
+    deps.orderBy("updatedAt", "desc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function createRaimeiBandKnowledge(deps, bandId, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createBandKnowledgeRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "bands", bandId, "knowledge"), {
+    ...record,
+    createdAt: deps.serverTimestamp(),
+    updatedAt: deps.serverTimestamp()
+  });
+  return { id: reference.id, ...record };
+}
+
+export async function listRaimeiBandEvents(deps, bandId) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "events"),
+    deps.orderBy("occurredAt", "desc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function createRaimeiBandEvent(deps, bandId, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createBandEventRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "bands", bandId, "events"), {
+    ...record,
+    occurredAt: deps.Timestamp.fromDate(record.occurredAt),
     createdAt: deps.serverTimestamp(),
     updatedAt: deps.serverTimestamp()
   });
