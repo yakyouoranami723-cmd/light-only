@@ -100,3 +100,12 @@
 - Corrected `raimei-app/src/app.js` so recovery of a pending AI reply also requires `hasActiveClubMembership`. Before approval, existing conversation history can still open, but an unfinished message is not queued for AI retry.
 - Fix commit: `284c9dff6c6566471dbb0bce17dba1eaa523d478`.
 - Retry App CI run `51219608356` was in progress at this checkpoint. Append its final test count and syntax-check result after completion.
+
+
+### Final App CI result — membership-gated AI chat
+- Retry App CI run `51219608356`: **98 tests, 98 pass, 0 fail**; `npm run check` also passed.
+- Fixed code commit: `284c9dff6c6566471dbb0bce17dba1eaa523d478`.
+- The earlier run `51219474938` failed one new assertion because pending-reply recovery did not yet check active membership. The code was corrected to require active membership before queueing an AI retry. The retry CI passed.
+- Final behavior: pre-approval users can read existing personal conversation history and use personal PDF/memory/backup areas, but cannot create new AI chats, send, or retry AI replies. Active membership re-enables chat.
+- Service Worker cache bumped to v11.
+- Gateway code and Firestore Rules were not changed by this decision; their latest previously verified results remain Gateway 28/28 and synthetic-fixture Rules 62/62. Exact private Rules Emulator remains unverified.
