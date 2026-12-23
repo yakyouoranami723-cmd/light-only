@@ -173,3 +173,9 @@
 - A trusted operator must run the dry-run in an environment with Node.js >=24.12 and Application Default Credentials. Inspect the three planned create paths before using the apply token. UID values need not be pasted into this chat.
 - Exact user-provided Rules source + overlay Emulator execution remains uncompleted in this environment (Node 22.16 only, no local Firebase CLI/Emulator JAR, npm DNS failure). The documented command is ready for a compatible local/Cloud Shell environment.
 - PR #4 remains Draft/open/unmerged; Firebase/Worker/AI/Pages production actions remain untouched.
+
+
+### Final post-documentation CI confirmation
+- After the setup guide and Rules README were updated, latest Firestore Rules workflow run `51227956972` also completed successfully: **72 tests, 72 pass, 0 fail**. The 72 are 62 Firestore Emulator assertions against the synthetic fixture + overlay and 10 pure Admin SDK provisioning-policy tests.
+- The exact private Rules source was still not supplied to this CI run; no production Rules or project data was used.
+- Latest PR HEAD at this checkpoint: `3ddfad9752f99c82ae49ba638246fbef2f7b1b5f`; PR #4 remains Draft/open/unmerged.
