@@ -132,6 +132,7 @@ test("pre-approval account can retain personal conversation history as read-only
   assert.match(app, /await refreshConversationList\(\)/);
   assert.match(app, /if \(appState\.hasActiveClubMembership &&\s*conversation\.status === "active"/);
   assert.match(html, /既存の会話履歴は閲覧できます/);
+  assert.match(html, /先生の承認後はアプリを再読み込みするとAI会話を利用できます/);
 });
 
 
