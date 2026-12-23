@@ -277,6 +277,95 @@ test("band members can propose equipment corrections and existing bandmasters fi
   await assertSucceeds(approval.commit());
 });
 
+test("equipment correction proposals are unreadable and immutable to outsiders and ordinary members", async () => {
+  const proposer = env.authenticatedContext("new-band-joiner-uid").firestore();
+  const proposalRef = doc(proposer, "clubs/club-a/bands/band-a/equipment_proposals/private-p1");
+  await assertSucceeds(setDoc(proposalRef, {
+    equipmentId: "mixer-1", changes: { location: "Locker C" },
+    comment: "Synthetic proposal", proposedByUid: "new-band-joiner-uid",
+    status: "pending", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const outsider = env.authenticatedContext("outsider-uid").firestore();
+  await assertFails(getDoc(doc(outsider, "clubs/club-a/bands/band-a/equipment_proposals/private-p1")));
+
+  await assertFails(updateDoc(proposalRef, {
+    status: "rejected", reviewedByUid: "new-band-joiner-uid",
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(deleteDoc(proposalRef));
+});
+
+test("equipment proposals cannot be approved without the matching equipment write, while rejection needs no equipment mutation", async () => {
+  const proposer = env.authenticatedContext("new-band-joiner-uid").firestore();
+  const proposalRef = doc(proposer, "clubs/club-a/bands/band-a/equipment_proposals/p-no-mutation");
+  await assertSucceeds(setDoc(proposalRef, {
+    equipmentId: "mixer-1", changes: { location: "Locker B" },
+    comment: "Move to locker B", proposedByUid: "new-band-joiner-uid",
+    status: "pending", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const master = env.authenticatedContext("member-uid").firestore();
+  const withoutEquipmentWriteAt = Timestamp.now();
+  const withoutEquipmentWrite = writeBatch(master);
+  withoutEquipmentWrite.update(doc(master, "clubs/club-a/bands/band-a/equipment_proposals/p-no-mutation"), {
+    status: "approved", reviewedByUid: "member-uid",
+    reviewedAt: withoutEquipmentWriteAt, updatedAt: withoutEquipmentWriteAt
+  });
+  await assertFails(withoutEquipmentWrite.commit());
+
+  const mismatchedAt = Timestamp.now();
+  const mismatched = writeBatch(master);
+  mismatched.update(doc(master, "clubs/club-a/bands/band-a/equipment_proposals/p-no-mutation"), {
+    status: "approved", reviewedByUid: "member-uid",
+    reviewedAt: mismatchedAt, updatedAt: mismatchedAt
+  });
+  mismatched.update(doc(master, "clubs/club-a/bands/band-a/equipment/mixer-1"), {
+    location: "Locker D", updatedByUid: "member-uid", updatedAt: mismatchedAt
+  });
+  await assertFails(mismatched.commit());
+
+  const rejectedAt = Timestamp.now();
+  const rejection = writeBatch(master);
+  rejection.update(doc(master, "clubs/club-a/bands/band-a/equipment_proposals/p-no-mutation"), {
+    status: "rejected", reviewedByUid: "member-uid",
+    reviewedAt: rejectedAt, updatedAt: rejectedAt
+  });
+  await assertSucceeds(rejection.commit());
+});
+
+test("club teachers can atomically approve multiple validated equipment corrections", async () => {
+  const proposer = env.authenticatedContext("new-band-joiner-uid").firestore();
+  const proposalRef = doc(proposer, "clubs/club-a/bands/band-a/equipment_proposals/p-multi");
+  await assertSucceeds(setDoc(proposalRef, {
+    equipmentId: "mixer-1",
+    changes: { location: "Locker C", notes: "Checked after rehearsal", status: "maintenance" },
+    comment: "Update several verified fields", proposedByUid: "new-band-joiner-uid",
+    status: "pending", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+
+  const teacher = env.authenticatedContext("teacher-uid").firestore();
+  const approvedAt = Timestamp.now();
+  const approval = writeBatch(teacher);
+  approval.update(doc(teacher, "clubs/club-a/bands/band-a/equipment_proposals/p-multi"), {
+    status: "approved", reviewedByUid: "teacher-uid",
+    reviewedAt: approvedAt, updatedAt: approvedAt
+  });
+  approval.update(doc(teacher, "clubs/club-a/bands/band-a/equipment/mixer-1"), {
+    location: "Locker C",
+    notes: "Checked after rehearsal",
+    status: "maintenance",
+    updatedByUid: "teacher-uid",
+    updatedAt: approvedAt
+  });
+  await assertSucceeds(approval.commit());
+
+  const equipment = await getDoc(doc(proposer, "clubs/club-a/bands/band-a/equipment/mixer-1"));
+  assert.equal(equipment.data()?.location, "Locker C");
+  assert.equal(equipment.data()?.notes, "Checked after rehearsal");
+  assert.equal(equipment.data()?.status, "maintenance");
+});
+
 test("the existing timetable mirror is readable but no client can write to it", async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "clubs/club-a/timetables/mirror"), {
