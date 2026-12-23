@@ -1,0 +1,115 @@
+# RAIMEI current work log
+
+This rolling file is the canonical quick entry point for the latest checkpoints. Each significant development milestone is appended or refreshed here. The dated archive for this session is `RAIMEI_WORK_LOG_20261223.md`.
+
+# ライメイ作業ログ — 2026-12-23
+
+## 今回の目的
+前回から開発を再開し、GitHub上の実状態を再確認したうえで、Firestore Rulesの機材修正提案フローを追加検証し、未完了・判断待ちを整理する。進行状況は「実状態確認 → 差分確認 → テスト追加 → CI確認 → 記録更新」の小工程で管理する。
+
+## 実施記録
+
+### 1. 開発状態の再確認
+- Repository: `yakyouoranami723-cmd/light-only`
+- Branch: `raimei/app-rebuild-2026-12-14`
+- PR #4: Draft / open / unmerged を確認。マージしていない。
+- 再開時のコードHEAD: `23aa31bd18ad3ac2a1130320518dea7f27e2bc30`
+- 同HEADのCI: App 95/95、Gateway 28/28、Firestore Rules 57/57 success。
+- その時点で実行中の最新CIはなかった。ChatGPTの作業表示が一晩更新されなかった件は、GitHub側CIが実行中だったことを示していなかった。
+
+### 2. 非公開Firestore Rulesの再合成・静的検査
+- ユーザー提供Rules原文（公開repo外に保管）と、最新CI artifactから取得したadditive overlayを使い、ローカルで合成し直した。
+- 生成ファイル名: `RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules`
+- サイズ: 68,463 bytes（1,170 lines）
+- SHA-256: `b3ad38aad6c6c54d21ac2378574d8baa736b989741286b7b8bafe6e6dba8fdb0`
+- 静的検査: 挿入点以外の既存Rules原文をbyte-for-byte保持、旧 `light_*` match 26個維持、wrapper/documents match/catch-all各1、delimiter balance、catch-all直前への挿入、timetable write拒否、band vote path不在を確認。
+- 原文と合成Rulesはpublic repoへcommitしていない。
+
+### 3. 実Rules Emulatorの実行環境確認
+- このセッションのNode.jsは22.16。repoの `fresh-firebase/package.json` はNode >=24.12を要求。
+- Firebase CLIは未導入。npm package取得はDNS `EAI_AGAIN` で失敗。
+- よって、ユーザー提供の実Rules原文 + overlayをEmulatorで実行できていない。synthetic fixture CIの成功を、実Rulesの検証済みとは扱わない。
+
+### 4. 機材修正提案フローの権限レビュー・テスト追加
+- UI上の管理可能判定（バンマス / 部活管理者）とRulesの管理判定は、現行コード上は対応していることを確認。
+- 提案の承認はproposal更新とequipment更新を同一transaction内で実行。Rulesは承認時に同一equipmentへの対応更新と提案値一致を要求。却下は機材更新を要求しない。
+- Commit `a8fd0690dde8895d107ef8732be6b27f690e107a`: 次の3テストを追加。
+  1. outsiderの提案閲覧拒否、一般メンバーのupdate/delete拒否
+  2. 対応する機材更新なしの承認と、提案値と異なる機材更新の拒否。機材更新なしの却下は許可
+  3. teacherによる複数フィールドのatomic承認
+- CI run `51216158044`: 60/60 pass。
+
+### 5. 追加の境界テスト
+- Commit `7fae7f8339b956802a5d197fbf9f730d38dc6997`: 次の2テストを追加。
+  1. 部活在籍者でも当該バンドにactive membershipがなければ提案できない
+  2. 存在しないequipment ID、無効な状態値、許可外フィールド、承認済みstatusを偽装した提案作成を拒否
+- CI run `51216751822`: **62/62 pass、fail 0**。5本の追加テストすべてPASSをログで確認。
+
+### 6. ドキュメント・PR説明の更新
+- `RAIMEI_DECISION_LEDGER_20261222.md`
+- `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md`
+- `RAIMEI_FIRESTORE_RULES_REVIEW_20261222.md`
+- `existing-project-rules/README.md`
+- PR #4本文を現在の実装/検証/未決定事項に合わせて更新。Draft/open/unmergedを維持。
+- 2026-12-23現在の作業ログファイルを追加。
+
+## 現在の検証区分
+- App: 95/95 pass（run 51047337666、HEAD `23aa31b`）。
+- Gateway: 28/28 pass（run 51047337800、同HEAD）。
+- Firestore Rules: 62/62 pass（run 51216751822、HEAD `7fae7f8`）。
+- App/Gateway関連コードはこの再開作業で変更していないため、App/Gatewayは再実行していない。
+- Firestore 62件はCIのsynthetic legacy fixture + additive overlayでの結果。ユーザー提供の実Rules原文を使ったEmulator結果ではない。
+
+## 仕様判断待ち
+1. **部活承認前のAI会話を許可するか。** 現状は承認前でも個人ワークスペースの記憶/PDF/バックアップ/会話管理を利用できる。一方、新規会話を開くと入力欄が有効になり、送信時にGatewayのactive club membership gateで拒否される。AI会話を承認前から利用できるようGatewayの認可をowner-onlyへ変えるか、AI会話UIを承認後までロックするか、ユーザー判断が必要。現時点ではどちらにも変更していない。
+2. **初代バンマスの選出/任命方法。** 選出権限、投票方式、承認者など未決定。現在 `pending_policy` で停止中。
+3. バンド結成申請を誰が起案できるかは暫定。
+
+## 未完了の安全ゲート
+- exact private Rules + current overlayをFirestore Emulatorで実行すること。
+- 初期system admin / teacherを信頼できるAdmin SDK経路でprovisionすること。
+- Cloudflare/Gemma provider terms、未成年者向け条件、学校承認、外部送信と保持期間、費用・乱用対策。
+- 実Firebase統合テストとiPhone Safari/PWA受入テスト。
+- 上記が完了するまで、Firebase Rules/データ/config変更、Worker deploy、AI有効化、Pages deploy、PR mergeは禁止。
+
+## 次回の再開位置
+1. PR #4の最新HEADと最後のRules CIを再確認。
+2. AI会話の承認前アクセス方針をユーザーに確認。
+3. exact private Rules Emulatorの実行環境を安全に確保できる方法を検討。ユーザーに手作業を要求する前に、利用可能な実行環境を探す。
+4. 初代バンマス制度は別の仕様決定として扱い、過去の投票案を復活させない。
+
+
+## 2026-12-23 continuation — user-selected pre-approval AI chat lock
+
+### Product decision
+- User selected policy B: **AI conversations with Light/Oto become available only after active club membership is approved.**
+- This is a current confirmed direction, superseding the previously undecided branch in this matter. If the user later explicitly revises it, update this decision.
+- This is unrelated to the separate future physical Light Driver / Denkyaku-inspired terminal concept. "Personal AI" here referred only to personal chat access scope; no hardware or standalone-persona architecture change is implied.
+- Light and Oto remain provisional names. No naming decision was made.
+
+### Implemented (awaiting App CI at this checkpoint)
+- Added `canUseAiChat({ membershipStatus })` to `raimei-app/src/access-policy.js`; only `active` membership returns true.
+- Added `hasActiveClubMembership` state and a shared `setChatEnabled()` gate in `raimei-app/src/app.js`.
+- Pre-approval: disable new-conversation button, message composer/submit, and AI reply retry; prevent the event handlers from creating a conversation, sending a message, or retrying a reply even if triggered programmatically.
+- Existing personal conversation history remains readable; no bulk deletion or migration. Personal PDFs, memories, and backup areas remain as before.
+- Added a visible notice explaining that AI chat requires club approval and that personal records remain available beforehand.
+- Incremented Service Worker cache from `raimei-shell-v10` to `raimei-shell-v11` so installed PWA clients can fetch the updated shell.
+- Added access-policy and app-markup tests for the new boundary.
+- Latest commit at this checkpoint: `d299c8b59c744cfa44f90f8b1862aeaae72ad9b7`.
+- App CI run `51219474938` was queued when this checkpoint was written; final result must be appended after reading the test log/results.
+
+
+### Follow-up fix discovered by App CI
+- First App CI run `51219474938` failed at the new read-only-history assertion: the resume path still queued an unfinished user message for an AI retry even while club membership was inactive.
+- Corrected `raimei-app/src/app.js` so recovery of a pending AI reply also requires `hasActiveClubMembership`. Before approval, existing conversation history can still open, but an unfinished message is not queued for AI retry.
+- Fix commit: `284c9dff6c6566471dbb0bce17dba1eaa523d478`.
+- Retry App CI run `51219608356` was in progress at this checkpoint. Append its final test count and syntax-check result after completion.
+
+
+### Final App CI result — membership-gated AI chat
+- Retry App CI run `51219608356`: **98 tests, 98 pass, 0 fail**; `npm run check` also passed.
+- Fixed code commit: `284c9dff6c6566471dbb0bce17dba1eaa523d478`.
+- The earlier run `51219474938` failed one new assertion because pending-reply recovery did not yet check active membership. The code was corrected to require active membership before queueing an AI retry. The retry CI passed.
+- Final behavior: pre-approval users can read existing personal conversation history and use personal PDF/memory/backup areas, but cannot create new AI chats, send, or retry AI replies. Active membership re-enables chat.
+- Service Worker cache bumped to v11.
+- Gateway code and Firestore Rules were not changed by this decision; their latest previously verified results remain Gateway 28/28 and synthetic-fixture Rules 62/62. Exact private Rules Emulator remains unverified.
