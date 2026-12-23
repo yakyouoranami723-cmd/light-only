@@ -16,7 +16,7 @@
 
 ```bash
 cd fresh-firebase
-npm ci
+npm install --no-audit --no-fund
 
 # Rules原文はpublic repository内へ置かず、絶対パスで指定する。
 export RAIMEI_LEGACY_RULES_PATH="/absolute/private/path/current-firestore.rules"
@@ -52,7 +52,7 @@ npm run test:existing-project:emulator
 
 ```bash
 cd fresh-firebase
-npm ci
+npm install --no-audit --no-fund
 gcloud auth application-default login
 
 export RAIMEI_PROVISION_PROJECT_ID="light-65413"
