@@ -81,6 +81,10 @@ beforeEach(async () => {
       ownerUid: "someone-else", title: "Legacy band record", adminVisible: false
     });
 
+    await setDoc(doc(db, "light_history/club-history-1"), {
+      scopeType: "club", title: "Club rehearsal note", summary: "Shared club record"
+    });
+
     await setDoc(doc(db, "clubs/club-a"), {
       clubId: "club-a", name: "Test Club", status: "active"
     });
@@ -149,6 +153,18 @@ test("explicit legacy teacher status overrides stale system-admin documents", as
   await assertFails(getDoc(doc(teacher, "system_admins/root-system-admin-uid")));
   await assertFails(getDocs(collection(teacher, "system_admins")));
   await assertSucceeds(getDoc(doc(teacher, "clubs/club-a")));
+});
+
+test("legacy teachers cannot read private member profiles or personal memories but can read non-private club history", async () => {
+  const teacher = env.authenticatedContext("legacy-teacher-admin-uid").firestore();
+  const developer = env.authenticatedContext("legacy-developer-admin-uid").firestore();
+
+  await assertFails(getDoc(doc(teacher, "light_users/legacy-user-key")));
+  await assertFails(getDoc(doc(teacher, "light_memories/legacy-user-key")));
+  await assertSucceeds(getDoc(doc(teacher, "light_history/club-history-1")));
+
+  await assertSucceeds(getDoc(doc(developer, "light_users/legacy-user-key")));
+  await assertSucceeds(getDoc(doc(developer, "light_memories/legacy-user-key")));
 });
 
 test("legacy teacher grants are club managers, not system administrators", async () => {
