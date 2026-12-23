@@ -179,3 +179,16 @@
 - After the setup guide and Rules README were updated, latest Firestore Rules workflow run `51227956972` also completed successfully: **72 tests, 72 pass, 0 fail**. The 72 are 62 Firestore Emulator assertions against the synthetic fixture + overlay and 10 pure Admin SDK provisioning-policy tests.
 - The exact private Rules source was still not supplied to this CI run; no production Rules or project data was used.
 - Latest PR HEAD at this checkpoint: `3ddfad9752f99c82ae49ba638246fbef2f7b1b5f`; PR #4 remains Draft/open/unmerged.
+
+
+## 2026-12-23 user correction — no operation or pilot has ever occurred; no teacher account prerequisite
+
+This section supersedes the earlier provisioning notes in this file where they required an already-existing Teacher Auth user, `users/{uid}` profile, or teacher membership.
+
+- User explicitly corrected that Raimei has **never been operated and has never had a school/club pilot or trial**. CI, unit tests, Emulator fixture tests, static checks, and code inspection are development verification only. No iPhone acceptance test has happened.
+- Do not assume the teacher has a Firebase Auth account. The teacher has not used Raimei, and an account must not be invented or treated as existing.
+- Initial administrative work is handled through the existing administrator website / authorized system-admin identity. Do not create a separate teacher account or teacher membership just to bootstrap management.
+- The existing-project Admin SDK provision policy has now been corrected. It only considers the existing authorized Admin Auth identity, its enabled legacy `light_admins/{uid}` grant, the normalized `system_admins/{uid}` document, and the `clubs/light-music-club` root. It no longer asks for or creates a teacher Auth user, profile, or membership.
+- The Admin SDK script remains dry-run by default and create-only. It has not been run against Firebase. No UID has been supplied or looked up; no Auth/Firestore write or deployment has occurred.
+- Important UI distinction found during review: the repository-root `admin.html` is the existing legacy Light OS administrator site and still targets `light_*` collections. It does not yet query or manage the new `clubs/*` schema. The new Raimei app currently contains the new-schema join-request manager, but its workspace visibility is profile-gated. Do not claim the old site already manages the new schema. This mismatch is a development item to resolve without requiring a teacher account.
+- Current PR remains Draft/open/unmerged. Firebase Rules/data/config, Worker, AI, Pages and production services remain untouched.
