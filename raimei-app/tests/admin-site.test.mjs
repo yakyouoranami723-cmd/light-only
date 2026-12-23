@@ -580,7 +580,7 @@ test("the standalone admin page contains the new-schema membership queue without
   const gateEnd = html.indexOf("function adminSetupHint", gateStart);
   assert.ok(gateStart >= 0 && gateEnd > gateStart, "legacy admin gate must exist");
   const adminGate = html.slice(gateStart, gateEnd);
-  assert.match(adminGate, /s\.data\(\)\?\.enabled===true/);
+  assert.match(adminGate, /normalizeLegacyAdministratorRole\(snapshot\.data\(\)\s*\|\|\{\}\)/);
   assert.doesNotMatch(adminGate, /enabled!==false/);
   assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
 });
