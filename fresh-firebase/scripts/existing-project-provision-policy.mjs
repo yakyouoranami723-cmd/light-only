@@ -68,7 +68,7 @@ export function planExistingProjectProvision({
     fail("EXISTING_SYSTEM_ADMIN_RECORD_CONFLICT");
   }
   const legacySystemAdminGrant = legacyAdminDoc?.enabled === true &&
-    (!Object.hasOwn(legacyAdminDoc, "role") || legacyAdminDoc.role === "system_admin");
+    (!Object.hasOwn(legacyAdminDoc, "role") || ["system_admin", "developer"].includes(legacyAdminDoc.role));
   if (!systemAdminDoc && !legacySystemAdminGrant) {
     fail("INITIAL_ADMIN_MUST_HAVE_EXISTING_ENABLED_LEGACY_ADMIN_GRANT");
   }
