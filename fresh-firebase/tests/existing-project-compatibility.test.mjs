@@ -51,6 +51,12 @@ beforeEach(async () => {
     const db = context.firestore();
     await setDoc(doc(db, "light_admins/legacy-admin-uid"), { enabled: true });
     await setDoc(doc(db, "light_admins/legacy-teacher-admin-uid"), { enabled: true, role: "teacher" });
+    await setDoc(doc(db, "system_admins/legacy-teacher-admin-uid"), {
+      uid: "legacy-teacher-admin-uid", role: "system_admin", enabled: true
+    });
+    await setDoc(doc(db, "system_admins/root-system-admin-uid"), {
+      uid: "root-system-admin-uid", role: "system_admin", enabled: true
+    });
     await setDoc(doc(db, "light_admins/legacy-developer-admin-uid"), { enabled: true, role: "developer" });
     await setDoc(doc(db, "light_admins/disabled-admin-uid"), { enabled: false });
 
@@ -136,6 +142,13 @@ test("composer retains the legacy catch-all and inserts only additive paths", ()
 test("legacy developer grants retain system administrator access", async () => {
   const developer = env.authenticatedContext("legacy-developer-admin-uid").firestore();
   await assertSucceeds(getDocs(collection(developer, "system_admins")));
+});
+
+test("explicit legacy teacher status overrides stale system-admin documents", async () => {
+  const teacher = env.authenticatedContext("legacy-teacher-admin-uid").firestore();
+  await assertFails(getDoc(doc(teacher, "system_admins/root-system-admin-uid")));
+  await assertFails(getDocs(collection(teacher, "system_admins")));
+  await assertFails(getDoc(doc(teacher, "clubs/club-a")));
 });
 
 test("legacy teacher grants are club managers, not system administrators", async () => {
