@@ -120,6 +120,17 @@ test("an enabled legacy system admin can use the management site without a teach
   assert.equal(await assertRaimeiAdminSiteManager(legacyAdminWithoutRole.deps), ADMIN_UID);
 });
 
+test("an explicit legacy developer role is accepted as system admin", async () => {
+  const developer = makeHarness({ adminDoc: null });
+  developer.deps.getDoc = async (ref) => {
+    if (ref === "light_admins/" + ADMIN_UID) {
+      return makeSnapshot({ enabled: true, role: "developer" });
+    }
+    return makeSnapshot(null);
+  };
+  assert.equal(await assertRaimeiAdminSiteManager(developer.deps), ADMIN_UID);
+});
+
 test("an enabled legacy teacher can use club management without being a system admin", async () => {
   const teacher = makeHarness({ uid: TEACHER_UID, adminDoc: null, memberDoc: null });
   teacher.deps.getDoc = async (ref) => {
