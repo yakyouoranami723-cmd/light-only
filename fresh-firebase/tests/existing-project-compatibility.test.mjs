@@ -148,7 +148,7 @@ test("explicit legacy teacher status overrides stale system-admin documents", as
   const teacher = env.authenticatedContext("legacy-teacher-admin-uid").firestore();
   await assertFails(getDoc(doc(teacher, "system_admins/root-system-admin-uid")));
   await assertFails(getDocs(collection(teacher, "system_admins")));
-  await assertFails(getDoc(doc(teacher, "clubs/club-a")));
+  await assertSucceeds(getDoc(doc(teacher, "clubs/club-a")));
 });
 
 test("legacy teacher grants are club managers, not system administrators", async () => {
