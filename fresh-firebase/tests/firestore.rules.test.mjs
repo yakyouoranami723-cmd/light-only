@@ -647,6 +647,56 @@ test('club managers cannot assign a bandmaster or elevate a member before policy
   }));
 });
 
+test('a stale band join request cannot be approved while the initial master policy is pending, but can be rejected', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/club-a/bands/band-pending-policy'), {
+      bandId: 'band-pending-policy', name: 'Pending Policy', status: 'active',
+      masterUid: null, masterElectionStatus: 'pending_policy'
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-pending-policy/join_requests/teacher-uid-0001'), {
+      userUid: 'teacher-uid-0001', status: 'pending',
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+
+  const managerDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const requestRef = doc(managerDb, 'clubs/club-a/bands/band-pending-policy/join_requests/teacher-uid-0001');
+  const memberRef = doc(managerDb, 'clubs/club-a/bands/band-pending-policy/members/teacher-uid-0001');
+  const approval = writeBatch(managerDb);
+  approval.update(requestRef, {
+    status: 'approved', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  approval.set(memberRef, {
+    uid: 'teacher-uid-0001', displayName: 'Teacher',
+    role: 'member', status: 'active', createdByUid: 'teacher-uid-0001',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  });
+  await assertFails(approval.commit());
+
+  await assertSucceeds(updateDoc(requestRef, {
+    status: 'rejected', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  const unchangedMember = await assertSucceeds(getDoc(memberRef));
+  assert.equal(unchangedMember.exists(), false);
+});
+
+test('an elected band with an empty master UID cannot receive a new join request', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-empty-master'), {
+      bandId: 'band-empty-master', name: 'Empty Master', status: 'active',
+      masterUid: '', masterElectionStatus: 'elected'
+    });
+  });
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/bands/band-empty-master/join_requests/member-uid-0001'), {
+    userUid: 'member-uid-0001', status: 'pending',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
 test('a club member can request band membership and a band authority can approve', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();

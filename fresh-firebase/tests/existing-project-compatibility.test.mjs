@@ -297,6 +297,20 @@ test("a stale band join request cannot be approved while the initial master poli
   assert.equal(unchangedMember.exists(), false);
 });
 
+test("an elected band with an empty master UID cannot receive a new join request", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "clubs/club-a/bands/band-empty-master"), {
+      bandId: "band-empty-master", name: "Empty Master", status: "active",
+      masterUid: "", masterElectionStatus: "elected"
+    });
+  });
+  const applicant = env.authenticatedContext("pending-band-applicant-uid").firestore();
+  await assertFails(setDoc(doc(applicant, "clubs/club-a/bands/band-empty-master/join_requests/pending-band-applicant-uid"), {
+    userUid: "pending-band-applicant-uid", status: "pending",
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
 test("only an active bandmaster or club manager can atomically approve a band join", async () => {
   const applicant = env.authenticatedContext("pending-band-applicant-uid").firestore();
   const requestRef = doc(applicant, "clubs/club-a/bands/band-a/join_requests/pending-band-applicant-uid");

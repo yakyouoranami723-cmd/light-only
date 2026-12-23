@@ -441,6 +441,7 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.status == 'active'
             && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected'
             && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid is string
+            && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid.size() > 0
             && request.resource.data.keys().hasOnly(['userUid', 'status', 'createdAt', 'updatedAt'])
             && request.resource.data.userUid == requestUid
             && request.resource.data.status == 'pending';
@@ -462,6 +463,9 @@ service cloud.firestore {
               request.resource.data.status == 'rejected'
               || (
                 request.resource.data.status == 'approved'
+                && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterElectionStatus == 'elected'
+                && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid is string
+                && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid.size() > 0
                 && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid))
                 && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.uid == requestUid
                 && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(requestUid)).data.status == 'active'
