@@ -138,3 +138,13 @@
 - Gateway remains 28/28 pass at the previous verified code; this pass did not change Gateway code.
 - Firestore Rules remain 62/62 pass against the synthetic legacy fixture + overlay; the exact private Rules source is still not Emulator-verified.
 - PR #4 remains Draft/open/unmerged. No Firebase Console/Rules/data changes, Worker deploy, AI enablement, Pages deploy, or production merge occurred.
+
+
+## 2026-12-23 final continuation — approval refresh note and bootstrap blocker
+
+- Added a visible note that after a teacher approves club membership, the user should reload the app to refresh membership status and unlock Light/Oto AI chat. This reflects current behavior: membership state is fetched when the signed-in app session is initialized; no live membership listener or periodic polling is implemented.
+- Added a markup assertion for that note. App CI run `51224176691`, commit `1aa991989547811d5efa2ab0419333733f596d4b`: workflow success; app test job and `npm run check` both completed successfully. The prior directly inspected log run `51223696919` confirmed **99/99 pass**; this latest run repeated the same 99-test suite after the inventory documentation update and post-approval reload note.
+- Re-checked the local runtime for Node 24, Firebase CLI, cached firebase-tools, and a Firestore Emulator JAR. Only Node 22.16 was present; no compatible Node 24 binary, Firebase CLI, cached firebase-tools package, or Emulator JAR was found. Exact private Rules Emulator testing remains blocked in this environment.
+- Reviewed the existing Admin SDK scripts. `fresh-firebase/scripts/bootstrap-firestore.mjs` and `create-initial-club.mjs` explicitly block the existing project `light-65413` and are historical new-project-only scripts. **Do not run or adapt them for the existing project.**
+- Existing-project initial system_admin / teacher membership still requires a separately reviewed, non-destructive trusted Admin SDK provisioning procedure. No credentials or user/member UIDs were requested or changed.
+- PR #4 remains Draft/open/unmerged. No Rules/data/config deployment, Worker deployment, AI activation, Pages deployment, or merge occurred.
