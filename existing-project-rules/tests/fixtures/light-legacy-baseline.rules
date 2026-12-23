@@ -1,3 +1,4 @@
+// Synthetic legacy baseline with role-separated developer and teacher admin grants.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -6,9 +7,14 @@ service cloud.firestore {
     }
 
     function isAdmin() {
+      let adminPath = /databases/$(database)/documents/light_admins/$(request.auth.uid);
       return signedIn()
-        && exists(/databases/$(database)/documents/light_admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.enabled == true;
+        && exists(adminPath)
+        && get(adminPath).data.enabled == true
+        && (
+          !('role' in get(adminPath).data)
+          || get(adminPath).data.role in ['developer', 'system_admin']
+        );
     }
 
     function isSelfUserDoc(userKey) {
