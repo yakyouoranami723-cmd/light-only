@@ -18,7 +18,9 @@ import {
   updateRaimeiBandTroubleStatuses,
   listRaimeiBandTroubleUpdates,
   createRaimeiBandKnowledge,
-  createRaimeiBandEvent
+  createRaimeiBandEvent,
+  listRaimeiActiveClubMembers,
+  listRaimeiTimetableEntries
 } from "../src/admin-site.js";
 
 const ADMIN_UID = "system-admin-uid";
@@ -497,6 +499,29 @@ test("band knowledge and event records use their canonical validation and timest
     createRaimeiBandEvent(deps, "band-1", { title: "Missing source", occurredAt: "2026-12-20T12:00" }),
     /出典/
   );
+});
+
+test("active club roster is read as a limited status-filtered list", async () => {
+  const { deps, calls } = makeOperationsHarness({
+    requestList: [{ id: USER_UID, data: { uid: USER_UID, displayName: "Member", status: "active" } }]
+  });
+  const members = await listRaimeiActiveClubMembers(deps);
+  assert.equal(members.length, 1);
+  assert.equal(members[0].uid, USER_UID);
+  assert.equal(calls.queries[0].collectionRef.path, "clubs/light-music-club/members");
+  assert.deepEqual(calls.queries[0].constraints[0].args, ["status", "==", "active"]);
+});
+
+test("timetable remains a read-only chronological mirror", async () => {
+  const { deps, calls } = makeOperationsHarness({
+    requestList: [{ id: "entry-1", data: { title: "Live", startAt: "2026-12-20T10:00:00Z" } }]
+  });
+  const entries = await listRaimeiTimetableEntries(deps);
+  assert.equal(entries.length, 1);
+  assert.equal(calls.queries[0].collectionRef.path, "clubs/light-music-club/timetables");
+  assert.deepEqual(calls.queries[0].constraints[0].args, ["startAt", "asc"]);
+  assert.equal(calls.writes.length, 0);
+  assert.equal(calls.added.length, 0);
 });
 
 test("the standalone admin page contains the new-schema membership queue without a student profile gate", () => {
