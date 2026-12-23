@@ -39,7 +39,7 @@ import { listBandTroubles, listBandTroubleUpdates, reportBandTrouble, updateBand
 import { listBandEvents, createBandEvent } from "./events.js";
 import { listBandKnowledge, createBandKnowledge } from "./band-knowledge.js";
 import { parseModeCommand } from "./mode-commands.js";
-import { getWorkspaceAccess } from "./access-policy.js";
+import { getWorkspaceAccess, canUseAiChat } from "./access-policy.js";
 import { encryptBackup, decryptBackup } from "./backup-crypto.js";
 import { validatePersonalBackupSnapshot } from "./backup-schema.js";
 import {
@@ -82,6 +82,7 @@ const appState = {
   user: null,
   uid: "",
   canManageClub: false,
+  hasActiveClubMembership: false,
   activeConversationId: null,
   activeConversationMode: "auto",
   operationalOverride: null,
@@ -190,8 +191,13 @@ function makeSelect(options, selected, label) {
 
 /* Chat: private conversation history only. No model/provider call is made here. */
 function setChatEnabled(enabled) {
-  $("message-input").disabled = !enabled;
-  $("message-form").querySelector("button[type='submit']").disabled = !enabled;
+  const hasClubAccess = appState.hasActiveClubMembership;
+  const canSend = Boolean(enabled && hasClubAccess);
+  $("message-input").disabled = !canSend;
+  $("message-form").querySelector("button[type='submit']").disabled = !canSend;
+  $("new-conversation").disabled = !hasClubAccess;
+  $("chat-access-notice").hidden = hasClubAccess;
+  $("retry-ai").disabled = !hasClubAccess;
 }
 
 function refreshModeStatus() {
@@ -311,6 +317,7 @@ async function openConversation(conversationId) {
     }
 
     $("retry-ai").hidden = !(
+      appState.hasActiveClubMembership &&
       conversation.status === "active" &&
       isRaimeiGatewayConfigured() &&
       appState.pendingReplyMessageId &&
@@ -1659,6 +1666,10 @@ $("logout-button").addEventListener("click", async () => {
 });
 
 $("new-conversation").addEventListener("click", async () => {
+  if (!appState.hasActiveClubMembership) {
+    setStatus("AI会話は軽音楽部への参加承認後に利用できます。");
+    return;
+  }
   try {
     const conversation = await createConversation({ mode: "auto" });
     await openConversation(conversation.id);
@@ -1671,6 +1682,10 @@ $("new-conversation").addEventListener("click", async () => {
 });
 
 async function retryPendingChatReply() {
+  if (!appState.hasActiveClubMembership) {
+    setStatus("AI返信の再試行は軽音楽部への参加承認後に利用できます。");
+    return false;
+  }
   const conversationId = appState.pendingReplyConversationId;
   const clientMessageId = appState.pendingReplyMessageId;
   const retryButton = $("retry-ai");
@@ -1724,6 +1739,10 @@ $("retry-ai").addEventListener("click", () => {
 
 $("message-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!appState.hasActiveClubMembership) {
+    setStatus("AI会話は軽音楽部への参加承認後に利用できます。");
+    return;
+  }
   const input = $("message-input");
   const command = parseModeCommand(input.value);
   if (command) {
@@ -2213,6 +2232,8 @@ $("band-request-form").addEventListener("submit", async (event) => {
 $("refresh-bands").addEventListener("click", () => void refreshBands());
 
 async function renderSignedInUser(user) {
+  appState.hasActiveClubMembership = false;
+  setChatEnabled(false);
   if (appState.uid && appState.uid !== user.uid) {
     appState.pendingReplyConversationId = null;
     appState.pendingReplyMessageId = null;
@@ -2237,6 +2258,7 @@ async function renderSignedInUser(user) {
     $("profile-form").elements.namedItem("displayName").value = account.profile?.displayName || "";
 
     const membership = account.membership;
+    appState.hasActiveClubMembership = canUseAiChat({ membershipStatus: membership?.status || null });
     const access = getWorkspaceAccess({
       hasProfile: Boolean(account.profile),
       membershipStatus: membership?.status || null
@@ -2338,6 +2360,7 @@ if (!firebaseConfigured) {
     appState.user = null;
     appState.uid = "";
     appState.canManageClub = false;
+    appState.hasActiveClubMembership = false;
     appState.activeConversationId = null;
     appState.operationalOverride = null;
     appState.pendingReplyConversationId = null;
