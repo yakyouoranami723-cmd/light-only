@@ -1,0 +1,177 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  assertRaimeiAdminSiteManager,
+  listRaimeiAdminJoinRequests,
+  reviewRaimeiAdminJoinRequest
+} from "../src/admin-site.js";
+
+const ADMIN_UID = "system-admin-uid";
+const TEACHER_UID = "teacher-uid";
+const USER_UID = "applicant-uid";
+const SERVER_TIMESTAMP = Object.freeze({ serverTimestamp: true });
+
+function makeSnapshot(data) {
+  return {
+    exists: () => data !== null,
+    data: () => data
+  };
+}
+
+function makeHarness({
+  uid = ADMIN_UID,
+  adminDoc = { uid: ADMIN_UID, role: "system_admin", enabled: true },
+  memberDoc = null,
+  requestDoc = { userUid: USER_UID, displayName: "申請者", message: "参加希望", status: "pending" },
+  existingMemberDoc = null,
+  listedRequests = [{ id: USER_UID, data: requestDoc }]
+} = {}) {
+  const documents = new Map([
+    ["system_admins/" + ADMIN_UID, adminDoc],
+    ["clubs/light-music-club/members/" + ADMIN_UID, memberDoc],
+    ["clubs/light-music-club/join_requests/" + USER_UID, requestDoc],
+    ["clubs/light-music-club/members/" + USER_UID, existingMemberDoc]
+  ]);
+  const calls = { reads: [], query: null, writes: [] };
+
+  const deps = {
+    db: { fake: true },
+    auth: { currentUser: uid ? { uid } : null },
+    clubId: "light-music-club",
+    doc: (_db, ...segments) => segments.join("/"),
+    getDoc: async (ref) => {
+      calls.reads.push(ref);
+      return makeSnapshot(documents.has(ref) ? documents.get(ref) : null);
+    },
+    collection: (_db, ...segments) => segments.join("/"),
+    where: (...args) => ({ kind: "where", args }),
+    query: (collectionRef, constraint) => {
+      calls.query = { collectionRef, constraint };
+      return calls.query;
+    },
+    getDocs: async () => ({
+      docs: listedRequests.map((item) => ({
+        id: item.id,
+        data: () => item.data
+      }))
+    }),
+    serverTimestamp: () => SERVER_TIMESTAMP,
+    runTransaction: async (_db, callback) => {
+      const transaction = {
+        get: async (ref) => makeSnapshot(documents.has(ref) ? documents.get(ref) : null),
+        update: (ref, data) => calls.writes.push({ type: "update", ref, data }),
+        set: (ref, data) => calls.writes.push({ type: "set", ref, data })
+      };
+      await callback(transaction);
+    }
+  };
+  return { deps, calls };
+}
+
+test("only an enabled system admin or active teacher/club_admin can use the standalone management site", async () => {
+  const admin = makeHarness();
+  assert.equal(await assertRaimeiAdminSiteManager(admin.deps), ADMIN_UID);
+
+  const teacher = makeHarness({
+    uid: TEACHER_UID,
+    adminDoc: null,
+    memberDoc: { uid: TEACHER_UID, role: "teacher", status: "active" }
+  });
+  assert.equal(await assertRaimeiAdminSiteManager(teacher.deps), TEACHER_UID);
+
+  const inactiveTeacher = makeHarness({
+    uid: TEACHER_UID,
+    adminDoc: null,
+    memberDoc: { uid: TEACHER_UID, role: "teacher", status: "inactive" }
+  });
+  await assert.rejects(assertRaimeiAdminSiteManager(inactiveTeacher.deps), /管理者権限がありません/);
+});
+
+test("an ordinary member or disabled system admin cannot use the management site", async () => {
+  const member = makeHarness({
+    uid: USER_UID,
+    adminDoc: null,
+    memberDoc: { uid: USER_UID, role: "member", status: "active" }
+  });
+  await assert.rejects(assertRaimeiAdminSiteManager(member.deps), /管理者権限がありません/);
+
+  const disabledAdmin = makeHarness({
+    adminDoc: { uid: ADMIN_UID, role: "system_admin", enabled: false }
+  });
+  await assert.rejects(assertRaimeiAdminSiteManager(disabledAdmin.deps), /管理者権限がありません/);
+});
+
+test("manager sees only pending join requests in the new club schema", async () => {
+  const { deps, calls } = makeHarness();
+  const result = await listRaimeiAdminJoinRequests(deps);
+
+  assert.equal(result.reviewerUid, ADMIN_UID);
+  assert.deepEqual(result.requests.map((request) => request.uid), [USER_UID]);
+  assert.deepEqual(calls.query.constraint.args, ["status", "==", "pending"]);
+  assert.equal(calls.query.collectionRef, "clubs/light-music-club/join_requests");
+});
+
+test("approval atomically updates the request and creates the matching member without overwriting", async () => {
+  const { deps, calls } = makeHarness();
+  await reviewRaimeiAdminJoinRequest(deps, { uid: USER_UID, decision: "approved" });
+
+  assert.equal(calls.writes.length, 2);
+  const requestWrite = calls.writes.find((write) => write.type === "update");
+  const memberWrite = calls.writes.find((write) => write.type === "set");
+  assert.equal(requestWrite.ref, "clubs/light-music-club/join_requests/" + USER_UID);
+  assert.equal(requestWrite.data.status, "approved");
+  assert.equal(requestWrite.data.reviewedByUid, ADMIN_UID);
+  assert.equal(requestWrite.data.reviewedAt, SERVER_TIMESTAMP);
+  assert.equal(memberWrite.ref, "clubs/light-music-club/members/" + USER_UID);
+  assert.deepEqual(memberWrite.data, {
+    uid: USER_UID,
+    displayName: "申請者",
+    role: "member",
+    status: "active",
+    createdByUid: ADMIN_UID,
+    createdAt: SERVER_TIMESTAMP,
+    updatedAt: SERVER_TIMESTAMP
+  });
+});
+
+test("a conflicting existing membership blocks approval without writes", async () => {
+  const { deps, calls } = makeHarness({
+    existingMemberDoc: { uid: USER_UID, role: "member", status: "active" }
+  });
+  await assert.rejects(
+    reviewRaimeiAdminJoinRequest(deps, { uid: USER_UID, decision: "approved" }),
+    /自動上書きせず停止/
+  );
+  assert.deepEqual(calls.writes, []);
+});
+
+test("rejection updates only the request and never creates membership", async () => {
+  const { deps, calls } = makeHarness();
+  await reviewRaimeiAdminJoinRequest(deps, { uid: USER_UID, decision: "rejected", note: "内容確認" });
+  assert.equal(calls.writes.length, 1);
+  assert.equal(calls.writes[0].type, "update");
+  assert.equal(calls.writes[0].data.status, "rejected");
+  assert.equal(calls.writes[0].data.reviewNote, "内容確認");
+});
+
+test("missing, already-reviewed, or invalid requests fail closed", async () => {
+  const missing = makeHarness({ requestDoc: null });
+  await assert.rejects(
+    reviewRaimeiAdminJoinRequest(missing.deps, { uid: USER_UID, decision: "approved" }),
+    /既に処理済みか、存在しません/
+  );
+
+  const reviewed = makeHarness({
+    requestDoc: { userUid: USER_UID, displayName: "申請者", status: "approved" }
+  });
+  await assert.rejects(
+    reviewRaimeiAdminJoinRequest(reviewed.deps, { uid: USER_UID, decision: "rejected" }),
+    /既に処理済みか、存在しません/
+  );
+
+  const invalid = makeHarness();
+  await assert.rejects(
+    reviewRaimeiAdminJoinRequest(invalid.deps, { uid: USER_UID, decision: "pending" }),
+    /不正/
+  );
+});
