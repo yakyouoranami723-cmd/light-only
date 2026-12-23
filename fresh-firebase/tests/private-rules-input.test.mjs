@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyFile, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
@@ -75,4 +75,32 @@ test("private Rules loader accepts a distinct absolute file and reports stable m
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }
+});
+
+
+test("package scripts keep exact-private and synthetic Emulator commands separate", async () => {
+  const packageJson = JSON.parse(await readFile(
+    path.join(repoRoot, "fresh-firebase/package.json"),
+    "utf8"
+  ));
+  const privateCommand = packageJson.scripts["test:existing-project:emulator"];
+  const syntheticCommand = packageJson.scripts["test:existing-project:synthetic:emulator"];
+
+  assert.equal(
+    privateCommand,
+    "node scripts/run-existing-project-private-rules-emulator.mjs"
+  );
+  assert.doesNotMatch(privateCommand, /synthetic|fixtures|firebase emulators:exec/i);
+  assert.match(syntheticCommand, /^firebase emulators:exec /);
+  assert.match(syntheticCommand, /npm run test:existing-project/);
+});
+
+test("compatibility test harness has an explicit fail-closed private-source branch", async () => {
+  const harness = await readFile(
+    path.join(repoRoot, "fresh-firebase/tests/existing-project-compatibility.test.mjs"),
+    "utf8"
+  );
+  assert.match(harness, /process\.env\.RAIMEI_REQUIRE_PRIVATE_BASE === "1"/);
+  assert.match(harness, /await loadPrivateLegacyRulesInput\(/);
+  assert.match(harness, /providedLegacyRulesPath \? path\.resolve\(providedLegacyRulesPath\) : syntheticLegacyRulesPath/);
 });
