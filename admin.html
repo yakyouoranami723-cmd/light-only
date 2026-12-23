@@ -91,6 +91,14 @@
     <div id="bandList" class="scroll" style="margin-top:10px"><div class="muted">読み込み中...</div></div>
   </div>
 
+  <div class="card" id="raimeiMembershipAdmin">
+    <div class="section">🎸 Raimei 新部員申請の管理</div>
+    <div class="notice">新しいRaimeiの `clubs/*` データを管理します。旧ユーザー一覧・旧バンド一覧とは別のデータ領域です。System Admin権限があれば、先生用Authアカウントや個人プロフィールを作らずに申請を審査できます。</div>
+    <div class="row" style="margin-top:10px"><button class="blue" id="loadRaimeiJoinRequestsBtn" type="button">新Raimeiの申請一覧を更新</button><span id="raimeiJoinRequestMeta" class="small"></span></div>
+    <div id="raimeiJoinRequestMessage" class="small" style="margin-top:8px" role="status" aria-live="polite"></div>
+    <div id="raimeiJoinRequestList" class="scroll" style="margin-top:10px"><div class="muted">「申請一覧を更新」を押すと新Raimeiの承認待ち申請を読み込みます。</div></div>
+  </div>
+
   <div class="card">
     <div class="section">🧠 長期記憶（脳ミソ）</div>
     <div class="muted">ユーザーごとの長期要約と直近会話を管理します。モデルが変わってもここを共通記憶として使います。</div>
@@ -192,8 +200,9 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { getFirestore,doc,getDoc,setDoc,addDoc,collection,getDocs,updateDoc,deleteDoc,query,where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore,doc,getDoc,setDoc,addDoc,collection,getDocs,updateDoc,deleteDoc,query,where,runTransaction,serverTimestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { listRaimeiAdminJoinRequests, reviewRaimeiAdminJoinRequest } from "./raimei-app/src/admin-site.js";
 
 const firebaseConfig={apiKey:"AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",authDomain:"light-65413.firebaseapp.com",projectId:"light-65413",storageBucket:"light-65413.firebasestorage.app",messagingSenderId:"116819261632",appId:"1:116819261632:web:9d9144aa125a55371d5525"};
 const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
@@ -476,6 +485,79 @@ $('loadLegacyBtn').addEventListener('click',async()=>{const uid=$('legacyUserId'
 async function exportBackup(){const collections=['light_bands','light_band_members','light_memory_files','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images','light_memory_candidates'];const result={version:'mightyX-prod-1',exportedAt:new Date().toISOString(),notice:'AI provider secrets, Auth accounts and admin data are intentionally excluded.',collections:{},imageChunks:[]};for(const name of collections){const ref=(name==='light_memory_files'||name==='light_images')?query(collection(db,name),where('adminVisible','==',true)):collection(db,name);const s=await getDocs(ref);result.collections[name]=[];s.forEach(d=>{const data=d.data()||{};if((name==='light_memory_files'||name==='light_images')&&data.scopeType==='personal')return;result.collections[name].push({id:d.id,data});});}if($('backupIncludePhotos').checked){for(const item of result.collections.light_images||[]){const s=await getDocs(collection(db,'light_images',item.id,'chunks'));s.forEach(d=>result.imageChunks.push({imageId:item.id,id:d.id,data:d.data()||{}}));}}const blob=new Blob([JSON.stringify(result)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`light-mightyX-prod-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setText('backupResult',`🟢 バックアップ完了 ${(blob.size/1024/1024).toFixed(2)}MB`);}
 $('exportBtn').addEventListener('click',async()=>{try{setText('backupResult','バックアップ作成中...');await exportBackup();}catch(e){setText('backupResult','🔴 '+(e.message||'バックアップ失敗'));}});
 $('restoreBtn').addEventListener('click',async()=>{const f=$('restoreInput').files?.[0];if(!f)return alert('JSONを選択してください。');if(!confirm('バックアップ対象データでFirestoreを上書きします。続けますか？'))return;try{const data=JSON.parse(await f.text()),allowed=['light_users','light_bands','light_band_members','light_brains','light_memory_files','light_memories','light_memory_candidates','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images'];for(const name of allowed){for(const item of data.collections?.[name]||[]){if((name==='light_memory_files'||name==='light_images')&&item.data?.scopeType==='personal')continue;await setDoc(doc(db,name,item.id),item.data||{});}}for(const ch of data.imageChunks||[]){await setDoc(doc(db,'light_images',ch.imageId,'chunks',ch.id),ch.data||{});}await reloadAll();setText('backupResult','🟢 復元が完了しました。');}catch(e){console.error(e);setText('backupResult','🔴 '+(e.message||'復元失敗'));}});
+
+function raimeiTimestampLabel(value){
+  try{
+    const date=typeof value?.toDate==="function"?value.toDate():value instanceof Date?value:null;
+    return date&&!Number.isNaN(date.getTime())?date.toLocaleString("ja-JP"):"日時不明";
+  }catch{return "日時不明";}
+}
+async function loadRaimeiJoinRequests(){
+  const button=$("loadRaimeiJoinRequestsBtn"),container=$("raimeiJoinRequestList");
+  button.disabled=true;
+  setText("raimeiJoinRequestMessage","新Raimeiの申請を読み込み中...");
+  try{
+    const result=await listRaimeiAdminJoinRequests({
+      db,auth,doc,getDoc,collection,getDocs,query,where
+    });
+    const requests=result.requests.slice().sort((a,b)=>{
+      const time=value=>typeof value?.toMillis==="function"?value.toMillis():0;
+      return time(b.createdAt)-time(a.createdAt);
+    });
+    container.replaceChildren();
+    setText("raimeiJoinRequestMeta",requests.length+"件");
+    if(!requests.length){
+      const empty=document.createElement("p");empty.className="muted";empty.textContent="現在、承認待ちの申請はありません。";container.append(empty);
+    }else{
+      for(const request of requests){
+        const item=document.createElement("div");item.className="item";
+        const title=document.createElement("div");title.className="item-title";title.textContent=request.displayName||"表示名未設定";
+        const uid=document.createElement("div");uid.className="small";uid.textContent="UID: "+request.uid;
+        const message=document.createElement("div");message.className="small";message.textContent=request.message||"申請メッセージなし";
+        const created=document.createElement("div");created.className="small";created.textContent="申請日時: "+raimeiTimestampLabel(request.createdAt);
+        const actions=document.createElement("div");actions.className="row";actions.style.marginTop="8px";
+        for(const decision of ["approved","rejected"]){
+          const action=document.createElement("button");
+          action.type="button";
+          action.className=decision==="approved"?"primary":"danger";
+          action.textContent=decision==="approved"?"承認":"却下";
+          action.addEventListener("click",()=>void reviewRaimeiJoinRequestFromSite(request.uid,decision));
+          actions.append(action);
+        }
+        item.append(title,uid,message,created,actions);
+        container.append(item);
+      }
+    }
+    setText("raimeiJoinRequestMessage","新Raimeiの申請一覧を更新しました。審査操作は既存のSystem Admin / 部活管理者権限で認証されます。");
+  }catch(error){
+    console.error(error);
+    container.replaceChildren();
+    setText("raimeiJoinRequestMeta","");
+    const hint=document.createElement("p");hint.className="muted";
+    hint.textContent="新Raimeiの申請を読み込めませんでした。新Rulesがまだ適用されていない場合、またはSystem Admin権限が未設定の場合は利用できません。";
+    container.append(hint);
+    setText("raimeiJoinRequestMessage",error?.message||"読み込みに失敗しました。");
+  }finally{
+    button.disabled=false;
+  }
+}
+async function reviewRaimeiJoinRequestFromSite(uid,decision){
+  const label=decision==="approved"?"承認":"却下";
+  if(!window.confirm(uid+" の新Raimei参加申請を"+label+"しますか？"))return;
+  setText("raimeiJoinRequestMessage","申請を"+label+"中...");
+  try{
+    await reviewRaimeiAdminJoinRequest(
+      {db,auth,doc,getDoc,runTransaction,serverTimestamp},
+      {uid,decision}
+    );
+    setText("raimeiJoinRequestMessage","申請を"+label+"しました。");
+    await loadRaimeiJoinRequests();
+  }catch(error){
+    console.error(error);
+    setText("raimeiJoinRequestMessage",error?.message||"申請処理に失敗しました。");
+  }
+}
+$("loadRaimeiJoinRequestsBtn").addEventListener("click",()=>void loadRaimeiJoinRequests());
 
 async function reloadAll(){if(!adminReady&&auth.currentUser){const ok=await checkAdminDocument(auth.currentUser);if(!ok)return;}try{setText('systemMessage','読み込み中...');await Promise.all([loadFirebaseAiSettings(),loadProviders(),loadUsers(),loadBands(),loadMemories(),loadPhotos(),loadTimeline(),loadAvatarConfig(),loadRegistrationSetting(),loadCandidates()]);setText('authState','OK');setText('adminState','ADMIN');setText('systemMessage','🟢 管理画面は接続済みです。');}catch(e){console.error(e);setText('systemMessage','🔴 '+(e.message||'読み込みに失敗しました。'));}}
 $('reloadBtn').addEventListener('click',()=>reloadAll());
