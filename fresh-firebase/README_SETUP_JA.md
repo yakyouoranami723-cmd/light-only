@@ -34,7 +34,7 @@ npm run test:existing-project:emulator
 
 ### 何を作るか
 
-`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、既存Firebase `light-65413` の最初のシステム管理者権限と、新しいRaimei側の部活ルート文書を準備するためのAdmin SDK手順です。
+`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、必要な場合にだけ利用する任意のAdmin SDK正規化手順です。既存の有効な `light_admins/{uid}` 管理者は既存Rulesの `isAdmin()` 経由で新RaimeiのSystem Admin相当として認証されるため、既存管理者サイトで操作するだけなら、このスクリプトの実行や `system_admins/{uid}` の追加は必須ではありません。
 
 作成候補は不足している次の文書だけです。
 
@@ -45,16 +45,21 @@ npm run test:existing-project:emulator
 
 管理権限は、既存管理者用サイトの管理者ID（legacy `light_admins/{uid}`）を起点にします。新Raimei側では、既存管理者権限を `system_admins/{uid}` へ橋渡しして、teacher membershipがなくてもSystem Adminとして管理操作を行える設計です。管理者権限の追加はAdmin SDKの信頼された経路だけに限定します。
 
-注意：ルートの `admin.html` は旧 `light_*` データを扱う既存管理者サイトです。新しい `clubs/*` スキーマの部員参加申請キューは、既存 `admin.html` に追加したRaimei管理カードから、System Admin権限で審査できます。承認は既存の原子的な申請更新＋member作成処理を共用します。これは管理者サイトの全機能移植ではなく、申請承認の入口を追加したものです。
+注意：ルートの `admin.html` は旧 `light_*` データの既存管理機能を維持したまま、新Raimeiの `clubs/*` 管理カードを追加しています。既存の有効な `light_admins/{uid}` 管理者ログインを使うため、初期管理のために先生用Authアカウント、個人プロフィール、teacher membershipを新規作成する必要はありません。
+
+追加した新Raimei管理項目は、部員申請の承認/却下と部員一覧、バンド結成申請の承認/却下、バンド加入申請の承認/却下、機材カルテの追加・状態更新・修正案審査、トラブル記録と対応履歴、バンド共有知識と活動履歴、部活共有知識とお知らせ、時間割ミラーの読み取りです。既存アプリ側のschema validator・transaction・append-only方針を共用し、初代バンマスは `pending_policy` のまま維持します。投票や自動選出は追加していません。時間割はGoogle Sheetsが正本で、管理サイトからも書き換えません。
+
+この管理カードはコード上の接続・CI検証までです。既存FirebaseへRulesを公開していないため、現在は実データを読み書きできる状態として配布していません。PR #4をmergeしたり、本番Rulesを公開したりする操作は別途明示承認が必要です。
 
 既存の `light_*` 文書・既存プロフィール・会話・記憶・共有データは更新・削除しません。既存文書の上書き・昇格も行わず、管理権限や部活文書に不整合があれば停止します。既に同じ内容の文書が揃っていればno-opです。
 
-### 必要な前提
+### 必要な前提（任意の正規化スクリプトを実行する場合のみ）
 
-- 既存管理者用サイトで初期管理者のEmail/Password Authアカウントを作成し、Firebase Consoleで対応する `light_admins/{uid}` の `enabled: true` を設定済みであること。これは将来初期設定するときの手順であり、**現在すでにアカウントがあるという意味ではありません**。
-- 既存 `system_admins/{uid}` がまだない場合は、上記の有効なlegacy Admin grantが必要。既に正しい `system_admins/{uid}` がある場合は、legacy grantがなくても整合性を検査してno-op/不足分作成を判断する。
-- Google Cloud ADC（Application Default Credentials）で、対象ProjectへのAuth/Firestore Admin操作権限があること。サービスアカウント秘密鍵をrepoやアプリへ置かない。
-- UIDは管理者アカウントの初回登録が実際に行われた後、権限者がFirebase Authで確認する。まだ発行されていないUIDを推測・仮置きしない。
+- 既存管理者サイトで認証できるEmail/Password Authアカウントと、対応する `light_admins/{uid}.enabled == true` の既存管理者権限。
+- 既存 `system_admins/{uid}` がまだない場合は、上記の有効なlegacy Admin grantが必要。既に正しい `system_admins/{uid}` がある場合は、整合性を検査して不足文書のみを作成する。
+- Google Cloud ADC（Application Default Credentials）で対象ProjectへのAuth/Firestore Admin操作権限があること。サービスアカウント秘密鍵をrepoやアプリへ置かない。
+- UIDは既存管理者サイトで実際に認証された後、権限者がFirebase Authで確認する。UIDを推測・仮置きしない。
+- **先生UID、Teacher Authアカウント、先生プロフィール、teacher membershipは一切要求しない。**
 
 ### 実行モード
 
@@ -80,6 +85,8 @@ npm run provision:existing-project
 `RAIMEI_PROVISION_APPLY` を設定しなければ常にdry-runです。Project IDの2重一致、管理者Auth UID/アカウント状態、legacy Admin grant、既存管理者/部活文書の整合性を検証し、条件が満たされないときは書込み前に停止します。作成対象は不足している `system_admins/{uid}` と `clubs/light-music-club` だけです。teacher/member文書、Authユーザー、プロフィールは作成しません。
 
 この手順はコードとdry-run用の計画ロジックを用意した段階です。**実UIDの入力、dry-run、applyのいずれもまだ実行していません。** Firebase実運用・部内試用・iPhone実機受入テストも、まだ一度も実施していません。
+
+このスクリプトは既存管理者サイトでの通常操作に必須ではありません。dry-run/applyはいずれも未実行です。Firebase実運用・部内試用・iPhone実機受入テストも、まだ一度も実施していません。
 
 # 新規Firebaseプロジェクト セットアップ
 
