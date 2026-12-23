@@ -208,8 +208,12 @@ test("the standalone admin page contains the new-schema membership queue without
   assert.match(html, /id="raimeiMembershipAdmin"/);
   assert.match(html, /id="loadRaimeiJoinRequestsBtn"/);
   assert.match(html, /id="raimeiJoinRequestList"/);
-  assert.match(html, /s\.data\(\)\?\.enabled===true/);
-  assert.doesNotMatch(html, /enabled!==false/);
+  const gateStart = html.indexOf("async function checkAdminDocument");
+  const gateEnd = html.indexOf("function adminSetupHint", gateStart);
+  assert.ok(gateStart >= 0 && gateEnd > gateStart, "legacy admin gate must exist");
+  const adminGate = html.slice(gateStart, gateEnd);
+  assert.match(adminGate, /s\.data\(\)\?\.enabled===true/);
+  assert.doesNotMatch(adminGate, /enabled!==false/);
   assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
 });
 
