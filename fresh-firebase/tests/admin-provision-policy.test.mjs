@@ -64,6 +64,14 @@ test("an enabled legacy admin grant is required before creating the first system
   })), /INITIAL_ADMIN_MUST_HAVE_EXISTING_ENABLED_LEGACY_ADMIN_GRANT/);
 });
 
+test("an explicit legacy developer role can be normalized as system admin", () => {
+  const plan = planExistingProjectProvision(args({
+    legacyAdminDoc: { enabled: true, role: "developer" },
+    systemAdminDoc: null
+  }));
+  assert.equal(plan.writes[0].data.role, "system_admin");
+});
+
 test("a legacy teacher account is never promoted to system admin by the optional provisioning script", () => {
   assert.throws(() => planExistingProjectProvision(args({
     legacyAdminDoc: { enabled: true, role: "teacher" },
