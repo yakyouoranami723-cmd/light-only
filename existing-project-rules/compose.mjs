@@ -97,7 +97,8 @@ export function composeExistingProjectRules(baseRules, overlayRules) {
     }
   }
   if (!overlayRules.includes("function raimeiSystemAdmin()") ||
-      !overlayRules.includes("return isAdmin() ||") ||
+      !overlayRules.includes("function raimeiLegacySystemAdmin()") ||
+      !overlayRules.includes("function raimeiLegacyTeacher()") ||
       !overlayRules.includes("match /users/{uid}") ||
       !overlayRules.includes("match /clubs/{clubId}")) {
     throw new Error("OVERLAY_MISSING_EXPECTED_RULES");
