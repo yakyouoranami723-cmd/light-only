@@ -144,3 +144,29 @@ This entry supersedes older test counts and any earlier description that implies
 - The Rules tests continue to use the synthetic legacy fixture plus additive overlay. They do not establish that the exact private, currently deployed Rules source has passed Emulator testing.
 - The exact source and combined artifact were recorded in the earlier work session under `/mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules` and `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules`, outside the public repo. Their contents are not mounted in the current runtime. Do not substitute the November trial Rules or ask the user to reattach before exhausting the saved work areas and logs again.
 - No Firebase Console Rules publish, live data/configuration write, Worker deploy, AI activation, Pages deploy, PR merge, actual operation, school trial, or iPhone acceptance test occurred. PR #4 remains Draft/open/unmerged.
+
+
+## 2026-12-23 follow-up — align fresh and existing-project band join Rules
+
+### Audit finding
+- The current existing-project overlay was already blocking new band join requests unless the band's first-master policy was `elected`, and the review path now blocked stale approvals while pending.
+- The fresh-project Rules template still had a parity gap: it allowed an old pending join request to be approved even while `masterElectionStatus == "pending_policy"`. Both the fresh and existing-project request-creation rules also checked that `masterUid` was a string but did not reject an empty string.
+- The branch's fresh-project README still mentioned `bandmaster_votes` / first-master voting in its old 2026-12-14 implementation summary, despite that approach being an unapproved historical proposal.
+
+### Changes
+- `fresh-firebase/firestore.rules`: band join creation requires `masterElectionStatus == 'elected'`, a string `masterUid`, and `masterUid.size() > 0`; manager approval now requires the same three conditions. Rejection remains available while pending.
+- `existing-project-rules/firestore.rules.overlay`: band join request creation now also rejects an empty master UID; its approval branch retains the elected/non-empty-master condition.
+- Added fresh Rules Emulator regressions:
+  1. A stale request cannot be approved while first-master policy is pending; rejection succeeds and creates no membership.
+  2. A band with `masterElectionStatus: 'elected'` but an empty `masterUid` cannot accept a request.
+- Added the empty-master creation regression to the existing-project overlay suite as well.
+- Updated the historical feature inventory / current implementation note and the fresh-project README so first-master voting is clearly not current policy. Corrected older teacher-account provisioning notes: no teacher account/profile/membership is assumed or required for existing administrator-site use.
+
+### Verification on code HEAD `1252fa689f1f1d0ec70b0b2ddef8368cd8a15b68`
+- Firestore Rules Emulator CI run `51240270083`: **84 passed, 0 failed**. Both new pending-policy and empty-master regressions passed in the fresh Rules suite; matching empty-master regression passed in existing-project compatibility suite.
+- App: **129/129 pass**, Gateway: **28/28 pass** from unchanged code HEAD `1c23fce2de1897504d75ec9047d87f1db1814de8`. This follow-up changed only Rules and Rules tests; no App/Gateway source changed.
+- Latest docs-only commits on top of the tested code are `0090ac7e665c3db844e1bfdb7b1f5e5953d8d60b` and `3c253e7afa9c4b3f99f4f81cef9b995ec08e49aa`.
+
+### Boundaries
+- The 84 CI tests use the synthetic legacy fixture plus overlay, not the user's exact private, currently deployed Rules source. A fresh runtime check confirmed that the historical private source/combined output files are not mounted in `/mnt/data`; conversation-file listing is empty and Library search surfaced only older November test Rules. The old Rules must not be substituted. Continue trying to recover the exact December 22 source from the recorded private work area before asking the user; do not ask for re-upload now.
+- No Firebase Console Rules publish, live data/config write, Worker deploy, AI activation, Pages deploy, PR merge, real operation, school/club trial, or iPhone acceptance test occurred. PR #4 remains Draft/open/unmerged.
