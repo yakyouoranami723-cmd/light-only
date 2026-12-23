@@ -278,7 +278,7 @@ function raimeiSignedIn() {
     }
 
     match /clubs/{clubId} {
-      allow get: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+      allow get: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
       allow list: if false;
       allow create: if raimeiSystemAdmin();
       allow update: if raimeiClubManager(clubId)
@@ -287,7 +287,7 @@ function raimeiSignedIn() {
 
       match /members/{memberUid} {
         // Active club members can see the club directory, but not private user profiles.
-        allow get: if raimeiSelf(memberUid) || raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+        allow get: if raimeiSelf(memberUid) || raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
         allow list: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
 
         // A manager may create only a basic member record, and only in the same
@@ -379,7 +379,7 @@ function raimeiSignedIn() {
       }
 
       match /knowledge/{knowledgeId} {
-        allow read: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+        allow read: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
         // Shared knowledge is append-only to preserve provenance and audit history.
         allow create: if raimeiClubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -397,7 +397,7 @@ function raimeiSignedIn() {
       }
 
       match /announcements/{announcementId} {
-        allow read: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+        allow read: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
         allow create: if raimeiClubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
           && request.resource.data.keys().hasAll(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -411,7 +411,7 @@ function raimeiSignedIn() {
       match /timetables/{entryId} {
         // The existing teacher-managed Google Sheet remains the source of truth.
         // Firestore entries are a read-only mirror until a verified read-only sync exists.
-        allow read: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+        allow read: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
         allow create, update, delete: if false;
       }
 
@@ -421,7 +421,7 @@ function raimeiSignedIn() {
       }
 
       match /bands/{bandId} {
-        allow read: if raimeiActiveClubMember(clubId) || raimeiSystemAdmin();
+        allow read: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
         // A band can only be created as the result of an approved band request.
         // The manager's approval and the band document must be committed atomically.
         allow create: if raimeiClubManager(clubId)
