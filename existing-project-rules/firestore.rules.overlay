@@ -31,7 +31,7 @@ function raimeiSignedIn() {
       return raimeiLegacyAdminEnabled()
         && (
           !('role' in get(raimeiLegacyAdminPath()).data)
-          || get(raimeiLegacyAdminPath()).data.role == 'system_admin'
+          || get(raimeiLegacyAdminPath()).data.role in ['system_admin', 'developer']
         );
     }
 
