@@ -10,9 +10,33 @@ function raimeiSignedIn() {
       return raimeiSignedIn() && request.auth.uid == uid;
     }
 
+    function raimeiLegacyAdminPath() {
+      return /databases/$(database)/documents/light_admins/$(request.auth.uid);
+    }
+
+    function raimeiLegacyAdminEnabled() {
+      return raimeiSignedIn()
+        && exists(raimeiLegacyAdminPath())
+        && get(raimeiLegacyAdminPath()).data.enabled == true;
+    }
+
+    function raimeiLegacyTeacher() {
+      return raimeiLegacyAdminEnabled()
+        && ('role' in get(raimeiLegacyAdminPath()).data)
+        && get(raimeiLegacyAdminPath()).data.role == 'teacher';
+    }
+
+    function raimeiLegacySystemAdmin() {
+      // Keep the existing role-less legacy developer grant; explicit teacher grants are not system admins.
+      return raimeiLegacyAdminEnabled()
+        && (
+          !('role' in get(raimeiLegacyAdminPath()).data)
+          || get(raimeiLegacyAdminPath()).data.role == 'system_admin'
+        );
+    }
+
     function raimeiSystemAdmin() {
-      // Preserve enabled legacy light-65413 administrators and support Admin-SDK grants.
-      return isAdmin() || (
+      return raimeiLegacySystemAdmin() || (
         raimeiSignedIn()
         && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
@@ -27,7 +51,7 @@ function raimeiSignedIn() {
     }
 
     function raimeiClubManager(clubId) {
-      return raimeiSystemAdmin() || (
+      return raimeiSystemAdmin() || raimeiLegacyTeacher() || (
         raimeiActiveClubMember(clubId)
         && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
       );
