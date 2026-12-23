@@ -4,7 +4,7 @@
 
 
 
-## 現行プロジェクト light-65413 の初期管理者/先生 provision（新規Project用bootstrapとは別）
+## 既存プロジェクト light-65413 の管理 — 既存管理者サイトを使用
 
 この節だけが既存の `light-65413` 向けです。下の歴史的な「新規Firebaseプロジェクト」手順と、既存Project用スクリプトを混同しないでください。既存Project向けの処理はまだ実行していません。
 
@@ -43,9 +43,9 @@ npm run test:existing-project:emulator
 
 **先生用のFirebase Authアカウント、`users/{uid}` プロフィール、teacher membershipは前提にしません。作成もしません。** 先生がRaimeiを使い始める前から先生アカウントが存在する、という運用を想定しないでください。先生が後日実際に利用することになった時点で、通常の初回登録・部活承認の流れを別途検討します。
 
-管理権限は、既存管理者用サイトの管理者ID（legacy `light_admins/{uid}`）を起点にします。新Raimei側では、既存管理者権限を `system_admins/{uid}` へ橋渡しして、teacher membershipがなくてもSystem Adminとして管理操作を行える設計です。管理者権限の追加はAdmin SDKの信頼された経路だけに限定します。
+管理権限は、既存管理者用サイトのログインUIDと有効なlegacy `light_admins/{uid}` をそのまま使用します。新RaimeiのRulesも既存 `isAdmin()` をSystem Admin相当として受け入れます。`system_admins/{uid}` の作成は将来の任意の正規化手順であり、既存管理者サイトを使う条件ではありません。Teacher membershipも不要です。
 
-注意：ルートの `admin.html` は旧 `light_*` データの既存管理機能を維持したまま、新Raimeiの `clubs/*` 管理カードを追加しています。既存の有効な `light_admins/{uid}` 管理者ログインを使うため、初期管理のために先生用Authアカウント、個人プロフィール、teacher membershipを新規作成する必要はありません。
+注意：ルートの `admin.html` は旧 `light_*` データの既存管理機能を維持したまま、新Raimeiの `clubs/*` 管理機能一式の入口を追加しています。既存の有効な `light_admins/{uid}` 管理者ログインを使うため、先生用Authアカウント、個人プロフィール、teacher membershipを新規作成する必要はありません。
 
 追加した新Raimei管理項目は、部員申請の承認/却下と部員一覧、バンド結成申請の承認/却下、バンド加入申請の承認/却下、機材カルテの追加・状態更新・修正案審査、トラブル記録と対応履歴、バンド共有知識と活動履歴、部活共有知識とお知らせ、時間割ミラーの読み取りです。既存アプリ側のschema validator・transaction・append-only方針を共用し、初代バンマスは `pending_policy` のまま維持します。投票や自動選出は追加していません。時間割はGoogle Sheetsが正本で、管理サイトからも書き換えません。
 
