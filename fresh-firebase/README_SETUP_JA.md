@@ -2,6 +2,52 @@
 > この文書は過去の「新規Firebaseプロジェクト」案の履歴・参考資料であり、現在の手順として実行しない。既存Firebase `light-65413` を維持する。ライメイに別の公開済みURLや実機環境がある前提はなく、開発対象は `yakyouoranami723-cmd/light-only` のDraft PR #4 / branch `raimei/app-rebuild-2026-12-14`。URLをユーザーに要求しない。旧mainと新branchのFirestore構造は異なるため、既存データ/Rulesを変更せず互換性を確認する。  
 > 詳細は `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` と `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を参照。
 
+
+
+## 現行プロジェクト light-65413 の初期管理者/先生 provision（新規Project用bootstrapとは別）
+
+この節だけが既存の `light-65413` 向けです。下の歴史的な「新規Firebaseプロジェクト」手順と、既存Project用スクリプトを混同しないでください。既存Project向けの処理はまだ実行していません。
+
+### 何を作るか
+`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、Admin SDKを使い、以下の**不足している文書だけを1つのFirestore transactionでcreate-only作成**します。
+
+- `system_admins/{initialAdminUid}`：`light_admins/{uid}.enabled == true` の既存管理者だけを初回System Adminに昇格登録。
+- `clubs/light-music-club`：まだ存在しない場合のみ、初期の軽音楽部文書を作成。
+- `clubs/light-music-club/members/{initialTeacherUid}`：先生用UIDのactive teacher membershipが存在しない場合のみ作成。
+
+既存の `light_*` 文書・既存プロフィール・会話・記憶・共有データは読み取り対象の確認以外に変更しません。既存文書のupdate/deleteは一切行いません。すでに同じ内容の文書がそろっていればno-opです。既存クラブがinactive、教師UIDがmemberとして既に在籍、既存権限文書が不整合などの場合は停止します。既存memberを自動でteacherへ昇格することはありません。
+
+### 必要な前提
+- 初期System Admin UIDは、既存Firebase Authの有効なEmail/Passwordアカウントであり、かつ既存の `light_admins/{uid}` が `enabled: true` であること（または同じ形の `system_admins/{uid}` が既に正しく存在すること）。
+- 初期Teacher UIDは、既存Firebase Authの有効なEmail/Passwordアカウントで、`users/{uid}` に本人プロフィール（表示名）が存在すること。
+- UIDの選定は、プロジェクト所有者・学校側の正当な管理者が確認した後に行うこと。UIDを推測してはならない。
+- Google Cloud ADC（Application Default Credentials）で、対象ProjectへのAuth/Firestore Admin操作権限があること。サービスアカウント秘密鍵ファイルをrepoやアプリへ置かない。
+
+### 実行モード
+初期値はdry-runで、Firestoreへ書き込みません。出力された作成予定pathを人間が確認してから、明示確認tokenを設定した場合だけ同じtransactionを適用します。
+
+```bash
+cd fresh-firebase
+npm ci
+gcloud auth application-default login
+
+export RAIMEI_PROVISION_PROJECT_ID="light-65413"
+export CONFIRM_RAIMEI_PROVISION_PROJECT_ID="light-65413"
+export RAIMEI_INITIAL_ADMIN_UID="確認済みの既存legacy-admin UID"
+export RAIMEI_INITIAL_TEACHER_UID="確認済みの初期先生UID"
+
+# 最初はdry-run。Firestoreへの書き込みは発生しない。
+npm run provision:existing-project
+
+# dry-run結果とUIDを十分に確認した後だけ、明示tokenで適用する。
+export RAIMEI_PROVISION_APPLY="APPLY_NONDESTRUCTIVE_PROVISION"
+npm run provision:existing-project
+```
+
+`RAIMEI_PROVISION_APPLY` を設定しなければ常にdry-runです。project IDの2重一致、Auth UID・アカウント状態・legacy admin grant・Teacherプロフィール・既存文書の整合性を検証し、条件が満たされないときは書込み前に停止します。
+
+この手順はコードとdry-run用の計画ロジックを用意した段階です。**実UIDの入力、dry-run、applyのいずれもまだ実行していません。** 実行には権限を持つ人によるUID確認とConsole/Google Cloud側の操作が必要です。
+
 # 新規Firebaseプロジェクト セットアップ
 
 **旧データ移行なし／旧ログイン廃止／新規環境専用**
