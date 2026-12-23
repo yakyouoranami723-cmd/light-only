@@ -306,7 +306,7 @@ test("band formation approval atomically creates the band with master election p
   const { deps, calls } = makeOperationsHarness({
     transactionDocuments: {
       "clubs/light-music-club/band_requests/request-1": request,
-      "clubs/light-music-club/members/" + USER_UID: { uid: USER_UID, status: "active", displayName: "Applicant" }
+      ["clubs/light-music-club/members/" + USER_UID]: { uid: USER_UID, status: "active", displayName: "Applicant" }
     }
   });
   const result = await reviewRaimeiBandRequest(deps, { requestId: "request-1", decision: "approved" });
@@ -330,7 +330,7 @@ test("band formation approval refuses unapproved proposed members without partia
         proposedMemberUids: [USER_UID],
         status: "pending"
       },
-      "clubs/light-music-club/members/" + USER_UID: { uid: USER_UID, status: "pending" }
+      ["clubs/light-music-club/members/" + USER_UID]: { uid: USER_UID, status: "pending" }
     }
   });
   await assert.rejects(
@@ -343,9 +343,9 @@ test("band formation approval refuses unapproved proposed members without partia
 test("band join approval atomically links an active club member and blocks overwrite", async () => {
   const { deps, calls } = makeOperationsHarness({
     transactionDocuments: {
-      "clubs/light-music-club/bands/band-1/join_requests/" + USER_UID: { userUid: USER_UID, status: "pending" },
+      ["clubs/light-music-club/bands/band-1/join_requests/" + USER_UID]: { userUid: USER_UID, status: "pending" },
       "clubs/light-music-club/bands/band-1": { status: "active" },
-      "clubs/light-music-club/members/" + USER_UID: { status: "active", displayName: "Applicant" }
+      ["clubs/light-music-club/members/" + USER_UID]: { status: "active", displayName: "Applicant" }
     }
   });
   await reviewRaimeiBandJoinRequest(deps, { bandId: "band-1", requestUid: USER_UID, decision: "approved" });
@@ -355,10 +355,10 @@ test("band join approval atomically links an active club member and blocks overw
 
   const conflicting = makeOperationsHarness({
     transactionDocuments: {
-      "clubs/light-music-club/bands/band-1/join_requests/" + USER_UID: { userUid: USER_UID, status: "pending" },
+      ["clubs/light-music-club/bands/band-1/join_requests/" + USER_UID]: { userUid: USER_UID, status: "pending" },
       "clubs/light-music-club/bands/band-1": { status: "active" },
-      "clubs/light-music-club/members/" + USER_UID: { status: "active", displayName: "Applicant" },
-      "clubs/light-music-club/bands/band-1/members/" + USER_UID: { uid: USER_UID, status: "active" }
+      ["clubs/light-music-club/members/" + USER_UID]: { status: "active", displayName: "Applicant" },
+      ["clubs/light-music-club/bands/band-1/members/" + USER_UID]: { uid: USER_UID, status: "active" }
     }
   });
   await assert.rejects(
