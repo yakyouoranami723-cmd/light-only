@@ -355,3 +355,28 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Do not substitute old October/November Rules.
 - Do not claim the exact base has passed Emulator. Current Rules CI remains synthetic-fixture + overlay only.
 - Keep exact-source Emulator verification as a release gate. Do not repeat an upload request to the user. Continue only from a recovered existing copy or another already-authorized source; no production Rules publish, Firebase data/config write, Worker deployment, AI activation, Pages deployment, or merge is authorized by this audit.
+
+
+## 2026-12-23 fail-closed private Firestore Rules Emulator workflow
+
+### Audit finding
+- The existing-project Emulator command previously fell back to the public synthetic legacy fixture when `RAIMEI_LEGACY_RULES_PATH` was absent. A caller could therefore run the command believing they had tested the user-supplied production Rules while only the synthetic fixture was loaded.
+- This behavior is now removed from the command intended for exact private Rules verification. Synthetic-fixture testing has its own explicit command name.
+
+### Changes
+- Added `existing-project-rules/private-rules-input.mjs`: requires an explicit absolute path, resolves symlinks, rejects the synthetic fixture itself and byte-identical copies, and rejects empty/non-regular files. It keeps Rules text in memory and exposes only path/size/line-count/SHA-256 metadata.
+- Added `fresh-firebase/scripts/run-existing-project-private-rules-emulator.mjs`: validates the exact source metadata recorded from the 2026-12-22 Console export (**60,907 bytes / 1,122 lines**), checks the composer in memory, then launches only the local Firestore Emulator. It does not write a combined file, contact production Firebase, or deploy.
+- Changed `npm run test:existing-project:emulator` to the fail-closed private-source runner. The synthetic workflow now has the explicit name `npm run test:existing-project:synthetic:emulator`.
+- When private-source mode is set, the test harness cannot silently fall back to the synthetic fixture.
+- Added five unit tests for missing path, relative path, exact fixture, byte-identical fixture copy, and distinct-file metadata. Corrected the test fixture path to be independent of npm's current working directory.
+- Updated `existing-project-rules/README.md` with the two separate commands and the private-source invocation.
+
+### Verification
+- Commit `7b77f3dd028b1da62617a5898502dab1de9fca2c`.
+- GitHub Actions run `51262476803`: **91/91 tests passed, 0 failed**; Rules Emulator workflow completed successfully.
+- The 91-test CI run still uses the public synthetic fixture + additive overlay, as intended for public CI. It verifies the new guard tests and regression suite; it does **not** prove that the actual private 2026-12-22 Rules were loaded into Emulator.
+
+### Remaining user-side gate and safety boundary
+- The exact previously supplied private source is still absent from the current execution workspace and was not found in the inspected prior artifacts/Library. Do not ask the user to re-upload or paste it again, and do not replace it with older Rules.
+- When the already-supplied original becomes available in the private execution workspace at its recorded path, the strict command can run against it. It will stop before Emulator if the path is missing, the content matches the synthetic fixture, or the recorded byte/line metadata differs.
+- PR #4 remains Draft/open/unmerged. No live Firebase Rules/data/Auth/config write, Worker deployment, AI activation, Pages publication, pilot, or iPhone acceptance test occurred.
