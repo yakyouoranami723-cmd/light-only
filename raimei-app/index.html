@@ -102,12 +102,12 @@
               <div id="notification-list" class="memory-list" aria-live="polite"></div>
             </section>
             <div class="module-grid">
-              <article class="module-card"><span>01 / ASSISTANT</span><h3>Light / Oto</h3><p>質問、準備、判断、機材トラブルの相談。</p><small>AIチャット移植予定</small></article>
-              <article class="module-card"><span>02 / KNOWLEDGE</span><h3>記憶・資料館</h3><p>個人記憶と部活・バンド共有知識を分離して管理。</p><small>記憶基盤の設計中</small></article>
-              <article class="module-card"><span>03 / EQUIPMENT</span><h3>機材カルテ</h3><p>機材情報、接続、設定、使用履歴。</p><small>未移植</small></article>
-              <article class="module-card"><span>04 / TROUBLE</span><h3>トラブル記録</h3><p>発生状況、原因調査、復旧手順を記録。</p><small>未移植</small></article>
-              <article class="module-card"><span>05 / BAND</span><h3>バンド管理</h3><p>バンド、メンバー、申請と承認。</p><small>未移植</small></article>
-              <article class="module-card"><span>06 / ARCHIVE</span><h3>部史・ライブ記録</h3><p>活動履歴、ライブ、スタッフ記録。</p><small>未移植</small></article>
+              <article class="module-card"><span>01 / ASSISTANT</span><h3>Light / Oto</h3><p>質問、準備、判断、機材トラブルの相談。</p><small>会話画面・履歴を実装済み／AI Gateway未接続</small></article>
+              <article class="module-card"><span>02 / KNOWLEDGE</span><h3>記憶・資料館</h3><p>個人記憶、部活・バンド共有知識、個人PDFを分けて管理。</p><small>基本機能を実装済み／自動記憶候補・検索強化は未実装</small></article>
+              <article class="module-card"><span>03 / EQUIPMENT</span><h3>機材カルテ</h3><p>機材情報と使用状態を記録。</p><small>登録・状態更新・修正提案と審査を実装済み</small></article>
+              <article class="module-card"><span>04 / TROUBLE</span><h3>トラブル記録</h3><p>発生状況、原因調査、現場復旧を記録。</p><small>復旧・調査の独立状態と変更履歴を実装済み</small></article>
+              <article class="module-card"><span>05 / BAND</span><h3>バンド管理</h3><p>結成申請、審査、名簿、加入申請を管理。</p><small>基本機能を実装済み／初代バンマス決定と新規加入は方針待ち</small></article>
+              <article class="module-card"><span>06 / ARCHIVE</span><h3>部史・ライブ記録</h3><p>バンド単位のイベント記録。</p><small>基本機能を実装済み／部活全体の年表は未実装</small></article>
             </div>
           </section>
           <section id="chat-view" class="workspace-view" hidden>
@@ -215,12 +215,12 @@
               <div class="memory-heading"><h4>Firestoreに保管した暗号化バックアップ</h4><button id="refresh-backup-vault" class="secondary" type="button">更新</button></div>
               <div id="backup-vault-list" class="memory-list" aria-live="polite"></div>
             </section>
-            <div class="empty-state">機材カルテ・トラブル記録・写真は順次移植します。</div>
+            <p class="hint">写真・カメラ機能は未実装です。</p>
           </section>
           <section id="club-view" class="workspace-view" hidden>
             <section class="band-management">
               <h3>バンド</h3>
-              <p>生徒が結成申請し、先生の承認後に正式登録されます。初代バンマスは結成メンバーの投票で選出します。</p>
+              <p>バンド結成申請と先生による審査を実装しています（申請できる人の最終ルールは未確定）。初代バンマスの決定方法は未確定のため、新しいバンドのバンマス決定と、そのバンドへの新規加入は停止中です。すでにバンマスがいるバンドの加入申請は通常どおり審査できます。</p>
               <form id="band-request-form" class="memory-form">
                 <h4>バンド結成申請</h4>
                 <label>バンド名<input name="name" maxlength="80" required></label>
@@ -255,7 +255,7 @@
             <div id="club-knowledge-list" class="memory-list" aria-live="polite"></div>
             <section class="club-timetable">
               <h3>部活予定・時間割</h3>
-              <p class="hint">先生管理のGoogle Sheetsを正本として扱います。このアプリから予定の追加・変更は行いません。読み取り専用の同期機能が接続されるまでは予定一覧が空の場合があります。</p>
+              <p class="hint">先生管理のGoogle Sheetsを正本として扱います。このアプリから予定の追加・変更は行いません。アプリはFirestoreの読み取り専用ミラーを表示しますが、Google Sheetsとの自動同期は未実装です。連携済みデータがない場合、予定一覧は空になります。</p>
               <div class="memory-heading"><h4>連携済みの予定（読み取り専用）</h4><button id="refresh-timetable" class="secondary" type="button">更新</button></div>
               <div id="timetable-list" class="memory-list" aria-live="polite"></div>
             </section>
@@ -271,7 +271,7 @@
               <div class="memory-heading"><h4>お知らせ一覧</h4><button id="refresh-announcements" class="secondary" type="button">更新</button></div>
               <div id="announcement-list" class="memory-list" aria-live="polite"></div>
             </section>
-            <div class="empty-state">バンド申請・機材カルテ・トラブル記録・時間割・通知は順次移植します。</div>
+            <p class="hint">未実装：写真・カメラ、部活全体の部史年表、Google Sheetsとの自動同期、音声入出力、3Dアバター。</p>
           </section>
         </section>
         <form id="join-form">
