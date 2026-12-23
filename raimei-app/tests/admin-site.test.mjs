@@ -208,6 +208,8 @@ test("the standalone admin page contains the new-schema membership queue without
   assert.match(html, /id="raimeiMembershipAdmin"/);
   assert.match(html, /id="loadRaimeiJoinRequestsBtn"/);
   assert.match(html, /id="raimeiJoinRequestList"/);
+  assert.match(html, /s\.data\(\)\?\.enabled===true/);
+  assert.doesNotMatch(html, /enabled!==false/);
   assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
 });
 
