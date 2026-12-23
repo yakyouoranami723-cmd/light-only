@@ -331,3 +331,23 @@ This entry supersedes earlier statements in this file that treated every enabled
 ### Boundaries
 - No Firebase Rules publish or Firestore/Auth/config write; no Cloudflare Worker deployment, AI activation, GitHub Pages deployment, merge, pilot, real operation, or iPhone acceptance test.
 - PR #4 remains Draft/open/unmerged. Legacy `light_history` records remain untouched.
+
+
+## 2026-12-23 recovery audit — exact private Rules source; no repeat upload request
+
+### Previously recorded source locations
+- The full Firestore Rules text supplied from Firebase Console on 2026-12-22 was recorded at `/mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules` (historical note: 1,122 lines / 60,907 bytes).
+- The previously generated private combined output was recorded at `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules` (historical note: 1,170 lines / 68,463 bytes).
+- These records establish that the user already supplied the base Rules. Do **not** ask the user to upload or paste the same Rules again.
+
+### Recovery checks performed in the current session
+- Checked the exact two paths and searched the current filesystem for both filenames; neither file is present under the current `/mnt/data`, `/home/oai`, `/tmp`, or `/workspace` mounts.
+- Current conversation file listing contains only the three newly downloaded GitHub Actions ZIP artifacts. Their contents are the public overlay/composer, synthetic fixture/test harness, and CI test log; none contains the private base Rules or combined output.
+- Searched the available Library content and metadata, including exact filename terms. The surfaced Rules files are older (October/November); no December 22 base Rules file was surfaced.
+- Inspected `.github/workflows/verify-fresh-firestore-rules.yml`: the workflow runs fresh-project Rules and existing-project tests against the synthetic compatibility fixture. It uploads only the overlay/composer and test harness/log. It does not receive, upload, or Emulator-test the exact private base.
+- These current-session checks do not disprove that the files existed in the earlier work session; they establish only that their bytes are not currently mounted or present in the inspected accessible stores.
+
+### Current disposition
+- Do not substitute old October/November Rules.
+- Do not claim the exact base has passed Emulator. Current Rules CI remains synthetic-fixture + overlay only.
+- Keep exact-source Emulator verification as a release gate. Do not repeat an upload request to the user. Continue only from a recovered existing copy or another already-authorized source; no production Rules publish, Firebase data/config write, Worker deployment, AI activation, Pages deployment, or merge is authorized by this audit.
