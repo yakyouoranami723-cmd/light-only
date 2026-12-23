@@ -573,3 +573,26 @@ export async function createRaimeiBandEvent(deps, bandId, input) {
   });
   return { id: reference.id, ...record };
 }
+
+
+export async function listRaimeiActiveClubMembers(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "members"),
+    deps.where("status", "==", "active"),
+    deps.limit ? deps.limit(200) : 200
+  ));
+  return snapshot.docs.map((item) => ({ uid: item.id, ...item.data() }));
+}
+
+export async function listRaimeiTimetableEntries(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "timetables"),
+    deps.orderBy("startAt", "asc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
