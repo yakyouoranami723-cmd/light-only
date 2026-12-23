@@ -235,7 +235,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { getFirestore,doc,getDoc,setDoc,addDoc,collection,getDocs,updateDoc,deleteDoc,query,where,limit,orderBy,runTransaction,serverTimestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore,doc,getDoc,setDoc,addDoc,collection,getDocs,updateDoc,deleteDoc,query,where,limit,orderBy,runTransaction,serverTimestamp,writeBatch,Timestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
   listRaimeiAdminJoinRequests, reviewRaimeiAdminJoinRequest,
@@ -243,7 +243,12 @@ import {
   listRaimeiBandJoinRequests, reviewRaimeiBandJoinRequest,
   listRaimeiEquipmentCorrectionProposals, reviewRaimeiEquipmentCorrectionProposal,
   listRaimeiAnnouncements, createRaimeiAnnouncement,
-  listRaimeiClubKnowledge, createRaimeiClubKnowledge
+  listRaimeiClubKnowledge, createRaimeiClubKnowledge,
+  listRaimeiBandMembers, listRaimeiBandEquipment, createRaimeiBandEquipment,
+  updateRaimeiBandEquipmentStatus, listRaimeiBandTroubles, listRaimeiBandTroubleUpdates,
+  reportRaimeiBandTrouble, updateRaimeiBandTroubleStatuses,
+  listRaimeiBandKnowledge, createRaimeiBandKnowledge,
+  listRaimeiBandEvents, createRaimeiBandEvent
 } from "./raimei-app/src/admin-site.js";
 
 const firebaseConfig={apiKey:"AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",authDomain:"light-65413.firebaseapp.com",projectId:"light-65413",storageBucket:"light-65413.firebasestorage.app",messagingSenderId:"116819261632",appId:"1:116819261632:web:9d9144aa125a55371d5525"};
@@ -529,7 +534,7 @@ $('exportBtn').addEventListener('click',async()=>{try{setText('backupResult','�
 $('restoreBtn').addEventListener('click',async()=>{const f=$('restoreInput').files?.[0];if(!f)return alert('JSONを選択してください。');if(!confirm('バックアップ対象データでFirestoreを上書きします。続けますか？'))return;try{const data=JSON.parse(await f.text()),allowed=['light_users','light_bands','light_band_members','light_brains','light_memory_files','light_memories','light_memory_candidates','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images'];for(const name of allowed){for(const item of data.collections?.[name]||[]){if((name==='light_memory_files'||name==='light_images')&&item.data?.scopeType==='personal')continue;await setDoc(doc(db,name,item.id),item.data||{});}}for(const ch of data.imageChunks||[]){await setDoc(doc(db,'light_images',ch.imageId,'chunks',ch.id),ch.data||{});}await reloadAll();setText('backupResult','🟢 復元が完了しました。');}catch(e){console.error(e);setText('backupResult','🔴 '+(e.message||'復元失敗'));}});
 
 function raimeiAdminDependencies(){
-  return {db,auth,doc,getDoc,addDoc,collection,getDocs,query,where,limit,orderBy,runTransaction,serverTimestamp};
+  return {db,auth,doc,getDoc,addDoc,collection,getDocs,updateDoc,writeBatch,Timestamp,query,where,limit,orderBy,runTransaction,serverTimestamp};
 }
 function raimeiAdminNode(tag,text,className=""){
   const node=document.createElement(tag);
@@ -587,27 +592,46 @@ async function reviewRaimeiBandRequestFromSite(requestId,decision){
     if(result.bandId)await loadRaimeiBandOperations();
   }catch(error){setText("raimeiBandRequestsMessage",error?.message||"申請処理に失敗しました。");}
 }
+function raimeiAdminSelect(items,selected,label){
+  const select=document.createElement("select");
+  select.setAttribute("aria-label",label);
+  for(const [value,text] of items){
+    const option=document.createElement("option");
+    option.value=value;option.textContent=text;
+    select.append(option);
+  }
+  select.value=selected;
+  return select;
+}
 async function loadRaimeiBandOperations(){
   const button=$("loadRaimeiBandOperationsBtn"),list=$("raimeiBandOperationsList");
   button.disabled=true;list.replaceChildren();
   setText("raimeiBandOperationsMessage","バンド情報を読み込み中...");
+  const deps=raimeiAdminDependencies();
   try{
-    const bands=await listRaimeiBands(raimeiAdminDependencies());
+    const bands=await listRaimeiBands(deps);
     setText("raimeiBandOperationsMeta",bands.length+"バンド");
     if(!bands.length)list.append(raimeiAdminNode("p","登録済みバンドはありません。","muted"));
     for(const band of bands){
-      const [joinRequests,proposals]=await Promise.all([
-        listRaimeiBandJoinRequests(raimeiAdminDependencies(),band.id),
-        listRaimeiEquipmentCorrectionProposals(raimeiAdminDependencies(),band.id,"pending")
+      const [members,joinRequests,proposals,equipment,troubles,knowledge,events]=await Promise.all([
+        listRaimeiBandMembers(deps,band.id),
+        listRaimeiBandJoinRequests(deps,band.id),
+        listRaimeiEquipmentCorrectionProposals(deps,band.id,"pending"),
+        listRaimeiBandEquipment(deps,band.id),
+        listRaimeiBandTroubles(deps,band.id),
+        listRaimeiBandKnowledge(deps,band.id),
+        listRaimeiBandEvents(deps,band.id)
       ]);
       const card=raimeiAdminNode("section","","item");
       card.append(
         raimeiAdminNode("strong",band.name||"名称未設定","item-title"),
         raimeiAdminNode("small","バンマス: "+(band.masterUid||"未決定")),
-        raimeiAdminNode("small","初代バンマス制度: "+(band.masterElectionStatus||"状態不明"))
+        raimeiAdminNode("small","初代バンマス制度: "+(band.masterElectionStatus||"状態不明")),
+        raimeiAdminNode("small","在籍メンバー ("+members.length+"): "+members.map(m=>m.displayName||m.uid).join("、"))
       );
+
       const joinHeading=raimeiAdminNode("strong","加入申請 ("+joinRequests.length+"件)");
-      card.append(joinHeading);
+      joinHeading.style.marginTop="12px";card.append(joinHeading);
       if(!joinRequests.length)card.append(raimeiAdminNode("small","承認待ちの加入申請はありません。","muted"));
       for(const request of joinRequests){
         const row=raimeiAdminNode("div","","row");
@@ -618,6 +642,49 @@ async function loadRaimeiBandOperations(){
         );
         card.append(row);
       }
+
+      const equipmentHeading=raimeiAdminNode("strong","機材カルテ ("+equipment.length+"件)");
+      equipmentHeading.style.marginTop="12px";card.append(equipmentHeading);
+      const equipmentForm=raimeiAdminNode("div","","profile-grid");
+      const eqFields={};
+      for(const [key,label,max,required] of [
+        ["name","機材名",120,true],["category","分類",60,true],["manufacturer","メーカー",80,false],
+        ["model","型番",80,false],["location","保管場所",120,false],["notes","メモ",1000,false]
+      ]){
+        const input=document.createElement(key==="notes"?"textarea":"input");
+        input.maxLength=max;input.placeholder=label;input.setAttribute("aria-label",label);input.required=required;
+        if(key==="notes")input.rows=2;
+        eqFields[key]=input;equipmentForm.append(input);
+      }
+      const createEquipment=raimeiAdminNode("button","機材を追加","primary");createEquipment.type="button";
+      createEquipment.addEventListener("click",async()=>{
+        createEquipment.disabled=true;
+        try{
+          await createRaimeiBandEquipment(deps,band.id,Object.fromEntries(Object.entries(eqFields).map(([key,input])=>[key,input.value])));
+          setText("raimeiBandOperationsMessage","機材カルテへ追記しました。");
+          await loadRaimeiBandOperations();
+        }catch(error){setText("raimeiBandOperationsMessage",error?.message||"機材を追加できませんでした。");createEquipment.disabled=false;}
+      });
+      card.append(equipmentForm,createEquipment);
+      if(!equipment.length)card.append(raimeiAdminNode("small","機材はまだ登録されていません。","muted"));
+      for(const item of equipment){
+        const row=raimeiAdminNode("div","","row");
+        row.append(
+          raimeiAdminNode("strong",item.name),
+          raimeiAdminNode("small",[item.category,item.manufacturer,item.model,item.location,item.notes].filter(Boolean).join(" / "))
+        );
+        const status=raimeiAdminSelect([["available","使用可能"],["maintenance","点検中"],["retired","廃止"]],item.status,item.name+" の状態");
+        status.addEventListener("change",async()=>{
+          status.disabled=true;
+          try{
+            await updateRaimeiBandEquipmentStatus(deps,band.id,item.id,status.value);
+            setText("raimeiBandOperationsMessage","機材状態を更新しました。");
+            await loadRaimeiBandOperations();
+          }catch(error){status.value=item.status;status.disabled=false;setText("raimeiBandOperationsMessage",error?.message||"状態を更新できませんでした。");}
+        });
+        row.append(status);card.append(row);
+      }
+
       const proposalHeading=raimeiAdminNode("strong","機材修正案 ("+proposals.length+"件)");
       proposalHeading.style.marginTop="10px";card.append(proposalHeading);
       if(!proposals.length)card.append(raimeiAdminNode("small","承認待ちの機材修正案はありません。","muted"));
@@ -636,9 +703,113 @@ async function loadRaimeiBandOperations(){
         );
         proposalCard.append(row);card.append(proposalCard);
       }
+
+      const troubleHeading=raimeiAdminNode("strong","トラブル記録 ("+troubles.length+"件)");
+      troubleHeading.style.marginTop="12px";card.append(troubleHeading);
+      const troubleForm=raimeiAdminNode("div","","profile-grid");
+      const troubleTitle=raimeiAdminNode("input","");troubleTitle.placeholder="トラブル件名";troubleTitle.maxLength=120;
+      const troubleDescription=document.createElement("textarea");troubleDescription.placeholder="発生状況・確認したこと";troubleDescription.maxLength=4000;troubleDescription.rows=2;
+      const troubleEquipment=document.createElement("select");troubleEquipment.append(new Option("関連機材なし / 未特定",""));
+      for(const item of equipment)troubleEquipment.append(new Option(item.name,item.id));
+      const troublePriority=raimeiAdminSelect([["P3","P3 通常"],["P2","P2 注意"],["P1","P1 重要"],["P0","P0 緊急"]],"P2","トラブルの重要度");
+      troubleForm.append(troubleTitle,troubleDescription,troubleEquipment,troublePriority);
+      const reportTrouble=raimeiAdminNode("button","トラブルを報告","primary");reportTrouble.type="button";
+      reportTrouble.addEventListener("click",async()=>{
+        reportTrouble.disabled=true;
+        try{
+          await reportRaimeiBandTrouble(deps,band.id,{title:troubleTitle.value,description:troubleDescription.value,equipmentId:troubleEquipment.value,priority:troublePriority.value});
+          setText("raimeiBandOperationsMessage","トラブル記録を追加しました。");
+          await loadRaimeiBandOperations();
+        }catch(error){setText("raimeiBandOperationsMessage",error?.message||"トラブルを追加できませんでした。");reportTrouble.disabled=false;}
+      });
+      card.append(troubleForm,reportTrouble);
+      if(!troubles.length)card.append(raimeiAdminNode("small","トラブル記録はありません。","muted"));
+      for(const trouble of troubles){
+        const troubleCard=raimeiAdminNode("div","","memory-card");
+        troubleCard.append(
+          raimeiAdminNode("strong","["+trouble.priority+"] "+trouble.title),
+          raimeiAdminNode("p",trouble.description),
+          raimeiAdminNode("small","機材ID: "+(trouble.equipmentId||"未特定"))
+        );
+        const field=raimeiAdminSelect([["open","未復旧"],["temporary_restored","仮復旧"],["restored","復旧"]],trouble.fieldStatus,"現場復旧状態");
+        const investigation=raimeiAdminSelect([["not_started","未着手"],["investigating","調査中"],["cause_identified","原因特定"],["completed","調査完了"]],trouble.investigationStatus,"原因調査状態");
+        const note=document.createElement("textarea");note.placeholder="対応メモ（任意）";note.maxLength=1000;note.rows=2;
+        const update=raimeiAdminNode("button","状態と対応メモを記録");update.type="button";
+        update.addEventListener("click",async()=>{
+          update.disabled=true;
+          try{
+            await updateRaimeiBandTroubleStatuses(deps,band.id,trouble.id,field.value,investigation.value,note.value);
+            setText("raimeiBandOperationsMessage","トラブル状態と対応メモを記録しました。");
+            await loadRaimeiBandOperations();
+          }catch(error){setText("raimeiBandOperationsMessage",error?.message||"トラブル状態を更新できませんでした。");update.disabled=false;}
+        });
+        troubleCard.append(field,investigation,note,update);
+        const history=raimeiAdminNode("details");
+        history.append(raimeiAdminNode("summary","対応履歴を表示"));
+        const updates=await listRaimeiBandTroubleUpdates(deps,band.id,trouble.id);
+        if(!updates.length)history.append(raimeiAdminNode("small","履歴はありません。","muted"));
+        for(const entry of updates){
+          history.append(raimeiAdminNode("small",
+            (entry.action==="reported"?"報告":"状態変更")+" / "+raimeiTimestampLabel(entry.createdAt)+" / "+entry.actorUid
+          ));
+          if(entry.note)history.append(raimeiAdminNode("p",entry.note));
+        }
+        troubleCard.append(history);card.append(troubleCard);
+      }
+
+      const knowledgeHeading=raimeiAdminNode("strong","バンド共有知識 ("+knowledge.length+"件)");
+      knowledgeHeading.style.marginTop="12px";card.append(knowledgeHeading);
+      const bandKnowledgeForm=raimeiAdminNode("div","","profile-grid");
+      const bkTitle=document.createElement("input");bkTitle.placeholder="知識タイトル";bkTitle.maxLength=120;
+      const bkDetails=document.createElement("textarea");bkDetails.placeholder="手順・注意点・引き継ぎ内容";bkDetails.maxLength=4000;bkDetails.rows=2;
+      const bkTags=document.createElement("input");bkTags.placeholder="タグ（カンマ区切り）";bkTags.maxLength=320;
+      const bkSource=document.createElement("input");bkSource.placeholder="出典・確認者";bkSource.maxLength=500;
+      const bkCertainty=raimeiAdminSelect([["confirmed","確認済み"],["historical","過去の情報"],["inferred","推定"],["unverified","未確認"]],"confirmed","確度");
+      const bkValidity=raimeiAdminSelect([["current","現在有効"],["historical","過去のみ"],["both","現在・過去"]],"current","有効期間");
+      bandKnowledgeForm.append(bkTitle,bkDetails,bkTags,bkSource,bkCertainty,bkValidity);
+      const saveBandKnowledge=raimeiAdminNode("button","バンド共有知識を追記","primary");saveBandKnowledge.type="button";
+      saveBandKnowledge.addEventListener("click",async()=>{
+        saveBandKnowledge.disabled=true;
+        try{
+          await createRaimeiBandKnowledge(deps,band.id,{title:bkTitle.value,details:bkDetails.value,tags:bkTags.value.split(",").map(x=>x.trim()).filter(Boolean),source:bkSource.value,certainty:bkCertainty.value,validity:bkValidity.value});
+          setText("raimeiBandOperationsMessage","バンド共有知識を追記しました。");
+          await loadRaimeiBandOperations();
+        }catch(error){setText("raimeiBandOperationsMessage",error?.message||"共有知識を追加できませんでした。");saveBandKnowledge.disabled=false;}
+      });
+      card.append(bandKnowledgeForm,saveBandKnowledge);
+      for(const item of knowledge){
+        card.append(raimeiAdminNode("div",item.title+" / "+item.details+" / 出典: "+item.source,"small"));
+      }
+
+      const eventHeading=raimeiAdminNode("strong","活動履歴・部史 ("+events.length+"件)");
+      eventHeading.style.marginTop="12px";card.append(eventHeading);
+      const eventForm=raimeiAdminNode("div","","profile-grid");
+      const eventType=raimeiAdminSelect([["live","ライブ"],["rehearsal","練習"],["meeting","ミーティング"],["recording","録音・制作"],["other","その他"]],"live","イベント種別");
+      const eventTitle=document.createElement("input");eventTitle.placeholder="イベント名";eventTitle.maxLength=120;
+      const occurredAt=document.createElement("input");occurredAt.type="datetime-local";
+      const location=document.createElement("input");location.placeholder="場所";location.maxLength=200;
+      const summary=document.createElement("textarea");summary.placeholder="概要・記録";summary.maxLength=4000;summary.rows=2;
+      const source=document.createElement("input");source.placeholder="出典・確認者";source.maxLength=500;
+      eventForm.append(eventType,eventTitle,occurredAt,location,summary,source);
+      const saveEvent=raimeiAdminNode("button","活動記録を追記","primary");saveEvent.type="button";
+      saveEvent.addEventListener("click",async()=>{
+        saveEvent.disabled=true;
+        try{
+          await createRaimeiBandEvent(deps,band.id,{type:eventType.value,title:eventTitle.value,occurredAt:occurredAt.value,location:location.value,summary:summary.value,source:source.value});
+          setText("raimeiBandOperationsMessage","活動履歴を追記しました。");
+          await loadRaimeiBandOperations();
+        }catch(error){setText("raimeiBandOperationsMessage",error?.message||"活動記録を追加できませんでした。");saveEvent.disabled=false;}
+      });
+      card.append(eventForm,saveEvent);
+      for(const entry of events){
+        const date=entry.occurredAt?.toDate?entry.occurredAt.toDate():new Date(entry.occurredAt);
+        card.append(raimeiAdminNode("div","["+entry.type+"] "+entry.title+" / "+date.toLocaleString("ja-JP")+" / "+(entry.location||"場所未設定"),"small"));
+        if(entry.summary)card.append(raimeiAdminNode("small",entry.summary));
+        if(entry.source)card.append(raimeiAdminNode("small","出典: "+entry.source));
+      }
       list.append(card);
     }
-    setText("raimeiBandOperationsMessage","バンドごとの加入申請・機材修正案を読み込みました。");
+    setText("raimeiBandOperationsMessage","各バンドの所属・機材・トラブル・共有知識・活動履歴を読み込みました。");
   }catch(error){
     setText("raimeiBandOperationsMeta","");
     list.append(raimeiAdminNode("p","バンド管理情報を読み込めませんでした: "+(error?.message||error),"muted"));
