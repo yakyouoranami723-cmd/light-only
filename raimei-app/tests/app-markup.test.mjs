@@ -115,3 +115,21 @@ test("Firebase setup guidance points to the maintained existing project", () => 
   assert.match(app, /Firebase未設定。既存FirebaseプロジェクトのWebアプリ設定を確認してください。/);
   assert.doesNotMatch(app, /新規ProjectのWebアプリ設定が必要/);
 });
+
+
+test("AI chat creation and composer are gated by active club membership", () => {
+  assert.match(html, /id="chat-access-notice"/);
+  assert.match(html, /id="new-conversation"[^>]*disabled/);
+  assert.match(app, /hasActiveClubMembership: false/);
+  assert.match(app, /canUseAiChat\(\{ membershipStatus: membership\?\.status \|\| null \}\)/);
+  assert.match(app, /if \(!appState\.hasActiveClubMembership\)/);
+  assert.match(app, /$("new-conversation")\.disabled = !hasClubAccess/);
+  assert.match(app, /$("message-input")\.disabled = !canSend/);
+  assert.match(app, /$("retry-ai")\.disabled = !hasClubAccess/);
+});
+
+test("pre-approval account can retain personal conversation history as read-only", () => {
+  assert.match(app, /await refreshConversationList\(\)/);
+  assert.match(app, /if \(appState\.hasActiveClubMembership &&\s*conversation\.status === "active"/);
+  assert.match(html, /既存の会話履歴は閲覧できます/);
+});
