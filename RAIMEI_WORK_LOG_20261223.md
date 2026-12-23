@@ -148,3 +148,28 @@
 - Reviewed the existing Admin SDK scripts. `fresh-firebase/scripts/bootstrap-firestore.mjs` and `create-initial-club.mjs` explicitly block the existing project `light-65413` and are historical new-project-only scripts. **Do not run or adapt them for the existing project.**
 - Existing-project initial system_admin / teacher membership still requires a separately reviewed, non-destructive trusted Admin SDK provisioning procedure. No credentials or user/member UIDs were requested or changed.
 - PR #4 remains Draft/open/unmerged. No Rules/data/config deployment, Worker deployment, AI activation, Pages deployment, or merge occurred.
+
+
+## 2026-12-23 continuation — existing-project Admin SDK provisioning prepared
+
+### Existing-project provisioning procedure
+- Reviewed existing Rules: legacy admin authority is `light_admins/{uid}.enabled == true`; Admin SDK can create the new `system_admins/{uid}` grant without changing legacy records.
+- Added a dedicated, separate procedure for existing `light-65413`: `fresh-firebase/scripts/provision-existing-project-admin.mjs` and pure planner `existing-project-provision-policy.mjs`.
+- The script is **dry-run by default**. It requires two exact project-ID confirmations, an existing enabled legacy System Admin (or already-valid System Admin document), enabled Email/Password Auth users for the selected admin and teacher, and an existing teacher-owned profile with display name.
+- Only when the explicit `RAIMEI_PROVISION_APPLY=APPLY_NONDESTRUCTIVE_PROVISION` token is set does the script apply a single Firestore transaction. It uses create-only operations for missing `system_admins/{adminUid}`, `clubs/light-music-club` (only if absent), and `clubs/light-music-club/members/{teacherUid}` (only if absent).
+- It never updates/deletes existing records, never touches any `light_*` document, never promotes an existing ordinary member to teacher, and aborts if the club is inactive/mismatched or existing membership/role records conflict. A repeated matching provisioning is a no-op.
+- The historical `bootstrap-firestore.mjs` and `create-initial-club.mjs` remain new-project-only and still explicitly refuse `light-65413`; do not use them for this task.
+
+### Provisioning policy tests and CI
+- Added 10 pure policy tests for create-only planning, idempotence, enabled legacy-admin requirement, exact project confirmation, refusing to promote ordinary members, inactive/mismatched club rejection, existing admin conflict, existing teacher profile requirement, enabled Email/Password Auth requirement, and preserving existing active club data.
+- Local Node 22.16 test run on the pure policy module: **10/10 pass**; `node --check` passed for the policy module and Admin SDK script. This does not execute Firebase Admin SDK against the actual project.
+- Added `npm run test:provision-policy`, `npm run provision:existing-project`, `npm run test:existing-project:emulator`; Rules CI runs the new policy tests as part of its suite.
+- Firestore Rules workflow run `51227539766`: **72/72 total tests pass, 0 fail** (62 Firestore Emulator rules assertions against the synthetic fixture + 10 pure provisioning policy tests). All workflow steps including emulator tests and artifact uploads succeeded.
+- The exact private Rules test command is documented: set `RAIMEI_LEGACY_RULES_PATH` to the locally held private Rules file and run `npm run test:existing-project:emulator` under Node.js >=24.12. This composes the exact source with overlay in memory and uses synthetic data; it does not deploy.
+
+### Not executed / next user-side gate
+- No real UID was supplied, looked up, or logged. No Firebase Auth user, Firestore document, Rules, configuration, or production service was changed.
+- To prepare an actual dry-run, an authorized project owner must choose the existing enabled legacy-admin UID and the initial teacher UID. The teacher account must already be an enabled Email/Password Firebase Auth user with a profile in `users/{uid}`. These may be the same or separate people; do not assume.
+- A trusted operator must run the dry-run in an environment with Node.js >=24.12 and Application Default Credentials. Inspect the three planned create paths before using the apply token. UID values need not be pasted into this chat.
+- Exact user-provided Rules source + overlay Emulator execution remains uncompleted in this environment (Node 22.16 only, no local Firebase CLI/Emulator JAR, npm DNS failure). The documented command is ready for a compatible local/Cloud Shell environment.
+- PR #4 remains Draft/open/unmerged; Firebase/Worker/AI/Pages production actions remain untouched.
