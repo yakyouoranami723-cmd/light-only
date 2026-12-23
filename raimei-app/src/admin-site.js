@@ -34,7 +34,7 @@ export async function assertRaimeiAdminSiteManager(deps) {
   const legacyAdmin = legacyAdminSnapshot.exists() ? legacyAdminSnapshot.data() : null;
   const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
   const hasLegacySystemAdminGrant = legacyAdmin?.enabled === true &&
-    (!Object.hasOwn(legacyAdmin, "role") || legacyAdmin.role === "system_admin");
+    (!Object.hasOwn(legacyAdmin, "role") || ["system_admin", "developer"].includes(legacyAdmin.role));
   const hasLegacyTeacherGrant = legacyAdmin?.enabled === true && legacyAdmin.role === "teacher";
   const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
