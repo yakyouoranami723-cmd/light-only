@@ -65,7 +65,9 @@ export function planExistingProjectProvision({
   if (systemAdminDoc && !sameSystemAdmin(systemAdminDoc, adminUid)) {
     fail("EXISTING_SYSTEM_ADMIN_RECORD_CONFLICT");
   }
-  if (!systemAdminDoc && legacyAdminDoc?.enabled !== true) {
+  const legacySystemAdminGrant = legacyAdminDoc?.enabled === true &&
+    (!Object.hasOwn(legacyAdminDoc, "role") || legacyAdminDoc.role === "system_admin");
+  if (!systemAdminDoc && !legacySystemAdminGrant) {
     fail("INITIAL_ADMIN_MUST_HAVE_EXISTING_ENABLED_LEGACY_ADMIN_GRANT");
   }
   if (clubDoc && !sameClub(clubDoc)) {
