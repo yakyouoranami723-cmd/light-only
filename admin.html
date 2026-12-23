@@ -6,11 +6,13 @@
 <title>ライト OS 管理者 ver.mightyX</title>
 <style>
 *{box-sizing:border-box}body{background:#0b0c10;color:#fff;font-family:'Helvetica Neue',Arial,sans-serif;margin:0;min-height:100vh;padding:24px}.wrap{width:94%;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.title{color:#ff7eb3;font-weight:bold;font-size:22px;letter-spacing:2px}.sub{color:#88c0d0;font-size:12px;line-height:1.5}.card{background:#161823;border:1px solid rgba(255,126,179,.4);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 0 25px rgba(255,126,179,.08)}.section{color:#88c0d0;font-size:13px;border-bottom:1px dashed #88c0d0;padding-bottom:6px;margin-bottom:12px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}.wrap{width:100%}.header{align-items:flex-start;flex-direction:column;gap:8px}}input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid rgba(255,255,255,.18);padding:10px;background:rgba(0,0,0,.35);color:#fff;outline:none}input,select{min-height:40px}textarea{width:100%;min-height:120px;resize:vertical}button{cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:linear-gradient(135deg,#ff758c,#ff7eb3);border:none}button.blue{background:linear-gradient(135deg,#4facfe,#00f2fe);border:none;color:#fff}.muted{color:#aaa;font-size:12px;line-height:1.6}.small{font-size:11px;color:#aaa;line-height:1.5}.item{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;margin-top:10px;background:rgba(255,255,255,.03)}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.item-title{color:#ff7eb3;font-weight:bold}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:10px;border:1px solid #88c0d0;color:#88c0d0;margin:3px}.danger{border-color:#bf616a;color:#bf616a}.ok{border-color:#a3be8c;color:#a3be8c}.warn{border-color:#f1c40f;color:#f1c40f}.notice{padding:10px;border-radius:10px;background:rgba(241,196,15,.09);border:1px solid #f1c40f;color:#f1c40f;font-size:12px;line-height:1.6;margin-bottom:12px}.error{color:#bf616a}.good{color:#a3be8c}.scroll{max-height:360px;overflow:auto}.thumb{width:100px;height:75px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,126,179,.3);background:#0b0c10}.stat{display:inline-block;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.03);font-size:12px}.hidden{display:none!important}.login{max-width:460px;margin:8vh auto}.login h1{color:#ff7eb3;margin:0 0 10px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.profile-grid .full{grid-column:1/-1}@media(max-width:620px){.profile-grid{grid-template-columns:1fr}.profile-grid .full{grid-column:auto}}.checkbox{display:flex;align-items:center;gap:6px;font-size:12px}.checkbox input{min-height:0}.avatar-box{padding:12px;border:1px solid rgba(255,126,179,.22);border-radius:12px;background:rgba(255,255,255,.025)}.security-good{color:#a3be8c}.security-warn{color:#f1c40f}.provider-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;word-break:break-all}
+
+.card[hidden]{display:none!important;}
 </style>
 </head>
 <body>
 <div id="authScreen" class="login">
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <h1>✨ ライト OS 管理者</h1>
     <div class="muted" style="margin-bottom:15px">本番版。管理者認証後にAI・記憶・写真・部史・アバターを管理します。</div>
     <div class="small">管理者メールアドレス</div>
@@ -23,7 +25,7 @@
 </div>
 
 <div id="bootstrapScreen" class="login hidden">
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <h1>🔐 管理者登録</h1>
     <div class="notice">このFirebaseアカウントにはまだ管理者権限がありません。非課金版では、最初の1回だけFirebase Consoleで管理者UIDを登録します。</div>
     <div id="bootstrapCode" class="notice" style="margin-top:10px">確認ボタンを押して、管理者UIDが登録済みか確認してください。</div>
@@ -41,7 +43,7 @@
 
   <div class="notice"><strong>重要：</strong> AI APIキーは管理画面でのみ扱い、学生サイトには渡しません。AI処理とリアルタイム音声の接続はFirebase側で行います。</div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🧠 AI接続設定（Firebase AI Logic / 無料優先）</div>
     <div class="notice">新しい学生サイトは Cloud Functions と外部AI APIキーを使わず、Firebase AI Logic の Gemini Developer API を使用します。ここではモデル名だけを保存します。既存のAPIキー記録は削除されませんが、新しい学生サイトでは使用されません。</div>
     <div class="small">通常会話モデル</div>
@@ -54,7 +56,7 @@
     <div id="firebaseAiSettingsMessage" class="small" style="margin-top:8px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🤖 旧AIプロバイダー設定（保管のみ・現行サイトでは不使用）</div>
     <div class="notice">以前のバージョンで登録された外部APIキーやプロバイダー設定を、既存データ保護のため残しています。現在の学生サイトはこのコレクションを読みません。ここで新しいキーを追加・削除する必要はありません。</div>
     <div class="muted">Gemini / OpenAI / Anthropic / OpenAI互換に対応。登録したキーは管理者だけが読め、学生サイトへは渡しません。上から優先して使います。</div>
@@ -74,7 +76,7 @@
   </div>
 
   
-<div class="card">
+<div class="card" data-admin-role="system_admin">
   <div class="section">🔑 初回登録コード</div>
   <div class="notice">非課金版ではサーバー秘密鍵が使えないため、このコードは「入部/部内登録の目印」であり、強い秘密情報ではありません。長い文字列を使うことを推奨します。</div>
   <div class="row"><label class="checkbox"><input type="checkbox" id="registrationEnabled"> 初回登録コードを必須にする</label></div>
@@ -83,7 +85,7 @@
   <div id="registrationMessage" class="small" style="margin-top:8px"></div>
 </div>
 
-<div class="card">
+<div class="card" data-admin-role="system_admin">
     <div class="section">👥 ユーザー / プロフィール / 🎸 バンド</div>
     <div class="row"><button class="blue" id="loadUsersBtn">ユーザー一覧を更新</button><span id="userListMeta" class="small"></span></div>
     <div id="userList" class="scroll" style="margin-top:10px"><div class="muted">読み込み中...</div></div>
@@ -91,7 +93,7 @@
     <div id="bandList" class="scroll" style="margin-top:10px"><div class="muted">読み込み中...</div></div>
   </div>
 
-  <div class="card" id="raimeiMembershipAdmin">
+  <div class="card" data-admin-role="club_manager" id="raimeiMembershipAdmin">
     <div class="section">🎸 Raimei 新部員申請の管理</div>
     <div class="notice">新しいRaimeiの `clubs/*` データを管理します。旧ユーザー一覧・旧バンド一覧とは別のデータ領域です。System Admin権限があれば、先生用Authアカウントや個人プロフィールを作らずに申請を審査できます。</div>
     <div class="row" style="margin-top:10px"><button class="blue" id="loadRaimeiJoinRequestsBtn" type="button">新Raimeiの申請一覧を更新</button><span id="raimeiJoinRequestMeta" class="small"></span></div>
@@ -99,7 +101,7 @@
     <div id="raimeiJoinRequestList" class="scroll" style="margin-top:10px"><div class="muted">「申請一覧を更新」を押すと新Raimeiの承認待ち申請を読み込みます。</div></div>
   </div>
 
-  <div class="card" id="raimeiClubOperationsAdmin">
+  <div class="card" data-admin-role="club_manager" id="raimeiClubOperationsAdmin">
     <div class="section">🛠️ Raimei 部活運営管理</div>
     <div class="notice">既存の新Raimei機能を管理者サイトから操作します。ここでの権限確認は既存管理者Authと新RaimeiのRulesの両方で行われます。承認・投稿などの実操作は、Rules適用後に利用できます。</div>
 
@@ -143,7 +145,7 @@
     <div id="raimeiAnnouncementsList" class="scroll" style="margin-top:10px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🧠 長期記憶（脳ミソ）</div>
     <div class="muted">ユーザーごとの長期要約と直近会話を管理します。モデルが変わってもここを共通記憶として使います。</div>
     <div class="row" style="margin-top:10px"><input id="brainUserId" class="grow" placeholder="ユーザーの合言葉 / userKey"><button class="blue" id="loadBrainBtn">読み込む</button></div>
@@ -153,7 +155,7 @@
     <details style="margin-top:12px"><summary style="cursor:pointer;color:#88c0d0">直近の会話履歴</summary><div id="brainHistory" class="item" style="margin-top:8px"><div class="muted">まだ読み込んでいません。</div></div></details>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🧠 記憶ファイル / 図書館</div>
     <div class="grid3">
       <div><div class="small">対象</div><select id="memoryScopeType" style="width:100%"><option value="club">部活共通</option><option value="band">バンド共有</option><option value="personal">個人</option></select></div>
@@ -181,14 +183,14 @@
     <div id="memoryList" class="scroll" style="margin-top:10px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">📷 写真ライブラリ</div>
     <div class="grid2"><input id="photoSearch" placeholder="タイトル・タグ・担当・バンドなど" style="width:100%"><select id="photoScopeFilter" style="width:100%"><option value="all">すべて</option><option value="club">部活共通</option><option value="band">バンド共有</option><option value="personal">個人</option></select></div>
     <div class="row" style="margin-top:10px"><button class="blue" id="loadPhotosBtn">写真一覧を更新</button><span id="photoListMeta" class="small"></span></div>
     <div id="photoList" class="scroll" style="margin-top:10px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">📜 軽音楽部タイムライン / 部史</div>
     <div class="grid3"><input id="timelineDate" type="date" style="width:100%"><input id="timelineTitle" placeholder="タイトル" style="width:100%"><input id="timelineTags" placeholder="タグ" style="width:100%"></div>
     <textarea id="timelineDetails" style="margin-top:10px" placeholder="出来事の詳細"></textarea>
@@ -196,14 +198,14 @@
     <div id="timelineList" class="scroll" style="margin-top:10px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🧠 自動記憶候補 / 承認待ち</div>
     <div class="muted">会話から長期的に覚える価値がありそうな情報を、いったん候補として保留します。管理者が承認したものだけ正式な個人記憶になります。</div>
     <div class="row" style="margin-top:10px"><button class="blue" id="loadCandidatesBtn">候補を更新</button><span id="candidateListMeta" class="small"></span></div>
     <div id="candidateList" class="scroll" style="margin-top:10px"><div class="muted">まだ読み込んでいません。</div></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🤖 アバター / ベータ版（途中追加対応）</div>
     <div class="muted">Lightは先に登録でき、Otoは後から追加できます。ファイル差し替えだけで反映できます。</div>
     <div class="avatar-box" style="margin-top:12px"><div class="row"><label class="checkbox" style="font-weight:bold"><input type="checkbox" id="avatarBetaEnabled"> アバターモード ベータ版</label><span id="avatarBetaState" class="tag">OFF</span></div><div class="small" style="margin-top:6px">ONにすると学生サイトの再読み込み後、チャット画面の代わりにアバター会話が使用されます。</div></div>
@@ -216,20 +218,20 @@
     <div id="avatarUploadResult" class="small" style="margin-top:8px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">🩺 システム状態</div>
     <div class="row"><span class="stat">認証 <strong id="authState">確認中</strong></span><span class="stat">管理者 <strong id="adminState">確認中</strong></span><span class="stat">AI <strong id="providerCountState">0</strong></span><span class="stat">ユーザー <strong id="userCountState">0</strong></span><span class="stat">バンド <strong id="bandCountState">0</strong></span><span class="stat">記憶 <strong id="memoryCountState">0</strong></span><span class="stat">写真 <strong id="photoCountState">0</strong></span></div>
     <div id="systemMessage" class="small" style="margin-top:10px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">💾 バックアップ / 復元</div>
     <div class="notice">セキュリティ上、<strong>AIプロバイダーのAPIキー・Authentication情報・管理者権限はバックアップ対象外</strong>です。写真本体は任意で含められます。</div>
     <div class="row"><label class="checkbox"><input type="checkbox" id="backupIncludePhotos"> 写真本体を含める</label><button class="blue" id="exportBtn">JSONバックアップを作る</button><input type="file" id="restoreInput" accept="application/json"><button id="restoreBtn">復元</button></div>
     <div id="backupResult" class="small" style="margin-top:8px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-admin-role="system_admin">
     <div class="section">📚 従来方式の記憶を閲覧</div>
     <div class="muted">旧バージョンの `light_memories/{旧userKey}` を確認できます。データ移行確認用です。</div>
     <div class="row" style="margin-top:10px"><input id="legacyUserId" class="grow" value="shout" placeholder="旧合言葉 / userKey"><button class="blue" id="loadLegacyBtn">読み込む</button></div>
@@ -239,7 +241,7 @@
 </div>
 
 <div id="profileModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:5000;display:none;align-items:center;justify-content:center;padding:20px">
-  <div class="card" style="width:min(520px,96%);max-height:90vh;overflow:auto"><div class="section">👤 ユーザープロフィール編集</div><input type="hidden" id="editProfileUserKey"><div class="small">合言葉 / userKey</div><div id="editProfileKey" class="provider-key" style="margin-top:5px"></div><div class="grid2" style="margin-top:10px"><input id="editProfileName" placeholder="名前"><input id="editProfileBirthday" placeholder="MM-DD" inputmode="numeric"><input id="editProfileBand" class="full" placeholder="現在のバンド名"></div><div class="row" style="margin-top:10px"><button id="saveProfileBtn" class="primary">保存</button><button id="closeProfileBtn">閉じる</button></div><div id="profileEditMessage" class="small" style="margin-top:8px"></div></div>
+  <div class="card" data-admin-role="system_admin" style="width:min(520px,96%);max-height:90vh;overflow:auto"><div class="section">👤 ユーザープロフィール編集</div><input type="hidden" id="editProfileUserKey"><div class="small">合言葉 / userKey</div><div id="editProfileKey" class="provider-key" style="margin-top:5px"></div><div class="grid2" style="margin-top:10px"><input id="editProfileName" placeholder="名前"><input id="editProfileBirthday" placeholder="MM-DD" inputmode="numeric"><input id="editProfileBand" class="full" placeholder="現在のバンド名"></div><div class="row" style="margin-top:10px"><button id="saveProfileBtn" class="primary">保存</button><button id="closeProfileBtn">閉じる</button></div><div id="profileEditMessage" class="small" style="margin-top:8px"></div></div>
 </div>
 
 <script type="module">
@@ -258,7 +260,8 @@ import {
   reportRaimeiBandTrouble, updateRaimeiBandTroubleStatuses,
   listRaimeiBandKnowledge, createRaimeiBandKnowledge,
   listRaimeiBandEvents, createRaimeiBandEvent,
-  listRaimeiActiveClubMembers, listRaimeiTimetableEntries
+  listRaimeiActiveClubMembers, listRaimeiTimetableEntries,
+  normalizeLegacyAdministratorRole
 } from "./raimei-app/src/admin-site.js";
 
 const firebaseConfig={apiKey:"AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",authDomain:"light-65413.firebaseapp.com",projectId:"light-65413",storageBucket:"light-65413.firebasestorage.app",messagingSenderId:"116819261632",appId:"1:116819261632:web:9d9144aa125a55371d5525"};
@@ -266,7 +269,7 @@ const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
 const $=id=>document.getElementById(id),now=()=>Date.now();
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s]));
 const listTags=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20);
-let providers=[],users=[],bands=[],memories=[],photos=[],timelines=[];let avatarData={betaEnabled:false,liveDayEnabled:false,lightUrl:'',otoUrl:'',lightName:'',otoName:'',updatedAt:0};let adminReady=false;
+let currentAdminRole=null;let providers=[],users=[],bands=[],memories=[],photos=[],timelines=[];let avatarData={betaEnabled:false,liveDayEnabled:false,lightUrl:'',otoUrl:'',lightName:'',otoName:'',updatedAt:0};let adminReady=false;
 
 function setText(id,v){$(id).textContent=String(v??'');}
 function msg(id,v,cls=''){const el=$(id);el.textContent=String(v||'');el.className='small '+cls;}
@@ -281,20 +284,49 @@ async function sha256Hex(value){
   return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function checkAdminDocument(user){
+  currentAdminRole=null;
   if(!user)return false;
   try{
-    const s=await getDoc(doc(db,'light_admins',user.uid));
-    return s.exists()&&s.data()?.enabled===true;
-  }catch(e){return false;}
+    const snapshot=await getDoc(doc(db,'light_admins',user.uid));
+    if(!snapshot.exists())return false;
+    currentAdminRole=normalizeLegacyAdministratorRole(snapshot.data()||{});
+    return currentAdminRole!==null;
+  }catch(e){currentAdminRole=null;return false;}
+}
+function applyAdminRole(){
+  const role=currentAdminRole;
+  const isSystemAdmin=role==="system_admin";
+  for(const panel of document.querySelectorAll("[data-admin-role]")){
+    const required=panel.dataset.adminRole;
+    panel.hidden=required==="system_admin"
+      ? !isSystemAdmin
+      : required==="club_manager"
+        ? !(isSystemAdmin||role==="teacher")
+        : true;
+  }
+  setText("adminState",isSystemAdmin?"SYSTEM ADMIN":role==="teacher"?"TEACHER":"NO ROLE");
+  setText("adminIdentity",(auth.currentUser?.email||"管理者")+" / "+(isSystemAdmin?"開発者":role==="teacher"?"先生":"未認証"));
+}
+function clearRestrictedAdminState(){
+  providers=[];users=[];bands=[];memories=[];photos=[];timelines=[];
+  for(const id of ["providerCountState","userCountState","bandCountState","memoryCountState","photoCountState"])setText(id,"—");
+  for(const id of ["providerList","userList","bandList","memoryList","photoList","timelineList","candidateList"]) {
+    const element=$(id);if(element)element.textContent="";
+  }
+  setText("userListMeta","");setText("bandListMeta","");setText("photoListMeta","");
 }
 function adminSetupHint(){
   const uid=auth.currentUser?.uid||'';
   $('bootstrapMessage').innerHTML=`このアカウントにはまだ管理者権限がありません。<br><br>Firebase Console → Firestore Database → コレクション「light_admins」→ ドキュメントIDを <code>${esc(uid)}</code> にして作成し、<code>enabled: true</code> を登録してください。<br><br>一度だけこの作業を行えば、以後は管理画面だけで運用できます。`;
 }
 async function finishAdmin(){
-  adminReady=true;hide('authScreen');hide('bootstrapScreen');show('app');
-  setText('adminIdentity',auth.currentUser?.email||'管理者');
-  setText('authState','OK');setText('adminState','ADMIN');
+  if(!currentAdminRole)throw new Error("管理者ロールを確認できません。");
+  adminReady=true;applyAdminRole();hide('authScreen');hide('bootstrapScreen');show('app');
+  setText('authState','OK');
+  if(currentAdminRole==="teacher") {
+    clearRestrictedAdminState();
+    setText('systemMessage','先生用の部活運営画面です。個人記憶・個人会話・技術設定は表示しません。');
+  }
   await reloadAll();
 }
 $('adminLoginBtn').addEventListener('click',async()=>{
@@ -323,9 +355,9 @@ $('bootstrapBtn').addEventListener('click',async()=>{
 $('logoutAuthBtn').addEventListener('click',async()=>{await signOut(auth);show('authScreen');hide('bootstrapScreen');hide('app');});
 $('logoutBtn').addEventListener('click',async()=>{await signOut(auth);show('authScreen');hide('app');});
 onAuthStateChanged(auth,async user=>{
-  if(!user){adminReady=false;show('authScreen');hide('bootstrapScreen');hide('app');return;}
+  if(!user){adminReady=false;currentAdminRole=null;clearRestrictedAdminState();show('authScreen');hide('bootstrapScreen');hide('app');return;}
   if(await checkAdminDocument(user))await finishAdmin();
-  else{hide('authScreen');show('bootstrapScreen');hide('app');adminSetupHint();}
+  else{adminReady=false;currentAdminRole=null;hide('authScreen');show('bootstrapScreen');hide('app');adminSetupHint();}
 });
 
 
@@ -1038,7 +1070,26 @@ async function reviewRaimeiJoinRequestFromSite(uid,decision){
 }
 $("loadRaimeiJoinRequestsBtn").addEventListener("click",()=>void loadRaimeiJoinRequests());
 
-async function reloadAll(){if(!adminReady&&auth.currentUser){const ok=await checkAdminDocument(auth.currentUser);if(!ok)return;}try{setText('systemMessage','読み込み中...');await Promise.all([loadFirebaseAiSettings(),loadProviders(),loadUsers(),loadBands(),loadMemories(),loadPhotos(),loadTimeline(),loadAvatarConfig(),loadRegistrationSetting(),loadCandidates()]);setText('authState','OK');setText('adminState','ADMIN');setText('systemMessage','🟢 管理画面は接続済みです。');}catch(e){console.error(e);setText('systemMessage','🔴 '+(e.message||'読み込みに失敗しました。'));}}
+async function reloadAll(){
+  if(!adminReady&&auth.currentUser){
+    const ok=await checkAdminDocument(auth.currentUser);
+    if(!ok)return;
+    applyAdminRole();
+  }
+  try{
+    if(currentAdminRole==="teacher"){
+      clearRestrictedAdminState();
+      setText('systemMessage','🟢 部活運営の管理画面を利用できます。個人データ・技術設定は読み込みません。');
+      setText('authState','OK');
+      return;
+    }
+    if(currentAdminRole!=="system_admin")return;
+    setText('systemMessage','読み込み中...');
+    await Promise.all([loadFirebaseAiSettings(),loadProviders(),loadUsers(),loadBands(),loadMemories(),loadPhotos(),loadTimeline(),loadAvatarConfig(),loadRegistrationSetting(),loadCandidates()]);
+    setText('authState','OK');
+    setText('systemMessage','🟢 開発者用管理画面は接続済みです。');
+  }catch(e){console.error(e);setText('systemMessage','🔴 '+(e.message||'読み込みに失敗しました。'));}
+}
 $('reloadBtn').addEventListener('click',()=>reloadAll());
 
 resetProviderForm();
