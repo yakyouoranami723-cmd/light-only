@@ -87,3 +87,15 @@ This section supersedes the earlier provisioning notes in this file where they r
 - The Admin SDK script remains dry-run by default and create-only. It has not been run against Firebase. No UID has been supplied or looked up; no Auth/Firestore write or deployment has occurred.
 - Important UI distinction found during review: the repository-root `admin.html` is the existing legacy Light OS administrator site and still targets `light_*` collections. It does not yet query or manage the new `clubs/*` schema. The new Raimei app currently contains the new-schema join-request manager, but its workspace visibility is profile-gated. Do not claim the old site already manages the new schema. This mismatch is a development item to resolve without requiring a teacher account.
 - Current PR remains Draft/open/unmerged. Firebase Rules/data/config, Worker, AI, Pages and production services remain untouched.
+
+
+## 2026-12-23 follow-up — new Raimei membership approvals are now available from the existing admin site
+
+- The legacy root `admin.html` remains the existing management entrypoint. A new, clearly separated card now connects it to the UID-first `clubs/light-music-club/join_requests` queue.
+- The new card reuses the existing Email/Password administrator session and does not require a teacher Auth user, a new `users/{uid}` profile, or teacher membership.
+- Added `raimei-app/src/admin-site.js` as a dependency-injected manager adapter. It accepts only a matching enabled `system_admins/{uid}` record or an active `teacher/club_admin` membership. The sign-in session for the current root admin site is separately gated by its existing legacy `light_admins` check.
+- Approval reuses the same server-side-validated atomic transaction pattern: pending request is read with the target membership; a pre-existing membership stops processing; request review metadata and member creation are written together. Rejection only updates the request. No membership is overwritten or deleted.
+- Added seven unit tests for role gating, pending-only listing, atomic approve, existing-membership conflict, rejection, and stale/invalid request rejection; two more markup/syntax tests cover the root admin page wiring.
+- The new module is in the app syntax-check list and PWA shell v12. The root admin HTML module script has a dedicated syntax test.
+- This does not imply production deployment or trial operation. No real Firebase data is read/written by the new card in this development run, no teacher account was created, and no actual pilot or iPhone acceptance test has occurred.
+- The older app-side admin area remains available for member/teacher workflows subject to its current profile/workspace access; the standalone site card currently adds the new-schema join-request workflow only. It is not yet a complete migration of every teacher-facing management function.
