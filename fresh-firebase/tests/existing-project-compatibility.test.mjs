@@ -366,6 +366,42 @@ test("club teachers can atomically approve multiple validated equipment correcti
   assert.equal(equipment.data()?.status, "maintenance");
 });
 
+test("club members without active band membership cannot create equipment correction proposals", async () => {
+  const clubOnlyMember = env.authenticatedContext("pending-band-applicant-uid").firestore();
+  await assertFails(setDoc(
+    doc(clubOnlyMember, "clubs/club-a/bands/band-a/equipment_proposals/club-only"),
+    {
+      equipmentId: "mixer-1", changes: { location: "Locker C" },
+      comment: "Club membership alone is not band membership",
+      proposedByUid: "pending-band-applicant-uid",
+      status: "pending", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    }
+  ));
+});
+
+test("equipment proposal creation rejects missing targets, invalid fields and forged review states", async () => {
+  const proposer = env.authenticatedContext("new-band-joiner-uid").firestore();
+  const collectionPath = "clubs/club-a/bands/band-a/equipment_proposals";
+  const validRecord = {
+    equipmentId: "mixer-1", changes: { location: "Locker C" },
+    comment: "Synthetic correction", proposedByUid: "new-band-joiner-uid",
+    status: "pending", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  };
+
+  await assertFails(setDoc(doc(proposer, collectionPath + "/missing-target"), {
+    ...validRecord, equipmentId: "not-in-the-equipment-register"
+  }));
+  await assertFails(setDoc(doc(proposer, collectionPath + "/invalid-status"), {
+    ...validRecord, changes: { status: "unrecognized" }
+  }));
+  await assertFails(setDoc(doc(proposer, collectionPath + "/unexpected-field"), {
+    ...validRecord, changes: { admin: true }
+  }));
+  await assertFails(setDoc(doc(proposer, collectionPath + "/forged-review"), {
+    ...validRecord, status: "approved"
+  }));
+});
+
 test("the existing timetable mirror is readable but no client can write to it", async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "clubs/club-a/timetables/mirror"), {
