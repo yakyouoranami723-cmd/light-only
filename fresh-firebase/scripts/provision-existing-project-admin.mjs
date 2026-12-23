@@ -10,7 +10,6 @@ import {
 const projectId = String(process.env.RAIMEI_PROVISION_PROJECT_ID || "").trim();
 const confirmedProjectId = String(process.env.CONFIRM_RAIMEI_PROVISION_PROJECT_ID || "").trim();
 const adminUid = String(process.env.RAIMEI_INITIAL_ADMIN_UID || "").trim();
-const teacherUid = String(process.env.RAIMEI_INITIAL_TEACHER_UID || "").trim();
 const applyToken = String(process.env.RAIMEI_PROVISION_APPLY || "").trim();
 const APPLY_TOKEN = "APPLY_NONDESTRUCTIVE_PROVISION";
 
@@ -18,8 +17,8 @@ async function main() {
   if (projectId !== EXISTING_PROJECT_ID || confirmedProjectId !== EXISTING_PROJECT_ID) {
     throw new Error("Set both project confirmation values to the exact existing project ID: " + EXISTING_PROJECT_ID);
   }
-  if (!adminUid || !teacherUid) {
-    throw new Error("Set both RAIMEI_INITIAL_ADMIN_UID and RAIMEI_INITIAL_TEACHER_UID to existing Firebase Auth UIDs.");
+  if (!adminUid) {
+    throw new Error("Set RAIMEI_INITIAL_ADMIN_UID to the UID of the authorized administrator account created through the existing admin site.");
   }
   if (applyToken && applyToken !== APPLY_TOKEN) {
     throw new Error("RAIMEI_PROVISION_APPLY must be empty (dry-run) or the exact confirmation token.");
@@ -33,39 +32,28 @@ async function main() {
   try {
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const [adminAuthUser, teacherAuthUser] = await Promise.all([
-      auth.getUser(adminUid),
-      auth.getUser(teacherUid)
-    ]);
+    const adminAuthUser = await auth.getUser(adminUid);
 
     const systemAdminRef = db.doc("system_admins/" + adminUid);
     const legacyAdminRef = db.doc("light_admins/" + adminUid);
     const clubRef = db.doc("clubs/" + INITIAL_CLUB_ID);
-    const teacherProfileRef = db.doc("users/" + teacherUid);
-    const teacherMembershipRef = db.doc("clubs/" + INITIAL_CLUB_ID + "/members/" + teacherUid);
     const applying = applyToken === APPLY_TOKEN;
 
     const summary = await db.runTransaction(async (transaction) => {
-      const [systemAdminSnap, legacyAdminSnap, clubSnap, teacherProfileSnap, teacherMembershipSnap] = await Promise.all([
+      const [systemAdminSnap, legacyAdminSnap, clubSnap] = await Promise.all([
         transaction.get(systemAdminRef),
         transaction.get(legacyAdminRef),
-        transaction.get(clubRef),
-        transaction.get(teacherProfileRef),
-        transaction.get(teacherMembershipRef)
+        transaction.get(clubRef)
       ]);
 
       const plan = planExistingProjectProvision({
         projectId,
         confirmProjectId: confirmedProjectId,
         adminUid,
-        teacherUid,
         adminAuthUser,
-        teacherAuthUser,
         legacyAdminDoc: legacyAdminSnap.exists ? legacyAdminSnap.data() : null,
         systemAdminDoc: systemAdminSnap.exists ? systemAdminSnap.data() : null,
         clubDoc: clubSnap.exists ? clubSnap.data() : null,
-        teacherProfileDoc: teacherProfileSnap.exists ? teacherProfileSnap.data() : null,
-        teacherMembershipDoc: teacherMembershipSnap.exists ? teacherMembershipSnap.data() : null,
         serverTimestamp: FieldValue.serverTimestamp()
       });
 
@@ -78,6 +66,7 @@ async function main() {
       return {
         projectId: plan.projectId,
         clubId: plan.clubId,
+        adminUid: plan.adminUid,
         alreadyProvisioned: plan.alreadyProvisioned,
         plannedCreatePaths: plan.writes.map((write) => write.path),
         mode: applying ? "apply" : "dry-run"
@@ -85,20 +74,20 @@ async function main() {
     });
 
     if (summary.alreadyProvisioned) {
-      process.stdout.write("Already provisioned with matching records. No writes performed.\n");
+      process.stdout.write("Already provisioned with matching records. No writes performed.\\n");
     } else if (!applying) {
-      process.stdout.write("DRY RUN ONLY. No Firestore writes were performed.\n");
+      process.stdout.write("DRY RUN ONLY. No Firestore writes were performed.\\n");
     } else {
-      process.stdout.write("Provisioning transaction completed. Only the listed missing documents were created.\n");
+      process.stdout.write("Provisioning transaction completed. Only the listed missing documents were created.\\n");
     }
-    process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
-    process.stdout.write("No legacy light_* documents were changed. No existing document was updated or deleted.\n");
+    process.stdout.write(JSON.stringify(summary, null, 2) + "\\n");
+    process.stdout.write("No legacy light_* documents were changed. No existing document was updated or deleted. No teacher Auth account or membership was created.\\n");
   } finally {
     await app.delete();
   }
 }
 
 main().catch((error) => {
-  process.stderr.write("\nPROVISION STOPPED: " + (error instanceof Error ? error.message : String(error)) + "\n");
+  process.stderr.write("\\nPROVISION STOPPED: " + (error instanceof Error ? error.message : String(error)) + "\\n");
   process.exitCode = 1;
 });
