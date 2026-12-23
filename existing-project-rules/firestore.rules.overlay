@@ -36,11 +36,15 @@ function raimeiSignedIn() {
     }
 
     function raimeiSystemAdmin() {
-      return raimeiLegacySystemAdmin() || (
-        raimeiSignedIn()
-        && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
-        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin'
+      // An explicit legacy teacher role always wins over a stale or conflicting
+      // system_admins document. Teachers remain club-scoped.
+      return !raimeiLegacyTeacher() && (
+        raimeiLegacySystemAdmin() || (
+          raimeiSignedIn()
+          && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin'
+        )
       );
     }
 
