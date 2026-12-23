@@ -72,6 +72,13 @@ test("an explicit legacy developer role can be normalized as system admin", () =
   assert.equal(plan.writes[0].data.role, "system_admin");
 });
 
+test("a legacy teacher cannot keep or normalize a conflicting system admin document", () => {
+  assert.throws(() => planExistingProjectProvision(args({
+    legacyAdminDoc: { enabled: true, role: "teacher" },
+    systemAdminDoc: { uid: adminUid, role: "system_admin", enabled: true }
+  })), /LEGACY_TEACHER_CANNOT_HAVE_SYSTEM_ADMIN_RECORD/);
+});
+
 test("a legacy teacher account is never promoted to system admin by the optional provisioning script", () => {
   assert.throws(() => planExistingProjectProvision(args({
     legacyAdminDoc: { enabled: true, role: "teacher" },
