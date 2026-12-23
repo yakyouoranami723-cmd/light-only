@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
 import { loadPrivateLegacyRulesInput } from "../../existing-project-rules/private-rules-input.mjs";
 
-const fixturePath = path.resolve(
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, "../..");
+const fixturePath = path.join(
+  repoRoot,
   "existing-project-rules/tests/fixtures/light-legacy-baseline.rules"
 );
 
@@ -67,7 +71,7 @@ test("private Rules loader accepts a distinct absolute file and reports stable m
     assert.equal(result.byteLength, Buffer.byteLength(content, "utf8"));
     assert.equal(result.lineCount, 2);
     assert.match(result.sha256, /^[a-f0-9]{64}$/);
-    assert.equal(result.path, await import("node:fs/promises").then(({realpath})=>realpath(privateFile)));
+    assert.equal(result.path, await realpath(privateFile));
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }

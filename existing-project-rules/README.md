@@ -150,7 +150,7 @@ npm run test:existing-project:emulator
 On PowerShell:
 
 ```powershell
-$env:RAIMEI_LEGACY_RULES_PATH = "C:\\path\\to\\RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules"
+$env:RAIMEI_LEGACY_RULES_PATH = "C:\path\to\RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules"
 npm run test:existing-project:emulator
 ```
 
