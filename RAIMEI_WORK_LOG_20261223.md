@@ -109,3 +109,32 @@
 - Final behavior: pre-approval users can read existing personal conversation history and use personal PDF/memory/backup areas, but cannot create new AI chats, send, or retry AI replies. Active membership re-enables chat.
 - Service Worker cache bumped to v11.
 - Gateway code and Firestore Rules were not changed by this decision; their latest previously verified results remain Gateway 28/28 and synthetic-fixture Rules 62/62. Exact private Rules Emulator remains unverified.
+
+
+## 2026-12-23 continuation — dashboard status audit and correction
+
+### User decision carried forward
+- The user selected policy B: Light/Oto AI conversations require approved active club membership. Before approval, personal PDFs, memories, backups, and existing conversation-history viewing remain available; creating new AI conversations, sending, and retrying AI replies remain locked.
+- This does not imply a physical Light Driver / Denkyaku-inspired device or a separate AI identity architecture. Light/Oto remain provisional names.
+
+### Feature inventory / UI audit
+- Reviewed `LEGACY_FEATURE_INVENTORY.md`, the current app shell, and actual app module imports.
+- Found stale dashboard labels: AI chat, knowledge, equipment, trouble, band management, and archive features were incorrectly shown as planned/in-migrated even though foundation implementations existed.
+- Removed the outdated first-bandmaster voting claim from the club screen. The screen now says the first-master policy is undecided; new bandmaster assignment/new joins for bands still waiting on that policy are paused, while join reviews in bands with an existing master remain available.
+- Replaced stale “順次移植” placeholders with precise remaining gaps: photo/camera, club-wide timeline, Google Sheets automatic sync, voice input/output, and 3D avatar.
+- The timetable copy now distinguishes the read-only Firestore mirror from the still-unimplemented Google Sheets auto-sync.
+- This was a documentation/UI truthfulness correction only. No feature or new workflow was added.
+
+### App test/CI
+- Updated `raimei-app/index.html` to show the current state of implemented modules.
+- Added a regression test in `raimei-app/tests/app-markup.test.mjs` to reject obsolete migration labels and the superseded band-vote description.
+- Initial CI run `51223586498` caught a syntax error in the new test's regular-expression literal; no product-code/test assertion failure was reached in that run.
+- Corrected the regex without weakening the assertion.
+- Final App CI run `51223696919`, code/test commit `b18004135156c30cd206153f34e9d0e26af9bd4d`: **99/99 pass, 0 fail**; `npm run check` also passed.
+- Exact final count confirmed from the workflow's uploaded test log.
+
+### Current state / unchanged gates
+- Service Worker shell remains v11; this pass changed the HTML and test only, so no cache-version bump was needed.
+- Gateway remains 28/28 pass at the previous verified code; this pass did not change Gateway code.
+- Firestore Rules remain 62/62 pass against the synthetic legacy fixture + overlay; the exact private Rules source is still not Emulator-verified.
+- PR #4 remains Draft/open/unmerged. No Firebase Console/Rules/data changes, Worker deploy, AI enablement, Pages deploy, or production merge occurred.
