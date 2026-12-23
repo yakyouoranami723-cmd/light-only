@@ -74,20 +74,20 @@ async function main() {
     });
 
     if (summary.alreadyProvisioned) {
-      process.stdout.write("Already provisioned with matching records. No writes performed.\\n");
+      process.stdout.write("Already provisioned with matching records. No writes performed.\n");
     } else if (!applying) {
-      process.stdout.write("DRY RUN ONLY. No Firestore writes were performed.\\n");
+      process.stdout.write("DRY RUN ONLY. No Firestore writes were performed.\n");
     } else {
-      process.stdout.write("Provisioning transaction completed. Only the listed missing documents were created.\\n");
+      process.stdout.write("Provisioning transaction completed. Only the listed missing documents were created.\n");
     }
-    process.stdout.write(JSON.stringify(summary, null, 2) + "\\n");
-    process.stdout.write("No legacy light_* documents were changed. No existing document was updated or deleted. No teacher Auth account or membership was created.\\n");
+    process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
+    process.stdout.write("No legacy light_* documents were changed. No existing document was updated or deleted. No teacher Auth account or membership was created.\n");
   } finally {
     await app.delete();
   }
 }
 
 main().catch((error) => {
-  process.stderr.write("\\nPROVISION STOPPED: " + (error instanceof Error ? error.message : String(error)) + "\\n");
+  process.stderr.write("\nPROVISION STOPPED: " + (error instanceof Error ? error.message : String(error)) + "\n");
   process.exitCode = 1;
 });
