@@ -103,6 +103,15 @@
     <div class="section">🛠️ Raimei 部活運営管理</div>
     <div class="notice">既存の新Raimei機能を管理者サイトから操作します。ここでの権限確認は既存管理者Authと新RaimeiのRulesの両方で行われます。承認・投稿などの実操作は、Rules適用後に利用できます。</div>
 
+    <div class="section" style="margin-top:16px">部員一覧（新Raimei）</div>
+    <div class="row"><button type="button" id="loadRaimeiMembersBtn">部員一覧を更新</button><span id="raimeiMembersMeta" class="small"></span></div>
+    <div id="raimeiMembersList" class="scroll" style="margin-top:8px"><div class="muted">読み取り専用の新Raimei所属一覧です。</div></div>
+
+    <div class="section" style="margin-top:16px">部活予定・時間割（読み取り専用）</div>
+    <p class="hint">先生管理のGoogle Sheetsが正本です。ここから予定は追加・変更しません。Google Sheetsとの自動同期は未実装のため、連携済みミラーがなければ空欄です。</p>
+    <div class="row"><button type="button" id="loadRaimeiTimetableBtn">予定一覧を更新</button><span id="raimeiTimetableMeta" class="small"></span></div>
+    <div id="raimeiTimetableList" class="scroll" style="margin-top:8px"><div class="muted">読み取り専用の予定一覧です。</div></div>
+
     <div class="section" style="margin-top:16px">バンド結成申請</div>
     <div class="row"><button class="blue" type="button" id="loadRaimeiBandRequestsBtn">結成申請を更新</button><span id="raimeiBandRequestsMeta" class="small"></span></div>
     <div id="raimeiBandRequestsMessage" class="small" style="margin-top:8px" role="status" aria-live="polite"></div>
@@ -248,7 +257,8 @@ import {
   updateRaimeiBandEquipmentStatus, listRaimeiBandTroubles, listRaimeiBandTroubleUpdates,
   reportRaimeiBandTrouble, updateRaimeiBandTroubleStatuses,
   listRaimeiBandKnowledge, createRaimeiBandKnowledge,
-  listRaimeiBandEvents, createRaimeiBandEvent
+  listRaimeiBandEvents, createRaimeiBandEvent,
+  listRaimeiActiveClubMembers, listRaimeiTimetableEntries
 } from "./raimei-app/src/admin-site.js";
 
 const firebaseConfig={apiKey:"AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",authDomain:"light-65413.firebaseapp.com",projectId:"light-65413",storageBucket:"light-65413.firebasestorage.app",messagingSenderId:"116819261632",appId:"1:116819261632:web:9d9144aa125a55371d5525"};
@@ -532,6 +542,48 @@ $('loadLegacyBtn').addEventListener('click',async()=>{const uid=$('legacyUserId'
 async function exportBackup(){const collections=['light_bands','light_band_members','light_memory_files','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images','light_memory_candidates'];const result={version:'mightyX-prod-1',exportedAt:new Date().toISOString(),notice:'AI provider secrets, Auth accounts and admin data are intentionally excluded.',collections:{},imageChunks:[]};for(const name of collections){const ref=(name==='light_memory_files'||name==='light_images')?query(collection(db,name),where('adminVisible','==',true)):collection(db,name);const s=await getDocs(ref);result.collections[name]=[];s.forEach(d=>{const data=d.data()||{};if((name==='light_memory_files'||name==='light_images')&&data.scopeType==='personal')return;result.collections[name].push({id:d.id,data});});}if($('backupIncludePhotos').checked){for(const item of result.collections.light_images||[]){const s=await getDocs(collection(db,'light_images',item.id,'chunks'));s.forEach(d=>result.imageChunks.push({imageId:item.id,id:d.id,data:d.data()||{}}));}}const blob=new Blob([JSON.stringify(result)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`light-mightyX-prod-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setText('backupResult',`🟢 バックアップ完了 ${(blob.size/1024/1024).toFixed(2)}MB`);}
 $('exportBtn').addEventListener('click',async()=>{try{setText('backupResult','バックアップ作成中...');await exportBackup();}catch(e){setText('backupResult','🔴 '+(e.message||'バックアップ失敗'));}});
 $('restoreBtn').addEventListener('click',async()=>{const f=$('restoreInput').files?.[0];if(!f)return alert('JSONを選択してください。');if(!confirm('バックアップ対象データでFirestoreを上書きします。続けますか？'))return;try{const data=JSON.parse(await f.text()),allowed=['light_users','light_bands','light_band_members','light_brains','light_memory_files','light_memories','light_memory_candidates','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images'];for(const name of allowed){for(const item of data.collections?.[name]||[]){if((name==='light_memory_files'||name==='light_images')&&item.data?.scopeType==='personal')continue;await setDoc(doc(db,name,item.id),item.data||{});}}for(const ch of data.imageChunks||[]){await setDoc(doc(db,'light_images',ch.imageId,'chunks',ch.id),ch.data||{});}await reloadAll();setText('backupResult','🟢 復元が完了しました。');}catch(e){console.error(e);setText('backupResult','🔴 '+(e.message||'復元失敗'));}});
+
+async function loadRaimeiActiveMembers(){
+  const list=$("raimeiMembersList");list.replaceChildren();
+  try{
+    const members=await listRaimeiActiveClubMembers(raimeiAdminDependencies());
+    setText("raimeiMembersMeta",members.length+"人");
+    if(!members.length)list.append(raimeiAdminNode("p","承認済みの部員はいません。","muted"));
+    for(const member of members){
+      list.append(raimeiAdminNode("div",
+        (member.displayName||"表示名未設定")+" / "+member.uid+" / "+(member.role||"member"),
+        "small"
+      ));
+    }
+  }catch(error){
+    setText("raimeiMembersMeta","");
+    list.append(raimeiAdminNode("p",error?.message||"部員一覧を読み込めませんでした。","muted"));
+  }
+}
+async function loadRaimeiTimetable(){
+  const list=$("raimeiTimetableList");list.replaceChildren();
+  try{
+    const entries=await listRaimeiTimetableEntries(raimeiAdminDependencies());
+    setText("raimeiTimetableMeta",entries.length+"件");
+    if(!entries.length)list.append(raimeiAdminNode("p","Google Sheetsとの読み取り連携がまだ接続されていません。予定の正本は既存のSheetsです。","muted"));
+    for(const entry of entries){
+      const start=entry.startAt?.toDate?entry.startAt.toDate():new Date(entry.startAt);
+      const end=entry.endAt?.toDate?entry.endAt.toDate():new Date(entry.endAt);
+      const card=raimeiAdminNode("div","","item");
+      card.append(
+        raimeiAdminNode("strong",entry.title||"予定名未設定","item-title"),
+        raimeiAdminNode("p",start.toLocaleString("ja-JP")+" 〜 "+end.toLocaleString("ja-JP")),
+        raimeiAdminNode("small",[entry.location,entry.note].filter(Boolean).join(" / "))
+      );
+      list.append(card);
+    }
+  }catch(error){
+    setText("raimeiTimetableMeta","");
+    list.append(raimeiAdminNode("p",error?.message||"予定を読み込めませんでした。","muted"));
+  }
+}
+$("loadRaimeiMembersBtn").addEventListener("click",()=>void loadRaimeiActiveMembers());
+$("loadRaimeiTimetableBtn").addEventListener("click",()=>void loadRaimeiTimetable());
 
 function raimeiAdminDependencies(){
   return {db,auth,doc,getDoc,addDoc,collection,getDocs,updateDoc,writeBatch,Timestamp,query,where,limit,orderBy,runTransaction,serverTimestamp};
