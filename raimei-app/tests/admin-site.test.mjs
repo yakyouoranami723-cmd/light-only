@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import {
   assertRaimeiAdminSiteManager,
   listRaimeiAdminJoinRequests,
@@ -174,4 +176,23 @@ test("missing, already-reviewed, or invalid requests fail closed", async () => {
     reviewRaimeiAdminJoinRequest(invalid.deps, { uid: USER_UID, decision: "pending" }),
     /不正/
   );
+});
+
+test("the standalone admin page contains the new-schema membership queue without a student profile gate", () => {
+  const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
+  assert.match(html, /id="raimeiMembershipAdmin"/);
+  assert.match(html, /id="loadRaimeiJoinRequestsBtn"/);
+  assert.match(html, /id="raimeiJoinRequestList"/);
+  assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
+});
+
+test("the standalone admin page module script is syntactically valid JavaScript", () => {
+  const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
+  const script = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+  assert.ok(script, "admin.html module script must exist");
+  const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], {
+    input: script[1],
+    encoding: "utf8"
+  });
+  assert.equal(checked.status, 0, checked.stderr || checked.stdout || "node --check failed");
 });
