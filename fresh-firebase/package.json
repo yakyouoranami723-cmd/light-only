@@ -13,7 +13,9 @@
     "bootstrap": "node scripts/bootstrap-firestore.mjs",
     "create:club": "node scripts/create-initial-club.mjs",
     "test:provision-policy": "node --test tests/admin-provision-policy.test.mjs",
-    "provision:existing-project": "node scripts/provision-existing-project-admin.mjs"
+    "provision:existing-project": "node scripts/provision-existing-project-admin.mjs",
+    "test:existing-project": "node --test --test-concurrency=1 tests/existing-project-compatibility.test.mjs tests/admin-provision-policy.test.mjs",
+    "test:existing-project:emulator": "firebase emulators:exec --project demo-raimei-fresh-rules --only firestore \"npm run test:existing-project\""
   },
   "dependencies": {
     "firebase-admin": "^14.5.1"
