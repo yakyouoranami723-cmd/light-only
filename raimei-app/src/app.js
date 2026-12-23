@@ -25,6 +25,7 @@ import {
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories, deleteOwnMemory } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
+import { listClubHistory } from "./club-history.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
 import { listTimetableEntries } from "./timetable.js";
 import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
@@ -745,6 +746,37 @@ async function refreshClubKnowledge() {
     }
   } catch (error) {
     container.append(makeElement("p", "hint", "共有知識を読み込めませんでした: " + (error?.message || error)));
+  }
+}
+
+async function refreshClubHistory() {
+  const container = $("club-history-list");
+  container.replaceChildren();
+  if (!appState.hasActiveClubMembership) return;
+  try {
+    const records = await listClubHistory();
+    if (!records.length) {
+      container.append(makeElement("p", "hint", "部史・タイムラインの記録はまだありません。"));
+      return;
+    }
+    const categories = { live: "ライブ", club_operation: "部活運営", trouble: "トラブル", pa: "PA", roadie: "ローディ", promoter: "プロモーター", lighting: "照明", other: "その他" };
+    const certainties = { confirmed: "確認済み", reported: "報告", observed: "観察", inferred: "推定", unverified: "未確認" };
+    for (const record of records) {
+      const card = makeElement("article", "memory-card");
+      const occurredAt = record.occurredAt?.toDate ? record.occurredAt.toDate() : new Date(record.occurredAt);
+      const date = Number.isNaN(occurredAt.getTime()) ? "日付不明" : occurredAt.toLocaleDateString("ja-JP");
+      card.append(
+        makeElement("div", "memory-heading", categories[record.category] || "その他"),
+        makeElement("strong", "", record.title || "（タイトルなし）"),
+        makeElement("small", "hint", date + " / " + (certainties[record.certainty] || "未確認")),
+        makeElement("p", "", record.details || ""),
+        makeElement("small", "hint", "出典: " + (record.source || "未記録"))
+      );
+      if (Array.isArray(record.tags) && record.tags.length) card.append(makeElement("small", "hint", record.tags.join(" / ")));
+      container.append(card);
+    }
+  } catch (error) {
+    container.append(makeElement("p", "hint", "部史を読み込めませんでした: " + (error?.message || error)));
   }
 }
 
@@ -2187,6 +2219,7 @@ $("club-knowledge-form").addEventListener("submit", async (event) => {
   }
 });
 $("refresh-club-knowledge").addEventListener("click", () => void refreshClubKnowledge());
+$("refresh-club-history").addEventListener("click", () => void refreshClubHistory());
 
 $("announcement-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -2314,6 +2347,7 @@ async function renderSignedInUser(user) {
         refreshBackupVault(),
         refreshNotifications(),
         refreshClubKnowledge(),
+        refreshClubHistory(),
         refreshAnnouncements(),
         refreshTimetable(),
         refreshBands()
@@ -2327,6 +2361,7 @@ async function renderSignedInUser(user) {
       $("chat-title").textContent = "会話を選択してください";
       setChatEnabled(false);
       $("club-knowledge-list").replaceChildren();
+      $("club-history-list").replaceChildren();
       $("announcement-list").replaceChildren();
       $("timetable-list").replaceChildren();
       $("band-list").replaceChildren();

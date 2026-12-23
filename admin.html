@@ -143,6 +143,22 @@
     <div class="small" style="margin-top:8px">本文</div><textarea id="raimeiAnnouncementBody" maxlength="4000" rows="3" style="width:100%"></textarea>
     <div class="row" style="margin-top:8px"><label class="small">重要度 <select id="raimeiAnnouncementPriority"><option value="P0">P0 / 緊急</option><option value="P1">P1 / 重要</option><option value="P2" selected>P2 / 通常</option><option value="P3">P3 / 低優先</option></select></label><button class="primary" type="button" id="createRaimeiAnnouncementBtn">お知らせを投稿</button><button type="button" id="loadRaimeiAnnouncementsBtn">一覧を更新</button><span id="raimeiAnnouncementsMessage" class="small"></span></div>
     <div id="raimeiAnnouncementsList" class="scroll" style="margin-top:10px"></div>
+
+    <div class="section" style="margin-top:16px">部史・タイムライン（新Raimei）</div>
+    <p class="muted">先生・部活管理者が出典を確認して追記する記録です。部員側は閲覧のみ。個人会話や個人写真から自動で部史を作ることはありません。記録は追記専用です。</p>
+    <div class="grid2">
+      <div><div class="small">発生日</div><input type="date" id="raimeiHistoryDate" style="width:100%"></div>
+      <div><div class="small">種類</div><select id="raimeiHistoryCategory" style="width:100%"><option value="live">ライブ</option><option value="club_operation">部活運営</option><option value="trouble">トラブル</option><option value="pa">PA</option><option value="roadie">ローディ</option><option value="promoter">プロモーター</option><option value="lighting">照明</option><option value="other">その他</option></select></div>
+      <div class="full"><div class="small">タイトル</div><input id="raimeiHistoryTitle" maxlength="120" style="width:100%"></div>
+      <div class="full"><div class="small">詳細</div><textarea id="raimeiHistoryDetails" maxlength="4000" rows="3" style="width:100%"></textarea></div>
+      <div><div class="small">タグ（カンマ区切り）</div><input id="raimeiHistoryTags" maxlength="420" style="width:100%"></div>
+      <div><div class="small">出典（必須）</div><input id="raimeiHistorySource" maxlength="500" style="width:100%"></div>
+      <div><div class="small">確度</div><select id="raimeiHistoryCertainty" style="width:100%"><option value="confirmed">確認済み</option><option value="reported">報告</option><option value="observed">観察</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></div>
+      <div><div class="small">有効期間</div><select id="raimeiHistoryValidity" style="width:100%"><option value="current">現在有効</option><option value="historical" selected>過去の情報</option><option value="both">現在・過去</option></select></div>
+      <div><div class="small">関連バンドID（任意）</div><input id="raimeiHistoryBandId" maxlength="180" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="primary" type="button" id="createRaimeiHistoryBtn">部史へ追記</button><button type="button" id="loadRaimeiHistoryBtn">一覧を更新</button><span id="raimeiHistoryMessage" class="small" role="status" aria-live="polite"></span></div>
+    <div id="raimeiHistoryList" class="scroll" style="margin-top:10px"></div>
   </div>
 
   <div class="card" data-admin-role="system_admin">
@@ -255,6 +271,7 @@ import {
   listRaimeiEquipmentCorrectionProposals, reviewRaimeiEquipmentCorrectionProposal,
   listRaimeiAnnouncements, createRaimeiAnnouncement,
   listRaimeiClubKnowledge, createRaimeiClubKnowledge,
+  listRaimeiClubHistory, createRaimeiClubHistory,
   listRaimeiBandMembers, listRaimeiBandEquipment, createRaimeiBandEquipment,
   updateRaimeiBandEquipmentStatus, listRaimeiBandTroubles, listRaimeiBandTroubleUpdates,
   reportRaimeiBandTrouble, updateRaimeiBandTroubleStatuses,
@@ -1001,6 +1018,51 @@ $("loadRaimeiKnowledgeBtn").addEventListener("click",()=>void loadRaimeiKnowledg
 $("createRaimeiKnowledgeBtn").addEventListener("click",()=>void createRaimeiKnowledgeFromSite());
 $("loadRaimeiAnnouncementsBtn").addEventListener("click",()=>void loadRaimeiAnnouncements());
 $("createRaimeiAnnouncementBtn").addEventListener("click",()=>void createRaimeiAnnouncementFromSite());
+async function loadRaimeiClubHistory(){
+  const button=$("loadRaimeiHistoryBtn"),container=$("raimeiHistoryList");
+  button.disabled=true;container.replaceChildren();
+  try{
+    const records=await listRaimeiClubHistory({db,auth,collection,getDocs,query,orderBy,limit});
+    if(!records.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="部史の記録はまだありません。";container.append(empty);}
+    const categories={live:"ライブ",club_operation:"部活運営",trouble:"トラブル",pa:"PA",roadie:"ローディ",promoter:"プロモーター",lighting:"照明",other:"その他"};
+    for(const record of records){
+      const card=document.createElement("article");card.className="item";
+      const title=document.createElement("strong");title.className="item-title";title.textContent=record.title||"（タイトルなし）";
+      const date=document.createElement("small");date.className="small";date.textContent=raimeiTimestampLabel(record.occurredAt);
+      const head=document.createElement("div");head.className="item-head";head.append(title,date);
+      const meta=document.createElement("small");meta.className="small";meta.textContent=(categories[record.category]||"その他")+" / 確度: "+(record.certainty||"未確認")+" / 出典: "+(record.source||"未記録");
+      const detail=document.createElement("p");detail.textContent=record.details||"";detail.style.whiteSpace="pre-wrap";
+      card.append(head,meta,detail);
+      if(Array.isArray(record.tags)&&record.tags.length){const tags=document.createElement("small");tags.className="small";tags.textContent="タグ: "+record.tags.join(" / ");card.append(tags);}
+      container.append(card);
+    }
+    setText("raimeiHistoryMessage","新Raimeiの部史を読み込みました。旧Light OSのlight_historyとは別の領域です。");
+  }catch(error){
+    console.error(error);container.replaceChildren();
+    const failed=document.createElement("p");failed.className="muted";failed.textContent="部史を読み込めませんでした: "+(error?.message||error);container.append(failed);
+    setText("raimeiHistoryMessage",error?.message||"読み込みに失敗しました。");
+  }finally{button.disabled=false;}
+}
+async function createRaimeiClubHistoryFromSite(){
+  const button=$("createRaimeiHistoryBtn");button.disabled=true;
+  try{
+    const date=$("raimeiHistoryDate").value;if(!date)throw new Error("発生日を入力してください。");
+    await createRaimeiClubHistory({db,auth,collection,addDoc,serverTimestamp},{
+      occurredAt:new Date(date+"T00:00:00"),category:$("raimeiHistoryCategory").value,
+      title:$("raimeiHistoryTitle").value,details:$("raimeiHistoryDetails").value,
+      tags:$("raimeiHistoryTags").value.split(","),source:$("raimeiHistorySource").value,
+      certainty:$("raimeiHistoryCertainty").value,validity:$("raimeiHistoryValidity").value,
+      relatedBandId:$("raimeiHistoryBandId").value
+    });
+    $("raimeiHistoryDate").value="";$("raimeiHistoryTitle").value="";
+    $("raimeiHistoryDetails").value="";$("raimeiHistoryTags").value="";
+    $("raimeiHistorySource").value="";$("raimeiHistoryBandId").value="";
+    setText("raimeiHistoryMessage","部史へ追記しました。");await loadRaimeiClubHistory();
+  }catch(error){console.error(error);setText("raimeiHistoryMessage",error?.message||"保存に失敗しました。");}
+  finally{button.disabled=false;}
+}
+$("loadRaimeiHistoryBtn").addEventListener("click",()=>void loadRaimeiClubHistory());
+$("createRaimeiHistoryBtn").addEventListener("click",()=>void createRaimeiClubHistoryFromSite());
 
 function raimeiTimestampLabel(value){
   try{

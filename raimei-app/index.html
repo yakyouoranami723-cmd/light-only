@@ -253,6 +253,12 @@
             </form>
             <div class="memory-heading"><h4>共有知識一覧</h4><button id="refresh-club-knowledge" class="secondary" type="button">更新</button></div>
             <div id="club-knowledge-list" class="memory-list" aria-live="polite"></div>
+            <section class="club-history">
+              <h3>部史・タイムライン</h3>
+              <p class="hint">部活で実際に起きた出来事の記録です。出典と確度を表示します。個人会話や個人写真が自動で共有されることはありません。</p>
+              <div class="memory-heading"><h4>部活全体の記録（読み取り専用）</h4><button id="refresh-club-history" class="secondary" type="button">更新</button></div>
+              <div id="club-history-list" class="memory-list" aria-live="polite"></div>
+            </section>
             <section class="club-timetable">
               <h3>部活予定・時間割</h3>
               <p class="hint">先生管理のGoogle Sheetsを正本として扱います。このアプリから予定の追加・変更は行いません。アプリはFirestoreの読み取り専用ミラーを表示しますが、Google Sheetsとの自動同期は未実装です。連携済みデータがない場合、予定一覧は空になります。</p>
@@ -271,7 +277,7 @@
               <div class="memory-heading"><h4>お知らせ一覧</h4><button id="refresh-announcements" class="secondary" type="button">更新</button></div>
               <div id="announcement-list" class="memory-list" aria-live="polite"></div>
             </section>
-            <p class="hint">未実装：写真・カメラ、部活全体の部史年表、Google Sheetsとの自動同期、音声入出力、3Dアバター。</p>
+            <p class="hint">未実装：写真・カメラ、Google Sheetsとの自動同期、音声入出力、3Dアバター。</p>
           </section>
         </section>
         <form id="join-form">

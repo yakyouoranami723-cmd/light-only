@@ -1,4 +1,5 @@
 import { createAnnouncementRecord } from "./announcement-schema.js";
+import { createClubHistoryRecord } from "./club-history-schema.js";
 import { createClubKnowledgeRecord } from "./club-knowledge-schema.js";
 import {
   createEquipmentRecord,
@@ -387,6 +388,27 @@ export async function createRaimeiClubKnowledge(deps, input) {
   return { id: reference.id, ...record };
 }
 
+
+export async function listRaimeiClubHistory(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "history"),
+    deps.orderBy("occurredAt", "desc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function createRaimeiClubHistory(deps, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createClubHistoryRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "history"), {
+    ...record, createdAt: deps.serverTimestamp()
+  });
+  return { id: reference.id, ...record };
+}
 
 export async function listRaimeiBandMembers(deps, bandId) {
   await assertRaimeiAdminSiteManager(deps);

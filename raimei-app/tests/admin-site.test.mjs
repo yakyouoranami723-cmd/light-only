@@ -12,6 +12,8 @@ import {
   reviewRaimeiBandJoinRequest,
   reviewRaimeiEquipmentCorrectionProposal,
   createRaimeiClubKnowledge,
+  listRaimeiClubHistory,
+  createRaimeiClubHistory,
   createRaimeiAnnouncement,
   createRaimeiBandEquipment,
   updateRaimeiBandEquipmentStatus,
@@ -326,6 +328,37 @@ function makeOperationsHarness({ transactionDocuments = {}, requestList = [] } =
   };
   return { deps, calls };
 }
+
+test("standalone admin lists the official club history in reverse chronological order", async () => {
+  const { deps, calls } = makeOperationsHarness({ requestList: [{ id: "history-1", data: { title: "Spring Live" } }] });
+  const records = await listRaimeiClubHistory(deps);
+  assert.equal(records[0].id, "history-1");
+  assert.equal(records[0].title, "Spring Live");
+  assert.equal(calls.queries[0].collectionRef.path, "clubs/light-music-club/history");
+  assert.deepEqual(calls.queries[0].constraints[0], { type: "orderBy", args: ["occurredAt", "desc"] });
+});
+
+test("only the existing administrator site can append official club history", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  const result = await createRaimeiClubHistory(deps, {
+    category: "live", occurredAt: new Date("2026-06-01T10:00:00.000Z"),
+    title: "Spring Live", details: "PA support", source: "Club activity report",
+    certainty: "confirmed", validity: "historical", tags: ["live"]
+  });
+  assert.equal(result.id, "created-1");
+  assert.equal(calls.added[0].ref.path, "clubs/light-music-club/history");
+  assert.equal(calls.added[0].data.createdByUid, ADMIN_UID);
+  assert.equal(calls.added[0].data.createdAt, SERVER_TIMESTAMP);
+});
+
+test("club history cannot be appended without a title or valid source", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  await assert.rejects(createRaimeiClubHistory(deps, {
+    category: "live", occurredAt: new Date("2026-06-01T10:00:00.000Z"),
+    title: "", details: "Details", source: "Source", certainty: "confirmed", validity: "historical"
+  }), /タイトルを入力/);
+  assert.equal(calls.added.length, 0);
+});
 
 test("standalone admin lists pending band formation requests using the approved schema", async () => {
   const pending = { requestedByUid: USER_UID, name: "New band", proposedMemberUids: [USER_UID], status: "pending" };

@@ -10,6 +10,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   Timestamp,
+  serverTimestamp,
   collection,
   deleteDoc,
   doc,
@@ -127,6 +128,26 @@ beforeEach(async () => {
       createdByUid: "teacher-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
     });
   });
+});
+
+test("existing-project overlay allows members to read published club history but not write it", async () => {
+  const managerDb = env.authenticatedContext("legacy-teacher-admin-uid").firestore();
+  const memberDb = env.authenticatedContext("member-uid").firestore();
+  const historyRef = doc(managerDb, "clubs/club-a/history/history-1");
+  await assertSucceeds(setDoc(historyRef, {
+    category: "live", occurredAt: Timestamp.fromDate(new Date("2026-06-01T10:00:00Z")),
+    title: "Spring Live", details: "PA support", source: "Club report",
+    certainty: "confirmed", validity: "historical", tags: ["live"],
+    relatedBandId: null, createdByUid: "legacy-teacher-admin-uid", createdAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, "clubs/club-a/history/history-1")));
+  await assertFails(setDoc(doc(memberDb, "clubs/club-a/history/member-write"), {
+    category: "live", occurredAt: serverTimestamp(), title: "No", details: "No", source: "Member",
+    certainty: "confirmed", validity: "historical", tags: [], relatedBandId: null,
+    createdByUid: "member-uid", createdAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(historyRef, { title: "Unreviewed edit" }));
+  await assertFails(deleteDoc(historyRef));
 });
 
 test("composer retains the legacy catch-all and inserts only additive paths", () => {

@@ -352,6 +352,25 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      match /history/{historyId} {
+        allow get, list: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['category', 'occurredAt', 'title', 'details', 'source', 'certainty', 'validity', 'tags', 'relatedBandId', 'createdByUid', 'createdAt'])
+          && request.resource.data.keys().hasAll(['category', 'occurredAt', 'title', 'details', 'source', 'certainty', 'validity', 'tags', 'relatedBandId', 'createdByUid', 'createdAt'])
+          && request.resource.data.category in ['live', 'club_operation', 'trouble', 'pa', 'roadie', 'promoter', 'lighting', 'other']
+          && request.resource.data.occurredAt is timestamp
+          && validText(request.resource.data.title, 120) && request.resource.data.title.size() > 0
+          && validText(request.resource.data.details, 4000) && request.resource.data.details.size() > 0
+          && validText(request.resource.data.source, 500) && request.resource.data.source.size() > 0
+          && request.resource.data.certainty in ['confirmed', 'reported', 'observed', 'inferred', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'both']
+          && request.resource.data.tags is list && request.resource.data.tags.size() <= 10
+          && (request.resource.data.relatedBandId == null || (request.resource.data.relatedBandId is string && request.resource.data.relatedBandId.size() <= 180))
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       match /timetables/{entryId} {
         // Read-only mirror. The teacher-managed Google Sheet is authoritative.
         allow read: if activeClubMember(clubId) || systemAdmin();

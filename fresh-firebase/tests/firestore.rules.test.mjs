@@ -65,6 +65,26 @@ beforeEach(async () => {
   });
 });
 
+test('active club members can read published club history but cannot publish, edit or delete it', async () => {
+  const managerDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const historyRef = doc(managerDb, 'clubs/club-a/history/history-1');
+  await assertSucceeds(setDoc(historyRef, {
+    category: 'live', occurredAt: Timestamp.fromDate(new Date('2026-06-01T10:00:00Z')),
+    title: 'Spring Live', details: 'PA support for the club event', source: 'Club report',
+    certainty: 'confirmed', validity: 'historical', tags: ['live', 'PA'],
+    relatedBandId: null, createdByUid: 'teacher-uid-0001', createdAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/history/history-1')));
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/history/member-write'), {
+    category: 'live', occurredAt: serverTimestamp(), title: 'Member write', details: 'Not permitted',
+    source: 'Member', certainty: 'confirmed', validity: 'historical', tags: [],
+    relatedBandId: null, createdByUid: 'member-uid-0001', createdAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(historyRef, { title: 'Unreviewed edit' }));
+  await assertFails(deleteDoc(historyRef));
+});
+
 test('active band members can propose equipment corrections, but managers must finalize the matching update atomically', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'clubs/club-a/bands/band-a/equipment/mixer-1'), {
