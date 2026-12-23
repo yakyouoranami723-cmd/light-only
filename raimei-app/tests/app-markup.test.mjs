@@ -7,6 +7,7 @@ import path from "node:path";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const html = await readFile(path.join(here, "..", "index.html"), "utf8");
 const app = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
+const admin = await readFile(path.join(here, "..", "..", "admin.html"), "utf8");
 
 test("RAIMEI HTML contains no duplicate IDs", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -158,4 +159,11 @@ test("home dashboard describes implemented features and current policy without s
   assert.match(html, /部史・タイムライン/);
   assert.match(html, /Google Sheetsとの自動同期は未実装/);
   assert.doesNotMatch(html, /AIチャット移植予定|記憶基盤の設計中|<small>未移植|結成メンバーの投票|順次移植します/);
+});
+
+test("student and manager history views both expose record validity", () => {
+  assert.match(app, /describeClubHistoryRecord\(record\)/);
+  assert.match(app, /有効期間: "\s*\+ labels\.validity/);
+  assert.match(admin, /describeClubHistoryRecord\(record\)/);
+  assert.match(admin, /有効期間: "\s*\+ labels\.validity/);
 });

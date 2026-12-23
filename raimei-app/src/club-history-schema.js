@@ -44,3 +44,35 @@ export function createClubHistoryRecord({ uid, ...input } = {}) {
   if (!authorUid) throw new Error("ログイン情報を確認できません。");
   return { ...normalizeClubHistoryRecord(input), createdByUid: authorUid };
 }
+
+
+export function describeClubHistoryRecord(record = {}) {
+  const value = record && typeof record === "object" ? record : {};
+  const categories = {
+    live: "ライブ",
+    club_operation: "部活運営",
+    trouble: "トラブル",
+    pa: "PA",
+    roadie: "ローディ",
+    promoter: "プロモーター",
+    lighting: "照明",
+    other: "その他"
+  };
+  const certainties = {
+    confirmed: "確認済み",
+    reported: "報告",
+    observed: "観察",
+    inferred: "推定",
+    unverified: "未確認"
+  };
+  const validities = {
+    current: "現在有効",
+    historical: "過去の情報",
+    both: "現在・過去"
+  };
+  return {
+    category: categories[value.category] || "その他",
+    certainty: certainties[value.certainty] || "未確認",
+    validity: validities[value.validity] || "過去の情報"
+  };
+}

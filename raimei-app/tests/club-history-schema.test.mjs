@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createClubHistoryRecord, normalizeClubHistoryRecord } from "../src/club-history-schema.js";
+import { createClubHistoryRecord, describeClubHistoryRecord, normalizeClubHistoryRecord } from "../src/club-history-schema.js";
 
 const valid = {
   category: "live", occurredAt: new Date("2026-06-01T10:00:00.000Z"),
@@ -35,4 +35,15 @@ test("related band identifier is bounded and path-safe", () => {
 test("creating official history requires an author UID", () => {
   assert.throws(() => createClubHistoryRecord({ ...valid }), /ログイン情報/);
   assert.equal(createClubHistoryRecord({ uid: "manager-uid", ...valid }).createdByUid, "manager-uid");
+});
+
+test("club history presentation preserves category, certainty and validity labels", () => {
+  assert.deepEqual(
+    describeClubHistoryRecord({ category: "live", certainty: "reported", validity: "current" }),
+    { category: "ライブ", certainty: "報告", validity: "現在有効" }
+  );
+  assert.deepEqual(
+    describeClubHistoryRecord({ category: "unknown", certainty: "unknown", validity: "unknown" }),
+    { category: "その他", certainty: "未確認", validity: "過去の情報" }
+  );
 });

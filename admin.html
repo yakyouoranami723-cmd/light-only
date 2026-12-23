@@ -264,6 +264,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getFirestore,doc,getDoc,setDoc,addDoc,collection,getDocs,updateDoc,deleteDoc,query,where,limit,orderBy,runTransaction,serverTimestamp,writeBatch,Timestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { describeClubHistoryRecord } from "./raimei-app/src/club-history-schema.js";
 import {
   listRaimeiAdminJoinRequests, reviewRaimeiAdminJoinRequest,
   listRaimeiPendingBandRequests, reviewRaimeiBandRequest, listRaimeiBands,
@@ -1024,13 +1025,13 @@ async function loadRaimeiClubHistory(){
   try{
     const records=await listRaimeiClubHistory({db,auth,collection,getDocs,query,orderBy,limit});
     if(!records.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="部史の記録はまだありません。";container.append(empty);}
-    const categories={live:"ライブ",club_operation:"部活運営",trouble:"トラブル",pa:"PA",roadie:"ローディ",promoter:"プロモーター",lighting:"照明",other:"その他"};
     for(const record of records){
+      const labels=describeClubHistoryRecord(record);
       const card=document.createElement("article");card.className="item";
       const title=document.createElement("strong");title.className="item-title";title.textContent=record.title||"（タイトルなし）";
       const date=document.createElement("small");date.className="small";date.textContent=raimeiTimestampLabel(record.occurredAt);
       const head=document.createElement("div");head.className="item-head";head.append(title,date);
-      const meta=document.createElement("small");meta.className="small";meta.textContent=(categories[record.category]||"その他")+" / 確度: "+(record.certainty||"未確認")+" / 出典: "+(record.source||"未記録");
+      const meta=document.createElement("small");meta.className="small";meta.textContent=labels.category+" / 確度: "+labels.certainty+" / 有効期間: "+labels.validity+" / 出典: "+(record.source||"未記録");
       const detail=document.createElement("p");detail.textContent=record.details||"";detail.style.whiteSpace="pre-wrap";
       card.append(head,meta,detail);
       if(Array.isArray(record.tags)&&record.tags.length){const tags=document.createElement("small");tags.className="small";tags.textContent="タグ: "+record.tags.join(" / ");card.append(tags);}

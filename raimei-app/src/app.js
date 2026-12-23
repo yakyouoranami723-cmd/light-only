@@ -26,6 +26,7 @@ import {
 import { createOwnMemory, listOwnMemories, deleteOwnMemory } from "./memories.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { listClubHistory } from "./club-history.js";
+import { describeClubHistoryRecord } from "./club-history-schema.js";
 import { createAnnouncement, listAnnouncements } from "./announcements.js";
 import { listTimetableEntries } from "./timetable.js";
 import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
@@ -759,16 +760,15 @@ async function refreshClubHistory() {
       container.append(makeElement("p", "hint", "部史・タイムラインの記録はまだありません。"));
       return;
     }
-    const categories = { live: "ライブ", club_operation: "部活運営", trouble: "トラブル", pa: "PA", roadie: "ローディ", promoter: "プロモーター", lighting: "照明", other: "その他" };
-    const certainties = { confirmed: "確認済み", reported: "報告", observed: "観察", inferred: "推定", unverified: "未確認" };
     for (const record of records) {
+      const labels = describeClubHistoryRecord(record);
       const card = makeElement("article", "memory-card");
       const occurredAt = record.occurredAt?.toDate ? record.occurredAt.toDate() : new Date(record.occurredAt);
       const date = Number.isNaN(occurredAt.getTime()) ? "日付不明" : occurredAt.toLocaleDateString("ja-JP");
       card.append(
-        makeElement("div", "memory-heading", categories[record.category] || "その他"),
+        makeElement("div", "memory-heading", labels.category),
         makeElement("strong", "", record.title || "（タイトルなし）"),
-        makeElement("small", "hint", date + " / " + (certainties[record.certainty] || "未確認")),
+        makeElement("small", "hint", date + " / 確度: " + labels.certainty + " / 有効期間: " + labels.validity),
         makeElement("p", "", record.details || ""),
         makeElement("small", "hint", "出典: " + (record.source || "未記録"))
       );
