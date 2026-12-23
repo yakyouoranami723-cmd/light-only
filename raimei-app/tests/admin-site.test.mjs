@@ -79,7 +79,7 @@ function makeHarness({
         update: (ref, data) => calls.writes.push({ type: "update", ref, data }),
         set: (ref, data) => calls.writes.push({ type: "set", ref, data })
       };
-      await callback(transaction);
+      return await callback(transaction);
     }
   };
   return { deps, calls };
@@ -270,7 +270,7 @@ function makeOperationsHarness({ transactionDocuments = {}, requestList = [] } =
         set: (ref, data) => calls.writes.push({ type: "set", path: ref.path, data }),
         update: (ref, data) => calls.writes.push({ type: "update", path: ref.path, data })
       };
-      await callback(transaction);
+      return await callback(transaction);
     }
   };
   const getDoc = deps.getDoc;
