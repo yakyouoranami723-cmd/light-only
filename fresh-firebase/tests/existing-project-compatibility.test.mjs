@@ -137,9 +137,9 @@ test("legacy teacher grants are club managers, not system administrators", async
   const developer = env.authenticatedContext("legacy-admin-uid").firestore();
 
   await assertSucceeds(getDoc(doc(teacher, "clubs/club-a/knowledge/known-note")));
-  await assertFails(getDoc(doc(teacher, "system/config")));
+  await assertFails(getDocs(collection(teacher, "system_admins")));
 
-  await assertSucceeds(getDoc(doc(developer, "system/config")));
+  await assertSucceeds(getDocs(collection(developer, "system_admins")));
   await assertSucceeds(getDoc(doc(developer, "clubs/club-a/knowledge/known-note")));
 });
 
