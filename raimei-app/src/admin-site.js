@@ -35,10 +35,11 @@ export async function assertRaimeiAdminSiteManager(deps) {
   const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
   const hasLegacySystemAdminGrant = legacyAdmin?.enabled === true &&
     (!Object.hasOwn(legacyAdmin, "role") || legacyAdmin.role === "system_admin");
+  const hasLegacyTeacherGrant = legacyAdmin?.enabled === true && legacyAdmin.role === "teacher";
   const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
 
-  if (!isSystemAdmin && !hasLegacySystemAdminGrant && !isClubManager) {
+  if (!isSystemAdmin && !hasLegacySystemAdminGrant && !hasLegacyTeacherGrant && !isClubManager) {
     throw new Error("新Raimeiの管理者権限がありません。System Adminまたは有効な部活管理者だけが操作できます。");
   }
   return uid;
