@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>AVATAR EGG FORGE</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141e31;--line:#30415e;--text:#eff6ff;--muted:#a5b4ca;--violet:#9b87f5;--cyan:#67e8f9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#26335b,transparent 42%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:auto;padding:22px 15px calc(40px + env(safe-area-inset-bottom))}
+header{padding:8px 3px 22px}.eyebrow{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:.22em}h1{font-size:clamp(28px,7vw,43px);margin:8px 0;letter-spacing:-.04em}.lead{color:var(--muted);font-size:13px;line-height:1.7;max-width:700px}
+.grid{display:grid;gap:13px}.card{background:linear-gradient(155deg,#1a2740,#111a2b);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 12px 32px #0003}.card h2{font-size:15px;margin:0 0 13px}.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#9b87f533;color:#d8ccff;margin-right:7px;font-size:11px}
+label{display:block;font-size:12px;font-weight:700;margin:12px 0 7px;color:#dce7f7}textarea,input{width:100%;border:1px solid #40516e;border-radius:11px;background:#091222;color:var(--text);padding:12px;font:inherit;font-size:13px}textarea{min-height:135px;line-height:1.65;resize:vertical}#prompt{min-height:180px}button,a.btn{border:1px solid #7969c4;background:linear-gradient(100deg,#8b5cf6,#6366f1);border-radius:11px;color:white;padding:12px 15px;min-height:44px;font-size:12px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}button.alt{background:#1a2a43;border-color:#40516e;color:#dce9fb}button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:12px}.small{font-size:10px;color:var(--muted);line-height:1.6}.status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:11px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#091222;font-size:11px;line-height:1.6}.status.good{color:#86efac;border-color:#28714b}.status.bad{color:#fca5a5;border-color:#7f3434}.status.warn{color:#fde68a;border-color:#755a21}.hidden{display:none!important}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.viewer{min-height:320px;border:1px solid #40516e;border-radius:12px;background:radial-gradient(circle,#354761,#111827 72%);overflow:hidden}model-viewer{width:100%;height:min(62vh,510px);min-height:320px;--poster-color:transparent}.placeholder{min-height:320px;display:grid;place-items:center;text-align:center;padding:22px;color:var(--muted);font-size:12px;line-height:1.7}.check{display:flex;align-items:flex-start;gap:9px;font-size:11px;color:#ced9e9;line-height:1.5;margin-top:13px}.check input{width:17px;flex:0 0 auto;margin:0;accent-color:#8b5cf6}.progress{height:6px;background:#263750;border-radius:9px;overflow:hidden;margin-top:10px}.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));transition:width .35s}.pill{font-size:10px;border:1px solid #40516e;border-radius:99px;padding:5px 9px;color:#cfdaeb}
+@media(min-width:800px){.grid{grid-template-columns:1fr 1fr}.span{grid-column:1/-1}.stick{position:sticky;top:12px}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">PERSONAL AI / BIRTH PROJECT</div><h1>AVATAR EGG FORGE</h1><p class="lead">日本語の説明から、パーツ選択ではない一体もののオリジナル3Dキャラクターを生成する独立試作。AIが造形条件を整理し、3D生成エンジンがGLBモデルを作ります。</p></header>
+<section class="card" style="margin-bottom:13px">
+<h2><span class="num">0</span>接続</h2><label for="password">試作用アクセスパスワード</label><input id="password" type="password" autocomplete="current-password" placeholder="APP_PASSWORD">
+<div class="row" style="margin-top:9px"><button id="connect" class="alt">接続確認</button><span id="connection" class="pill">未接続</span></div><p class="small">パスワードはこのタブのセッション内だけに保持。Tripo APIキーはブラウザへ渡さずWorker Secretに置きます。</p><div id="health" class="small"></div>
+</section>
+<div class="grid">
+<section class="card">
+<h2><span class="num">1</span>AIの自己設計</h2><label for="description">キャラクターの姿を日本語で説明</label>
+<textarea id="description" maxlength="3000" placeholder="例：小柄で丸い胴体の四足歩行生物。脚は短く、頭と胴体の境界はほとんどない。背中から細長い尻尾が伸び、先端は小さな結晶状。青みのある灰色。大きな目。装甲や服は付けない。"></textarea>
+<div class="small" id="count">0 / 3000</div><button id="plan" class="full">Gemma 4で3D設計に変換</button><div id="planStatus" class="status hidden"></div>
+</section>
+<section class="card">
+<h2><span class="num">2</span>造形指示の確認</h2><label for="prompt">英語の3D生成プロンプト（編集可能）</label><textarea id="prompt" maxlength="1024" placeholder="ここに造形指示が入ります。四肢数・体型・色・尻尾などを確認できます。"></textarea>
+<label for="negative">避けたい崩れ方</label><textarea id="negative" maxlength="255" style="min-height:74px">extra limbs, missing limbs, detached parts, cropped body, text, watermark</textarea>
+<p class="small">明示された形状や四肢数を優先するようGemma 4に指示します。気になる箇所は生成前に修正してください。</p>
+</section>
+<section class="card">
+<h2><span class="num">3</span>3Dモデル生成</h2><div class="row"><span class="pill">Tripo H3.5</span><span class="pill">Texture + PBR</span><span class="pill">GLB</span></div>
+<p class="small">公式表示価格の目安：約2.80円 / 1回（標準テクスチャ込み）。価格やクレジット条件は変わる場合があります。</p>
+<label class="check"><input id="paid" type="checkbox"><span>APIアカウントの所有者・保護者の許可を得ており、生成ごとにクレジットを消費することを理解しています。</span></label>
+<button id="generate" class="full" disabled>この設計で3Dを生成</button><div class="progress"><div id="bar"></div></div><div id="generationStatus" class="status hidden"></div>
+</section>
+<section class="card stick">
+<h2><span class="num">4</span>孵化したアバター</h2><div class="viewer"><div class="placeholder" id="placeholder">生成したモデルがここに表示されます。<br>指で回転、ピンチで拡大縮小できます。</div><model-viewer id="viewer" class="hidden" camera-controls auto-rotate rotation-per-second="18deg" shadow-intensity="1" exposure="1"></model-viewer></div>
+<div class="row hidden" id="actions" style="margin-top:11px"><a class="btn" id="download" href="#">GLBを保存</a><button id="again" class="alt">プレビュー再読み込み</button></div><p class="small" id="modelInfo">完成したGLBは早めに端末へ保存してください。生成サービス側の保持期間は7日です。</p>
+</section>
+<section class="card span"><h2><span class="num">5</span>試作の対応範囲</h2><p class="small">この版は文章→プロンプト→テクスチャ付きGLB生成→3Dプレビュー・保存まで。自動リギング（骨格）、表情、口パク、声、孵化演出は未実装です。モデルの形や関節が正確かは、プレビュー後に確認する必要があります。入力した文章はCloudflare AIとTripoへ送られます。個人情報を入力しないでください。</p></section>
+</div>
+<footer class="small" style="padding:17px 4px">AVATAR EGG FORGE / separate prototype. Main Raimei app and its current deployment are not changed. No API keys are stored in this page. Download your GLB promptly; upstream files may expire after 7 days.</footer>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const state = { password: sessionStorage.getItem("avatarEggPassword") || "", task: "", objectUrl: "" };
+function status(id, message, kind="") { const el=$(id); el.textContent=message; el.className="status "+kind; el.classList.remove("hidden"); }
+function lock(locked) { $("plan").disabled=locked; $("generate").disabled=locked || !$("paid").checked || $("prompt").value.trim().length<40; }
+async function api(path, options={}) {
+  const response=await fetch(path,{...options,headers:{"x-app-password":state.password,...(options.headers||{})},cache:"no-store"});
+  const data=path.startsWith("/api/model/") ? null : await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data?.error || "API error "+response.status);
+  return data;
+}
+$("password").value=state.password;
+$("description").addEventListener("input",()=>{$("count").textContent=$("description").value.length+" / 3000";});
+$("paid").addEventListener("change",()=>lock(false));
+$("prompt").addEventListener("input",()=>lock(false));
+$("connect").addEventListener("click",async()=>{
+  state.password=$("password").value;
+  try {
+    const h=await api("/api/health");
+    sessionStorage.setItem("avatarEggPassword",state.password);
+    $("connection").textContent="接続済み";
+    $("connection").style.color="#86efac";
+    $("health").textContent="Gemma 4: "+(h.planner?"利用可能":"未設定")+" / Tripo API: "+(h.tripoConfigured?"設定済み":"未設定");
+    status("planStatus","接続できました。","good");
+  } catch(e) { $("connection").textContent="未接続"; status("planStatus",e.message,"bad"); }
+});
+$("plan").addEventListener("click",async()=>{
+  if(!$("description").value.trim()) return status("planStatus","先にキャラクターの説明を入力してください。","bad");
+  lock(true); status("planStatus","設計条件を整理しています…");
+  try {
+    const p=await api("/api/plan",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({description:$("description").value})});
+    $("prompt").value=p.prompt; $("negative").value=p.negative_prompt||"";
+    status("planStatus",p.note+"\nPlanner: "+p.planner,p.planner==="fallback"?"warn":"good");
+  } catch(e) { status("planStatus",e.message,"bad"); }
+  finally { lock(false); }
+});
+async function displayModel(taskId) {
+  const r=await fetch("/api/model/"+encodeURIComponent(taskId),{headers:{"x-app-password":state.password},cache:"no-store"});
+  if(!r.ok) { const d=await r.json().catch(()=>({})); throw new Error(d.error||"モデル取得失敗 "+r.status); }
+  const blob=await r.blob();
+  if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.objectUrl=URL.createObjectURL(blob);
+  $("viewer").src=state.objectUrl; $("viewer").classList.remove("hidden"); $("placeholder").classList.add("hidden");
+  $("download").href=state.objectUrl; $("download").download="avatar-"+taskId.slice(0,8)+".glb"; $("actions").classList.remove("hidden");
+  $("modelInfo").textContent="GLBを読み込みました。iPhoneでは「共有」からファイルに保存できます。";
+}
+async function poll(taskId) {
+  const start=Date.now();
+  while(Date.now()-start<900000) {
+    const t=await api("/api/tasks/"+encodeURIComponent(taskId));
+    $("bar").style.width=Math.max(0,Math.min(100,Number(t.progress)||0))+"%";
+    status("generationStatus","生成中… "+(t.progress||0)+"%\n状態: "+t.status);
+    if(t.status==="success") return;
+    if(["failed","cancelled","banned","expired"].includes(t.status)) throw new Error(t.message||"生成失敗: "+t.status);
+    await new Promise(resolve=>setTimeout(resolve,2500));
+  }
+  throw new Error("生成の確認がタイムアウトしました。");
+}
+$("generate").addEventListener("click",async()=>{
+  if(!$("paid").checked) return;
+  const prompt=$("prompt").value.trim();
+  if(prompt.length<40) return status("generationStatus","先に設計プロンプトを作成してください。","bad");
+  lock(true); $("bar").style.width="0%"; status("generationStatus","Tripo H3.5へ送信しています…");
+  try {
+    const r=await api("/api/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,negative_prompt:$("negative").value})});
+    state.task=r.task_id; status("generationStatus","タスク受付済み\nTask: "+r.task_id+"\n目安: ¥"+r.estimated_cost_jpy+" / 回");
+    await poll(r.task_id); await displayModel(r.task_id); $("bar").style.width="100%";
+    status("generationStatus","3Dモデルが完成しました。回転して形を確認し、GLBを保存してください。","good");
+  } catch(e) { status("generationStatus",e.message,"bad"); }
+  finally { lock(false); }
+});
+$("again").addEventListener("click",()=>state.task&&displayModel(state.task).catch(e=>status("generationStatus",e.message,"bad")));
+</script>
+</body></html>
