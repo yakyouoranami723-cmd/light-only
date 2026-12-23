@@ -46,3 +46,11 @@ Until then, no live Rules have been changed. If a Rules test cannot be run again
 - New band member creation must be tied to an approved request and an active club membership.
 - Existing membership records are never overwritten automatically.
 - Timetables are a read-only mirror: the teacher-managed Google Sheet remains authoritative.
+
+
+## 2026-12-23 verification update
+
+- Current additive overlay + synthetic legacy fixture: GitHub Actions run `51216158044`, **60/60 tests passed**. Three new tests harden equipment-proposal access and atomic approval boundaries.
+- The private user-supplied base Rules plus latest overlay were regenerated outside the public repository and passed static preservation/structure checks. The private source and combined output must not be committed.
+- The exact private combined Rules have **not** passed Firestore Emulator. The current local environment lacks a compatible Node.js >=24.12 and Firebase CLI; npm package retrieval failed. The synthetic fixture CI result must not be represented as an exact-production-Rules test.
+- No Firebase Rules were deployed or changed. The private combined file is not ready to publish; exact-source Emulator verification and user review remain mandatory.
