@@ -34,7 +34,7 @@ npm run test:existing-project:emulator
 
 ### 何を作るか
 
-`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、必要な場合にだけ利用する任意のAdmin SDK正規化手順です。既存の有効な `light_admins/{uid}` 管理者は既存Rulesの `isAdmin()` 経由で新RaimeiのSystem Admin相当として認証されるため、既存管理者サイトで操作するだけなら、このスクリプトの実行や `system_admins/{uid}` の追加は必須ではありません。
+`fresh-firebase/scripts/provision-existing-project-admin.mjs` は、必要な場合にだけ利用する任意のAdmin SDK正規化手順です。既存の `light_admins/{uid}` はroleを区別します。role未設定のlegacy開発者管理者、または `role: "developer"` / `role: "system_admin"` だけがSystem Adminです。`role: "teacher"` は部活運営専用であり、System Admin相当にはなりません。既存管理者サイトでの部活運営操作はTeacher用パネルから直接行えるため、このスクリプトや `system_admins/{uid}` の追加は通常不要です。
 
 作成候補は不足している次の文書だけです。
 
@@ -43,7 +43,7 @@ npm run test:existing-project:emulator
 
 **先生用のFirebase Authアカウント、`users/{uid}` プロフィール、teacher membershipは前提にしません。作成もしません。** 先生がRaimeiを使い始める前から先生アカウントが存在する、という運用を想定しないでください。先生が後日実際に利用することになった時点で、通常の初回登録・部活承認の流れを別途検討します。
 
-管理権限は、既存管理者用サイトのログインUIDと有効なlegacy `light_admins/{uid}` をそのまま使用します。新RaimeiのRulesも既存 `isAdmin()` をSystem Admin相当として受け入れます。`system_admins/{uid}` の作成は将来の任意の正規化手順であり、既存管理者サイトを使う条件ではありません。Teacher membershipも不要です。
+管理権限は、既存管理者用サイトで認証したUIDと `light_admins/{uid}` の有効なroleを使用します。開発者（role未設定 / developer / system_admin）はSystem Admin、先生（teacher）は部活運営だけを行えます。先生には部活の申請・名簿・バンド・機材・トラブル・共有知識などの新Raimei管理パネルだけを表示し、旧個人データ・技術設定などの開発者専用パネルは表示しません。Teacher membershipや新しい先生アカウントの先行作成は不要です。
 
 注意：ルートの `admin.html` は旧 `light_*` データの既存管理機能を維持したまま、新Raimeiの `clubs/*` 管理機能一式の入口を追加しています。既存の有効な `light_admins/{uid}` 管理者ログインを使うため、先生用Authアカウント、個人プロフィール、teacher membershipを新規作成する必要はありません。
 
@@ -55,8 +55,8 @@ npm run test:existing-project:emulator
 
 ### 必要な前提（任意の正規化スクリプトを実行する場合のみ）
 
-- 既存管理者サイトで認証できるEmail/Password Authアカウントと、対応する `light_admins/{uid}.enabled == true` の既存管理者権限。
-- 既存 `system_admins/{uid}` がまだない場合は、上記の有効なlegacy Admin grantが必要。既に正しい `system_admins/{uid}` がある場合は、整合性を検査して不足文書のみを作成する。
+- 既存管理者サイトで認証できるEmail/Password Authアカウントと、対応する `light_admins/{uid}.enabled == true` の既存開発者/System Admin権限（role未設定、developer、system_adminのいずれか）。Teacher roleはSystem Adminへ昇格できません。
+- 既存 `system_admins/{uid}` がまだない場合は、上記の有効なdeveloper/System Admin grantが必要。`role: teacher` のアカウントはこのスクリプトでSystem Admin化できません。既に正しい `system_admins/{uid}` がある場合は整合性を検査して不足文書のみを作成します。
 - Google Cloud ADC（Application Default Credentials）で対象ProjectへのAuth/Firestore Admin操作権限があること。サービスアカウント秘密鍵をrepoやアプリへ置かない。
 - UIDは既存管理者サイトで実際に認証された後、権限者がFirebase Authで確認する。UIDを推測・仮置きしない。
 - **先生UID、Teacher Authアカウント、先生プロフィール、teacher membershipは一切要求しない。**
@@ -231,3 +231,12 @@ Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Fir
 - 同じFirebase Auth UIDでの復元のみ許可。異なるUIDへ移行する機能ではない。
 - パスフレーズを忘れると復号できない。パスフレーズをアプリに保存する仕組みは設けていない。
 - App CI 55/55、Rules Emulator 39/39、Gateway 8/8 pass。実iPhone/実Firebase環境は未確認。
+
+
+## 2026-12-23 role-separated administrator site update
+
+- The administrator site is the intended management entrypoint; do not create a teacher account just to bootstrap Raimei.
+- Legacy `light_admins/{uid}` role mapping is explicit: missing role / `developer` / `system_admin` = System Admin; enabled `teacher` = club-only manager; disabled/unknown role = denied.
+- Teacher role cannot receive System Admin through a stale `system_admins/{uid}` grant. Rules and the standalone management adapter both enforce this precedence.
+- Teacher view is limited to the two club-operations cards; developer-only private-data, AI/provider, and technical panels are hidden and not loaded on teacher login. Client visibility is not a security boundary; exact existing Firestore Rules still need review and Emulator verification before release.
+- No account was created, no Firebase documents changed, no Rules deployed, and no real operation/pilot/iPhone test has occurred.
