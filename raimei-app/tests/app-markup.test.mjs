@@ -142,5 +142,5 @@ test("home dashboard describes implemented features and current policy without s
   assert.match(html, /初代バンマスの決定方法は未確定/);
   assert.match(html, /部活全体の年表は未実装/);
   assert.match(html, /Google Sheetsとの自動同期は未実装/);
-  assert.doesNotMatch(html, /AIチャット移植予定|記憶基盤の設計中|<small>未移植<\\/small>|結成メンバーの投票|順次移植します/);
+  assert.doesNotMatch(html, /AIチャット移植予定|記憶基盤の設計中|<small>未移植|結成メンバーの投票|順次移植します/);
 });
