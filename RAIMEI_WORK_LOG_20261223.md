@@ -376,3 +376,22 @@ This entry supersedes earlier statements in this file that treated every enabled
 - The exact previously supplied private source is still absent from the current execution workspace and was not found in the inspected prior artifacts/Library. Do not ask the user to re-upload or paste it again, and do not replace it with older Rules.
 - When the already-supplied original becomes available in the private execution workspace at its recorded path, the strict command can run against it. It will stop before Emulator if the path is missing, the content matches the synthetic fixture, or the recorded byte/line metadata differs.
 - PR #4 remains Draft/open/unmerged. No live Firebase Rules/data/Auth/config write, Worker deployment, AI activation, Pages publication, pilot, or iPhone acceptance test occurred.
+
+
+## 2026-12-23 follow-up — command-routing regression tests and final CI confirmation
+
+### Test correction
+- Added two further regression tests to ensure the package script names continue to route exact-private verification to the fail-closed runner and synthetic testing to the explicit synthetic command, and that the compatibility harness retains the private-mode gate.
+- The first run on `de7d062df4794eedc50611a62e8a55dfffe8ed6e` exposed one test-only failure: the static assertion expected a one-line ternary while the actual harness intentionally formats it across multiple lines. The source behavior was correct. The assertion was changed to match the multiline structure; no product code or policy check was weakened.
+
+### Final CI on latest code HEAD `3bfee859595872fa89c371179ab0b6de79b9ae9f`
+- App PR run `51263192956`: **140/140 passed**, `npm run check` succeeded.
+- AI Gateway PR run `51263192943`: **28/28 passed**, `npm run check` succeeded.
+- Firestore Rules Emulator push run `51263182006`: **93/93 passed**, 0 failed.
+- Firestore Rules Emulator PR run `51263193028`: **93/93 passed**, 0 failed.
+- The 93 Rules tests include the synthetic-fixture compatibility coverage and seven private-source/command-routing guard tests. Public CI intentionally uses the synthetic legacy fixture + overlay; it still does **not** claim to load or validate the exact private 2026-12-22 Rules source.
+
+### Status and handoff
+- The branch code and test suite are green on `3bfee859595872fa89c371179ab0b6de79b9ae9f`. Documentation/PR description are being aligned to this checkpoint.
+- The original private Rules export remains unavailable in the current execution workspace. Its already recorded historical location and metadata are retained; do not ask the user to paste or upload it again. The strict local command is ready to consume the already-supplied original when that copy is accessible and will fail closed on missing/stale/mismatched input.
+- PR #4 remains Draft/open/unmerged. No production Firebase changes, Rules deployment, Worker deployment, AI activation, Pages deployment, pilot, or iPhone acceptance test occurred.
