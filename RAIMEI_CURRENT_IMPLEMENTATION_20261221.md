@@ -250,3 +250,22 @@ This entry supersedes earlier statements in this file that treated every enabled
 ### Boundaries
 - No live Firebase Rules publish, Firestore/Auth/config write, Worker deployment, AI activation, GitHub Pages deployment, merge, pilot, real operation or iPhone acceptance test occurred. PR #4 remains Draft/open/unmerged.
 - No existing `light_history` data was moved, rewritten, deleted or exposed through the new Raimei path.
+
+
+## 2026-12-23 follow-up — preserve club-history validity in both views
+
+### Audit finding and change
+- The club-history schema already stored a `validity` field (`current`, `historical`, `both`), but neither the student PWA timeline nor the manager archive list displayed it.
+- Added shared `describeClubHistoryRecord()` label mapping in `raimei-app/src/club-history-schema.js`.
+- Both student and manager views now display the category, certainty, and validity label; the manager view continues to show the source.
+- Added schema-level mapping/fallback tests and a markup regression test covering both views.
+
+### Verification on latest code HEAD `ee4b57238e29f824235554680642c0dd5eb8f647`
+- App PR run `51247714429`: **140 passed, 0 failed**; `npm run check` succeeded. Matching push run `51247707150` also succeeded.
+- AI Gateway PR run `51247714416`: **28 passed, 0 failed**; `npm run check` succeeded.
+- Firestore Rules Emulator PR run `51247714395`: **86 passed, 0 failed**. This remains fresh Rules + synthetic existing-project fixture/overlay coverage, not the exact private December 22 production Rules source.
+- The first UI-test run on `a0f85e6` exposed a mismatch in the new admin-page test's regular expression; the actual rendering code already contained the validity label. The assertion was corrected in `ee4b572`; all three PR workflows then passed.
+
+### Boundaries
+- No Firebase Rules publish or Firestore/Auth/config write; no Cloudflare Worker deployment, AI activation, GitHub Pages deployment, merge, pilot, real operation, or iPhone acceptance test.
+- PR #4 remains Draft/open/unmerged. Legacy `light_history` records remain untouched.
