@@ -11,6 +11,14 @@ import { createBandEventRecord } from "./event-schema.js";
 
 const DEFAULT_CLUB_ID = "light-music-club";
 
+export function normalizeLegacyAdministratorRole(data) {
+  if (!data || data.enabled !== true) return null;
+  if (!Object.prototype.hasOwnProperty.call(data, "role")) return "system_admin";
+  if (["system_admin", "developer"].includes(data.role)) return "system_admin";
+  if (data.role === "teacher") return "teacher";
+  return null;
+}
+
 function requireManagerApis(deps) {
   for (const key of ["db", "auth", "doc", "getDoc"]) {
     if (!deps?.[key]) throw new Error("RAIMEI_ADMIN_DEPENDENCY_MISSING:" + key);
@@ -33,9 +41,9 @@ export async function assertRaimeiAdminSiteManager(deps) {
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
   const legacyAdmin = legacyAdminSnapshot.exists() ? legacyAdminSnapshot.data() : null;
   const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
-  const hasLegacySystemAdminGrant = legacyAdmin?.enabled === true &&
-    (!Object.hasOwn(legacyAdmin, "role") || ["system_admin", "developer"].includes(legacyAdmin.role));
-  const hasLegacyTeacherGrant = legacyAdmin?.enabled === true && legacyAdmin.role === "teacher";
+  const legacyRole = normalizeLegacyAdministratorRole(legacyAdmin);
+  const hasLegacySystemAdminGrant = legacyRole === "system_admin";
+  const hasLegacyTeacherGrant = legacyRole === "teacher";
   const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
 
