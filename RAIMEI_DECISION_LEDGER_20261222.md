@@ -148,3 +148,15 @@ Before editing a feature:
 - The private combined Rules were statically checked and remain outside the public repository. Exact-source Emulator verification is still blocked by the current execution environment (Node 22.16 vs required >=24.12; Firebase CLI absent; npm DNS `EAI_AGAIN`).
 - **New product decision needed:** before club approval, the personal workspace's memory/PDF/backup/history areas are accessible, but opening a new personal conversation enables the composer while the Gateway rejects inference unless the user has active club membership. Decide whether AI conversation itself should be allowed before approval (then revisit the Gateway gate) or remain locked until approval (then align the UI). No change has been made pending user decision.
 - PR #4 remains Draft/open/unmerged. Firebase/Worker/AI/Pages production actions remain untouched.
+
+
+## 2026-12-23 user decision — AI chat requires club approval
+
+- The user selected policy B: **Light/Oto AI conversations are available only after active club membership is approved.**
+- Before approval, the personal workspace remains available for private PDFs, memories, backups, and conversation-history viewing. Existing conversations remain read-only; creating new AI conversations, sending messages, and retrying assistant replies are locked.
+- `canUseAiChat({ membershipStatus })` in `raimei-app/src/access-policy.js` defines the gate. App UI and event handlers enforce it; the Gateway continues to require active club membership as a server-side authorization check.
+- Opening a conversation before approval does not queue an unfinished user message for AI retry.
+- UI notice explains the restriction; Service Worker shell cache was bumped from v10 to v11.
+- App CI for code commit `284c9dff6c6566471dbb0bce17dba1eaa523d478`, run `51219608356`: **98/98 tests pass, 0 fail**, and `npm run check` passes.
+- First App CI run `51219474938` exposed a missing membership guard in pending-reply recovery; it was fixed before the passing run. No unresolved App test failures remain at this checkpoint.
+- This policy decision is unrelated to the future physical Light Driver / Denkyaku-inspired concept. No hardware or standalone Light/Oto architecture was introduced. Light and Oto names remain provisional.
