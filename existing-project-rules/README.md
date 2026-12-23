@@ -54,3 +54,12 @@ Until then, no live Rules have been changed. If a Rules test cannot be run again
 - The private user-supplied base Rules plus latest overlay were regenerated outside the public repository and passed static preservation/structure checks. The private source and combined output must not be committed.
 - The exact private combined Rules have **not** passed Firestore Emulator. The current local environment lacks a compatible Node.js >=24.12 and Firebase CLI; npm package retrieval failed. The synthetic fixture CI result must not be represented as an exact-production-Rules test.
 - No Firebase Rules were deployed or changed. The private combined file is not ready to publish; exact-source Emulator verification and user review remain mandatory.
+
+
+## 2026-12-23 final checkpoint (after work-log commit)
+
+- Work log: `RAIMEI_WORK_LOG_20261223.md`.
+- Latest Firestore Rules compatibility test commit: `7fae7f8339b956802a5d197fbf9f730d38dc6997`; GitHub Actions run `51216751822`: **62/62 pass, 0 fail** against the synthetic legacy fixture + current overlay. This includes five new equipment-proposal boundary tests. It is not a test of the exact private published Rules source.
+- The private combined Rules were statically checked and remain outside the public repository. Exact-source Emulator verification is still blocked by the current execution environment (Node 22.16 vs required >=24.12; Firebase CLI absent; npm DNS `EAI_AGAIN`).
+- **New product decision needed:** before club approval, the personal workspace's memory/PDF/backup/history areas are accessible, but opening a new personal conversation enables the composer while the Gateway rejects inference unless the user has active club membership. Decide whether AI conversation itself should be allowed before approval (then revisit the Gateway gate) or remain locked until approval (then align the UI). No change has been made pending user decision.
+- PR #4 remains Draft/open/unmerged. Firebase/Worker/AI/Pages production actions remain untouched.
