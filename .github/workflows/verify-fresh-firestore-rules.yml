@@ -69,5 +69,8 @@ jobs:
             fresh-firebase/package.json
             fresh-firebase/firebase.json
             fresh-firebase/tests/existing-project-compatibility.test.mjs
+            fresh-firebase/tests/admin-provision-policy.test.mjs
+            fresh-firebase/scripts/existing-project-provision-policy.mjs
+            fresh-firebase/scripts/provision-existing-project-admin.mjs
             existing-project-rules/firestore.rules.overlay
             existing-project-rules/compose.mjs
