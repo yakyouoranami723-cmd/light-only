@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "projectFamily": "raimei-fresh",
+  "legacyMigration": false,
+  "collections": {
+    "system": {
+      "documents": ["config", "schema", "bootstrap"],
+      "purpose": "Non-secret app configuration, schema version, and initialization marker"
+    },
+    "system_admins": {
+      "documentId": "Firebase Auth UID",
+      "purpose": "System administrator grants; Admin SDK only"
+    },
+    "users": {
+      "documentId": "Firebase Auth UID",
+      "subcollections": ["preferences", "conversations", "memories", "notifications"],
+      "purpose": "Private account profile and owner-only personal data"
+    },
+    "clubs": {
+      "documentId": "Generated immutable club ID",
+      "subcollections": ["members", "join_requests", "knowledge", "announcements", "timetables", "audit_logs", "bands"],
+      "purpose": "Club-level operations and shared knowledge"
+    },
+    "clubs/{clubId}/bands": {
+      "documentId": "Generated immutable band ID",
+      "subcollections": ["members", "join_requests", "knowledge", "events", "equipment", "troubles", "documents"],
+      "purpose": "Band collaboration, live operations, equipment and incident records"
+    }
+  },
+  "privacyDefaults": {
+    "personalConversation": "owner_only",
+    "personalMemory": "owner_only",
+    "clubKnowledge": "active_club_members_only",
+    "bandKnowledge": "active_band_members_only",
+    "teacherAccessToPersonalContent": false,
+    "relatedScopeEnabled": false,
+    "attachmentsEnabled": false
+  },
+  "identity": {
+    "primaryKey": "Firebase Authentication UID",
+    "passwordStorage": "Firebase Authentication only",
+    "legacyUserKey": false,
+    "birthdayRequired": false
+  },
+  "aiDefaults": {
+    "assistantMode": "auto",
+    "otoMode": "explicit_override",
+    "modelApiKeysInFirestore": false,
+    "clientMayWriteSystemPrompts": false,
+    "paidPlanAutoUpgrade": false
+  }
+}
