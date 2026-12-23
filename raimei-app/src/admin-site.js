@@ -1,3 +1,20 @@
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  where
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { createAnnouncementRecord } from "./announcement-schema.js";
+import { createClubKnowledgeRecord } from "./club-knowledge-schema.js";
+import { normalizeEquipmentCorrectionChanges } from "./equipment-schema.js";
+
 const DEFAULT_CLUB_ID = "light-music-club";
 
 function requireManagerApis(deps) {
@@ -99,4 +116,264 @@ export async function reviewRaimeiAdminJoinRequest(deps, { uid, decision, note =
       });
     }
   });
+}
+
+
+export async function listRaimeiPendingBandRequests(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "band_requests"),
+    deps.where("status", "==", "pending"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function reviewRaimeiBandRequest(deps, { requestId, decision } = {}) {
+  const reviewerUid = await assertRaimeiAdminSiteManager(deps);
+  if (!requestId || !["approved", "rejected"].includes(decision)) {
+    throw new Error("審査内容が不正です。");
+  }
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const requestRef = deps.doc(deps.db, "clubs", clubId, "band_requests", requestId);
+  const bandRef = decision === "approved"
+    ? deps.doc(deps.collection(deps.db, "clubs", clubId, "bands"))
+    : null;
+
+  return deps.runTransaction(deps.db, async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
+      throw new Error("申請は既に処理済みです。一覧を更新してください。");
+    }
+    const request = requestSnapshot.data();
+    let bandId = "";
+    const timestamp = deps.serverTimestamp();
+
+    if (decision === "approved") {
+      const proposed = Array.isArray(request.proposedMemberUids) ? request.proposedMemberUids : [];
+      if (proposed.length < 1 || proposed.length > 10 || !proposed.includes(request.requestedByUid)) {
+        throw new Error("結成メンバーの申請内容が不正です。");
+      }
+      const memberRefs = proposed.map((uid) => deps.doc(deps.db, "clubs", clubId, "members", uid));
+      const memberSnapshots = await Promise.all(memberRefs.map((ref) => transaction.get(ref)));
+      const members = memberSnapshots.map((snapshot, index) => {
+        if (!snapshot.exists() || snapshot.data()?.status !== "active") {
+          throw new Error("結成メンバーに未承認/在籍していないアカウントがあります。申請を差し戻してください。");
+        }
+        return { uid: proposed[index], ...snapshot.data() };
+      });
+
+      bandId = bandRef.id;
+      transaction.set(bandRef, {
+        bandId,
+        name: request.name,
+        description: request.description || "",
+        status: "active",
+        createdByUid: request.requestedByUid,
+        masterUid: null,
+        masterElectionStatus: "pending_policy",
+        sourceRequestId: requestId,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      });
+      for (const member of members) {
+        transaction.set(deps.doc(deps.db, "clubs", clubId, "bands", bandId, "members", member.uid), {
+          uid: member.uid,
+          displayName: member.displayName || "",
+          role: "member",
+          status: "active",
+          createdByUid: reviewerUid,
+          sourceRequestId: requestId,
+          createdAt: timestamp,
+          updatedAt: timestamp
+        });
+      }
+    }
+
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: reviewerUid,
+      reviewedAt: timestamp,
+      updatedAt: timestamp,
+      ...(bandId ? { bandId } : {})
+    });
+    return { bandId };
+  });
+}
+
+export async function listRaimeiBands(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands"),
+    deps.where("status", "==", "active"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function listRaimeiBandJoinRequests(deps, bandId) {
+  await assertRaimeiAdminSiteManager(deps);
+  if (!bandId || typeof bandId !== "string") throw new Error("バンドIDが不正です。");
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "join_requests"),
+    deps.where("status", "==", "pending"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function reviewRaimeiBandJoinRequest(deps, { bandId, requestUid, decision } = {}) {
+  const reviewerUid = await assertRaimeiAdminSiteManager(deps);
+  if (!bandId || !requestUid || !["approved", "rejected"].includes(decision)) {
+    throw new Error("審査内容が不正です。");
+  }
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const requestRef = deps.doc(deps.db, "clubs", clubId, "bands", bandId, "join_requests", requestUid);
+  const bandRef = deps.doc(deps.db, "clubs", clubId, "bands", bandId);
+  const clubMemberRef = deps.doc(deps.db, "clubs", clubId, "members", requestUid);
+  const bandMemberRef = deps.doc(deps.db, "clubs", clubId, "bands", bandId, "members", requestUid);
+
+  await deps.runTransaction(deps.db, async (transaction) => {
+    const [requestSnapshot, bandSnapshot, clubMemberSnapshot, bandMemberSnapshot] = await Promise.all([
+      transaction.get(requestRef),
+      transaction.get(bandRef),
+      transaction.get(clubMemberRef),
+      transaction.get(bandMemberRef)
+    ]);
+    if (!requestSnapshot.exists() || requestSnapshot.data()?.status !== "pending") {
+      throw new Error("加入申請は既に処理済みです。");
+    }
+    if (!bandSnapshot.exists() || bandSnapshot.data()?.status !== "active") {
+      throw new Error("バンドが活動中ではありません。");
+    }
+    if (!clubMemberSnapshot.exists() || clubMemberSnapshot.data()?.status !== "active") {
+      throw new Error("軽音楽部の在籍が確認できません。");
+    }
+    if (decision === "approved" && bandMemberSnapshot.exists()) {
+      throw new Error("既にバンド所属記録があるため、重複登録を停止しました。");
+    }
+    const timestamp = deps.serverTimestamp();
+    if (decision === "approved") {
+      transaction.set(bandMemberRef, {
+        uid: requestUid,
+        displayName: clubMemberSnapshot.data().displayName || "",
+        role: "member",
+        status: "active",
+        createdByUid: reviewerUid,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      });
+    }
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: reviewerUid,
+      reviewedAt: timestamp,
+      updatedAt: timestamp
+    });
+  });
+}
+
+export async function listRaimeiEquipmentCorrectionProposals(deps, bandId, status = "pending") {
+  await assertRaimeiAdminSiteManager(deps);
+  if (!bandId || typeof bandId !== "string") throw new Error("バンドIDが不正です。");
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "bands", bandId, "equipment_proposals"),
+    deps.orderBy("createdAt", "desc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+    .filter((item) => !status || item.status === status);
+}
+
+export async function reviewRaimeiEquipmentCorrectionProposal(deps, { bandId, proposalId, decision } = {}) {
+  const reviewerUid = await assertRaimeiAdminSiteManager(deps);
+  if (!bandId || !proposalId || !["approved", "rejected"].includes(decision)) {
+    throw new Error("審査内容が不正です。");
+  }
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const proposalRef = deps.doc(deps.db, "clubs", clubId, "bands", bandId, "equipment_proposals", proposalId);
+  await deps.runTransaction(deps.db, async (transaction) => {
+    const proposalSnapshot = await transaction.get(proposalRef);
+    if (!proposalSnapshot.exists() || proposalSnapshot.data()?.status !== "pending") {
+      throw new Error("この修正案は既に処理済みか、存在しません。一覧を更新してください。");
+    }
+    const proposal = proposalSnapshot.data();
+    const equipmentRef = deps.doc(deps.db, "clubs", clubId, "bands", bandId, "equipment", proposal.equipmentId);
+    const equipmentSnapshot = await transaction.get(equipmentRef);
+    if (!equipmentSnapshot.exists()) {
+      throw new Error("対象の機材が削除されたか、見つかりません。修正案は採用できません。");
+    }
+    const timestamp = deps.serverTimestamp();
+    if (decision === "approved") {
+      const changes = normalizeEquipmentCorrectionChanges(proposal.changes);
+      const current = equipmentSnapshot.data();
+      const effectiveChanges = Object.fromEntries(
+        Object.entries(changes).filter(([key, value]) => current[key] !== value)
+      );
+      if (!Object.keys(effectiveChanges).length) {
+        throw new Error("提案内容は現在の機材情報と同じため、採用する変更がありません。");
+      }
+      transaction.update(equipmentRef, {
+        ...effectiveChanges,
+        updatedByUid: reviewerUid,
+        updatedAt: timestamp
+      });
+    }
+    transaction.update(proposalRef, {
+      status: decision,
+      reviewedByUid: reviewerUid,
+      reviewedAt: timestamp,
+      updatedAt: timestamp
+    });
+  });
+}
+
+export async function listRaimeiAnnouncements(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "announcements"),
+    deps.orderBy("createdAt", "desc"),
+    deps.limit ? deps.limit(50) : 50
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function createRaimeiAnnouncement(deps, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createAnnouncementRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "announcements"), {
+    ...record,
+    createdAt: deps.serverTimestamp(),
+    updatedAt: deps.serverTimestamp()
+  });
+  return { id: reference.id, ...record };
+}
+
+export async function listRaimeiClubKnowledge(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDocs(deps.query(
+    deps.collection(deps.db, "clubs", clubId, "knowledge"),
+    deps.orderBy("updatedAt", "desc"),
+    deps.limit ? deps.limit(100) : 100
+  ));
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export async function createRaimeiClubKnowledge(deps, input) {
+  const uid = await assertRaimeiAdminSiteManager(deps);
+  const record = createClubKnowledgeRecord({ uid, ...input });
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const reference = await deps.addDoc(deps.collection(deps.db, "clubs", clubId, "knowledge"), {
+    ...record,
+    createdAt: deps.serverTimestamp(),
+    updatedAt: deps.serverTimestamp()
+  });
+  return { id: reference.id, ...record };
 }
