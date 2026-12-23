@@ -19,8 +19,8 @@ export async function assertRaimeiAdminSiteManager(deps) {
 
   const admin = adminSnapshot.exists() ? adminSnapshot.data() : null;
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
-  const isSystemAdmin = admin?.enabled === true && admin?.role === "system_admin";
-  const isClubManager = member?.status === "active" &&
+  const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
+  const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
 
   if (!isSystemAdmin && !isClubManager) {
