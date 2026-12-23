@@ -1,4 +1,4 @@
-const CACHE_NAME = "raimei-shell-v11";
+const CACHE_NAME = "raimei-shell-v12";
 const CACHEABLE_CDN_HOSTS = new Set(["www.gstatic.com", "cdnjs.cloudflare.com", "esm.run", "cdn.jsdelivr.net"]);
 const SHELL_FILES = [
   "./",
@@ -11,6 +11,7 @@ const SHELL_FILES = [
   "./src/chat-gateway.js",
   "./src/legacy-auth.js",
   "./src/admin-compat.js",
+  "./src/admin-site.js",
   "./src/firebase.js",
   "./src/auth.js",
   "./src/validation.js",
