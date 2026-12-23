@@ -64,6 +64,9 @@ export function planExistingProjectProvision({
 
   requirePasswordAccount(adminAuthUser, adminUid);
 
+  if (legacyAdminDoc?.enabled === true && legacyAdminDoc.role === "teacher" && systemAdminDoc) {
+    fail("LEGACY_TEACHER_CANNOT_HAVE_SYSTEM_ADMIN_RECORD");
+  }
   if (systemAdminDoc && !sameSystemAdmin(systemAdminDoc, adminUid)) {
     fail("EXISTING_SYSTEM_ADMIN_RECORD_CONFLICT");
   }
