@@ -11,7 +11,14 @@ import {
   reviewRaimeiBandJoinRequest,
   reviewRaimeiEquipmentCorrectionProposal,
   createRaimeiClubKnowledge,
-  createRaimeiAnnouncement
+  createRaimeiAnnouncement,
+  createRaimeiBandEquipment,
+  updateRaimeiBandEquipmentStatus,
+  reportRaimeiBandTrouble,
+  updateRaimeiBandTroubleStatuses,
+  listRaimeiBandTroubleUpdates,
+  createRaimeiBandKnowledge,
+  createRaimeiBandEvent
 } from "../src/admin-site.js";
 
 const ADMIN_UID = "system-admin-uid";
@@ -210,7 +217,7 @@ test("missing, already-reviewed, or invalid requests fail closed", async () => {
 });
 
 function makeOperationsHarness({ transactionDocuments = {}, requestList = [] } = {}) {
-  const calls = { queries: [], writes: [], added: [] };
+  const calls = { queries: [], writes: [], added: [], updates: [], batchWrites: [], batchCommits: 0 };
   let nextId = 0;
   const docs = new Map(Object.entries(transactionDocuments));
   const db = { fake: true };
@@ -223,10 +230,17 @@ function makeOperationsHarness({ transactionDocuments = {}, requestList = [] } =
         nextId += 1;
         return { path: args[0].path + "/generated-band-" + nextId, id: "generated-band-" + nextId };
       }
+      if (args[0]?.path) {
+        const path = [args[0].path, ...args.slice(1)].join("/");
+        return { path, id: args.at(-1) };
+      }
       const path = args.slice(1).join("/");
       return { path, id: args.at(-1) };
     },
-    collection: (_db, ...segments) => ({ kind: "collection", path: segments.join("/") }),
+    collection: (_dbOrParent, ...segments) => ({
+      kind: "collection",
+      path: _dbOrParent?.path ? [_dbOrParent.path, ...segments].join("/") : segments.join("/")
+    }),
     getDoc: async (ref) => makeSnapshot(docs.get(ref.path) ?? null),
     getDocs: async (spec) => {
       calls.queries.push(spec);
@@ -241,6 +255,13 @@ function makeOperationsHarness({ transactionDocuments = {}, requestList = [] } =
       calls.added.push({ ref, data });
       return { id: "created-" + (calls.added.length) };
     },
+    updateDoc: async (ref, data) => calls.updates.push({ path: ref.path, data }),
+    writeBatch: () => ({
+      set: (ref, data) => calls.batchWrites.push({ type: "set", path: ref.path, data }),
+      update: (ref, data) => calls.batchWrites.push({ type: "update", path: ref.path, data }),
+      commit: async () => { calls.batchCommits += 1; }
+    }),
+    Timestamp: { fromDate: (date) => ({ date }) },
     runTransaction: async (_db, callback) => {
       const transaction = {
         get: async (ref) => makeSnapshot(docs.get(ref.path) ?? null),
@@ -397,6 +418,84 @@ test("club knowledge and announcements created from the admin site reuse the can
   await assert.rejects(
     createRaimeiAnnouncement(deps, { title: " ", body: "No title", priority: "P9" }),
     /タイトル/
+  );
+});
+
+test("band equipment create and status update reuse the existing equipment schema and allowed states", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  await createRaimeiBandEquipment(deps, "band-1", {
+    name: "Mixer", category: "PA", manufacturer: "Maker", model: "X1", location: "Studio"
+  });
+  assert.equal(calls.added[0].ref.path, "clubs/light-music-club/bands/band-1/equipment");
+  assert.equal(calls.added[0].data.createdByUid, ADMIN_UID);
+  await updateRaimeiBandEquipmentStatus(deps, "band-1", "mixer-1", "maintenance");
+  assert.equal(calls.updates[0].path, "clubs/light-music-club/bands/band-1/equipment/mixer-1");
+  assert.equal(calls.updates[0].data.status, "maintenance");
+  await assert.rejects(
+    updateRaimeiBandEquipmentStatus(deps, "band-1", "mixer-1", "broken"),
+    /機材状態が不正/
+  );
+});
+
+test("trouble reports are written with their initial audit update in one batch", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  await reportRaimeiBandTrouble(deps, "band-1", {
+    title: "No signal", description: "Input is silent", equipmentId: "mixer-1", priority: "P1"
+  });
+  assert.equal(calls.batchCommits, 1);
+  assert.equal(calls.batchWrites.length, 2);
+  assert.equal(calls.batchWrites[0].path, "clubs/light-music-club/bands/band-1/troubles/generated-band-1");
+  assert.equal(calls.batchWrites[0].data.fieldStatus, "open");
+  assert.equal(calls.batchWrites[1].path.endsWith("/updates/generated-band-2"), true);
+  assert.equal(calls.batchWrites[1].data.action, "reported");
+  assert.equal(calls.batchWrites[1].data.actorUid, ADMIN_UID);
+});
+
+test("trouble status changes append an audit update and preserve previous values", async () => {
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club/bands/band-1/troubles/trouble-1": {
+        fieldStatus: "open", investigationStatus: "not_started", title: "No signal"
+      }
+    }
+  });
+  await updateRaimeiBandTroubleStatuses(deps, "band-1", "trouble-1", "temporary_restored", "investigating", "Cable replaced");
+  assert.equal(calls.batchCommits, 1);
+  assert.equal(calls.batchWrites[0].type, "update");
+  assert.equal(calls.batchWrites[0].data.fieldStatus, "temporary_restored");
+  assert.equal(calls.batchWrites[1].data.action, "status_change");
+  assert.equal(calls.batchWrites[1].data.previousFieldStatus, "open");
+  assert.equal(calls.batchWrites[1].data.note, "Cable replaced");
+  await assert.rejects(
+    updateRaimeiBandTroubleStatuses(deps, "band-1", "trouble-1", "invalid", "investigating"),
+    /トラブル状態が不正/
+  );
+});
+
+test("trouble update history is queried in chronological order under the correct band path", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  await listRaimeiBandTroubleUpdates(deps, "band-1", "trouble-1");
+  assert.equal(calls.queries[0].collectionRef.path, "clubs/light-music-club/bands/band-1/troubles/trouble-1/updates");
+  assert.deepEqual(calls.queries[0].constraints[0].args, ["createdAt", "asc"]);
+});
+
+test("band knowledge and event records use their canonical validation and timestamp conversion", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  await createRaimeiBandKnowledge(deps, "band-1", {
+    title: "Gain staging", details: "Set the input level before the fader.",
+    tags: ["PA"], source: "Confirmed during rehearsal", certainty: "confirmed", validity: "current"
+  });
+  await createRaimeiBandEvent(deps, "band-1", {
+    type: "live", title: "Culture festival", occurredAt: "2026-12-20T12:00",
+    location: "Gym", summary: "PA support", source: "Stage manager"
+  });
+  assert.equal(calls.added[0].ref.path, "clubs/light-music-club/bands/band-1/knowledge");
+  assert.equal(calls.added[0].data.createdByUid, ADMIN_UID);
+  assert.equal(calls.added[1].ref.path, "clubs/light-music-club/bands/band-1/events");
+  assert.equal(calls.added[1].data.occurredAt.date instanceof Date, true);
+  await assert.rejects(
+    createRaimeiBandEvent(deps, "band-1", { title: "Missing source", occurredAt: "2026-12-20T12:00" }),
+    /出典/
   );
 });
 
