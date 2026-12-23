@@ -142,3 +142,15 @@ Firebase Web configは空のまま、Worker未デプロイ、AI disabled、PR #4
 - App CI for code commit `284c9dff6c6566471dbb0bce17dba1eaa523d478`, run `51219608356`: **98/98 tests pass, 0 fail**, and `npm run check` passes.
 - First App CI run `51219474938` exposed a missing membership guard in pending-reply recovery; it was fixed before the passing run. No unresolved App test failures remain at this checkpoint.
 - This policy decision is unrelated to the future physical Light Driver / Denkyaku-inspired concept. No hardware or standalone Light/Oto architecture was introduced. Light and Oto names remain provisional.
+
+
+## 2026-12-23 follow-up — membership-gated AI chat and dashboard accuracy
+
+- User confirmed policy B: Light/Oto chat requires active club membership approval. Before approval, personal PDFs, memories, backups, and existing conversation-history viewing remain available; creating a new AI conversation, sending, and retrying replies are locked.
+- The App UI and event handlers enforce this. The Gateway's active-club-member authorization remains in place as the server-side check. Pending reply recovery also requires active membership.
+- Service Worker shell cache is v11. The later dashboard status correction changed `index.html` and tests only, so it did not require another cache version.
+- Reviewed current feature modules against `LEGACY_FEATURE_INVENTORY.md`. Corrected stale dashboard labels for chat, knowledge, equipment, trouble, band operations, and band event records. Removed the superseded founding-member vote claim. No new feature was introduced by this correction.
+- Accurate remaining gaps: AI Gateway not deployed/enabled; automatic memory-candidate extraction/search/suppression/restore incomplete; no photo/camera storage; no club-wide timeline; no automatic Google Sheets sync; voice I/O and 3D avatar not implemented. First-bandmaster policy remains undecided, and new joins to bands without a master remain paused.
+- App CI run `51223696919`, code/test commit `b18004135156c30cd206153f34e9d0e26af9bd4d`: **99/99 passed**, `npm run check` passed. Initial run `51223586498` failed due to a syntax error in a newly added regression-test regex; fixed in the next commit without relaxing its assertions.
+- Gateway remains at its prior **28/28** result; no Gateway source was changed in this pass. Firestore Rules remain **62/62** against the synthetic legacy fixture + overlay, not the exact private Rules source.
+- PR #4 remains Draft/open/unmerged. No Firebase, Worker, Pages, or production changes occurred.
