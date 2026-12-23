@@ -182,6 +182,8 @@ export INITIAL_CLUB_NAME="軽音楽部"
 npm run create:club
 ```
 
+> この後の「新規Firebaseプロジェクト」節は過去の別Project案です。現在の `light-65413` には適用せず、実行しません。初代バンマス投票は旧案で、現行仕様ではありません。既存Projectの正本は `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` と `RAIMEI_WORK_LOG_CURRENT.md` です。
+
 ## 初期DB構造
 - system/config、system/schema、system/bootstrap
 - system_admins/{uid}
@@ -190,7 +192,7 @@ npm run create:club
 - users/{uid}/memories
 - users/{uid}/notifications
 - clubs/{clubId}/members、join_requests、knowledge、announcements、timetables、audit_logs
-- clubs/{clubId}/bands/{bandId}/members、join_requests、bandmaster_votes、knowledge、events、equipment、troubles
+- clubs/{clubId}/bands/{bandId}/members、join_requests、knowledge、events、equipment、troubles。旧案の `bandmaster_votes` は採用せず、Rulesで書込みを許可しない。
 
 最初のドキュメントが書かれるまでは、Firestore Consoleに各空コレクションが表示されないのが正常です。
 
@@ -201,7 +203,7 @@ npm run create:club
 - 個人会話の履歴保存、一覧、タイトル変更、アーカイブ
 - 個人記憶、個人PDF原本の端末内保存/全ページ画像表示/原本書き出し/削除
 - 部活/バンド共有知識、お知らせ、予定、個人通知
-- バンド結成申請、初代バンマス投票、加入申請、機材カルテ、トラブル2軸/監査履歴、活動履歴
+- バンド結成申請、加入申請（初代バンマス方針未決定中は申請/承認を停止）、機材カルテ、トラブル2軸/監査履歴、活動履歴。初代バンマス投票/自動選出は現行仕様に含めない。
 - PBKDF2-SHA-256 + AES-256-GCMによる個人バックアップ（ローカルJSON / Firestore暗号化Vault）、UID一致確認付き復元、read-only会話アーカイブ
 - PWA manifest / service workerのアプリシェルキャッシュ
 
@@ -230,7 +232,7 @@ Rules Emulatorの成功はテスト用demo Projectでの検証であり、実Fir
 - Vaultのメタデータ（日時、サイズ、暗号方式、分割数）は保存される。
 - 同じFirebase Auth UIDでの復元のみ許可。異なるUIDへ移行する機能ではない。
 - パスフレーズを忘れると復号できない。パスフレーズをアプリに保存する仕組みは設けていない。
-- App CI 55/55、Rules Emulator 39/39、Gateway 8/8 pass。実iPhone/実Firebase環境は未確認。
+- 55/39/8件は2026-12-14時点の歴史的テスト数。現行ブランチの最新テスト数は `RAIMEI_WORK_LOG_CURRENT.md` を参照。Emulatorのsynthetic fixture合格は実Firebase運用実績ではない。
 
 
 ## 2026-12-23 role-separated administrator site update

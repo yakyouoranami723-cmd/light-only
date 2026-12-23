@@ -177,11 +177,11 @@ Before editing a feature:
 
 - A dedicated non-destructive Admin SDK procedure was added for existing project `light-65413`. It is separate from the historical fresh-project bootstrap scripts, which continue to reject `light-65413`.
 - Initial System Admin can only be provisioned if their UID is an enabled Email/Password Auth user and an existing `light_admins/{uid}` grant has `enabled: true` (or a matching valid `system_admins/{uid}` already exists).
-- Initial Teacher must be an enabled Email/Password Auth user with an existing owner profile in `users/{uid}`. The script does not create Auth accounts or profiles.
-- The script is dry-run by default. With an explicit apply token it performs a single create-only Firestore transaction for missing system-admin, initial club (only if absent), and teacher-membership documents. It never updates/deletes existing docs, never touches legacy `light_*` records, and refuses to promote an existing member or reactivate an inactive club.
+- Teacher Auth user, `users/{uid}` profile, and teacher membership are not prerequisites for the existing admin site and are not created by the optional normalizer.
+- The optional normalizer is dry-run by default and only creates missing System Admin / club-root documents for the existing authorized System Admin identity. It is not required for normal administrator-site use and does not update/delete existing docs or touch legacy `light_*` records.
 - Added 10 pure planner policy tests. Rules workflow run `51227539766`: **72/72 combined tests passed** (62 Emulator Rules assertions using the synthetic fixture + 10 pure provisioning policy tests). Local Node 22.16 run also passed 10/10 policy tests; syntax checks for both scripts passed.
 - A separate `test:existing-project:emulator` command now accepts `RAIMEI_LEGACY_RULES_PATH` to test the exact private Rules source + current overlay with synthetic data. It does not contact or deploy to production. The command is documented but has not been executed against the private source in this runtime.
-- No real UIDs were looked up or changed and no Auth/Firestore data or settings were modified. Preparing an actual dry-run requires an authorized operator to choose the existing enabled legacy-admin UID and an already registered Teacher UID/profile; values need not be pasted into chat.
+- No real UIDs were looked up or changed and no Auth/Firestore data or settings were modified. A future optional dry-run requires only the existing authorized System Admin UID; no teacher UID/profile is needed or assumed.
 
 
 ## 2026-12-23 user correction — no operation or pilot has ever occurred; no teacher account prerequisite
