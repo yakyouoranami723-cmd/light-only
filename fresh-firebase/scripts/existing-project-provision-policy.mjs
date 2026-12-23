@@ -39,8 +39,10 @@ function sameClub(data) {
  * in the existing light-65413 project.
  *
  * The existing administrator site supplies the admin Auth identity and
- * enabled legacy light_admins grant. A separate teacher Auth account or
- * teacher membership is not required or created.
+ * enabled legacy light_admins grant. Only a role-less developer grant or
+ * explicit system_admin role is eligible for normalization; role=teacher is
+ * never promoted to System Admin. No teacher Auth account or membership is
+ * required or created.
  *
  * Pass the Firebase Admin SDK serverTimestamp sentinel as serverTimestamp.
  */
