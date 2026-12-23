@@ -102,5 +102,6 @@ test("compatibility test harness has an explicit fail-closed private-source bran
   );
   assert.match(harness, /process\.env\.RAIMEI_REQUIRE_PRIVATE_BASE === "1"/);
   assert.match(harness, /await loadPrivateLegacyRulesInput\(/);
-  assert.match(harness, /providedLegacyRulesPath \? path\.resolve\(providedLegacyRulesPath\) : syntheticLegacyRulesPath/);
+  assert.match(harness, /privateLegacyRulesInput = privateBaseRequired[\s\S]*?await loadPrivateLegacyRulesInput\(/);
+  assert.match(harness, /privateLegacyRulesInput\?\.path \?\? \(providedLegacyRulesPath[\s\S]*?: syntheticLegacyRulesPath\)/);
 });
