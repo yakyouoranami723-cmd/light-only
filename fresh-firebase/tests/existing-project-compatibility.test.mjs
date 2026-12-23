@@ -51,6 +51,7 @@ beforeEach(async () => {
     const db = context.firestore();
     await setDoc(doc(db, "light_admins/legacy-admin-uid"), { enabled: true });
     await setDoc(doc(db, "light_admins/legacy-teacher-admin-uid"), { enabled: true, role: "teacher" });
+    await setDoc(doc(db, "light_admins/legacy-developer-admin-uid"), { enabled: true, role: "developer" });
     await setDoc(doc(db, "light_admins/disabled-admin-uid"), { enabled: false });
 
     await setDoc(doc(db, "light_users/legacy-user-key"), {
@@ -130,6 +131,11 @@ test("composer retains the legacy catch-all and inserts only additive paths", ()
   assert.equal(combinedRules.indexOf("match /{document=**}", combinedLegacyCatchAll + 1), -1);
   assert.match(combinedRules, /function isAdmin\(\)/);
   assert.match(combinedRules, /function raimeiSystemAdmin\(\)/);
+});
+
+test("legacy developer grants retain system administrator access", async () => {
+  const developer = env.authenticatedContext("legacy-developer-admin-uid").firestore();
+  await assertSucceeds(getDocs(collection(developer, "system_admins")));
 });
 
 test("legacy teacher grants are club managers, not system administrators", async () => {
