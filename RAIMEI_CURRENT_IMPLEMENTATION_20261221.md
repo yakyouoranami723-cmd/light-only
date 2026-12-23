@@ -1,6 +1,14 @@
 # ライメイ現行実装ステータス（2026-12-22）
 
-> この文書を、過去の作業メモより優先する現行方針・実装状況として扱う。これは開発ブランチ上の状態であり、本番デプロイ済みを意味しない。
+> この文書は開発ブランチ上の実装記録であり、本番デプロイ済みを意味しない。過去の日付入りtest countや進捗は履歴として扱い、最新状態は次のスナップショットと末尾の訂正を参照する。
+
+> **最新スナップショット（2026-12-23）**：日付の古い以下の記録は履歴。現行判断はこのスナップショット、末尾の最終訂正、現在の開発ブランチを優先する。コードHEAD `1252fa689f1f1d0ec70b0b2ddef8368cd8a15b68`。PR #4はDraft/open/unmerged。App **129/129 PASS**、Gateway **28/28 PASS**、Rules Emulator **84/84 PASS**（synthetic legacy fixture + overlay）。実運用・学校/部内試用・iPhone実機受入テストは未実施。Firebase本番データ/Rules/config、Worker、AI、Pagesは未変更。
+>
+> 今回のRules検証では、初代バンマス方針がpendingの残存加入申請を承認できないこと、空の `masterUid` では加入申請を作れないことを、fresh Rulesと既存Project overlay双方で追加テストした。初代バンマスの選び方・投票・任命方式は未決定のまま。方式を追加していない。
+>
+> ユーザー提供の現行Rules全文は以前受領し、過去ログに非公開作業領域の保存先が記録されているが、現在の実行環境に原文バイト列は未マウント。84件のテストはその原文全文のEmulator合格を意味しない。古い2026-11試運転Rulesを代用しない。
+>
+> 管理は既存root `admin.html` を入口とする。先生用Authアカウント・プロフィール・membershipの既存を前提にしない。開発ブランチ上のRules書換え許可とFirebase本番Rules公開は別扱い。
 
 ## 現在の確定方針
 - AIの標準モデルは Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`。問題が具体的に発生するまではモデル比較を再開しない。
@@ -76,7 +84,7 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - 時間割は先生管理Google Sheetsを正本とし、アプリの登録/編集UIと書き込みAPIを削除。Firestore側もread-only mirrorに固定。
 - Club membershipの承認は `runTransaction` へ変更。既存member docがあれば上書きせず停止し、join request approvalとmembership作成を同一transactionで確定する。
 - バンド結成は承認済み `band_requests` とバンド本体・初期メンバーを同じtransactionで紐付ける。バンド加入も申請とmember作成を同じtransactionにし、既存membershipの上書きを禁止。
-- 初代バンマスの決め方は2026-11-22監査で未決定。以前の「メンバー投票→先生が最多得票者を確定」はコードに存在した仮案で、ユーザー承認済み仕様ではない。投票UI/関数/Rulesの昇格許可を無効化し、新バンドは `masterElectionStatus: pending_policy` で作成。決定まで新規バンド加入を停止する。既存の正式なmasterによる加入承認は引き続き可能。
+- 初代バンマスの決め方は未決定。以前の「メンバー投票→先生が最多得票者を確定」は未承認の仮案で、投票UI/関数/Rulesの昇格許可は無効。新バンドは `masterUid: null` / `masterElectionStatus: "pending_policy"` で作成する。決定方法が確定するまでは新規加入申請と残存pending申請の承認を停止し、却下のみ可能にする。投票・自動選出・自動任命は実装しない。
 - バンド結成申請を誰が起案できるかも未確定。現行の「active club memberが起案し、managerが承認」は暫定扱い。役割や募集窓口の決定と混同しない。
 - 現行Rules全文（ユーザー提供）はrepo外に保持。最新overlayを反映した合成ファイル `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules` を作成。
 - 合成Rulesは **1,122行 / 60,907 bytes**。既存Rulesの本文はoverlay挿入部を除いてbyte-for-byte一致。旧 `light_*` match 26個、helper群、末尾catch-all denyを維持。新Rulesはcatch-allの直前へ挿入。
@@ -160,11 +168,11 @@ Firebase Web configは空のまま、Worker未デプロイ、AI disabled、PR #4
 
 - A dedicated non-destructive Admin SDK procedure was added for existing project `light-65413`. It is separate from the historical fresh-project bootstrap scripts, which continue to reject `light-65413`.
 - Initial System Admin can only be provisioned if their UID is an enabled Email/Password Auth user and an existing `light_admins/{uid}` grant has `enabled: true` (or a matching valid `system_admins/{uid}` already exists).
-- Initial Teacher must be an enabled Email/Password Auth user with an existing owner profile in `users/{uid}`. The script does not create Auth accounts or profiles.
-- The script is dry-run by default. With an explicit apply token it performs a single create-only Firestore transaction for missing system-admin, initial club (only if absent), and teacher-membership documents. It never updates/deletes existing docs, never touches legacy `light_*` records, and refuses to promote an existing member or reactivate an inactive club.
+- Teacher Auth user / profile / membership are not prerequisites and are not created by this script.
+- The optional normalizer is dry-run by default and only creates missing Raimei System Admin / club-root documents for the existing authorized System Admin identity. It is not required for using the existing admin site and never updates/deletes existing docs or touches legacy `light_*` records.
 - Added 10 pure planner policy tests. Rules workflow run `51227539766`: **72/72 combined tests passed** (62 Emulator Rules assertions using the synthetic fixture + 10 pure provisioning policy tests). Local Node 22.16 run also passed 10/10 policy tests; syntax checks for both scripts passed.
 - A separate `test:existing-project:emulator` command now accepts `RAIMEI_LEGACY_RULES_PATH` to test the exact private Rules source + current overlay with synthetic data. It does not contact or deploy to production. The command is documented but has not been executed against the private source in this runtime.
-- No real UIDs were looked up or changed and no Auth/Firestore data or settings were modified. Preparing an actual dry-run requires an authorized operator to choose the existing enabled legacy-admin UID and an already registered Teacher UID/profile; values need not be pasted into chat.
+- No real UIDs were looked up or changed and no Auth/Firestore data or settings were modified. A future optional dry-run requires only the existing authorized System Admin UID; no teacher UID/profile is needed or assumed.
 
 
 ## 2026-12-23 user correction — no operation or pilot has ever occurred; no teacher account prerequisite
@@ -176,7 +184,7 @@ This section supersedes the earlier provisioning notes in this file where they r
 - Initial administrative work is handled through the existing administrator website / authorized system-admin identity. Do not create a separate teacher account or teacher membership just to bootstrap management.
 - The existing-project Admin SDK provision policy has now been corrected. It only considers the existing authorized Admin Auth identity, its enabled legacy `light_admins/{uid}` grant, the normalized `system_admins/{uid}` document, and the `clubs/light-music-club` root. It no longer asks for or creates a teacher Auth user, profile, or membership.
 - The Admin SDK script remains dry-run by default and create-only. It has not been run against Firebase. No UID has been supplied or looked up; no Auth/Firestore write or deployment has occurred.
-- Important UI distinction found during review: the repository-root `admin.html` is the existing legacy Light OS administrator site and still targets `light_*` collections. It does not yet query or manage the new `clubs/*` schema. The new Raimei app currently contains the new-schema join-request manager, but its workspace visibility is profile-gated. Do not claim the old site already manages the new schema. This mismatch is a development item to resolve without requiring a teacher account.
+- This describes an earlier checkpoint only and is superseded by the 2026-12-23 integration: repository-root `admin.html` now includes the new Raimei `clubs/*` management workflows in addition to legacy `light_*` controls. The existing administrator login is used; no teacher Auth account is required to bootstrap or use the developer/System Admin view.
 - Current PR remains Draft/open/unmerged. Firebase Rules/data/config, Worker, AI, Pages and production services remain untouched.
 
 
@@ -187,9 +195,9 @@ This section supersedes the earlier provisioning notes in this file where they r
 - Added `raimei-app/src/admin-site.js` as a dependency-injected manager adapter. It accepts only a matching enabled `system_admins/{uid}` record or an active `teacher/club_admin` membership. The sign-in session for the current root admin site is separately gated by its existing legacy `light_admins` check.
 - Approval reuses the same server-side-validated atomic transaction pattern: pending request is read with the target membership; a pre-existing membership stops processing; request review metadata and member creation are written together. Rejection only updates the request. No membership is overwritten or deleted.
 - Added seven unit tests for role gating, pending-only listing, atomic approve, existing-membership conflict, rejection, and stale/invalid request rejection; two more markup/syntax tests cover the root admin page wiring.
-- The new module is in the app syntax-check list and PWA shell v12. The root admin HTML module script has a dedicated syntax test.
+- The new module is in the app syntax-check list and PWA shell. The latest shell cache is v20; the root admin HTML module script has dedicated syntax tests.
 - This does not imply production deployment or trial operation. No real Firebase data is read/written by the new card in this development run, no teacher account was created, and no actual pilot or iPhone acceptance test has occurred.
-- The older app-side admin area remains available for member/teacher workflows subject to its current profile/workspace access; the standalone site card currently adds the new-schema join-request workflow only. It is not yet a complete migration of every teacher-facing management function.
+- The later root `admin.html` integration adds the new Raimei management workflows listed in the final correction. This historical join-queue-only status is no longer current.
 
 
 ## 2026-12-23 latest correction — use the existing administrator site; no teacher account, no prior pilot
@@ -219,6 +227,6 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Teacher access is limited to club operations. The existing admin site has 16 developer/System Admin panels hidden from teachers and 2 club-manager panels visible to teachers. Teacher login skips all old private-data, personal-memory, AI/provider, and technical-settings loads. The two new panels connect already-approved product flows: club applications/roster; band formation and join applications; equipment register/status/correction review; trouble records/status/history; band knowledge and activity log; club knowledge and announcements; read-only timetable mirror.
 - The existing data validators, append-only provenance, audit updates, and atomic approval transactions are reused; no new voting or automatic first-bandmaster selection was introduced. New bands keep `masterUid: null` and `masterElectionStatus: "pending_policy"`. Band join stays subject to the existing unresolved bandmaster policy.
 - Teacher is not a System Admin. The Rules overlay, synthetic legacy fixture, admin-site adapter and optional provisioning script now preserve that separation. The optional Admin SDK normalizer rejects teacher grants and is not required for using the existing admin website.
-- Latest checked branch HEAD: `3fe683b25b75cbb23b0f75d4542258c838cf4447`. CI on that exact commit: App **127/127 PASS** (including syntax checks); AI Gateway **28/28 PASS**; Firestore Rules Emulator **80/80 PASS**.
+- Historical checkpoint `3fe683...` passed App 127/127, Gateway 28/28, Rules 80/80. Later results are recorded in this document's opening snapshot and `RAIMEI_WORK_LOG_CURRENT.md`; do not treat this historical test count as current.
 - The 80 Rules tests run against the synthetic legacy fixture plus the new overlay. They are **not** a test of the user's exact private, currently deployed Firestore Rules source. The exact latest Rules file is still required for a source-preserving composition, legacy privacy review, and Emulator validation before release. This is a blocker for release, not a request for any account detail.
 - No Firestore Rules deployment, Firebase Auth or document write, Cloudflare Worker deployment, AI activation, Pages deployment, PR merge, live operation or club trial occurred. PR #4 remains Draft/open/unmerged. No changes have been made to live Firebase data/configuration.
