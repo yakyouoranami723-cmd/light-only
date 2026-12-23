@@ -93,3 +93,10 @@
 - Added access-policy and app-markup tests for the new boundary.
 - Latest commit at this checkpoint: `d299c8b59c744cfa44f90f8b1862aeaae72ad9b7`.
 - App CI run `51219474938` was queued when this checkpoint was written; final result must be appended after reading the test log/results.
+
+
+### Follow-up fix discovered by App CI
+- First App CI run `51219474938` failed at the new read-only-history assertion: the resume path still queued an unfinished user message for an AI retry even while club membership was inactive.
+- Corrected `raimei-app/src/app.js` so recovery of a pending AI reply also requires `hasActiveClubMembership`. Before approval, existing conversation history can still open, but an unfinished message is not queued for AI retry.
+- Fix commit: `284c9dff6c6566471dbb0bce17dba1eaa523d478`.
+- Retry App CI run `51219608356` was in progress at this checkpoint. Append its final test count and syntax-check result after completion.
