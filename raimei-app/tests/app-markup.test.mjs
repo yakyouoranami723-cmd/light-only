@@ -123,9 +123,9 @@ test("AI chat creation and composer are gated by active club membership", () => 
   assert.match(app, /hasActiveClubMembership: false/);
   assert.match(app, /canUseAiChat\(\{ membershipStatus: membership\?\.status \|\| null \}\)/);
   assert.match(app, /if \(!appState\.hasActiveClubMembership\)/);
-  assert.match(app, /$("new-conversation")\.disabled = !hasClubAccess/);
-  assert.match(app, /$("message-input")\.disabled = !canSend/);
-  assert.match(app, /$("retry-ai")\.disabled = !hasClubAccess/);
+  assert.match(app, /\$\("new-conversation"\)\.disabled = !hasClubAccess/);
+  assert.match(app, /\$\("message-input"\)\.disabled = !canSend/);
+  assert.match(app, /\$\("retry-ai"\)\.disabled = !hasClubAccess/);
 });
 
 test("pre-approval account can retain personal conversation history as read-only", () => {
