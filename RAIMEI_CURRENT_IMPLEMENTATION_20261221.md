@@ -121,3 +121,12 @@ Firebase Web configは空のまま、Worker未デプロイ、AI disabled、PR #4
 - The exact private base + current overlay have **not** been run through Firestore Emulator. This execution environment has Node.js 22.16 while the repo requires Node >=24.12, has no Firebase CLI installed, and npm package retrieval failed with DNS `EAI_AGAIN`. Do not describe the exact private Rules as Emulator-verified or publish this output.
 - No Firebase Console Rules/data/config changes, no Worker deploy, no AI activation, no Pages deploy, no PR merge, and no real member data transmission occurred.
 - Remaining gates: exact-source Emulator verification; trusted initial admin/teacher provisioning; final first-bandmaster selection policy (still undecided); provider/minor/privacy/school requirements; then user-led Console review and iPhone acceptance testing.
+
+
+## 2026-12-23 final checkpoint (after work-log commit)
+
+- Work log: `RAIMEI_WORK_LOG_20261223.md`.
+- Latest Firestore Rules compatibility test commit: `7fae7f8339b956802a5d197fbf9f730d38dc6997`; GitHub Actions run `51216751822`: **62/62 pass, 0 fail** against the synthetic legacy fixture + current overlay. This includes five new equipment-proposal boundary tests. It is not a test of the exact private published Rules source.
+- The private combined Rules were statically checked and remain outside the public repository. Exact-source Emulator verification is still blocked by the current execution environment (Node 22.16 vs required >=24.12; Firebase CLI absent; npm DNS `EAI_AGAIN`).
+- **New product decision needed:** before club approval, the personal workspace's memory/PDF/backup/history areas are accessible, but opening a new personal conversation enables the composer while the Gateway rejects inference unless the user has active club membership. Decide whether AI conversation itself should be allowed before approval (then revisit the Gateway gate) or remain locked until approval (then align the UI). No change has been made pending user decision.
+- PR #4 remains Draft/open/unmerged. Firebase/Worker/AI/Pages production actions remain untouched.
