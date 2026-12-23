@@ -240,3 +240,33 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Latest checked branch HEAD: `3fe683b25b75cbb23b0f75d4542258c838cf4447`. CI on that exact commit: App **127/127 PASS** (including syntax checks); AI Gateway **28/28 PASS**; Firestore Rules Emulator **80/80 PASS**.
 - The 80 Rules tests run against the synthetic legacy fixture plus the new overlay. They are **not** a test of the user's exact private, currently deployed Firestore Rules source. The exact latest Rules file is still required for a source-preserving composition, legacy privacy review, and Emulator validation before release. This is a blocker for release, not a request for any account detail.
 - No Firestore Rules deployment, Firebase Auth or document write, Cloudflare Worker deployment, AI activation, Pages deployment, PR merge, live operation or club trial occurred. PR #4 remains Draft/open/unmerged. No changes have been made to live Firebase data/configuration.
+
+
+## 2026-12-23 continuation — pending first-bandmaster policy enforced on join approvals
+
+### Audit finding
+- Band formation intentionally leaves `masterUid: null` and `masterElectionStatus: "pending_policy"` until the first-bandmaster method is decided.
+- Student-side join requests were already disabled until the bandmaster policy is resolved, and Rules already rejected creation of new join requests in that state.
+- Audit found a stale/pending join request could still be approved by a club manager / System Admin through the review path. The Rules approval branch, student-side manager actions, root `admin.html` manager queue, and both application service handlers did not all enforce the same state.
+- This was a consistency/security defect fix, not a new feature or a decision about how the first bandmaster is chosen.
+
+### Changes
+- `existing-project-rules/firestore.rules.overlay`: an approval now requires `masterElectionStatus == 'elected'` and a non-empty string `masterUid`. Rejection remains available while the policy is pending.
+- `raimei-app/src/admin-site.js` and `raimei-app/src/bands.js`: both review handlers reject an approval until the policy is resolved.
+- `raimei-app/src/app.js` and root `admin.html`: hide the approval action while pending, keep rejection available, and show the reason when a pending queue exists.
+- Added a Rules Emulator regression using an active club applicant and a stale pending request: approval batch is denied; rejection succeeds; no band membership is created.
+- Added application-handler and UI regression tests.
+- Bumped the Service Worker shell cache from v19 to v20.
+- No voting, election, appointment, or automatic first-master flow was added.
+
+### Verification on code HEAD `1c23fce2de1897504d75ec9047d87f1db1814de8`
+- App: **129/129 pass**, syntax check succeeds. Runs: push `51239472210`, PR `51239478960`.
+- AI Gateway: **28/28 pass**. PR run `51239478948`.
+- Firestore Rules Emulator: **81/81 pass**, including the new stale-approval regression. Runs: push `51239472217`, PR `51239478963`.
+- Duplicate push and PR-triggered workflows for this same HEAD both completed successfully.
+
+### Boundaries and remaining work
+- The Firestore suite still uses the synthetic legacy fixture plus additive overlay. It is not the exact private currently-deployed Rules source from the earlier work session.
+- The historical work log records the exact private source and combined output paths outside the public repository. The current runtime no longer has those file bytes mounted; do not substitute the older November trial Rules and do not ask the user to reattach before trying recovery from saved work areas/logs again.
+- No Firebase Rules deployment, live Firebase data/configuration write, Worker deployment, AI activation, Pages deployment, PR merge, school pilot, real operation, or iPhone physical-device acceptance test occurred.
+- PR #4 remains Draft/open/unmerged.
