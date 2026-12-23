@@ -292,3 +292,23 @@ This entry supersedes earlier statements in this file that treated every enabled
 ### Boundaries
 - The 84 CI tests use the synthetic legacy fixture plus overlay, not the user's exact private, currently deployed Rules source. A fresh runtime check confirmed that the historical private source/combined output files are not mounted in `/mnt/data`; conversation-file listing is empty and Library search surfaced only older November test Rules. The old Rules must not be substituted. Continue trying to recover the exact December 22 source from the recorded private work area before asking the user; do not ask for re-upload now.
 - No Firebase Console Rules publish, live data/config write, Worker deploy, AI activation, Pages deploy, PR merge, real operation, school/club trial, or iPhone acceptance test occurred. PR #4 remains Draft/open/unmerged.
+
+
+## 2026-12-23 implementation — club-wide history / timeline
+
+### Delivered on code HEAD `47010f15e5b24ab6c4562395fec668062333db0b`
+- Added a separate UID-first `clubs/{clubId}/history/{historyId}` collection. It is separate from the preserved legacy `light_history` collection and from band-level `bands/{bandId}/events`.
+- Existing root `admin.html` is the publisher: the existing authenticated System Admin / club-manager role can append official records with event date, type, title, detail, source, certainty, validity, tags and an optional related band ID.
+- Active club members can see the read-only, newest-first timeline in the student PWA. Firestore Rules deny member publishing, all edits and all deletes. The archive is append-only.
+- Individual chats and personal photos are not copied or promoted into shared history automatically. Timetable/Google Sheets remains a separate future-schedule source of truth.
+- Added schema validation, root admin form/list, student read-only feed, PWA cache v21 and source syntax checking.
+
+### CI on this exact code HEAD
+- App foundation: **138 passed, 0 failed**; push run `51246101279`, PR run `51246109306`. The `npm run check` step also succeeded.
+- AI Gateway: **28 passed, 0 failed**; PR run `51246109219`.
+- Firestore Rules Emulator: **86 passed, 0 failed**; push run `51246101283`, PR run `51246109235`.
+- The Rules suite includes both fresh-project Rules and the existing-project additive overlay using the synthetic legacy fixture. It does **not** mean the exact private December 22 production Rules text was tested.
+
+### Boundaries
+- No live Firebase Rules publish, Firestore/Auth/config write, Worker deployment, AI activation, GitHub Pages deployment, merge, pilot, real operation or iPhone acceptance test occurred. PR #4 remains Draft/open/unmerged.
+- No existing `light_history` data was moved, rewritten, deleted or exposed through the new Raimei path.

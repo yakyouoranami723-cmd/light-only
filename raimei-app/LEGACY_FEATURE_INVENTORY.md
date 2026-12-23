@@ -135,7 +135,7 @@ This dated inventory above records the earlier 2026-12-14 implementation snapsho
 | Equipment | Band equipment register, status updates, member correction proposals, and manager review exist. | No broader inventory-import/history workflow. |
 | Trouble | Field restoration and investigation states are independent; update/audit history exists. | Advanced reporting/search and club-wide incident analytics remain incomplete. |
 | Band operations | Band applications/admin-site review, rosters, membership requests, equipment and events are implemented in part. | Initial bandmaster policy undecided; new requests and stale pending approvals are gated until an elected non-empty master is recorded. No vote/auto-selection is implemented. Band-request initiation authority remains provisional. |
-| Events / history | Band-level event records exist. | Club-wide historical timeline and automated reconciliation are not implemented. |
+| Events / history | Band-level event records plus a club-wide read-only history timeline exist. | Official club history is manually published by existing managers with source/certainty; append-only and separate from legacy `light_history`. Automated extraction/reconciliation remains unimplemented. |
 | Timetable | Read-only Firestore mirror in app. | Automatic synchronization from teacher-managed Google Sheets is not implemented; Sheets remains authoritative. |
 | Notices | Club announcements and personal notifications have basic UI/data support. | Trusted server-side generation/delivery and full operational workflow remain incomplete. |
 | Photos / camera | Not implemented. | Storage, permissions, media lifecycle, and privacy design are still required. |
