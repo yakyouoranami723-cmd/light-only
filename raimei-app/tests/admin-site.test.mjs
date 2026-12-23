@@ -5,7 +5,13 @@ import { spawnSync } from "node:child_process";
 import {
   assertRaimeiAdminSiteManager,
   listRaimeiAdminJoinRequests,
-  reviewRaimeiAdminJoinRequest
+  reviewRaimeiAdminJoinRequest,
+  listRaimeiPendingBandRequests,
+  reviewRaimeiBandRequest,
+  reviewRaimeiBandJoinRequest,
+  reviewRaimeiEquipmentCorrectionProposal,
+  createRaimeiClubKnowledge,
+  createRaimeiAnnouncement
 } from "../src/admin-site.js";
 
 const ADMIN_UID = "system-admin-uid";
@@ -203,11 +209,207 @@ test("missing, already-reviewed, or invalid requests fail closed", async () => {
   );
 });
 
+function makeOperationsHarness({ transactionDocuments = {}, requestList = [] } = {}) {
+  const calls = { queries: [], writes: [], added: [] };
+  let nextId = 0;
+  const docs = new Map(Object.entries(transactionDocuments));
+  const db = { fake: true };
+  const deps = {
+    db,
+    auth: { currentUser: { uid: ADMIN_UID } },
+    clubId: "light-music-club",
+    doc: (...args) => {
+      if (args.length === 1 && args[0]?.kind === "collection") {
+        nextId += 1;
+        return { path: args[0].path + "/generated-band-" + nextId, id: "generated-band-" + nextId };
+      }
+      const path = args.slice(1).join("/");
+      return { path, id: args.at(-1) };
+    },
+    collection: (_db, ...segments) => ({ kind: "collection", path: segments.join("/") }),
+    getDoc: async (ref) => makeSnapshot(docs.get(ref.path) ?? null),
+    getDocs: async (spec) => {
+      calls.queries.push(spec);
+      return { docs: requestList.map((item) => ({ id: item.id, data: () => item.data })) };
+    },
+    query: (collectionRef, ...constraints) => ({ collectionRef, constraints }),
+    where: (...args) => ({ type: "where", args }),
+    orderBy: (...args) => ({ type: "orderBy", args }),
+    limit: (value) => ({ type: "limit", value }),
+    serverTimestamp: () => SERVER_TIMESTAMP,
+    addDoc: async (ref, data) => {
+      calls.added.push({ ref, data });
+      return { id: "created-" + (calls.added.length) };
+    },
+    runTransaction: async (_db, callback) => {
+      const transaction = {
+        get: async (ref) => makeSnapshot(docs.get(ref.path) ?? null),
+        set: (ref, data) => calls.writes.push({ type: "set", path: ref.path, data }),
+        update: (ref, data) => calls.writes.push({ type: "update", path: ref.path, data })
+      };
+      await callback(transaction);
+    }
+  };
+  const getDoc = deps.getDoc;
+  deps.getDoc = async (ref) => {
+    if (ref.path === "system_admins/" + ADMIN_UID) {
+      return makeSnapshot({ uid: ADMIN_UID, role: "system_admin", enabled: true });
+    }
+    if (ref.path === "clubs/light-music-club/members/" + ADMIN_UID) return makeSnapshot(null);
+    if (ref.path === "light_admins/" + ADMIN_UID) return makeSnapshot(null);
+    return getDoc(ref);
+  };
+  return { deps, calls };
+}
+
+test("standalone admin lists pending band formation requests using the approved schema", async () => {
+  const pending = { requestedByUid: USER_UID, name: "New band", proposedMemberUids: [USER_UID], status: "pending" };
+  const { deps, calls } = makeOperationsHarness({ requestList: [{ id: "request-1", data: pending }] });
+  const result = await listRaimeiPendingBandRequests(deps);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].name, "New band");
+  assert.equal(calls.queries[0].collectionRef.path, "clubs/light-music-club/band_requests");
+  assert.deepEqual(calls.queries[0].constraints[0].args, ["status", "==", "pending"]);
+});
+
+test("band formation approval atomically creates the band with master election pending and its approved members", async () => {
+  const request = {
+    requestedByUid: USER_UID,
+    name: "New band",
+    description: "Description",
+    proposedMemberUids: [USER_UID],
+    status: "pending"
+  };
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club/band_requests/request-1": request,
+      "clubs/light-music-club/members/" + USER_UID: { uid: USER_UID, status: "active", displayName: "Applicant" }
+    }
+  });
+  const result = await reviewRaimeiBandRequest(deps, { requestId: "request-1", decision: "approved" });
+  assert.equal(result.bandId, "generated-band-1");
+  const band = calls.writes.find((write) => write.path.endsWith("/bands/generated-band-1"));
+  assert.equal(band.data.masterUid, null);
+  assert.equal(band.data.masterElectionStatus, "pending_policy");
+  assert.equal(calls.writes.filter((write) => write.type === "set" && write.path.includes("/members/")).length, 1);
+  const reviewed = calls.writes.find((write) => write.type === "update");
+  assert.equal(reviewed.path, "clubs/light-music-club/band_requests/request-1");
+  assert.equal(reviewed.data.status, "approved");
+  assert.equal(reviewed.data.bandId, result.bandId);
+});
+
+test("band formation approval refuses unapproved proposed members without partial writes", async () => {
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club/band_requests/request-1": {
+        requestedByUid: USER_UID,
+        name: "New band",
+        proposedMemberUids: [USER_UID],
+        status: "pending"
+      },
+      "clubs/light-music-club/members/" + USER_UID: { uid: USER_UID, status: "pending" }
+    }
+  });
+  await assert.rejects(
+    reviewRaimeiBandRequest(deps, { requestId: "request-1", decision: "approved" }),
+    /未承認/
+  );
+  assert.deepEqual(calls.writes, []);
+});
+
+test("band join approval atomically links an active club member and blocks overwrite", async () => {
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club/bands/band-1/join_requests/" + USER_UID: { userUid: USER_UID, status: "pending" },
+      "clubs/light-music-club/bands/band-1": { status: "active" },
+      "clubs/light-music-club/members/" + USER_UID: { status: "active", displayName: "Applicant" }
+    }
+  });
+  await reviewRaimeiBandJoinRequest(deps, { bandId: "band-1", requestUid: USER_UID, decision: "approved" });
+  assert.equal(calls.writes.length, 2);
+  assert.ok(calls.writes.some((write) => write.type === "set" && write.path === "clubs/light-music-club/bands/band-1/members/" + USER_UID));
+  assert.ok(calls.writes.some((write) => write.type === "update" && write.path.endsWith("/join_requests/" + USER_UID)));
+
+  const conflicting = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club/bands/band-1/join_requests/" + USER_UID: { userUid: USER_UID, status: "pending" },
+      "clubs/light-music-club/bands/band-1": { status: "active" },
+      "clubs/light-music-club/members/" + USER_UID: { status: "active", displayName: "Applicant" },
+      "clubs/light-music-club/bands/band-1/members/" + USER_UID: { uid: USER_UID, status: "active" }
+    }
+  });
+  await assert.rejects(
+    reviewRaimeiBandJoinRequest(conflicting.deps, { bandId: "band-1", requestUid: USER_UID, decision: "approved" }),
+    /重複登録/
+  );
+  assert.deepEqual(conflicting.calls.writes, []);
+});
+
+test("equipment correction approval updates only the proposed fields and the matching proposal atomically", async () => {
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club/bands/band-1/equipment_proposals/proposal-1": {
+        equipmentId: "amp-1",
+        proposedByUid: USER_UID,
+        changes: { location: "Studio B" },
+        status: "pending"
+      },
+      "clubs/light-music-club/bands/band-1/equipment/amp-1": {
+        name: "Amp",
+        location: "Studio A",
+        status: "available",
+        createdByUid: USER_UID
+      }
+    }
+  });
+  await reviewRaimeiEquipmentCorrectionProposal(deps, {
+    bandId: "band-1", proposalId: "proposal-1", decision: "approved"
+  });
+  assert.equal(calls.writes.length, 2);
+  const equipmentWrite = calls.writes.find((write) => write.path.endsWith("/equipment/amp-1"));
+  assert.equal(equipmentWrite.data.location, "Studio B");
+  assert.equal(equipmentWrite.data.updatedByUid, ADMIN_UID);
+  const proposalWrite = calls.writes.find((write) => write.path.endsWith("/equipment_proposals/proposal-1"));
+  assert.equal(proposalWrite.data.status, "approved");
+  assert.equal(proposalWrite.data.reviewedByUid, ADMIN_UID);
+});
+
+test("club knowledge and announcements created from the admin site reuse the canonical validators", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  await createRaimeiClubKnowledge(deps, {
+    title: "PA safety",
+    details: "Check the signal path.",
+    tags: ["PA", "Safety"],
+    source: "Teacher confirmed",
+    certainty: "confirmed",
+    validity: "current"
+  });
+  await createRaimeiAnnouncement(deps, {
+    title: "Next live",
+    body: "Check the schedule.",
+    priority: "P1"
+  });
+  assert.equal(calls.added.length, 2);
+  assert.equal(calls.added[0].ref.path, "clubs/light-music-club/knowledge");
+  assert.equal(calls.added[0].data.createdByUid, ADMIN_UID);
+  assert.equal(calls.added[1].ref.path, "clubs/light-music-club/announcements");
+  assert.equal(calls.added[1].data.priority, "P1");
+  await assert.rejects(
+    createRaimeiAnnouncement(deps, { title: " ", body: "No title", priority: "P9" }),
+    /タイトル/
+  );
+});
+
 test("the standalone admin page contains the new-schema membership queue without a student profile gate", () => {
   const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
   assert.match(html, /id="raimeiMembershipAdmin"/);
   assert.match(html, /id="loadRaimeiJoinRequestsBtn"/);
   assert.match(html, /id="raimeiJoinRequestList"/);
+  assert.match(html, /id="raimeiClubOperationsAdmin"/);
+  assert.match(html, /id="loadRaimeiBandRequestsBtn"/);
+  assert.match(html, /id="loadRaimeiBandOperationsBtn"/);
+  assert.match(html, /id="createRaimeiKnowledgeBtn"/);
+  assert.match(html, /id="createRaimeiAnnouncementBtn"/);
   const gateStart = html.indexOf("async function checkAdminDocument");
   const gateEnd = html.indexOf("function adminSetupHint", gateStart);
   assert.ok(gateStart >= 0 && gateEnd > gateStart, "legacy admin gate must exist");
