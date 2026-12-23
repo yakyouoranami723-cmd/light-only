@@ -29,8 +29,8 @@ function makeHarness({
   listedRequests = [{ id: USER_UID, data: requestDoc }]
 } = {}) {
   const documents = new Map([
-    ["system_admins/" + ADMIN_UID, adminDoc],
-    ["clubs/light-music-club/members/" + ADMIN_UID, memberDoc],
+    ["system_admins/" + uid, adminDoc],
+    ["clubs/light-music-club/members/" + uid, memberDoc],
     ["clubs/light-music-club/join_requests/" + USER_UID, requestDoc],
     ["clubs/light-music-club/members/" + USER_UID, existingMemberDoc]
   ]);
