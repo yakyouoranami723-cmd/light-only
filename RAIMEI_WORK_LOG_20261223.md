@@ -73,3 +73,23 @@
 2. AI会話の承認前アクセス方針をユーザーに確認。
 3. exact private Rules Emulatorの実行環境を安全に確保できる方法を検討。ユーザーに手作業を要求する前に、利用可能な実行環境を探す。
 4. 初代バンマス制度は別の仕様決定として扱い、過去の投票案を復活させない。
+
+
+## 2026-12-23 continuation — user-selected pre-approval AI chat lock
+
+### Product decision
+- User selected policy B: **AI conversations with Light/Oto become available only after active club membership is approved.**
+- This is a current confirmed direction, superseding the previously undecided branch in this matter. If the user later explicitly revises it, update this decision.
+- This is unrelated to the separate future physical Light Driver / Denkyaku-inspired terminal concept. "Personal AI" here referred only to personal chat access scope; no hardware or standalone-persona architecture change is implied.
+- Light and Oto remain provisional names. No naming decision was made.
+
+### Implemented (awaiting App CI at this checkpoint)
+- Added `canUseAiChat({ membershipStatus })` to `raimei-app/src/access-policy.js`; only `active` membership returns true.
+- Added `hasActiveClubMembership` state and a shared `setChatEnabled()` gate in `raimei-app/src/app.js`.
+- Pre-approval: disable new-conversation button, message composer/submit, and AI reply retry; prevent the event handlers from creating a conversation, sending a message, or retrying a reply even if triggered programmatically.
+- Existing personal conversation history remains readable; no bulk deletion or migration. Personal PDFs, memories, and backup areas remain as before.
+- Added a visible notice explaining that AI chat requires club approval and that personal records remain available beforehand.
+- Incremented Service Worker cache from `raimei-shell-v10` to `raimei-shell-v11` so installed PWA clients can fetch the updated shell.
+- Added access-policy and app-markup tests for the new boundary.
+- Latest commit at this checkpoint: `d299c8b59c744cfa44f90f8b1862aeaae72ad9b7`.
+- App CI run `51219474938` was queued when this checkpoint was written; final result must be appended after reading the test log/results.
