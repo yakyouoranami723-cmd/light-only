@@ -585,6 +585,18 @@ test("the standalone admin page contains the new-schema membership queue without
   assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
 });
 
+test("the legacy admin page separates teacher club panels from developer-only legacy data tools", () => {
+  const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
+  const developerPanels = [...html.matchAll(/<div class="card" data-admin-role="system_admin"/g)];
+  const clubPanels = [...html.matchAll(/<div class="card" data-admin-role="club_manager"/g)];
+  assert.equal(developerPanels.length, 16);
+  assert.equal(clubPanels.length, 2);
+  assert.match(html, /normalizeLegacyAdministratorRole\(snapshot\.data\(\)\s*\|\|\{\}\)/);
+  assert.match(html, /currentAdminRole==="teacher"[\s\S]*?clearRestrictedAdminState\(\)[\s\S]*?return;/);
+  assert.match(html, /required==="system_admin"[\s\S]*?!isSystemAdmin/);
+  assert.match(html, /\[hidden\]\{display:none!important;\}/);
+});
+
 test("the standalone admin page module script is syntactically valid JavaScript", () => {
   const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
   const marker = '<script type="module">';
