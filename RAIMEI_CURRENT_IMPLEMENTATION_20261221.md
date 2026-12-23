@@ -106,3 +106,18 @@ Firebase Web configは空のまま、Worker未デプロイ、AI disabled、PR #4
 - 旧 `light_users`、誕生日、userKey、バンド所属、個人記憶、共有知識は読み出し/更新/削除/移行しない。旧合言葉は新Firestore path/fieldへ送らない。既存新プロフィールがある場合はUID一致だけを確認し、上書きしない。
 - ログイン後の部活参加状態は新しいclub membership側で別確認・再申請となる。旧band membershipをclub membershipに読み替えない。
 - これはコード/合成テスト段階。既存 `light-65413` の現行Rulesが新しい `users/{uid}` のcreate/readと新 `clubs/{clubId}` の読み書きを許可するか未確認なので、実アカウント接続は未実施。Rules統合まではログイン成功を保証しない。
+
+
+## 2026-12-23 continuation — current verified state
+
+- PR #4 remains Draft/open/unmerged. Development branch: `raimei/app-rebuild-2026-12-14`. Latest code/test commit at this checkpoint: `a8fd0690dde8895d107ef8732be6b27f690e107a`.
+- Added three Firestore Rules regression tests for equipment correction proposals in `fresh-firebase/tests/existing-project-compatibility.test.mjs`:
+  1. outsiders cannot read proposals; ordinary members cannot update or delete them;
+  2. approval without a matching equipment write, or with a mismatched value, is denied; rejection requires no equipment mutation;
+  3. a club teacher can approve a multi-field correction atomically.
+- GitHub Actions Firestore Rules workflow run `51216158044`: **60/60 passed, 0 failed**. This run uses the repository's synthetic legacy fixture plus the current additive overlay. It is not a test against the user's exact published Rules source.
+- App CI and Gateway CI last passed at prior code HEAD `23aa31bd18ad3ac2a1130320518dea7f27e2bc30`: App **95/95**, Gateway **28/28**. No app or gateway code was changed in the latest test-only commit, so those suites were not re-run by that push.
+- The private Rules output was regenerated from the exact user-provided base file and the current overlay as `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules` (1,170 lines; 68,463 bytes). Static checks passed: original Rules body is preserved byte-for-byte outside the insertion point; legacy `light_*` match count remains 26; one Rules wrapper/documents match/catch-all; delimiters balanced; overlay precedes catch-all; timetable writes and band-vote paths remain disabled. The private source and combined output are not committed to this public repository.
+- The exact private base + current overlay have **not** been run through Firestore Emulator. This execution environment has Node.js 22.16 while the repo requires Node >=24.12, has no Firebase CLI installed, and npm package retrieval failed with DNS `EAI_AGAIN`. Do not describe the exact private Rules as Emulator-verified or publish this output.
+- No Firebase Console Rules/data/config changes, no Worker deploy, no AI activation, no Pages deploy, no PR merge, and no real member data transmission occurred.
+- Remaining gates: exact-source Emulator verification; trusted initial admin/teacher provisioning; final first-bandmaster selection policy (still undecided); provider/minor/privacy/school requirements; then user-led Console review and iPhone acceptance testing.
