@@ -73,6 +73,7 @@ test("the script refuses a project ID other than the exact existing project", ()
 
 test("a pre-existing non-teacher membership is never promoted or overwritten", () => {
   assert.throws(() => planExistingProjectProvision(args({
+    clubDoc: { clubId: INITIAL_CLUB_ID, status: "active" },
     teacherMembershipDoc: { uid: teacherUid, role: "member", status: "active" }
   })), /EXISTING_TEACHER_MEMBERSHIP_CONFLICT/);
 });
