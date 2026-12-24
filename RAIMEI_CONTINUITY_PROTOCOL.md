@@ -97,3 +97,9 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 - Gateway does not retrieve personal memory. UI text must say suppression currently records a future retrieval preference and does not change current AI responses. Keep retrieval disabled until the separate P08/consent decision.
 - Residual M06: natural-language forget target selection/confirmation, owner-specific filters for shared club/band knowledge, privacy-preserving administrator deletion-request workflow, and a reviewed physical-deletion process for shared/system data.
 - Latest code-bearing CI evidence at commit `bd6e5397fd0c56a5a020692f4f1ee861997e3cdf`: App run #1031 **161/161**, Rules run #698 **99/99**, Gateway run #584 **51/51**; App/Gateway syntax checks pass. Exact private production Rules are not covered; Rules CI was synthetic-fixture plus overlay.
+
+
+### 12.1 Physical deletion is default-deny
+- The prior student-facing personal-memory physical-delete button and `deleteOwnMemory` client operation have been removed.
+- Fresh Rules and the additive existing-project overlay deny deletion of personal-memory documents, including v1 and v2.
+- Use owner-scoped suppression as the current forget pathway. Do not implement a replacement physical-delete UI until the project has an authorized target-confirmation + audit process and a privacy-preserving handling route for private-data deletion requests.
