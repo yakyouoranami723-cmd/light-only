@@ -247,6 +247,59 @@ function raimeiSignedIn() {
         allow delete: if false;
       }
 
+      match /memory_suppression_state/{memoryId} {
+        allow read: if raimeiSelf(uid);
+        // One transactionally maintained active pointer per personal memory prevents
+        // duplicate active tombstones when the same user operates on multiple devices.
+        allow create: if raimeiSelf(uid)
+          && request.resource.data.keys().hasAll(['ownerUid', 'targetMemoryId', 'activeSuppressionId', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'activeSuppressionId', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.targetMemoryId == memoryId
+          && request.resource.data.activeSuppressionId is string
+          && request.resource.data.activeSuppressionId.size() > 0
+          && request.resource.data.activeSuppressionId.size() <= 128
+          && request.resource.data.status == 'active'
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.ownerUid == uid
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1;
+        allow update: if raimeiSelf(uid)
+          && resource.data.ownerUid == uid
+          && resource.data.targetMemoryId == memoryId
+          && resource.data.schemaVersion == 1
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.targetMemoryId == memoryId
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.keys().hasAll(['ownerUid', 'targetMemoryId', 'activeSuppressionId', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'activeSuppressionId', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeSuppressionId', 'status', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && (
+            (request.resource.data.status == 'active'
+              && request.resource.data.activeSuppressionId is string
+              && request.resource.data.activeSuppressionId.size() > 0
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.ownerUid == uid
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1)
+            ||
+            (resource.data.status == 'active'
+              && request.resource.data.status == 'restored'
+              && request.resource.data.activeSuppressionId == null
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(resource.data.activeSuppressionId))
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(resource.data.activeSuppressionId)).data.ownerUid == uid
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(resource.data.activeSuppressionId)).data.status == 'restored')
+          );
+        allow delete: if false;
+      }
+
       // PDF binaries/pages are local-only until a visual-preserving storage path is approved.
       // Never accept text-only PDF records as a substitute for the original document.
       match /documents/{documentId} {
