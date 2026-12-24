@@ -446,3 +446,11 @@ This entry supersedes earlier statements in this file that treated every enabled
 - The masking function enforces an aggregate 20,000-character limit as defense in depth. Added tests for total budget, exact-limit, overflow, whole-message selection, and inference/persistence blocked when oversized.
 - Person pseudonymization now replaces only the name core, leaving suffixes such as さん/先生 in the original text. The same numeric identity can recur without changing the user's original honorific wording; regression test added.
 - No production Firebase, Rules, Cloudflare, AI flag, or Pages changes. Deployment remains disabled.
+## 2026-12-24 — latest CI evidence after PII masking and complete-message context changes
+- Latest verified branch head: 42d6f2ec731284ff59ec05d1f3a7c0dc6edae53c; PR #4 remains Draft/open/unmerged.
+- AI Gateway push CI run #553 and PR CI run #554: 51/51 tests passed, 0 failed; npm run check passed.
+- App foundation PR CI run #975: 143/143 tests passed, 0 failed; npm run check passed.
+- Firestore Rules PR Emulator run #663: 93/93 tests passed, 0 failed. This is still the public synthetic legacy compatibility fixture + additive overlay, not the exact private 2026-12-22 Rules source.
+- The latest regression suite includes numeric pseudonym uniqueness by scope, honorific-preserving restoration, Japanese field/role/long-name detection, era dates, fullwidth contact values, passport/license/account numbers, IPv6, role-only false-positive control, no partial raw-message truncation, and aggregate context overflow fail-closed behavior.
+- Project-wide readiness estimate is not recalculated from CI counts: approximately 52% initial-cohort readiness and 69% code-level maturity remain the last weighted estimate. Passing source tests do not satisfy deployment, privacy/school, exact-Rules, or iPhone acceptance gates.
+- No live Firebase Rules/data/config changes, Cloudflare deploy, AI enablement, Pages deploy, pilot, production operation, iPhone acceptance test or PR merge occurred.

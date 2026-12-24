@@ -52,11 +52,12 @@ The weighted total is 52.0%, reported as about 52%. Code-level maturity over the
 
 ## Current verification evidence
 
-Latest code commit before this readiness document: 9e3adb773d3311424eb2989f0699534bd3e9e8d1.
-- App PR CI and push CI passed after the optional App Check support change; npm run check passed. A new config test file adds three test cases; record the final exact count after the Rules job completes.
-- Gateway PR CI passed; no Gateway source was changed.
-- Firestore Rules PR Emulator run was still executing at the time of this snapshot. Previous exact-head public synthetic-fixture suite was 93/93 passing.
-- Public Rules CI intentionally runs the synthetic legacy fixture + additive overlay. It does not claim to run the exact private 2026-12-22 Rules source.
+Latest verified branch head: `42d6f2ec731284ff59ec05d1f3a7c0dc6edae53c`.
+- AI Gateway push CI run #553 and PR CI run #554 passed: 51/51 tests, 0 failures; `npm run check` passed.
+- App foundation PR CI run #975 passed: 143/143 tests, 0 failures; `npm run check` passed.
+- Firestore Rules PR Emulator run #663 passed: 93/93 tests, 0 failures. This run uses the public synthetic legacy compatibility fixture + additive overlay. It does **not** use the exact private 2026-12-22 Rules source, which remains unavailable in the current runtime despite having been supplied earlier.
+- Gateway regressions cover numeric HMAC pseudonyms, restoration limited to known tokens, fail-closed malformed/pre-existing token input, Japanese long names and labelled fields, era dates, passport/account/license values, fullwidth phone/postal, IPv6, generic-role false positives, whole-message context selection, and the 20,000-character aggregate ceiling.
+- These are code/CI results only. They do not constitute Worker deployment, real AI inference, Firebase production verification, or iPhone acceptance testing.
 
 ## Release-blocking gates
 
