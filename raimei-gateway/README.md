@@ -92,4 +92,4 @@ npm run check
 
 ### 日本語NERモデル候補の評価方針
 - 候補の [ja-pii-masker-30m](https://huggingface.co/shibuya03/ja-pii-masker-30m) は日本語/日英混在の12種類のPIIを検出するトークン分類モデル。作者はai4privacy日本語1,000文で文字F1約0.967を報告しているが、作者自身が自然文・方言・OCR崩れ等の制約を記載している。報告値は独立したRAIMEIデータでの再現結果ではない。
-- 現在のWorkerには組み込んでいない。Cloudflare Workers FreeのCPU/メモリ/スクリプト容量制限内でのモデル・ランタイム稼働、実行時間、同時リクエスト安定性を確認していないため。将来候補にする場合は、iPhone PWA上のローカル推論として追加ダウンロード、キャッシュ、iOS Safariのメモリ/CPU、オフライン動作、誤検出/未検出を実機で評価する。現状のパターン検出器の代わりとして安全性を保証するものではない。
+- 現在のWorkerには組み込んでいない。Cloudflare Workers FreeはCPU 10ms/HTTP request・メモリ128MB・Worker bundle 64MiB（非圧縮）という制限があるため、モデル・推論ランタイムを含む稼働時間と同時実行時の余裕を検証できていない。参照: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)。将来候補にする場合は、iPhone PWA上のローカル推論として追加ダウンロード、キャッシュ、iOS Safariのメモリ/CPU、オフライン動作、誤検出/未検出を実機で評価する。現状のパターン検出器の代わりとして安全性を保証するものではない。
