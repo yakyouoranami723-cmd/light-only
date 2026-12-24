@@ -115,36 +115,74 @@ async function restoreMemories(uid, memories) {
   if (existingSnapshot.size > BACKUP_MAX_MEMORIES) {
     throw new Error("復元先の個人記憶が500件を超えています。重複確認を完全に行えないため、安全のため復元を停止しました。");
   }
+  const activeSuppressionSnapshot = await getDocs(query(
+    collection(db, "users", uid, "memory_suppressions"),
+    limit(BACKUP_MAX_SUPPRESSIONS + 1)
+  ));
+  if (activeSuppressionSnapshot.size > BACKUP_MAX_SUPPRESSIONS) {
+    throw new Error("参照抑制の履歴が1000件を超えています。誤った復元を防ぐため、記憶の復元を停止しました。");
+  }
+  const activeSuppressionIds = new Set(activeSuppressionSnapshot.docs
+    .map((item) => item.data())
+    .filter((item) => item.status === "active")
+    .map((item) => item.targetMemoryId));
+
   const existingById = new Map(existingSnapshot.docs.map((item) => [item.id, item.data()]));
   const existingBySignature = new Map();
   for (const item of existingSnapshot.docs) {
     const signature = personalMemorySignature(item.data());
     if (!existingBySignature.has(signature)) existingBySignature.set(signature, item.id);
   }
+
   const sourceIdMap = new Map();
-  let batch = writeBatch(db), pending = 0, added = 0, skipped = 0;
+  const plannedWrites = [];
+  let added = 0;
+  let skipped = 0;
   for (const memory of memories) {
     const sourceId = sourceMemoryRecordId(memory);
-    if (!isSafeFirestoreDocumentId(sourceId)) throw new Error("バックアップ内の記憶IDが不正です。");
+    if (!isSafeFirestoreDocumentId(sourceId)) {
+      throw new Error("バックアップ内の記憶IDが不正です。");
+    }
     const signature = personalMemorySignature(memory);
-    const duplicateId = existingBySignature.get(signature);
+    const sameIdExisting = existingById.get(sourceId);
+    const sameIdMatches = sameIdExisting &&
+      personalMemorySignature(sameIdExisting) === signature;
+    const duplicateId = sameIdMatches ? sourceId : existingBySignature.get(signature);
     if (duplicateId) {
+      assertSuppressionIdentityPreserved({
+        sourceMemoryId: sourceId,
+        destinationMemoryId: duplicateId,
+        activeSuppressionIds
+      });
       sourceIdMap.set(sourceId, duplicateId);
       skipped += 1;
       continue;
     }
-    const preferredRef = doc(collectionRef, sourceId);
-    const targetRef = existingById.has(sourceId) ? doc(collectionRef) : preferredRef;
+
+    const targetRef = existingById.has(sourceId) ? doc(collectionRef) : doc(collectionRef, sourceId);
+    assertSuppressionIdentityPreserved({
+      sourceMemoryId: sourceId,
+      destinationMemoryId: targetRef.id,
+      activeSuppressionIds
+    });
     const restored = {
       ...restoreMemoryRecord({ uid, memory }),
-      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
     };
-    batch.set(targetRef, restored);
+    plannedWrites.push({ targetRef, restored });
     existingById.set(targetRef.id, restored);
     existingBySignature.set(signature, targetRef.id);
     sourceIdMap.set(sourceId, targetRef.id);
-    pending += 1;
     added += 1;
+  }
+
+  // Complete the identity/collision plan before the first write. Later batches are retry-safe.
+  let batch = writeBatch(db);
+  let pending = 0;
+  for (const item of plannedWrites) {
+    batch.set(item.targetRef, item.restored);
+    pending += 1;
     if (pending >= 450) {
       await batch.commit();
       batch = writeBatch(db);
