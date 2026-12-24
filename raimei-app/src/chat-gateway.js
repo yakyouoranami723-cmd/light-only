@@ -3,6 +3,7 @@ const ERROR_MESSAGES = Object.freeze({
   NOT_AUTHORIZED_MEMBER: "部活メンバーとしての利用権限を確認できませんでした。",
   CONVERSATION_NOT_AVAILABLE: "この会話を利用できません。状態を更新してください。",
   MESSAGE_NOT_LATEST: "会話が更新されています。履歴を更新してから再試行してください。",
+  MESSAGE_TOO_LONG: "最新の会話メッセージが20,000文字を超えるため、AIへの送信を停止しました。文章を分けて新しい会話で送信してください。",
   UNAUTHENTICATED: "ログイン状態を確認できません。再ログインしてください。",
   AUTH_UNAVAILABLE: "認証サーバーに接続できませんでした。",
   AI_INFERENCE_FAILED: "AIから応答を取得できませんでした。時間をおいて再試行してください。",

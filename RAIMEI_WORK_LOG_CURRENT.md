@@ -439,3 +439,10 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Pseudonymization happens before the Workers AI binding; the Worker itself still reads original text from Firestore. This is model-input pseudonymization, not end-to-end removal of the raw text from Cloudflare processing.
 - AI remains disabled, Worker undeployed, and PR #4 remains Draft/open/unmerged. No Firebase Rules or production data/config changes.
 - CI initially caught a false positive: role-only phrases such as 担任の先生 and 顧問の先生 were classified as person names because the honorific-stripping step produced an empty name. Updated the candidate guard to reject empty cores; the regression test remains and the corrected branch is rerun through CI.
+
+## 2026-12-24 — preserve full message boundaries before PII masking
+- Found that the prior context collector could slice the latest raw message at a 12,000-character boundary. That could remove an opening `氏名:`/`住所:` label while leaving the identifier value in the suffix, reducing detection reliability.
+- Aligned the Gateway context limit to the app's existing 20,000-character message validation ceiling. The latest 12 messages are selected only as complete messages; older messages that do not fit are omitted whole. A newest message over 20,000 characters fails closed with HTTP 413 / MESSAGE_TOO_LONG.
+- The masking function enforces an aggregate 20,000-character limit as defense in depth. Added tests for total budget, exact-limit, overflow, whole-message selection, and inference/persistence blocked when oversized.
+- Person pseudonymization now replaces only the name core, leaving suffixes such as さん/先生 in the original text. The same numeric identity can recur without changing the user's original honorific wording; regression test added.
+- No production Firebase, Rules, Cloudflare, AI flag, or Pages changes. Deployment remains disabled.

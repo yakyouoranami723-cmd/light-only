@@ -88,3 +88,15 @@ test("client explains fail-closed privacy masking errors", async () => {
     }), { status: 503 })
   }), /個人情報の保護処理を完了できなかったため/u);
 });
+
+test("client explains that overlong history was not sent to the model", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "MESSAGE_TOO_LONG" }
+    }), { status: 413 })
+  }), /20,000文字を超えるため/u);
+});

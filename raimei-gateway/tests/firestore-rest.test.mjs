@@ -17,7 +17,7 @@ function document(name, fields) {
   ])) };
 }
 
-function createFetcher({ memberStatus = "active", conversationStatus = "active", latestMessageId = clientMessageId } = {}) {
+function createFetcher({ memberStatus = "active", conversationStatus = "active", latestMessageId = clientMessageId, messageDocuments = null } = {}) {
   return async (input) => {
     const url = String(input);
     if (url.includes("/documents/clubs/")) {
@@ -34,7 +34,7 @@ function createFetcher({ memberStatus = "active", conversationStatus = "active",
       })), { status: 200 });
     }
     if (url.includes("/messages?")) {
-      const documents = [
+      const documents = messageDocuments || [
         document("projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/" + latestMessageId, {
           role: "user", text: "今の質問"
         }),
@@ -96,4 +96,32 @@ test("a stale or non-latest user message cannot trigger a second reply", async (
     ...baseArgs,
     fetcher: createFetcher({ latestMessageId: "another-message" })
   }), /MESSAGE_NOT_LATEST/);
+});
+
+ 
+test("context keeps latest message whole and drops older messages that do not fit", async () => {
+  const latestText = "氏名：佐々木太郎。" + "あ".repeat(14990);
+  const olderText = "古いメモ".repeat(2000);
+  const path = "projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/";
+  const messageDocuments = [
+    document(path + clientMessageId, { role: "user", text: latestText }),
+    document(path + "message-1", { role: "assistant", text: olderText })
+  ];
+  const context = await loadAuthorizedChatContext({
+    ...baseArgs,
+    fetcher: createFetcher({ messageDocuments })
+  });
+  assert.deepEqual(context.history, [{ role: "user", content: latestText }]);
+  assert.equal(context.history[0].content.length, latestText.length);
+});
+
+test("a latest message above the 20,000-character limit fails closed instead of being cut", async () => {
+  const path = "projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/";
+  const messageDocuments = [
+    document(path + clientMessageId, { role: "user", text: "あ".repeat(20001) })
+  ];
+  await assert.rejects(() => loadAuthorizedChatContext({
+    ...baseArgs,
+    fetcher: createFetcher({ messageDocuments })
+  }), /MESSAGE_TOO_LONG/);
 });

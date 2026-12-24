@@ -49,6 +49,7 @@ function errorStatus(error) {
     case "NOT_ACTIVE_MEMBER": return 403;
     case "CONVERSATION_NOT_AVAILABLE": return 404;
     case "MESSAGE_NOT_LATEST": return 409;
+    case "MESSAGE_TOO_LONG": return 413;
     case "INVALID_DOCUMENT_PATH": return 400;
     default: return 503;
   }
@@ -59,6 +60,7 @@ function publicErrorCode(error) {
     case "NOT_ACTIVE_MEMBER": return "NOT_AUTHORIZED_MEMBER";
     case "CONVERSATION_NOT_AVAILABLE": return "CONVERSATION_NOT_AVAILABLE";
     case "MESSAGE_NOT_LATEST": return "MESSAGE_NOT_LATEST";
+    case "MESSAGE_TOO_LONG": return "MESSAGE_TOO_LONG";
     case "INVALID_DOCUMENT_PATH": return "INVALID_REQUEST";
     default: return "AUTHORIZATION_UNAVAILABLE";
   }

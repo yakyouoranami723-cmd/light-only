@@ -49,3 +49,33 @@ test("role words are not treated as a person's name",async()=>{
  assert.equal(tokens(masked,"人物").length,0);
  assert.equal(masked,source);
 });
+
+test("masker accepts a full 20,000-character message and rejects overflow",async()=>{
+ const p=await createPseudonymizer({secret:SECRET,scope:"u1:limit"});
+ const result=await maskConversationHistory([{role:"user",content:"あ".repeat(20000)}],{secret:SECRET,scope:"u1:limit"});
+ assert.equal(result.history[0].content.length,20000);
+ await assert.rejects(()=>maskConversationHistory([{role:"user",content:"あ".repeat(20001)}],{secret:SECRET,scope:"u1:limit"}),/MASK_HISTORY_INVALID/);
+});
+
+test("honorifics remain in place while one person's numeric ID stays stable",async()=>{
+ const p=await createPseudonymizer({secret:SECRET,scope:"u1:honorifics"});
+ const source="田中さんと田中先生に相談した。";
+ const masked=await p.maskText(source);
+ const ids=tokens(masked,"人物");
+ assert.equal(ids.length,2);
+ assert.equal(ids[0],ids[1]);
+ assert.match(masked,/【人物ID:\d{29}】さんと【人物ID:\d{29}】先生/u);
+ assert.equal(p.restoreText(masked),source);
+});
+test("conversation pseudonymization enforces a 20,000-character aggregate budget",async()=>{
+ const options={secret:SECRET,scope:"u1:total-limit"};
+ await assert.rejects(()=>maskConversationHistory([
+  {role:"user",content:"あ".repeat(12000)},
+  {role:"assistant",content:"い".repeat(9000)}
+ ],options),/MASK_HISTORY_INVALID/);
+ const exact=await maskConversationHistory([
+  {role:"user",content:"あ".repeat(12000)},
+  {role:"assistant",content:"い".repeat(8000)}
+ ],options);
+ assert.equal(exact.history.reduce((n,item)=>n+item.content.length,0),20000);
+});

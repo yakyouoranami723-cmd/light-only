@@ -1,4 +1,5 @@
 const FIRESTORE_ROOT = "https://firestore.googleapis.com/v1";
+const MAX_CONTEXT_CHARACTERS = 20000;
 
 function validSegment(value) {
   return typeof value === "string" &&
@@ -91,17 +92,20 @@ function normalizeHistory(documents, clientMessageId) {
 
   const selected = allowed.slice(-12);
   const history = [];
-  let remaining = 12000;
+  let remaining = MAX_CONTEXT_CHARACTERS;
 
   for (let index = selected.length - 1; index >= 0; index -= 1) {
     const role = getStringField(selected[index], "role");
     const fullText = getStringField(selected[index], "text").trim();
-    if (!fullText || remaining <= 0) continue;
-    const text = fullText.length > remaining
-      ? fullText.slice(-remaining)
-      : fullText;
-    history.unshift({ role, content: text });
-    remaining -= text.length;
+    if (!fullText) continue;
+    if (fullText.length > remaining) {
+      // Never cut through a message: truncation could remove a PII field label
+      // and leave a name or identifier behind for the masking stage.
+      if (index === selected.length - 1) throw new Error("MESSAGE_TOO_LONG");
+      break;
+    }
+    history.unshift({ role, content: fullText });
+    remaining -= fullText.length;
   }
 
   if (!history.length || history[history.length - 1].role !== "user") {

@@ -76,3 +76,7 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 - Pattern-based Japanese matching is not complete NER. Never call this full anonymization or infer that no match means no identifying data remains. Record false positives/false negatives and require synthetic acceptance review before real-member use.
 - Worker fetches original content from Firestore and therefore handles raw text. The privacy boundary is specifically before the Workers AI inference binding, not before Cloudflare Worker processing.
 - Approval to pseudonymize active chat does not authorize automatic retrieval of personal-memory stores, archives, teacher/third-party material, PDFs or band-only knowledge. These need separate permission filtering, provenance, retention and approval.
+## 10. Conversation context truncation and PII boundaries
+- The Gateway context ceiling is 20,000 characters across at most the latest 12 complete messages, matching the app's 20,000-character input validation ceiling.
+- Never cut a raw message at a character boundary before PII detection. Cutting can remove a `氏名:`/`住所:` label while leaving its value behind. Include a message whole or exclude it whole; if the newest message exceeds the total cap, return a controlled fail-closed error instead of sending a truncated suffix/prefix.
+- `maskConversationHistory` independently enforces the aggregate 20,000-character ceiling. Keep the Firestore loader, mask stage and client-facing error mapping aligned; regression tests cover exact-limit and overflow behavior.

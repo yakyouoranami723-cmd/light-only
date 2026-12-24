@@ -48,7 +48,7 @@ The weighted total is 52.0%, reported as about 52%. Code-level maturity over the
 - Root administrator site exposes the new Raimei club workflows while preserving legacy Light OS panels, with teacher/System Admin role separation.
 - AI Gateway source implements Firebase ID-token verification, active-membership / owner-conversation checks, server-owned persona prompts, fixed Gemma 4 model, idempotent reply persistence, pre/post inference authorization checks and fail-closed rate-limit requirements.
 - Optional Firebase App Check initialization is now supported when an Enterprise site key is supplied; active Firebase config remains blank.
-- The AI Gateway uses only the active conversation's latest 12 messages (12,000 characters). It does not yet use saved personal memory, club knowledge, band knowledge or PDF records.
+- The AI Gateway uses only the latest 12 complete messages up to an aggregate 20,000-character cap. The latest message is never character-truncated; older messages that do not fit are omitted whole, and a latest message over the cap is rejected. Active conversation text is pseudonymized before Workers AI inference; saved personal memory, club knowledge, band knowledge and PDF records are not retrieved.
 
 ## Current verification evidence
 

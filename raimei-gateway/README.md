@@ -4,7 +4,7 @@
 - Firebase Authentication ID tokenのRS256/JWK署名検証。
 - allowlist CORS、リクエストサイズ/ID検証。
 - Firebase ID tokenの権限でFirestore REST APIを呼び、部員status=active、本人所有の会話、active状態、最新ユーザーメッセージを検証。
-- 会話履歴は本人のFirestore conversation subcollectionから最大12件/合計約12,000文字を取得。クライアントがsystem promptや過去ログを任意に差し替える設計ではない。
+- 会話履歴は本人のFirestore conversation subcollectionから最大12件/合計最大20,000文字を取得。クライアントがsystem promptや過去ログを任意に差し替える設計ではない。
 - 使用モデルはサーバー固定の `@cf/google/gemma-4-26b-a4b-it`。クライアントからモデルIDを指定できない。
 - Light/Otoのsystem promptはサーバー側で組み立てる。PA/音響/機材関連の語で自動ルーティングし、Oto固定も許可する。
 - `store: false`、非ストリーミング、最大600 completion tokensで初期実装。
@@ -78,6 +78,9 @@ npm run check
 - サービスアカウントがFirestore Rulesを迂回するため、Worker内でUID/会話/状態を厳密に検証する。コードレビューなしに別の管理APIへ転用しない。
 - AIは無効状態でデプロイする。学校承認・プライバシー審査・不正利用制御・実機受入後に、管理者が明示的に有効化する。
 
+### 会話履歴の境界と送信上限
+- Gatewayのモデル文脈は最大12件・合計20,000文字。メッセージ本文を文字数で途中切断すると `氏名:` や `住所:` 等のラベルだけが消えて検出漏れを起こすため、メッセージ単位で選択し、古いメッセージは全体を省略する。
+- 最新メッセージが20,000文字を超える場合は途中を切らず、HTTP 413 / `MESSAGE_TOO_LONG` で推論を停止する。仮名化側も履歴全体20,000文字の上限を再確認する。
 ## 会話本文の仮名化（モデル推論前）
 - GatewayはFirestoreから取得した直近会話を、Workers AI bindingへ渡す直前に仮名化する。人物・学校などは型ラベル付き29桁数字ID（例： 【人物ID:000...】）で置き換え、A/B/Cの短い仮名は使わない。
 - IDはHMAC-SHA-256の先頭96-bitを数字化し、UIDと会話IDをscopeに含める。同じ検出対象は同じ会話内で同じIDになり、別会話では異なるIDになる。同姓の人物が異なる関係語で識別された場合は別IDにする。文面から区別できない同姓同名を自動判定しない。

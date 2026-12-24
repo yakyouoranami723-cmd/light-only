@@ -287,3 +287,20 @@ test("malformed authorized history blocks inference and persistence", async () =
   assert.equal(generated, false);
   assert.equal(saved, false);
 });
+
+test("oversized latest history blocks inference and persistence", async () => {
+  let generated = false;
+  let saved = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => { throw new Error("MESSAGE_TOO_LONG"); },
+    generateReply: async () => { generated = true; return "must not run"; },
+    saveReply: async () => { saved = true; }
+  }));
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).error.code, "MESSAGE_TOO_LONG");
+  assert.equal(generated, false);
+  assert.equal(saved, false);
+});
