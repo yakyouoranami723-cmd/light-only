@@ -6,21 +6,21 @@ Status: Development branch only; PR #4 remains Draft/open/unmerged. No real oper
 
 ## Progress estimate
 
-Initial-cohort readiness: approximately 55%.
-Code-level implementation maturity: approximately 74%.
+Initial-cohort readiness: approximately 52%.
+Code-level implementation maturity: approximately 69%.
 
 These are planning estimates, not measured test metrics. The weighting is explicit so future updates can be recalculated rather than guessed.
 
 | Workstream | Weight | Estimated completion | Weighted contribution | Evidence / remaining work |
 |---|---:|---:|---:|---|
-| Core app and club workflows | 30% | 80% | 24.0 | UID auth, member approvals, chat UI/history, personal memory, local PDF, backup/restore, club/band knowledge, club history, band/equipment/trouble/event flows, announcements, read-only timetable and root admin site exist in code. Some automated workflows and live integration remain. |
-| AI / Gateway implementation | 20% | 75% | 15.0 | Gemma 4 fixed, server-side identity and conversation ownership checks, Light/Oto prompts/routing, idempotent assistant write, fail-closed rate-limit requirement and disabled flag exist. Worker is not deployed; model has not been invoked from the app. |
+| Core app and club workflows | 30% | 75% | 22.5 | UID auth, member approvals, chat UI/history, manual personal memory, local PDF, backup/restore, club/band knowledge, club history, band/equipment/trouble/event flows, announcements, read-only timetable and root admin site exist in code. Memory schema and lifecycle still need a versioned upgrade. |
+| AI / Gateway implementation | 20% | 65% | 13.0 | Gemma 4 fixed, server-side identity and conversation ownership checks, Light/Oto prompts/routing, idempotent assistant write, fail-closed rate-limit requirement and disabled flag exist. Gateway does not yet use saved personal/club/band memory; Worker is not deployed and model has not been invoked from the app. |
 | Rules / identity / legacy compatibility | 20% | 65% | 13.0 | Additive overlay, source-preserving composer, role split, synthetic compatibility tests and strict private-input runner exist. Public CI uses synthetic legacy fixture; exact private Rules source has not been reloaded into Emulator. |
 | Privacy / school / operational policy | 10% | 35% | 3.5 | Owner-only personal data, member approval gate, AI-after-approval policy, source/certainty, and teacher/System Admin role split are implemented. Provider terms, minor-user data processing, retention, school approval, monitoring and emergency stop remain. |
 | Deployment and configuration | 10% | 0% | 0 | Firebase public config and Gateway URL remain blank; Worker Vars/Secrets, AI binding/rate limit namespace and deployment are not configured. |
 | iPhone acceptance and controlled-cohort test | 10% | 0% | 0 | No iPhone end-to-end test or live school/club trial has ever occurred. |
 
-The weighted total is 55.5%, reported as about 55%. Code-level maturity over the first three implementation workstreams is about 74% (52 weighted points out of 70). This does not mean the app is 74% ready to distribute.
+The weighted total is 52.0%, reported as about 52%. Code-level maturity over the first three implementation workstreams is about 69% (48.5 weighted points out of 70). This does not mean the app is 69% ready to distribute. The estimate was reduced after the traceability audit found that the AI Gateway does not use the saved memory/knowledge stores and the current personal memory schema omits confirmed lifecycle metadata.
 
 ## Confirmed decisions to preserve
 
@@ -48,6 +48,7 @@ The weighted total is 55.5%, reported as about 55%. Code-level maturity over the
 - Root administrator site exposes the new Raimei club workflows while preserving legacy Light OS panels, with teacher/System Admin role separation.
 - AI Gateway source implements Firebase ID-token verification, active-membership / owner-conversation checks, server-owned persona prompts, fixed Gemma 4 model, idempotent reply persistence, pre/post inference authorization checks and fail-closed rate-limit requirements.
 - Optional Firebase App Check initialization is now supported when an Enterprise site key is supplied; active Firebase config remains blank.
+- The AI Gateway uses only the active conversation's latest 12 messages (12,000 characters). It does not yet use saved personal memory, club knowledge, band knowledge or PDF records.
 
 ## Current verification evidence
 
@@ -59,12 +60,13 @@ Latest code commit before this readiness document: 9e3adb773d3311424eb2989f06995
 
 ## Release-blocking gates
 
-1. Exact private Rules source. The source was already supplied by the user. Historical original path: /mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules (1,122 lines / 60,907 bytes). Historical regenerated combined candidate: /mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules (1,170 lines / 68,463 bytes). Both files are absent from the current runtime and all nine paginated Library listing pages. Do not ask the user to re-upload or paste them; do not substitute old November Rules. Once the existing original is recovered, run the strict local Emulator command against the original + overlay with synthetic test data only. The runner currently checks path/file identity, fixture mismatch, byte/line metadata and composition, and prints SHA-256; a historical source digest was not recorded or pinned.
-2. Firebase App Check and Web App configuration. The public Firebase Web configuration is already in the repository's existing main/index.html; do not ask the user to re-provide public values. The new branch intentionally leaves firebase-config.js blank. The old main code has an empty reCAPTCHA Enterprise site-key placeholder; confirm whether App Check is enforced on the new Firestore/Auth paths and register the new web surface/site key if required. Optional initialization code is implemented but no real config is supplied.
-3. Worker setup. Configure the intended public URL, Firebase project/club Vars, minimum-privilege service account secret, AI binding and a unique Rate Limiting namespace. The code fails closed if the binding/config is absent. Do not turn AI_ENABLED on yet.
-4. Privacy / school / minor-user review. Review external text sent to Cloudflare, provider terms, applicable retention/data-processing terms, user notices/consent, authorized operators, monitoring, abuse controls and emergency disable process. The model page currently advertises a zero-data-retention feature, but this alone is not school/privacy approval.
-5. Band policy. The first-bandmaster assignment method and band-request initiation authority remain unresolved. Keep guarded operations blocked rather than inventing a vote or automatic selection.
-6. Controlled release. After exact Rules review and configuration, run positive/negative authorization tests, real model Gateway checks with synthetic data, PWA install/login/recovery tests and a full iPhone acceptance run. Only then ask for user-led Console review and publication decisions.
+1. Memory/knowledge integration and external-AI scope. The Gateway currently does not retrieve saved memories or shared knowledge. The 2026-11-22 audit leaves P08 (what stored personal/teacher/third-party data may be sent externally) unresolved. Do not inject personal memory or shared knowledge into the model yet. Complete the M01–M10 traceability plan in RAIMEI_MEMORY_TRACEABILITY_20261224.md; keep any future retrieval flag off until P08 is decided.
+2. Exact private Rules source. The source was already supplied by the user. Historical original path: /mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules (1,122 lines / 60,907 bytes). Historical regenerated combined candidate: /mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules (1,170 lines / 68,463 bytes). Both files are absent from the current runtime and all nine paginated Library listing pages. Do not ask the user to re-upload or paste them; do not substitute old November Rules. Once the existing original is recovered, run the strict local Emulator command against the original + overlay with synthetic test data only. The runner currently checks path/file identity, fixture mismatch, byte/line metadata and composition, and prints SHA-256; a historical source digest was not recorded or pinned.
+3. Firebase App Check and Web App configuration. The public Firebase Web configuration is already in the repository's existing main/index.html; do not ask the user to re-provide public values. The new branch intentionally leaves firebase-config.js blank. The old main code has an empty reCAPTCHA Enterprise site-key placeholder; confirm whether App Check is enforced on the new Firestore/Auth paths and register the new web surface/site key if required. Optional initialization code is implemented but no real config is supplied.
+4. Worker setup. Configure the intended public URL, Firebase project/club Vars, minimum-privilege service account secret, AI binding and a unique Rate Limiting namespace. The code fails closed if the binding/config is absent. Do not turn AI_ENABLED on yet.
+5. Privacy / school / minor-user review. Review external text sent to Cloudflare, provider terms, applicable retention/data-processing terms, user notices/consent, authorized operators, monitoring, abuse controls and emergency disable process. The model page currently advertises a zero-data-retention feature, but this alone is not school/privacy approval.
+6. Band policy. The first-bandmaster assignment method and band-request initiation authority remain unresolved. Keep guarded operations blocked rather than inventing a vote or automatic selection.
+7. Controlled release. After exact Rules review and configuration, run positive/negative authorization tests, real model Gateway checks with synthetic data, PWA install/login/recovery tests and a full iPhone acceptance run. Only then ask for user-led Console review and publication decisions.
 
 ## Not part of the first-cohort denominator
 

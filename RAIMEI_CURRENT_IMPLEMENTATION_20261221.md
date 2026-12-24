@@ -270,3 +270,7 @@ This entry supersedes earlier statements in this file that treated every enabled
 ### Boundaries
 - No Firebase Rules publish or Firestore/Auth/config write; no Cloudflare Worker deployment, AI activation, GitHub Pages deployment, merge, pilot, real operation, or iPhone acceptance test.
 - PR #4 remains Draft/open/unmerged. Legacy `light_history` records remain untouched.
+
+## 2026-12-24 memory traceability correction
+
+The current app has manual personal-memory storage and separate club/band knowledge forms, but the AI Gateway only loads the active conversation's latest 12 messages. It does not yet retrieve those stores. The 2026-11-22 audit explicitly leaves external-AI data scope (P08) unresolved. Do not add personal-memory or shared-knowledge data to model context until that decision is recorded. See RAIMEI_MEMORY_TRACEABILITY_20261224.md for M01-M10 mapping and schema gaps.
