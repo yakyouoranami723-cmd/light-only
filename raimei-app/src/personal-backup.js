@@ -2,7 +2,7 @@ import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
-import { restoreMemoryRecord } from "./memory-schema.js";
+import { restoreMemoryRecord, assertMemoryCapacity } from "./memory-schema.js";
 import {
   restoreMemorySuppressionRecord,
   isSafeFirestoreDocumentId,
@@ -181,6 +181,7 @@ async function restoreMemories(uid, memories) {
     sourceIdMap.set(sourceId, targetRef.id);
     added += 1;
   }
+  assertMemoryCapacity(existingById.size - added, added);
 
   // Complete the identity/collision plan before the first write. Later batches are retry-safe.
   let batch = writeBatch(db);
