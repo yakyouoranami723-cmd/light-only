@@ -36,6 +36,14 @@ The user is not required to run the composer or edit individual Rules fragments.
 
 Until then, no live Rules have been changed. If a Rules test cannot be run against the exact private source in the current environment, that limitation must be stated rather than hidden.
 
+## Personal-memory schema v2
+
+- New personal-memory writes use schemaVersion 2 and remain owner-private under `users/{uid}/memories/{memoryId}`. The additive overlay adds a strict v2 create path beside the existing v1 path; it does not broaden club/band sharing.
+- V2 separates provenance (`sourceType`, `sourceUid`, `sourceId`, `assertionType`) from confidence (`certainty`) and time validity (`validity`). Importance (`memoryPriority`) is separate from context-dependent reference priority.
+- The v1 create/update shape remains available for compatibility. Existing v1 documents are not bulk-converted, and the legacy values `certainty: historical` / `validity: both` are preserved as-is.
+- V2 updates are currently blocked; the app provides manual create and owner delete, not record editing. V2 backup restore creates a newly validated owner-private record under the authenticated UID.
+- The fresh Rules + synthetic compatibility CI now covers v2 positive/negative tests. This is not exact-source verification against the user's private deployed Rules. No live Rules have been published.
+
 ## Compatibility principles
 
 - Keep the legacy `light_*` paths and behavior intact.

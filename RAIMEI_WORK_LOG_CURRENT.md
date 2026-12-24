@@ -462,3 +462,11 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Manual UI now captures source kind, assertion kind, certainty, validity, fact/judgment type, importance and temporary marker; list UI shows schema version, importance and review hint.
 - Review horizons are metadata only (priority 1–3 ~1 year, 4–5 ~2 years, 6–7 ~5 years, 8–10 long-term). No scheduled reminders, automatic expiry/deletion, retention governance, suppression or conversational forget implementation.
 - Persistent personal memories, PDFs, archives, teacher/third-party material and band knowledge are still not loaded into Gateway context. P08 remains separate; the approved pseudonymization decision covered active chat only. No production data migration, Firebase publish, Worker deploy, AI activation, Pages deploy or PR merge.
+## 2026-12-24 — personal-memory v2 + PII work: latest CI result
+- Latest verified branch head: db20660773ba21649f0c74a4f969ded8e5686185. PR #4 remains Draft/open/unmerged.
+- AI Gateway PR CI run #557: 51/51 pass, 0 fail; syntax checks pass.
+- App foundation push run #979 and PR run #980: 150/150 pass, 0 fail; npm run check passes.
+- Firestore Rules push run #665 and PR run #667: 96/96 pass, 0 fail. Tests are against fresh Rules and the existing-project overlay with the public synthetic legacy fixture, not the exact private 2026-12-22 Rules source.
+- Added one additional restore-ownership regression: an imported backup cannot override the authenticated UID by supplying a `uid` field. Restore now passes authenticated uid last when building the new record.
+- Latest verified percentages remain the weighted planning baseline of about 52% initial-cohort readiness / 69% code-level maturity. They are not re-estimated solely from passing automated tests.
+- No live Firestore data migration, Rules publish, Firebase production write, Cloudflare Worker deploy, AI enablement, Pages deploy, pilot, real operation, iPhone acceptance test, or PR merge.

@@ -60,13 +60,13 @@ The weighted total is 52.0%, reported as about 52%. Code-level implementation ma
 
 ## Current verification evidence
 
-Latest verified branch head: `42d6f2ec731284ff59ec05d1f3a7c0dc6edae53c`.
-- AI Gateway push CI run #553 and PR CI run #554 passed: 51/51 tests, 0 failures; `npm run check` passed.
-- App foundation PR CI run #975 passed: 143/143 tests, 0 failures; `npm run check` passed.
-- Firestore Rules PR Emulator run #663 passed: 93/93 tests, 0 failures. This run uses the public synthetic legacy compatibility fixture + additive overlay. It does **not** use the exact private 2026-12-22 Rules source, which remains unavailable in the current runtime despite having been supplied earlier.
-- Gateway regressions cover numeric HMAC pseudonyms, restoration limited to known tokens, fail-closed malformed/pre-existing token input, Japanese long names and labelled fields, era dates, passport/account/license values, fullwidth phone/postal, IPv6, generic-role false positives, whole-message context selection, and the 20,000-character aggregate ceiling.
-- These are code/CI results only. They do not constitute Worker deployment, real AI inference, Firebase production verification, or iPhone acceptance testing.
-
+Latest verified branch head: `db20660773ba21649f0c74a4f969ded8e5686185`.
+- AI Gateway PR CI run #557 passed: **51/51 tests**, 0 failures; `npm run check` passed.
+- App foundation push CI run #979 and PR CI run #980 passed: **150/150 tests**, 0 failures; `npm run check` passed. The suite includes memory schema v2 validation, v1 preservation, mixed-version backup compatibility, stable-record-ID/provenance separation, and authenticated-owner binding on restore.
+- Firestore Rules push CI run #665 and PR CI run #667 passed: **96/96 tests**, 0 failures. The suite covers valid owner-only v2 memory creation, rejection of owner/scope/privacy/priority/enum escalation, and v1 compatibility.
+- Rules CI uses the public synthetic legacy compatibility fixture + additive overlay. It does **not** use the exact private 2026-12-22 Rules source, which remains unavailable in the current runtime despite having been supplied earlier.
+- Gateway regressions cover numeric HMAC pseudonyms, restoration limited to known tokens, fail-closed malformed/pre-existing token input, Japanese names and labelled fields, era dates, passport/account/license values, fullwidth phone/postal, IPv6, generic-role false positives, whole-message context selection, and the 20,000-character aggregate ceiling.
+- These are code/CI results only. They do not constitute Worker deployment, real AI inference, Firebase production verification, live data migration, or iPhone acceptance testing.
 ## Release-blocking gates
 
 1. Memory/knowledge integration and external-AI scope. The Gateway currently does not retrieve saved memories or shared knowledge. The 2026-11-22 audit leaves P08 (what stored personal/teacher/third-party data may be sent externally) unresolved. Do not inject personal memory or shared knowledge into the model yet. Complete the M01–M10 traceability plan in RAIMEI_MEMORY_TRACEABILITY_20261224.md; keep any future retrieval flag off until P08 is decided.
