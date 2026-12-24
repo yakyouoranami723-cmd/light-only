@@ -95,8 +95,17 @@ test("legacy v1 and previous v2 envelopes remain readable with empty suppression
   v2.schemaVersion = 2;
   v2.included = ["memories", "conversationHistory"];
   delete v2.memorySuppressions;
+  const legacyV2Memory = createMemoryRecord({
+    uid: "uid-1", category: "learning", details: "Legacy v2 memory",
+    sourceType: "manual_entry", sourceId: "manual-note-2",
+    assertionType: "user_statement", certainty: "user_stated",
+    validity: "current", memoryPriority: 5, tags: []
+  });
+  v2.memories = [{ sourceRecordId: "legacy-v2-record", ...legacyV2Memory }];
   const restoredV2 = validatePersonalBackupSnapshot(v2, "uid-1");
   assert.equal(restoredV2.schemaVersion, 2);
+  assert.equal(restoredV2.memories[0].sourceRecordId, "legacy-v2-record");
+  assert.equal(restoredV2.memories[0].sourceId, "manual-note-2");
   assert.deepEqual(restoredV2.memorySuppressions, []);
 });
 
