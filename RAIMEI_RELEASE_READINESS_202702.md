@@ -62,7 +62,7 @@ The weighted total is 52.8%, reported as about 53%. Code-level implementation ma
 
 ## Current verification evidence
 
-Latest verified branch head will be replaced after the current M06 backup-compatibility CI completes.
+Latest code-bearing branch head verified: `bd6e5397fd0c56a5a020692f4f1ee861997e3cdf`. Later commits in this tranche are documentation-only.
 - Prior baseline CI at `db206607` passed AI Gateway #557 (51/51), App #980 (150/150), and Rules #667 (96/96). The current M06 implementation has been tested separately at `1964e72`: App #1012 (158/158) and Rules #687 (99/99) passed; AI Gateway #573 passed (51/51). A further compatibility test for schemaVersion-2 envelope containing schemaVersion-2 memory is queued at `6f1927a` and must be rechecked against final HEAD.
 - Rules CI uses the public synthetic legacy compatibility fixture + additive overlay. It does **not** use the exact private 2026-12-22 Rules source, which remains unavailable in the current runtime despite having been supplied earlier.
 - Gateway regressions cover numeric HMAC pseudonyms, restoration limited to known tokens, fail-closed malformed/pre-existing token input, Japanese names and labelled fields, era dates, passport/account/license values, fullwidth phone/postal, IPv6, generic-role false positives, whole-message context selection, and the 20,000-character aggregate ceiling.
