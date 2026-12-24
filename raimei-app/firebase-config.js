@@ -6,13 +6,24 @@ export const firebaseConfig = Object.freeze({
   apiKey: "",
   authDomain: "",
   projectId: "",
-  appId: ""
+  appId: "",
+  // Public reCAPTCHA Enterprise site key for Firebase App Check.
+  // Leave blank until the existing project's enforcement status and new Web App registration are verified.
+  appCheckSiteKey: ""
 });
 
 export const raimeiClub = Object.freeze({
   id: "light-music-club",
   name: "軽音楽部"
 });
+
+export function isAppCheckConfigured(config = firebaseConfig) {
+  return Boolean(
+    isFirebaseConfigured(config) &&
+    typeof config.appCheckSiteKey === "string" &&
+    config.appCheckSiteKey.trim()
+  );
+}
 
 export function isFirebaseConfigured(config = firebaseConfig) {
   return Boolean(

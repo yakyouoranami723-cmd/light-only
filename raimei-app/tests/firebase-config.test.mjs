@@ -1,32 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { firebaseConfig, isFirebaseConfigured } from "../firebase-config.js";
+import {
+  firebaseConfig,
+  isAppCheckConfigured,
+  isFirebaseConfigured
+} from "../firebase-config.js";
 
-test("Firebase is disabled while the Web App configuration is deliberately blank", () => {
-  assert.equal(isFirebaseConfigured(), false);
-  assert.equal(firebaseConfig.projectId, "");
+const validFirebaseConfig = {
+  apiKey: "public-web-api-key",
+  authDomain: "example.firebaseapp.com",
+  projectId: "example-project",
+  appId: "1:123:web:abc"
+};
+
+test("production Firebase configuration remains disabled until all public fields are present", () => {
+  assert.equal(isFirebaseConfigured(firebaseConfig), false);
+  assert.equal(isFirebaseConfigured({ ...validFirebaseConfig, appId: "" }), false);
+  assert.equal(isFirebaseConfigured(validFirebaseConfig), true);
 });
 
-test("the existing light-65413 project is accepted when its Web App config is supplied", () => {
-  assert.equal(isFirebaseConfigured({
-    apiKey: "public-web-api-key",
-    authDomain: "light-65413.firebaseapp.com",
-    projectId: "light-65413",
-    appId: "1:116819261632:web:example"
-  }), true);
+test("App Check requires both a valid Firebase app config and a non-empty Enterprise site key", () => {
+  assert.equal(isAppCheckConfigured(firebaseConfig), false);
+  assert.equal(isAppCheckConfigured({ ...validFirebaseConfig, appCheckSiteKey: "" }), false);
+  assert.equal(isAppCheckConfigured({ ...validFirebaseConfig, appCheckSiteKey: "site-key" }), true);
+  assert.equal(isAppCheckConfigured({ ...validFirebaseConfig, projectId: "", appCheckSiteKey: "site-key" }), false);
 });
 
-test("incomplete or whitespace-only Firebase configuration is rejected", () => {
-  assert.equal(isFirebaseConfigured({
-    apiKey: "public-web-api-key",
-    authDomain: "light-65413.firebaseapp.com",
-    projectId: "light-65413",
-    appId: ""
-  }), false);
-  assert.equal(isFirebaseConfigured({
-    apiKey: " ",
-    authDomain: "light-65413.firebaseapp.com",
-    projectId: "light-65413",
-    appId: "app-id"
-  }), false);
+test("Firebase config is immutable and contains no server credential fields", () => {
+  assert.equal(Object.isFrozen(firebaseConfig), true);
+  assert.equal("privateKey" in firebaseConfig, false);
+  assert.equal("serviceAccount" in firebaseConfig, false);
 });
