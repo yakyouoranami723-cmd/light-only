@@ -46,10 +46,14 @@ export async function suppressOwnMemory(memoryId) {
     throw new Error("本人の個人記憶として確認できないため、参照抑制を作成できません。");
   }
   const targetSchemaVersion = memorySnapshot.data().schemaVersion === 2 ? 2 : 1;
-  const active = (await listOwnMemorySuppressions()).find((item) =>
+  const existingSuppressions = await listOwnMemorySuppressions();
+  const active = existingSuppressions.find((item) =>
     item.targetMemoryId === memoryId && item.status === "active"
   );
   if (active) return active;
+  if (existingSuppressions.length >= MAX_OWN_MEMORY_SUPPRESSIONS) {
+    throw new Error("参照抑制の履歴が上限1000件に達しています。既存の記録を保持するため、新しい抑制を追加できません。");
+  }
   const record = createMemorySuppressionRecord({ uid, targetMemoryId: memoryId, targetSchemaVersion });
   const ref = await addDoc(suppressionsCollection(uid), {
     ...record, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
