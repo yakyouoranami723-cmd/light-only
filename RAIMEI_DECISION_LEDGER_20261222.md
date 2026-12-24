@@ -260,3 +260,9 @@ A new traceability document maps the confirmed memory and privacy decisions to t
 - Backup envelope v3 includes content-free suppression event records and supports prior v1/v2 envelopes. Restore uses stable memory-document ID mapping and refuses ambiguous orphan-target collisions rather than accidentally suppressing an unrelated destination record. The active authenticated UID always wins over any imported owner metadata.
 - This does **not** authorize or implement Gateway memory retrieval, conversational natural-language forget, shared club/band per-user suppression, teacher/third-party records, PDFs, or administrator deletion requests. P08 remains unresolved and AI memory retrieval stays off. The suppression control is a future-retrieval preference and currently does not change AI replies.
 - M06 is therefore **partially implemented**, not closed. Remaining work includes target disambiguation/confirmation for conversational forget, suppression filters at shared-data retrieval points, a privacy-preserving administrator deletion-request workflow, and a reviewed deletion/audit process for shared/system records.
+
+
+## 2026-12-24 — Confirmed default-deny physical deletion
+- The integrated specification's initial Rules policy says physical deletion is generally prohibited; the forget pathway begins with owner-specific suppression.
+- Removed direct physical deletion of personal memories from the student UI/client and set `allow delete: if false` for the personal-memory collection in both Rules sources.
+- Do not restore direct deletion merely because the authenticated user owns the record. A future deletion request must use an explicit authorized workflow, exact target identification, audit history, and privacy-preserving handling for private information. Those details remain unresolved.
