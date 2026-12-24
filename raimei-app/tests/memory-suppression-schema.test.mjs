@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createMemorySuppressionRecord, restoreMemorySuppressionRecord, isSafeFirestoreDocumentId,
-  resolveSuppressionTargetMemoryId, assertSuppressionIdentityPreserved
+  resolveSuppressionTargetMemoryId, assertSuppressionIdentityPreserved,
+  createMemorySuppressionStateRecord
 } from "../src/memory-suppression-schema.js";
 
 test("suppression records store an owner and opaque target reference, not memory text", () => {
@@ -91,5 +92,26 @@ test("restoring a previously suppressed record cannot remap its ID to another me
     sourceMemoryId: "ordinary-source-id",
     destinationMemoryId: "new-random-id",
     activeSuppressionIds
+  }));
+});
+
+test("suppression state permits one active pointer and preserves an inactive state", () => {
+  const active = createMemorySuppressionStateRecord({
+    uid: "u", targetMemoryId: "m1", activeSuppressionId: "event-1", status: "active"
+  });
+  assert.deepEqual(active, {
+    ownerUid: "u", targetMemoryId: "m1", activeSuppressionId: "event-1",
+    status: "active", schemaVersion: 1
+  });
+  const restored = createMemorySuppressionStateRecord({
+    uid: "u", targetMemoryId: "m1", activeSuppressionId: null, status: "restored"
+  });
+  assert.equal(restored.activeSuppressionId, null);
+  assert.equal(restored.status, "restored");
+  assert.throws(() => createMemorySuppressionStateRecord({
+    uid: "u", targetMemoryId: "m1", activeSuppressionId: null, status: "active"
+  }));
+  assert.throws(() => createMemorySuppressionStateRecord({
+    uid: "u", targetMemoryId: "m1", activeSuppressionId: "event-1", status: "restored"
   }));
 });
