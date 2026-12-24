@@ -96,7 +96,7 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 - v1/v2 backup envelopes remain readable and do not invent suppression records. v3 restore rebinds ownership to the authenticated UID. Files/vault are both encrypted by the existing AES-GCM flow; PDF originals and shared/teacher/band stores remain excluded.
 - Gateway does not retrieve personal memory. UI text must say suppression currently records a future retrieval preference and does not change current AI responses. Keep retrieval disabled until the separate P08/consent decision.
 - Residual M06: natural-language forget target selection/confirmation, owner-specific filters for shared club/band knowledge, privacy-preserving administrator deletion-request workflow, and a reviewed physical-deletion process for shared/system data.
-- Latest code-bearing CI evidence at commit `bd6e5397fd0c56a5a020692f4f1ee861997e3cdf`: App run #1031 **161/161**, Rules run #698 **99/99**, Gateway run #584 **51/51**; App/Gateway syntax checks pass. Exact private production Rules are not covered; Rules CI was synthetic-fixture plus overlay.
+- Latest code-bearing CI evidence at commit `620f384fdd8d86eb2078870d251814ef85c12e73`: App run #1085 **165/165**, Rules run #739 **101/101**, Gateway run #617 **51/51**; all zero failures, App/Gateway syntax checks pass. Exact private production Rules are not covered; Rules CI was synthetic-fixture plus overlay.
 
 
 ### 12.1 Physical deletion is default-deny
