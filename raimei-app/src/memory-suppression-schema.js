@@ -27,6 +27,27 @@ export function resolveSuppressionTargetMemoryId({
   return targetMemoryId;
 }
 
+export function createMemorySuppressionStateRecord({
+  uid, targetMemoryId, activeSuppressionId = null, status = "restored"
+}) {
+  if (!uid) throw new Error("ログイン状態を確認できません。");
+  if (!isSafeFirestoreDocumentId(targetMemoryId)) throw new Error("対象の記憶IDが不正です。");
+  if (!["active", "restored"].includes(status)) throw new Error("抑制状態が不正です。");
+  if (status === "active" && !isSafeFirestoreDocumentId(activeSuppressionId)) {
+    throw new Error("有効な抑制記録IDが不正です。");
+  }
+  if (status === "restored" && activeSuppressionId !== null) {
+    throw new Error("解除済みの状態に有効な抑制記録IDは設定できません。");
+  }
+  return {
+    ownerUid: uid,
+    targetMemoryId,
+    activeSuppressionId,
+    status,
+    schemaVersion: 1
+  };
+}
+
 export function createMemorySuppressionRecord({
   uid, targetMemoryId, targetSchemaVersion = 1, reasonCode = "user_request", status = "active"
 }) {
