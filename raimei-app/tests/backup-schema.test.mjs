@@ -144,6 +144,19 @@ test("suppression backups contain opaque IDs and validated states only", () => {
   assert.throws(() => validatePersonalBackupSnapshot(leaking, "uid-1"), /参照抑制/);
 });
 
+test("suppression backups require created and updated timestamps", () => {
+  const snapshot = sample();
+  snapshot.memorySuppressions = [{
+    sourceSuppressionId: "suppression-missing-timestamps",
+    targetMemoryRecordId: "memory-1",
+    targetSchemaVersion: 1,
+    reasonCode: "user_request",
+    status: "active",
+    schemaVersion: 1
+  }];
+  assert.throws(() => validatePersonalBackupSnapshot(snapshot, "uid-1"), /参照抑制/);
+});
+
 test("restored suppression backups require a restoration timestamp", () => {
   const snapshot = sample();
   snapshot.memorySuppressions = [{
