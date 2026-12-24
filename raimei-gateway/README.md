@@ -26,8 +26,9 @@
 Secrets:
 - `FIREBASE_SERVICE_ACCOUNT_EMAIL`
 - `FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY`
+- `PSEUDONYMIZATION_HMAC_SECRET`：32 bytes以上の暗号学的にランダムな値。AI推論前の仮名化キー。
 
-サービスアカウント秘密鍵はCloudflare DashboardのSecretにだけ設定し、GitHub、`wrangler.toml`、学生クライアント、Firestoreへ置かない。サービスアカウントを作成する管理者は、Project Owner/Editorを付与せず、Firestoreの必要最小限の権限を検討する。秘密鍵の発行・保管はプロジェクトを管理する成人/学校管理者が担当する。
+サービスアカウント秘密鍵と `PSEUDONYMIZATION_HMAC_SECRET` はCloudflare DashboardのSecretにだけ設定し、GitHub、`wrangler.toml`、学生クライアント、Firestoreへ置かない。サービスアカウント秘密鍵の発行・保管はプロジェクトを管理する成人/学校管理者が担当する。サービスアカウントを作成する管理者は、Project Owner/Editorを付与せず、Firestoreの必要最小限の権限を検討する。
 
 ## 重要な有効化ゲート
 現在このWorkerは**未デプロイ**で、`AI_ENABLED` のデフォルトは無効。以下が確認されるまで有効化しない。
@@ -80,8 +81,12 @@ npm run check
 ## 会話本文の仮名化（モデル推論前）
 - GatewayはFirestoreから取得した直近会話を、Workers AI bindingへ渡す直前に仮名化する。人物・学校などは型ラベル付き29桁数字ID（例： 【人物ID:000...】）で置き換え、A/B/Cの短い仮名は使わない。
 - IDはHMAC-SHA-256の先頭96-bitを数字化し、UIDと会話IDをscopeに含める。同じ検出対象は同じ会話内で同じIDになり、別会話では異なるIDになる。同姓の人物が異なる関係語で識別された場合は別IDにする。文面から区別できない同姓同名を自動判定しない。
-- 対象: 敬称/関係語に隣接する人名、学校名、メール、電話、郵便番号、住所、URL、SNSアカウント、ラベル付き生年月日/個人番号、認証情報、Luhn検証に合格したカード番号、IPアドレス。
+- 対象: 敬称/関係語に隣接する人名、氏名/名前等のラベル付き欄、学校名、メール、電話、郵便番号、住所、URL、SNSアカウント、和暦/西暦のラベル付き生年月日、個人番号/運転免許証番号/旅券番号/銀行口座番号、認証情報、Luhn検証に合格したカード番号、IPv4/IPv6。全角数字・全角ハイフンの電話/郵便番号/住所等も一部対応する。
 - 対応表は現在のWorker requestメモリのみで保持し、モデル出力の完全一致した既知トークンだけを元の表記に戻して本人の会話へ保存する。対応表はFirestoreやログへ保存しない。未知/改変トークンは復元しない。
 - 必須Secret: PSEUDONYMIZATION_HMAC_SECRET（32 bytes以上のランダム値）。Cloudflare Worker Secretにのみ設定する。未設定・弱い鍵・暗号処理失敗・トークン衝突時は推論を停止する。GitHub、通常Vars、クライアントへ置かない。
 - これは完全匿名化ではなく仮名化。日本語の人名検出は敬称/関係語などのパターン方式であり、敬称なしの人名、あだ名、文脈上の特定情報をすべて検出できない。誤検出・未検出ゼロは保証できず、同姓同名を文面上の手掛かりなしで識別することもできない。実利用前に合成データによる偽陽性/偽陰性テストと送信前レビューの要否検証が必要。
 - WorkerはFirestoreから元文章を取得するため、Cloudflare Worker自体は元データを処理する。この仕組みが保護するのはWorkers AI inference bindingに渡す文章であり、Cloudflare全体から原文を隠すものではない。Cloudflare側の処理条件・ログ/保持・学校承認・未成年者向け条件の確認は別ゲート。
+
+### 日本語NERモデル候補の評価方針
+- 候補の [ja-pii-masker-30m](https://huggingface.co/shibuya03/ja-pii-masker-30m) は日本語/日英混在の12種類のPIIを検出するトークン分類モデル。作者はai4privacy日本語1,000文で文字F1約0.967を報告しているが、作者自身が自然文・方言・OCR崩れ等の制約を記載している。報告値は独立したRAIMEIデータでの再現結果ではない。
+- 現在のWorkerには組み込んでいない。Cloudflare Workers FreeのCPU/メモリ/スクリプト容量制限内でのモデル・ランタイム稼働、実行時間、同時リクエスト安定性を確認していないため。将来候補にする場合は、iPhone PWA上のローカル推論として追加ダウンロード、キャッシュ、iOS Safariのメモリ/CPU、オフライン動作、誤検出/未検出を実機で評価する。現状のパターン検出器の代わりとして安全性を保証するものではない。

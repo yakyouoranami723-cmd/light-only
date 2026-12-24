@@ -1,12 +1,12 @@
-const LABELS=Object.freeze({PERSON:"人物",SCHOOL:"学校",EMAIL:"メール",PHONE:"電話番号",POSTAL:"郵便番号",ADDRESS:"住所",SECRET:"秘密情報",URL:"URL",SOCIAL:"SNSアカウント",BIRTHDAY:"生年月日",ID_NUMBER:"個人番号",CARD:"カード番号",IP:"IPアドレス"});
-const INPUT_TOKEN=/【(?:人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|カード番号|IPアドレス)ID:\d{29}】/u;
-const OUTPUT_TOKEN=/【(人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|カード番号|IPアドレス)ID:(\d{29})】/gu;
-const GENERIC=new Set(["皆","みな","みんな","たく","お客","店員","学生","生徒","職員","先生方","皆様","友達","友人","先輩","後輩","同級生","部員","顧問","担任","話","こと","事","人","自分","本人"]);
+const LABELS=Object.freeze({PERSON:"人物",SCHOOL:"学校",EMAIL:"メール",PHONE:"電話番号",POSTAL:"郵便番号",ADDRESS:"住所",SECRET:"秘密情報",URL:"URL",SOCIAL:"SNSアカウント",BIRTHDAY:"生年月日",ID_NUMBER:"個人番号",DRIVER_LICENSE:"免許証番号",PASSPORT:"旅券番号",BANK_ACCOUNT:"口座番号",CARD:"カード番号",IP:"IPアドレス"});
+const INPUT_TOKEN=/【(?:人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|免許証番号|旅券番号|口座番号|カード番号|IPアドレス)ID:\d{29}】/u;
+const OUTPUT_TOKEN=/【(人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|免許証番号|旅券番号|口座番号|カード番号|IPアドレス)ID:(\d{29})】/gu;
+const GENERIC=new Set(["皆","みな","みんな","たく","お客","店員","学生","生徒","職員","先生方","皆様","友達","友人","先輩","後輩","同級生","部員","顧問","担任","先生","担当者","申請者","保護者","話","こと","事","人","自分","本人"]);
 const RELATION=/(友達|友人|同級生|先輩|後輩|顧問|担任|先生|部員|保護者|家族|母|父|兄|姉|弟|妹)の\s*$/u;
-const ROLE_NAME=/(友達|友人|同級生|先輩|後輩|顧問|担任|先生|部員|保護者|家族|母|父|兄|姉|弟|妹)の\s*([一-龯々]{1,4}(?:先生|さん|くん|君|ちゃん|先輩|氏)?)(?=[、。！？\s　]|が|は|を|に|と|へ|も)/gu;
+const ROLE_NAME=/(友達|友人|同級生|先輩|後輩|顧問|担任|先生|部員|保護者|家族|母|父|兄|姉|弟|妹)の\s*([一-龯々]{1,8}(?:先生|さん|くん|君|ちゃん|先輩|氏)?)(?=[、。！？\s　]|が|は|を|に|と|へ|も)/gu;
 function normalize(value,kind){const v=String(value).normalize("NFKC").trim();return kind==="EMAIL"?v.toLowerCase():v;}
 function numeric96(bytes){let n=0n;for(const b of bytes)n=(n<<8n)|BigInt(b);return n.toString(10).padStart(29,"0");}
-function luhn(value){const d=value.replace(/\D/gu,"");if(d.length<13||d.length>19)return false;let sum=0,twice=false;for(let i=d.length-1;i>=0;i--){let n=Number(d[i]);if(twice){n*=2;if(n>9)n-=9;}sum+=n;twice=!twice;}return sum%10===0;}
+function luhn(value){const d=value.normalize("NFKC").replace(/\D/gu,"");if(d.length<13||d.length>19)return false;let sum=0,twice=false;for(let i=d.length-1;i>=0;i--){let n=Number(d[i]);if(twice){n*=2;if(n>9)n-=9;}sum+=n;twice=!twice;}return sum%10===0;}
 function findCandidates(text){
  const found=[];
  const add=(kind,re,priority,filter=null)=>{for(const m of text.matchAll(re)){const raw=m[0];if(filter&&!filter(raw))continue;found.push({kind,start:m.index,end:m.index+raw.length,raw,key:normalize(raw,kind),priority});}};
@@ -14,16 +14,22 @@ function findCandidates(text){
  add("EMAIL",/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/giu,2);
  add("SOCIAL",/(?<![\p{L}\p{N}._%+-])@[A-Z0-9_]{2,30}\b/giu,3);
  add("URL",/(?:https?:\/\/|www\.)[^\s、。！？<>"'）)]+/giu,4);
- add("ID_NUMBER",/(?:マイナンバー|個人番号)\s*(?:は|:|：|=)?\s*\d{12}/gu,5);
- add("BIRTHDAY",/(?:生年月日|誕生日|birthday|date of birth)\s*(?:は|:|：|=)?\s*(?:19|20)\d{2}[年/.-]\d{1,2}[月/.-]\d{1,2}日?/giu,6);
- add("POSTAL",/(?<![\dー-])〒?\d{3}(?:[-ー]\d{4}|\d{4})(?![\dー-])/gu,7);
- add("PHONE",/(?<!\d)(?:\+81[ -]?0?|0)(?:[ -]?\d){9,10}(?!\d)/gu,8);
- add("CARD",/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/gu,9,luhn);
+ add("ID_NUMBER",/(?:マイナンバー|個人番号)\s*(?:は|:|：|=)?\s*[0-9０-９]{12}/gu,5);
+ add("DRIVER_LICENSE",/運転免許証番号\s*(?:は|:|：|=)?\s*[0-9０-９]{12}/gu,5);
+ add("PASSPORT",/(?:旅券番号|パスポート番号)\s*(?:は|:|：|=)?\s*[A-ZＡ-Ｚ]{2}[0-9０-９]{7}/giu,5);
+ add("BANK_ACCOUNT",/(?:銀行口座番号|口座番号)\s*(?:は|:|：|=)?\s*[0-9０-９]{7,8}/gu,5);
+ add("BIRTHDAY",/(?:生年月日|誕生日|birthday|date of birth)\s*(?:は|:|：|=)?\s*(?:(?:明治|大正|昭和|平成|令和)\s*[0-9０-９]{1,2}年[0-9０-９]{1,2}月[0-9０-９]{1,2}日?|(?:19|20)[0-9０-９]{2}[年/.-][0-9０-９]{1,2}[月/.-][0-9０-９]{1,2}日?)/giu,6);
+ add("POSTAL",/(?<![0-9０-９ー－-])〒?[0-9０-９]{3}(?:[-ー－][0-9０-９]{4}|[0-9０-９]{4})(?![0-9０-９ー－-])/gu,7);
+ add("PHONE",/(?<![0-9０-９])(?:[+＋]81[ -]?0?|[0０])(?:[ -ー－]?[0-9０-９]){9,10}(?![0-9０-９])/gu,8);
+ add("CARD",/(?<![0-9０-９])(?:[0-9０-９][ -ー－]?){13,19}(?![0-9０-９])/gu,9,luhn);
  add("IP",/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/gu,10,v=>v.split(".").every(x=>Number(x)<=255));
- add("ADDRESS",/(?:北海道|東京都|京都府|大阪府|[一-龯々]{2,3}県)[^\s、。]{0,24}?(?:市|区|町|村)[^\s、。]{0,18}?(?:\d{1,4}(?:丁目|番地?|号)?(?:[-ー]\d{1,4})*)/gu,11);
+ add("IP",/(?<![0-9A-F:])(?:[0-9A-F]{1,4}:){2,7}[0-9A-F:]{1,4}(?![0-9A-F:])/giu,10);
+ add("ADDRESS",/(?:北海道|東京都|京都府|大阪府|[一-龯々]{2,3}県)[^\s、。]{0,24}?(?:市|区|町|村)[^\s、。]{0,18}?(?:[0-9０-９]{1,4}(?:丁目|番地?|号)?(?:[-ー－][0-9０-９]{1,4})*)/gu,11);
  add("SCHOOL",/[一-龯々ぁ-ゖァ-ヺーA-Za-z0-9]{2,20}(?:高等学校|高校|中学校|大学|専門学校|小学校)/gu,12,v=>!new Set(["うちの高校","近くの高校","その高校","ある高校","地元の高校"]).has(v));
+ const NAME_FIELD=/(?:氏名|名前|担当者名|申請者名|保護者名|顧問名|担任名)\s*[:：=]\s*([^\s、。;；\r\n]{2,16}(?:[ 　][^\s、。;；\r\n]{1,8})?)/gu;
+ for(const m of text.matchAll(NAME_FIELD)){const raw=m[1].trim();const start=m.index+m[0].indexOf(m[1]);if(raw.length>=2)found.push({kind:"PERSON",start,end:start+raw.length,raw,key:normalize(raw,"PERSON"),priority:12});}
  for(const m of text.matchAll(ROLE_NAME)){const name=m[2],base=name.replace(/(先生|さん|くん|君|ちゃん|先輩|氏)$/u,"");if(GENERIC.has(base))continue;const start=m.index+m[0].lastIndexOf(name);found.push({kind:"PERSON",start,end:start+name.length,raw:name,key:m[1]+"\u0000"+normalize(base,"PERSON"),priority:13});}
- const honorific=/(?:[一-龯々〆ヵヶ]{1,5}|[ァ-ヺー]{2,8}|[A-Za-z][A-Za-z'-]{1,24})(?:先生|さん|くん|君|ちゃん|先輩|氏)/gu;
+ const honorific=/(?:[一-龯々〆ヵヶ]{1,8}|[一-龯々〆ヵヶ]{1,5}[ 　][一-龯々〆ヵヶ]{1,5}|[ァ-ヺー]{2,8}|[A-Za-z][A-Za-z'-]{1,24})(?:先生|さん|くん|君|ちゃん|先輩|氏)/gu;
  for(const m of text.matchAll(honorific)){const raw=m[0],base=raw.replace(/(先生|さん|くん|君|ちゃん|先輩|氏)$/u,"");if(GENERIC.has(base))continue;const prev=text.slice(Math.max(0,m.index-24),m.index),rel=prev.match(RELATION)?.[1]||"";found.push({kind:"PERSON",start:m.index,end:m.index+raw.length,raw,key:rel+"\u0000"+normalize(base,"PERSON"),priority:rel?14:15});}
  found.sort((a,b)=>a.start-b.start||a.priority-b.priority||(b.end-b.start)-(a.end-a.start));const result=[];let end=-1;for(const x of found){if(x.start<end)continue;result.push(x);end=x.end;}return result;
 }

@@ -76,3 +76,15 @@ test("client does not expose a message body or user UID in the gateway request",
   assert.equal(Object.hasOwn(body, "message"), false);
   assert.equal(Object.hasOwn(body, "uid"), false);
 });
+
+test("client explains fail-closed privacy masking errors", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" }
+    }), { status: 503 })
+  }), /個人情報の保護処理を完了できなかったため/u);
+});

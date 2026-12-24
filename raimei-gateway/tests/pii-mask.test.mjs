@@ -12,3 +12,40 @@ test("unknown, altered and pre-existing tokens do not restore",async()=>{const p
 test("weak key and malformed history fail closed",async()=>{await assert.rejects(()=>createPseudonymizer({secret:"short",scope:"u1"}),/MASK_SECRET_TOO_SHORT/);await assert.rejects(()=>maskConversationHistory([],{secret:SECRET,scope:"u1"}),/MASK_HISTORY_INVALID/);await assert.rejects(()=>maskConversationHistory([{role:"system",content:"x"}],{secret:SECRET,scope:"u1"}),/MASK_HISTORY_INVALID/);});
 test("history shares one mapping and restores known tokens",async()=>{const r=await maskConversationHistory([{role:"user",content:"田中先生に話した。"},{role:"assistant",content:"田中先生の話を整理しよう。"},{role:"user",content:"また田中先生の件。"}],{secret:SECRET,scope:"u1:c1"}),ids=r.history.map(x=>tokens(x.content,"人物")[0]);assert.equal(ids[0],ids[1]);assert.equal(ids[1],ids[2]);assert.equal(r.restoreText(ids[0]+"に確認しよう"),"田中先生に確認しよう");});
 test("common Japanese words and invalid card candidates are not over-masked",async()=>{const p=await createPseudonymizer({secret:SECRET,scope:"u1:c1"}),ordinary="皆さんにたくさん話した。友達の話を聞いた。";assert.equal(await p.maskText(ordinary),ordinary);assert.equal(await p.maskText("番号 4111 1111 1111 1112"),"番号 4111 1111 1111 1112");assert.ok(tokens(await p.maskText("カード番号 4111 1111 1111 1111"),"カード番号").length);});
+
+test("long Japanese names, labeled names and Japanese-era dates are masked",async()=>{
+ const p=await createPseudonymizer({secret:SECRET,scope:"u1:extended"});
+ const source="佐々木小次郎さんに相談した。氏名：佐々木 美咲。生年月日：平成8年4月12日。";
+ const masked=await p.maskText(source);
+ assert.doesNotMatch(masked,/佐々木|小次郎|美咲|平成8年4月12日/u);
+ assert.equal(tokens(masked,"人物").length,2);
+ assert.equal(tokens(masked,"生年月日").length,1);
+ assert.equal(p.restoreText(masked),source);
+});
+test("bank account, passport, driver-license, fullwidth phone and postal values are masked",async()=>{
+ const p=await createPseudonymizer({secret:SECRET,scope:"u1:extended"});
+ const source="口座番号: 1234567。旅券番号: TR1234567。運転免許証番号: 123456789012。電話: ０９０－１２３４－５６７８。〒１２３－４５６７。";
+ const masked=await p.maskText(source);
+ for(const raw of ["1234567","TR1234567","123456789012","０９０－１２３４－５６７８","１２３－４５６７"])assert.ok(!masked.includes(raw),"PII remained: "+raw);
+ assert.equal(tokens(masked,"口座番号").length,1);
+ assert.equal(tokens(masked,"旅券番号").length,1);
+ assert.equal(tokens(masked,"免許証番号").length,1);
+ assert.equal(tokens(masked,"電話番号").length,1);
+ assert.equal(tokens(masked,"郵便番号").length,1);
+ assert.equal(p.restoreText(masked),source);
+});
+test("IPv6 addresses are pseudonymized",async()=>{
+ const p=await createPseudonymizer({secret:SECRET,scope:"u1:ipv6"});
+ const source="接続元アドレスは2001:db8::1です。";
+ const masked=await p.maskText(source);
+ assert.doesNotMatch(masked,/2001:db8::1/u);
+ assert.equal(tokens(masked,"IPアドレス").length,1);
+ assert.equal(p.restoreText(masked),source);
+});
+test("role words are not treated as a person's name",async()=>{
+ const p=await createPseudonymizer({secret:SECRET,scope:"u1:roles"});
+ const source="担任の先生に相談した。顧問の先生にも確認した。";
+ const masked=await p.maskText(source);
+ assert.equal(tokens(masked,"人物").length,0);
+ assert.equal(masked,source);
+});
