@@ -23,7 +23,7 @@ import {
   listMessages,
   renameConversation
 } from "./conversations.js";
-import { createOwnMemory, listOwnMemories, deleteOwnMemory } from "./memories.js";
+import { createOwnMemory, listOwnMemories } from "./memories.js";
 import { listOwnMemorySuppressions, suppressOwnMemory, restoreOwnMemorySuppression } from "./memory-suppressions.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { listClubHistory } from "./club-history.js";
@@ -763,21 +763,6 @@ async function refreshMemoryList() {
       });
       card.append(suppressionButton);
 
-      const remove = makeElement("button", "memory-delete", "この記憶を物理削除");
-      remove.type = "button";
-      remove.addEventListener("click", async () => {
-        if (!window.confirm("この記憶本体をFirestoreから削除します。以前に作成した暗号化バックアップにはコピーが残る場合があります。バックアップから復元すると再び登録されます。参照抑制の履歴は残り、同じ記憶IDで復元された場合は有効な抑制も引き継がれます。物理削除を続けますか？")) return;
-        remove.disabled = true;
-        try {
-          await deleteOwnMemory(memory.id);
-          await refreshMemoryList();
-          setStatus("個人記憶本体を削除しました。参照抑制履歴とバックアップ内のコピーは別に保持されます。");
-        } catch (error) {
-          setStatus("個人記憶を削除できませんでした: " + (error?.message || error));
-          remove.disabled = false;
-        }
-      });
-      card.append(remove);
       container.append(card);
     }
 
