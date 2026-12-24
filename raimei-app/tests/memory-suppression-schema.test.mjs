@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createMemorySuppressionRecord, restoreMemorySuppressionRecord, isSafeFirestoreDocumentId
+} from "../src/memory-suppression-schema.js";
+
+test("suppression records store an owner and opaque target reference, not memory text", () => {
+  const record = createMemorySuppressionRecord({
+    uid: "owner-uid", targetMemoryId: "memory-123", targetSchemaVersion: 2
+  });
+  assert.deepEqual(record, {
+    ownerUid: "owner-uid", targetMemoryId: "memory-123", targetSchemaVersion: 2,
+    reasonCode: "user_request", status: "active", schemaVersion: 1
+  });
+  assert.equal(Object.hasOwn(record, "details"), false);
+  assert.equal(Object.hasOwn(record, "targetText"), false);
+});
+
+test("suppression IDs reject Firestore path traversal and reserved document IDs", () => {
+  assert.equal(isSafeFirestoreDocumentId("memory-1"), true);
+  for (const invalid of ["", ".", "..", "a/b", "__reserved__", "bad\nid", "x".repeat(129)]) {
+    assert.equal(isSafeFirestoreDocumentId(invalid), false, invalid);
+  }
+});
+
+test("new suppression records accept only supported versions and reasons", () => {
+  const base = { uid: "u", targetMemoryId: "m1" };
+  assert.throws(() => createMemorySuppressionRecord({ ...base, targetSchemaVersion: 3 }));
+  assert.throws(() => createMemorySuppressionRecord({ ...base, reasonCode: "share_with_everyone" }));
+  assert.throws(() => createMemorySuppressionRecord({ ...base, status: "deleted" }));
+  assert.throws(() => createMemorySuppressionRecord({ ...base, uid: "" }));
+});
+
+test("backup restore binds suppression ownership to the authenticated UID", () => {
+  const restored = restoreMemorySuppressionRecord({
+    uid: "current-owner",
+    suppression: {
+      ownerUid: "attacker-owner", targetMemoryRecordId: "memory-1",
+      targetSchemaVersion: 1, reasonCode: "user_request", status: "active", schemaVersion: 1
+    }
+  });
+  assert.equal(restored.ownerUid, "current-owner");
+  assert.equal(restored.targetMemoryId, "memory-1");
+  assert.equal(restored.status, "active");
+});
+
+test("restoration preserves a previously inactive suppression state", () => {
+  const restored = restoreMemorySuppressionRecord({
+    uid: "u",
+    suppression: {
+      targetMemoryRecordId: "memory-1", targetSchemaVersion: 2,
+      reasonCode: "user_request", status: "restored", schemaVersion: 1
+    }
+  });
+  assert.equal(restored.status, "restored");
+  assert.equal(restored.targetSchemaVersion, 2);
+});
