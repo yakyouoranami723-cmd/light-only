@@ -89,7 +89,7 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 
 ## 12. Personal-memory suppression, restore and backup propagation (M06 partial)
 - Personal-memory suppression records live only at `users/{uid}/memory_suppressions`. They are owner-private tombstones with target document ID, target schema version, reason/state and timestamps; never copy the memory body or its provenance text into the suppression document.
-- Suppression is not physical deletion. Re-suppressing after a restore adds a new event; the prior restored event remains. Suppression docs cannot be deleted. A physical deletion of the personal memory leaves the suppression event intact; the exact target ID remains blocked if that record reappears from backup.
+- Suppression is not physical deletion. Re-suppressing after a restore adds a new event; the prior restored event remains. Suppression docs cannot be deleted. Personal-memory physical deletion is currently default-deny in client and Rules. If an authorized future deletion is approved, the suppression event must remain; an exact same-ID record restored from backup remains subject to the active suppression.
 - Only manually saved personal memories (v1/v2) are currently covered. Do not describe this as a natural-language forget command, shared club/band knowledge suppression, private-data erasure request or full M06 completion.
 - Restoration must identify the exact suppression event, verify owner and target, and allow only active -> restored. If the target is missing, keep the tombstone active; do not remove it speculatively.
 - Backup envelope v3 includes content-free suppression events. On restore, resolve old memory IDs through the memory restore mapping. If an orphan target ID is occupied by a different destination memory and no source mapping proves identity, fail closed instead of suppressing that unrelated memory. Reject duplicate stable IDs and conflicting event IDs rather than overwrite.
@@ -100,6 +100,8 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 
 
 ### 12.1 Physical deletion is default-deny
-- The prior student-facing personal-memory physical-delete button and `deleteOwnMemory` client operation have been removed.
+- The prior student-facing personal-memory physical-delete button and `deleteOwnMemory` client operation have been removed. Firestore Rules deny owner deletion for both V1 and V2 memory documents.
 - Fresh Rules and the additive existing-project overlay deny deletion of personal-memory documents, including v1 and v2.
 - Use owner-scoped suppression as the current forget pathway. Do not implement a replacement physical-delete UI until the project has an authorized target-confirmation + audit process and a privacy-preserving handling route for private-data deletion requests.
+
+- Personal-memory create/list/backup/restore share a client-side 500-record ceiling. It is not server-enforced; concurrent or legacy writers can exceed it until a Firestore transactional counter or server-side quota is approved and implemented.
