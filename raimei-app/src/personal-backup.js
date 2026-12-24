@@ -3,7 +3,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { restoreMemoryRecord } from "./memory-schema.js";
-import { restoreMemorySuppressionRecord, isSafeFirestoreDocumentId } from "./memory-suppression-schema.js";
+import {
+  restoreMemorySuppressionRecord,
+  isSafeFirestoreDocumentId,
+  resolveSuppressionTargetMemoryId,
+  assertSuppressionIdentityPreserved
+} from "./memory-suppression-schema.js";
 import {
   validatePersonalBackupSnapshot, personalMemorySignature,
   BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_MEMORIES, BACKUP_MAX_SUPPRESSIONS
