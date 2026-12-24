@@ -174,7 +174,8 @@ service cloud.firestore {
           && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
           && validText(request.resource.data.details, 4000)
           && validText(request.resource.data.source, 500);
-        allow delete: if self(uid) && resource.data.ownerUid == uid;
+        // Physical deletion is disabled by default; owner-specific suppression is the forget path.
+        allow delete: if false;
       }
 
       match /memory_suppressions/{suppressionId} {
