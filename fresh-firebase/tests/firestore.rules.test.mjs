@@ -262,6 +262,57 @@ test('memory suppression is owner-only and permits only active-to-restored trans
   await assertFails(deleteDoc(ref));
 });
 
+
+test('memory suppression state atomically permits one active event per memory', async () => {
+  const owner = env.authenticatedContext('member-uid-0001').firestore();
+  const other = env.authenticatedContext('other-user-uid-0001').firestore();
+  const event1 = doc(owner, 'users/member-uid-0001/memory_suppressions/event-1');
+  const state = doc(owner, 'users/member-uid-0001/memory_suppression_state/m1');
+  const create = writeBatch(owner);
+  create.set(event1, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  create.set(state, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1',
+    activeSuppressionId: 'event-1', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(create.commit());
+  await assertSucceeds(getDoc(state));
+  await assertFails(getDoc(doc(other, 'users/member-uid-0001/memory_suppression_state/m1')));
+
+  const restore = writeBatch(owner);
+  restore.update(event1, {
+    status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  restore.update(state, {
+    status: 'restored', activeSuppressionId: null, updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(restore.commit());
+
+  const event2 = doc(owner, 'users/member-uid-0001/memory_suppressions/event-2');
+  const resuppress = writeBatch(owner);
+  resuppress.set(event2, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  resuppress.update(state, {
+    status: 'active', activeSuppressionId: 'event-2', updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(resuppress.commit());
+
+  const forged = doc(owner, 'users/member-uid-0001/memory_suppression_state/missing-event');
+  await assertFails(setDoc(forged, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'missing-event',
+    activeSuppressionId: 'not-created', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(deleteDoc(state));
+});
+
 test('memory suppression rejects extra personal content and preserves orphaned tombstones', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
