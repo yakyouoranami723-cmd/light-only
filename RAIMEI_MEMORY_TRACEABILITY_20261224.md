@@ -4,7 +4,7 @@
 
 This is a traceability audit, not a new product decision. It compares the 2026-11-11 Project Raimei Integrated Specification v3.0 and the 2026-11-22 specification/history audit ledger against the current development branch. The 2026-12-22 decision ledger remains the latest branch-level authority. Where those records leave a policy undecided, do not infer permission from a UI control or from Firestore read access.
 
-Important distinction from the 2026-11-22 audit: a user being allowed to read a record does not mean that record is allowed to be sent to an external AI provider. The external-AI data scope (P08) is still unresolved. The Gateway must not load saved personal memory, private conversation archives, PDFs, people data or band-specific private material into the model until an explicit data-scope decision is recorded.
+Important distinction from the 2026-11-22 audit: a user being allowed to read a record does not mean that record is allowed to be sent to an external AI provider. The user has approved ordinary owner-authored active conversation content being used for everyday chat after server-side pseudonymization. This does not authorize automatic inclusion of saved personal-memory collections, private archives, teacher/third-party records, PDFs or band-only knowledge. Those stores remain separate and need access filtering, purpose limits, provenance, retention and their own approval/consent path.
 
 ## Current implementation vs approved memory decisions
 
@@ -25,7 +25,7 @@ Important distinction from the 2026-11-22 audit: a user being allowed to read a 
 
 | Data | Current path / storage | Current Gateway use |
 |---|---|---|
-| Active personal conversation | users/{uid}/conversations/{conversationId}/messages | Latest 12 messages / max 12,000 characters are loaded after ID-token, active-membership and ownership checks. This is the only stored user data currently sent as model context when AI_ENABLED is enabled. |
+| Active personal conversation | users/{uid}/conversations/{conversationId}/messages | Latest 12 messages / max 12,000 characters are loaded after ID-token, active-membership and ownership checks. Before Workers AI inference, detected PII is pseudonymized with HMAC-scoped numeric IDs; only exact known tokens in the generated reply are restored before owner-only persistence. |
 | Personal memory | users/{uid}/memories | Not read by Gateway. Owner-only. |
 | Club shared knowledge | clubs/{clubId}/knowledge | Not read by Gateway. Active club member / manager Rules control reading. |
 | Band knowledge | clubs/{clubId}/bands/{bandId}/knowledge | Not read by Gateway. Band membership is separately enforced. Do not query all bands or infer memberships. |
@@ -33,13 +33,13 @@ Important distinction from the 2026-11-22 audit: a user being allowed to read a 
 | Restored conversation archive | users/{uid}/conversation_archives | Read-only personal archive; not loaded into active AI context. |
 | Club/band event and history records | their respective club/band collections | Not read by Gateway. |
 
-AI_ENABLED is disabled and no Worker is deployed. Even after a later deployment, saved memory/knowledge context must remain off until P08 is decided. If a future permitted context flow is implemented, it must be on-demand, bounded, provenance-labelled, certainty/validity-aware, suppression-aware, and scope-filtered. Personal and band data must never be included just because Firestore permits that user to read it.
+AI_ENABLED is disabled and no Worker is deployed. The active conversation is the only approved user-authored context for everyday chat, with pseudonymization before inference. Saved memory/knowledge retrieval remains off until each data domain has its own permission, scope, retention and approval path. If a future permitted context flow is implemented, it must be on-demand, bounded, provenance-labelled, certainty/validity-aware, suppression-aware, and scope-filtered. Personal and band data must never be included just because Firestore permits that user to read it.
 
 ## Confirmed vs unresolved
 
 Confirmed: personal conversation/memory is owner-only; shared club/band knowledge is separate; source/certainty/validity are different concepts; avoid startup bulk-loading; AI chat is blocked until active approved club membership; personal-to-shared promotion must not happen automatically; PDFs are local-only.
 
-Still unresolved: external AI transmission of stored personal/teacher/third-party records (P08); exact candidate auto-save thresholds (M02); memory schema v2 field definitions and retrieval scoring thresholds (M03/M04); retention review owner and post-graduation handling (M05); suppression restore/deletion/backup propagation details (M06); full conversation archive retention/search (M07); AI experience approval/rollback (M08); memory sharing confirmation UI and authority (M10).
+Still unresolved: external AI transmission/retrieval of stored personal memories, private archives, teacher/third-party records and other persistent context (P08); exact candidate auto-save thresholds (M02); memory schema v2 field definitions and retrieval scoring thresholds (M03/M04); retention review owner and post-graduation handling (M05); suppression restore/deletion/backup propagation details (M06); full conversation archive retention/search (M07); AI experience approval/rollback (M08); memory sharing confirmation UI and authority (M10).
 
 ## Safe implementation order
 
@@ -47,7 +47,7 @@ Still unresolved: external AI transmission of stored personal/teacher/third-part
 2. Add memoryPriority/referencePriority/sourceType/memoryType/temporary metadata only after a schema version and compatibility tests are written. Keep privacy owner-only and external reference disabled by default.
 3. Add owner-specific reference suppression and restore, including backup serialization, before conversational forget handling. Keep actual deletion separate.
 4. Build an on-demand retrieval design with bounded top-k, dynamic relevance, provenance and validity. Unit-test it using synthetic records only.
-5. Keep external retrieval flags off until P08 is decided. First candidate for later review is explicitly approved club-common knowledge; personal memory, private conversations, PDFs, teacher data and band-specific records remain excluded unless individually approved.
+5. Keep saved-memory and knowledge retrieval flags off until each domain is approved. A later candidate is explicitly approved club-common knowledge; personal memories, private archives, PDFs, teacher data and band-specific records remain excluded unless separately authorized.
 6. Only after policy approval, add the separate reviewed promotion flow. Do not auto-publish personal records or AI candidates to the shared club store.
 
 ## Reproducible code evidence

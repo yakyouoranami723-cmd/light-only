@@ -8,6 +8,7 @@ const baseEnv = {
   RAIMEI_CLUB_ID: "light-music-club",
   FIREBASE_SERVICE_ACCOUNT_EMAIL: "raimei-test@example.iam.gserviceaccount.com",
   FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY: "test-private-key",
+  PSEUDONYMIZATION_HMAC_SECRET: "test-only-hmac-secret-that-is-at-least-thirty-two-bytes",
   ALLOWED_ORIGINS: "https://raimei.example",
   AI: { run: async () => ({ response: "unused" }) },
   RATE_LIMITER: { limit: async () => ({ success: true }) }
@@ -214,4 +215,25 @@ test("gateway returns a controlled error when the model fails", async () => {
   }));
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error.code, "AI_INFERENCE_FAILED");
+});
+
+
+function tokenListForTest(s,label){return [...String(s).matchAll(new RegExp("【"+label+"ID:(\\d{29})】","gu"))].map(m=>m[0]);}
+test("only masked numeric identifiers reach model and known names restore for owner reply",async()=>{
+ let modelHistory,saved;
+ const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),baseEnv,dependencies({
+  loadContext:async()=>({uid:"uid-123",conversationId:"conversation-1",conversationMode:"auto",assistantMessageId:"assistant_message-1",history:[{role:"user",content:"田中先生に連絡した。メールはryusei@example.jp、電話は090-1234-5678。"}]}),
+  generateReply:async(_binding,history)=>{modelHistory=history;const person=tokenListForTest(history[0].content,"人物")[0];assert.ok(person);return "話を整理しよう。"+person+"に確認するとよさそう。";},
+  saveReply:async(args)=>{saved=args;return {text:args.text,persona:args.persona,reused:false};}
+ }));
+ assert.equal(response.status,200);
+ const sent=modelHistory.map(x=>x.content).join("\n");
+ assert.doesNotMatch(sent,/田中先生|ryusei@example.jp|090-1234-5678/u);
+ assert.match(sent,/【人物ID:\d{29}】/u);assert.match(sent,/【メールID:\d{29}】/u);assert.match(sent,/【電話番号ID:\d{29}】/u);
+ const body=await response.json();assert.match(body.text,/田中先生/u);assert.doesNotMatch(body.text,/ryusei@example.jp|090-1234-5678/u);assert.match(saved.text,/田中先生/u);
+});
+test("missing pseudonymization secret blocks model inference",async()=>{
+ let generated=false;
+ const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),{...baseEnv,PSEUDONYMIZATION_HMAC_SECRET:undefined},dependencies({generateReply:async()=>{generated=true;return "must not run";}}));
+ assert.equal(response.status,503);assert.equal((await response.json()).error.code,"SERVER_NOT_CONFIGURED");assert.equal(generated,false);
 });

@@ -1,0 +1,41 @@
+const LABELS=Object.freeze({PERSON:"人物",SCHOOL:"学校",EMAIL:"メール",PHONE:"電話番号",POSTAL:"郵便番号",ADDRESS:"住所",SECRET:"秘密情報",URL:"URL",SOCIAL:"SNSアカウント",BIRTHDAY:"生年月日",ID_NUMBER:"個人番号",CARD:"カード番号",IP:"IPアドレス"});
+const INPUT_TOKEN=/【(?:人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|カード番号|IPアドレス)ID:\d{29}】/u;
+const OUTPUT_TOKEN=/【(人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|カード番号|IPアドレス)ID:(\d{29})】/gu;
+const GENERIC=new Set(["皆","みな","みんな","たく","お客","店員","学生","生徒","職員","先生方","皆様","友達","友人","先輩","後輩","同級生","部員","顧問","担任","話","こと","事","人","自分","本人"]);
+const RELATION=/(友達|友人|同級生|先輩|後輩|顧問|担任|先生|部員|保護者|家族|母|父|兄|姉|弟|妹)の\s*$/u;
+const ROLE_NAME=/(友達|友人|同級生|先輩|後輩|顧問|担任|先生|部員|保護者|家族|母|父|兄|姉|弟|妹)の\s*([一-龯々]{1,4}(?:先生|さん|くん|君|ちゃん|先輩|氏)?)(?=[、。！？\s　]|が|は|を|に|と|へ|も)/gu;
+function normalize(value,kind){const v=String(value).normalize("NFKC").trim();return kind==="EMAIL"?v.toLowerCase():v;}
+function numeric96(bytes){let n=0n;for(const b of bytes)n=(n<<8n)|BigInt(b);return n.toString(10).padStart(29,"0");}
+function luhn(value){const d=value.replace(/\D/gu,"");if(d.length<13||d.length>19)return false;let sum=0,twice=false;for(let i=d.length-1;i>=0;i--){let n=Number(d[i]);if(twice){n*=2;if(n>9)n-=9;}sum+=n;twice=!twice;}return sum%10===0;}
+function findCandidates(text){
+ const found=[];
+ const add=(kind,re,priority,filter=null)=>{for(const m of text.matchAll(re)){const raw=m[0];if(filter&&!filter(raw))continue;found.push({kind,start:m.index,end:m.index+raw.length,raw,key:normalize(raw,kind),priority});}};
+ add("SECRET",/(?:パスワード|暗証番号|認証コード|ワンタイムコード|api[_ -]?key|access[_ -]?token|secret|password|passcode)\s*(?:は|:|：|=|が)?\s*[^\s、。;；,，]+/giu,1);
+ add("EMAIL",/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/giu,2);
+ add("SOCIAL",/(?<![\p{L}\p{N}._%+-])@[A-Z0-9_]{2,30}\b/giu,3);
+ add("URL",/(?:https?:\/\/|www\.)[^\s、。！？<>"'）)]+/giu,4);
+ add("ID_NUMBER",/(?:マイナンバー|個人番号)\s*(?:は|:|：|=)?\s*\d{12}/gu,5);
+ add("BIRTHDAY",/(?:生年月日|誕生日|birthday|date of birth)\s*(?:は|:|：|=)?\s*(?:19|20)\d{2}[年/.-]\d{1,2}[月/.-]\d{1,2}日?/giu,6);
+ add("POSTAL",/(?<![\dー-])〒?\d{3}(?:[-ー]\d{4}|\d{4})(?![\dー-])/gu,7);
+ add("PHONE",/(?<!\d)(?:\+81[ -]?0?|0)(?:[ -]?\d){9,10}(?!\d)/gu,8);
+ add("CARD",/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/gu,9,luhn);
+ add("IP",/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/gu,10,v=>v.split(".").every(x=>Number(x)<=255));
+ add("ADDRESS",/(?:北海道|東京都|京都府|大阪府|[一-龯々]{2,3}県)[^\s、。]{0,24}?(?:市|区|町|村)[^\s、。]{0,18}?(?:\d{1,4}(?:丁目|番地?|号)?(?:[-ー]\d{1,4})*)/gu,11);
+ add("SCHOOL",/[一-龯々ぁ-ゖァ-ヺーA-Za-z0-9]{2,20}(?:高等学校|高校|中学校|大学|専門学校|小学校)/gu,12,v=>!new Set(["うちの高校","近くの高校","その高校","ある高校","地元の高校"]).has(v));
+ for(const m of text.matchAll(ROLE_NAME)){const name=m[2],base=name.replace(/(先生|さん|くん|君|ちゃん|先輩|氏)$/u,"");if(GENERIC.has(base))continue;const start=m.index+m[0].lastIndexOf(name);found.push({kind:"PERSON",start,end:start+name.length,raw:name,key:m[1]+"\u0000"+normalize(base,"PERSON"),priority:13});}
+ const honorific=/(?:[一-龯々〆ヵヶ]{1,5}|[ァ-ヺー]{2,8}|[A-Za-z][A-Za-z'-]{1,24})(?:先生|さん|くん|君|ちゃん|先輩|氏)/gu;
+ for(const m of text.matchAll(honorific)){const raw=m[0],base=raw.replace(/(先生|さん|くん|君|ちゃん|先輩|氏)$/u,"");if(GENERIC.has(base))continue;const prev=text.slice(Math.max(0,m.index-24),m.index),rel=prev.match(RELATION)?.[1]||"";found.push({kind:"PERSON",start:m.index,end:m.index+raw.length,raw,key:rel+"\u0000"+normalize(base,"PERSON"),priority:rel?14:15});}
+ found.sort((a,b)=>a.start-b.start||a.priority-b.priority||(b.end-b.start)-(a.end-a.start));const result=[];let end=-1;for(const x of found){if(x.start<end)continue;result.push(x);end=x.end;}return result;
+}
+export async function createPseudonymizer({secret,scope,cryptoProvider=globalThis.crypto}){
+ if(typeof secret!=="string"||new TextEncoder().encode(secret).byteLength<32)throw new Error("MASK_SECRET_TOO_SHORT");
+ if(typeof scope!=="string"||!scope||scope.length>512)throw new Error("MASK_SCOPE_INVALID");
+ if(!cryptoProvider?.subtle||typeof cryptoProvider.subtle.importKey!=="function"||typeof cryptoProvider.subtle.sign!=="function")throw new Error("MASK_CRYPTO_UNAVAILABLE");
+ const key=await cryptoProvider.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const tokenOriginals=new Map(),canonicalTokens=new Map(),stats=Object.create(null);
+ async function makeToken(kind,raw,canonical){const k=kind+"\u0000"+String(canonical??normalize(raw,kind));if(canonicalTokens.has(k))return canonicalTokens.get(k);const data=new TextEncoder().encode(scope+"\u0000"+k),sig=new Uint8Array(await cryptoProvider.subtle.sign("HMAC",key,data)),token="【"+LABELS[kind]+"ID:"+numeric96(sig.slice(0,12))+"】";const prior=tokenOriginals.get(token);if(prior!==undefined&&prior!==raw)throw new Error("MASK_TOKEN_COLLISION");tokenOriginals.set(token,raw);canonicalTokens.set(k,token);return token;}
+ async function maskText(input){if(typeof input!=="string")throw new Error("MASK_INPUT_INVALID");if(INPUT_TOKEN.test(input))throw new Error("MASK_PLACEHOLDER_COLLISION");const list=findCandidates(input);if(!list.length)return input;let output="",cursor=0;for(const item of list){output+=input.slice(cursor,item.start)+await makeToken(item.kind,item.raw,item.key);stats[item.kind]=(stats[item.kind]||0)+1;cursor=item.end;}return output+input.slice(cursor);}
+ function restoreText(input){if(typeof input!=="string")throw new Error("RESTORE_INPUT_INVALID");return input.replace(OUTPUT_TOKEN,token=>tokenOriginals.get(token)??token);}
+ return {maskText,restoreText,getStats:()=>({...stats})};
+}
+export async function maskConversationHistory(history,options){if(!Array.isArray(history)||!history.length||history.length>20)throw new Error("MASK_HISTORY_INVALID");const p=await createPseudonymizer(options),masked=[];for(const item of history){if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string"||!item.content.trim()||item.content.length>12000)throw new Error("MASK_HISTORY_INVALID");masked.push({role:item.role,content:await p.maskText(item.content)});}return {history:masked,restoreText:p.restoreText,stats:p.getStats()};}

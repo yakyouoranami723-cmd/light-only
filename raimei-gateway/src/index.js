@@ -6,6 +6,7 @@ import {
 } from "./firestore-rest.js";
 import { choosePersona, generateRaimeiReply, RAIMEI_MODEL } from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
+import { maskConversationHistory } from "./pii-mask.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -131,7 +132,8 @@ export async function handleRequest(request, env, dependencies = {}) {
 
   if (!env.FIREBASE_PROJECT_ID || !env.RAIMEI_CLUB_ID || !env.AI ||
       !env.RATE_LIMITER || typeof env.RATE_LIMITER.limit !== "function" ||
-      !env.FIREBASE_SERVICE_ACCOUNT_EMAIL || !env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY) {
+      !env.FIREBASE_SERVICE_ACCOUNT_EMAIL || !env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ||
+      !env.PSEUDONYMIZATION_HMAC_SECRET) {
     return json({ error: { code: "SERVER_NOT_CONFIGURED" } }, 503, cors);
   }
 
@@ -229,9 +231,20 @@ export async function handleRequest(request, env, dependencies = {}) {
     latestText
   );
 
+  let protectedContext;
+  try {
+    protectedContext = await maskConversationHistory(context.history, {
+      secret: env.PSEUDONYMIZATION_HMAC_SECRET,
+      scope: identity.uid + "\u0000" + context.conversationId
+    });
+  } catch {
+    return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
+  }
+
   let replyText;
   try {
-    replyText = await generateReply(env.AI, context.history, persona);
+    const maskedReply = await generateReply(env.AI, protectedContext.history, persona);
+    replyText = protectedContext.restoreText(maskedReply);
   } catch {
     return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
   }

@@ -68,3 +68,11 @@ The user's standing work preference is to continue without a conversational paus
 ## 8. Progress reporting
 
 Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort progress. Report separately code/implementation maturity, first-cohort operational readiness, and items explicitly outside the initial cohort (such as the separate avatar stream). State milestone weights and evidence. Update percentages after meaningful changes; never equate test pass counts with overall completion.
+## 9. AI pseudonymization regression controls
+- Before every Workers AI inference, run the server-side PII pseudonymizer over the exact context sent to the model. Missing/weak HMAC Secret, crypto failure, malformed history, pre-existing placeholder collision, digest collision or processing error must stop inference (fail closed).
+- Use typed numeric 29-digit pseudonyms derived from HMAC-SHA-256 (96-bit output) and scoped to authenticated UID + conversation. Never use A/B/C labels. Keep the reverse map only in the current Worker request; restore only exact known tokens and never log or persist the map.
+- Test separate people, same surnames in different relationship contexts, repeated names across messages, conversation-to-conversation unlinkability, unknown/altered tokens, and restoration to the owner-only reply.
+- Test detection and non-detection: Japanese honorific/relationship patterns, school names, email, phone, address, postal code, credential-like values, URL/social handles, labeled birthday/ID number, Luhn-valid payment card, IP; also common Japanese words likely to resemble names.
+- Pattern-based Japanese matching is not complete NER. Never call this full anonymization or infer that no match means no identifying data remains. Record false positives/false negatives and require synthetic acceptance review before real-member use.
+- Worker fetches original content from Firestore and therefore handles raw text. The privacy boundary is specifically before the Workers AI inference binding, not before Cloudflare Worker processing.
+- Approval to pseudonymize active chat does not authorize automatic retrieval of personal-memory stores, archives, teacher/third-party material, PDFs or band-only knowledge. These need separate permission filtering, provenance, retention and approval.

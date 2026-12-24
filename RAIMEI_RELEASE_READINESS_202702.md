@@ -1,7 +1,7 @@
 # RAIMEI Initial Cohort Release Readiness — Mid-February 2027
 
 Snapshot date: 2026-12-24
-Target: A small controlled distribution to third-year club members around mid-February 2027. This is not a public launch.
+Target: an early release to third-year club members around mid-February 2027, followed by use of the same completed system by first- and second-year members. The early cohort is a staged rollout, not a reduced or disposable feature set; all in-scope production behavior must be complete before wider distribution.
 Status: Development branch only; PR #4 remains Draft/open/unmerged. No real operation, school/club pilot, Firebase production write, deployment or iPhone acceptance test has occurred.
 
 ## Progress estimate
