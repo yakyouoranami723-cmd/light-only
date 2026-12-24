@@ -675,6 +675,35 @@ test("owner-scoped memory suppression is content-free and append-preserving in t
   }));
 });
 
+
+test("suppression state is owner-only and must point to an active event in the same batch", async () => {
+  const owner = env.authenticatedContext("memory-state-owner-uid").firestore();
+  const outsider = env.authenticatedContext("other-user-uid").firestore();
+  const event = doc(owner, "users/memory-state-owner-uid/memory_suppressions/event-1");
+  const state = doc(owner, "users/memory-state-owner-uid/memory_suppression_state/m1");
+  const create = writeBatch(owner);
+  create.set(event, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m1", targetSchemaVersion: 2,
+    reasonCode: "user_request", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  create.set(state, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m1",
+    activeSuppressionId: "event-1", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(create.commit());
+  await assertFails(getDoc(doc(outsider, "users/memory-state-owner-uid/memory_suppression_state/m1")));
+
+  const wrongPointer = doc(owner, "users/memory-state-owner-uid/memory_suppression_state/m2");
+  await assertFails(setDoc(wrongPointer, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m2",
+    activeSuppressionId: "event-1", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(deleteDoc(state));
+});
+
 test("active club and band members can read scoped knowledge but outsiders cannot", async () => {
   const member = env.authenticatedContext("member-uid").firestore();
   const outsider = env.authenticatedContext("outsider-uid").firestore();
