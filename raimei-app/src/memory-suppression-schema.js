@@ -8,6 +8,14 @@ export function isSafeFirestoreDocumentId(value) {
     !/[\/\u0000-\u001f\u007f]/.test(value);
 }
 
+export function assertSuppressionIdentityPreserved({
+  sourceMemoryId, destinationMemoryId, activeSuppressionIds = new Set()
+}) {
+  if (activeSuppressionIds.has(sourceMemoryId) && destinationMemoryId !== sourceMemoryId) {
+    throw new Error("復元先に同じIDで有効な参照抑制がありますが、記憶IDを別IDへ割り当てる必要があります。抑制を別記憶へ誤適用しないため、記憶の復元を停止しました。");
+  }
+}
+
 export function resolveSuppressionTargetMemoryId({
   targetMemoryId, sourceIdMap = new Map(), destinationMemoryIds = new Set()
 }) {
