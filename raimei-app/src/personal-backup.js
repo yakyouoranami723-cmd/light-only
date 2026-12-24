@@ -155,6 +155,25 @@ async function restoreMemories(uid, memories) {
   return { added, skipped, sourceIdMap };
 }
 
+async function preflightOrphanSuppressionTargets(uid, suppressions, memories) {
+  if (!suppressions.length) return;
+  const sourceMemoryIds = new Set(memories.map(sourceMemoryRecordId));
+  const unresolvedTargetIds = [...new Set(suppressions
+    .filter((item) => !sourceMemoryIds.has(item.targetMemoryRecordId))
+    .map((item) => item.targetMemoryRecordId))];
+  const memoryCollectionRef = collection(db, "users", uid, "memories");
+  for (let offset = 0; offset < unresolvedTargetIds.length; offset += 25) {
+    const chunk = unresolvedTargetIds.slice(offset, offset + 25);
+    const snapshots = await Promise.all(chunk.map((targetId) =>
+      getDoc(doc(memoryCollectionRef, targetId))
+    ));
+    const collision = snapshots.find((snapshot) => snapshot.exists());
+    if (collision) {
+      throw new Error("バックアップに対象の記憶本体がなく、復元先に同じIDの別記憶が存在します。何も復元する前に停止しました。誤った記憶を除外しないため、対象を確認する必要があります。");
+    }
+  }
+}
+
 async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
   if (!suppressions.length) return { added: 0, skipped: 0 };
   const collectionRef = collection(db, "users", uid, "memory_suppressions");
@@ -260,6 +279,7 @@ async function restoreConversationArchives(uid, conversations) {
 export async function restorePersonalBackupSnapshot(snapshot) {
   const uid = currentUid();
   const valid = validatePersonalBackupSnapshot(snapshot, uid);
+  await preflightOrphanSuppressionTargets(uid, valid.memorySuppressions, valid.memories);
   const memoryResult = await restoreMemories(uid, valid.memories);
   const suppressionResult = await restoreMemorySuppressions(
     uid, valid.memorySuppressions, memoryResult.sourceIdMap
