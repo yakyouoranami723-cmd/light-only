@@ -902,7 +902,7 @@ test('personal and band Firestore PDF paths reject text-only records while visua
   }));
   await assertFails(getDoc(bandRef));
 });
-test('users can delete their own personal memories but cannot delete another users memory', async () => {
+test('physical deletion of personal memories is denied even to the owner', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
   await env.withSecurityRulesDisabled(async (context) => {
@@ -912,7 +912,7 @@ test('users can delete their own personal memories but cannot delete another use
     });
   });
   await assertFails(deleteDoc(doc(otherDb, 'users/member-uid-0001/memories/delete-me')));
-  await assertSucceeds(deleteDoc(doc(ownerDb, 'users/member-uid-0001/memories/delete-me')));
+  await assertFails(deleteDoc(doc(ownerDb, 'users/member-uid-0001/memories/delete-me')));
 });
 
 
@@ -1001,6 +1001,7 @@ test('personal memory schema v2 accepts separate provenance, assertion, certaint
   }));
   await assertSucceeds(getDoc(memoryRef));
   await assertFails(getDoc(doc(other, 'users/memory-v2-owner-uid/memories/v2-m1')));
+  await assertFails(deleteDoc(memoryRef));
 });
 
 test('personal memory v2 rejects scope escalation, false certainty, invalid priority and unexpected fields', async () => {
