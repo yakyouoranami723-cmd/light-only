@@ -7,6 +7,7 @@ import path from "node:path";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const html = await readFile(path.join(here, "..", "index.html"), "utf8");
 const app = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
+const memories = await readFile(path.join(here, "..", "src", "memories.js"), "utf8");
 const admin = await readFile(path.join(here, "..", "..", "admin.html"), "utf8");
 
 test("RAIMEI HTML contains no duplicate IDs", () => {
@@ -190,6 +191,7 @@ test("backup restore summarizes restored memory suppression events in both file 
 test("personal memory physical deletion is disabled until the audited deletion workflow is approved", () => {
   assert.doesNotMatch(app, /deleteOwnMemory/);
   assert.doesNotMatch(app, /この記憶を物理削除/);
+  assert.doesNotMatch(memories, /deleteOwnMemory|deleteDoc/);
   assert.match(html, /物理削除は初期方針で原則禁止/);
   assert.match(html, /管理権限・対象確認・監査履歴/);
 });
