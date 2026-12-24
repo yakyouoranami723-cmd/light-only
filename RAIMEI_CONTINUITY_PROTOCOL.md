@@ -105,3 +105,10 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 - Use owner-scoped suppression as the current forget pathway. Do not implement a replacement physical-delete UI until the project has an authorized target-confirmation + audit process and a privacy-preserving handling route for private-data deletion requests.
 
 - Personal-memory create/list/backup/restore share a client-side 500-record ceiling. It is not server-enforced; concurrent or legacy writers can exceed it until a Firestore transactional counter or server-side quota is approved and implemented.
+
+
+### 12.2 Transactional active suppression pointer
+- `users/{uid}/memory_suppression_state/{memoryId}` is a derived owner-private pointer to the one active suppression event for that personal memory. It contains no memory text.
+- Event create + state pointer create/update occur in one Firestore transaction. Restore changes the event to restored and clears the pointer in the same transaction. Concurrent operations on the same memory contend on the same state document and retry through Firestore transaction semantics.
+- Rules require the state pointer to match an owner-owned event with the expected target/status via `existsAfter/getAfter`; the state collection is read-only to the owner, non-deletable, and never sent to Gateway.
+- Event history remains canonical for backup. State pointers are derived and intentionally not exported; after restore, a later suppress/restore action reconstructs the pointer from the restored event. Existing pre-pointer active events are adopted transactionally when encountered.
