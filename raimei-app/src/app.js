@@ -452,13 +452,13 @@ async function refreshBackupVault() {
           const confirmed = window.confirm(
             "この暗号化バックアップを現在のアカウントへ追加復元しますか？\n" +
             backupCounts(snapshot) +
-            "\n\n重複する記憶/PDF/会話は可能な範囲でスキップします。既存データは上書きしません。"
+            "\n\n重複する記憶/参照抑制/会話は可能な範囲でスキップします。既存データは上書きしません。"
           );
           if (!confirmed) return;
           const result = await restorePersonalBackupSnapshot(snapshot);
           setStatus(
             "バックアップを復元しました。記憶 " + result.memories.added +
-            "件追加、参照抑制 " + result.memorySuppressions.added + "件追加、会話アーカイブ " + result.conversations.added + "件追加。PDF原本は対象外です。"
+            "件追加、参照抑制 " + result.memorySuppressions.added + "件追加、参照抑制 " + result.memorySuppressions.added + "件追加、会話アーカイブ " + result.conversations.added + "件追加。PDF原本は対象外です."
           );
           await Promise.all([refreshMemoryList(), refreshOwnPdfDocuments(), refreshConversationArchives()]);
         } catch (error) {
@@ -2221,14 +2221,14 @@ $("personal-backup-restore-form").addEventListener("submit", async (event) => {
     const confirmed = window.confirm(
       "このバックアップを現在のアカウントへ追加復元しますか？\n" +
       backupCounts(snapshot) +
-      "\n\n既存データは上書きせず、重複する記憶/PDF/会話はスキップします。"
+      "\n\n既存データは上書きせず、重複する記憶/参照抑制/PDF/会話はスキップします。"
     );
     if (!confirmed) return;
     const result = await restorePersonalBackupSnapshot(snapshot);
     form.reset();
     setStatus(
       "復元完了。記憶 " + result.memories.added +
-      "件、会話アーカイブ " + result.conversations.added + "件を追加しました。PDF原本は対象外です。"
+      "件、参照抑制 " + result.memorySuppressions.added + "件、会話アーカイブ " + result.conversations.added + "件を追加しました。PDF原本は対象外です。"
     );
     await Promise.all([
       refreshMemoryList(),
