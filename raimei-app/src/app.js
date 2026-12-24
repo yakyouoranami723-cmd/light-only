@@ -24,6 +24,7 @@ import {
   renameConversation
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories, deleteOwnMemory } from "./memories.js";
+import { listOwnMemorySuppressions, suppressOwnMemory, restoreOwnMemorySuppression } from "./memory-suppressions.js";
 import { createClubKnowledge, listClubKnowledge } from "./club-knowledge.js";
 import { listClubHistory } from "./club-history.js";
 import { describeClubHistoryRecord } from "./club-history-schema.js";
@@ -364,7 +365,7 @@ function downloadBackupEnvelope(envelope) {
 
 function backupCounts(snapshot) {
   return "会話 " + snapshot.conversations.length + "件 / 個人記憶 " +
-    snapshot.memories.length + "件 / PDF原本はバックアップ対象外";
+    snapshot.memories.length + "件 / 参照抑制 " + (snapshot.memorySuppressions?.length || 0) + "件 / PDF原本はバックアップ対象外";
 }
 
 async function refreshConversationArchives() {
@@ -457,7 +458,7 @@ async function refreshBackupVault() {
           const result = await restorePersonalBackupSnapshot(snapshot);
           setStatus(
             "バックアップを復元しました。記憶 " + result.memories.added +
-            "件追加、会話アーカイブ " + result.conversations.added + "件追加。PDF原本は対象外です。"
+            "件追加、参照抑制 " + result.memorySuppressions.added + "件追加、会話アーカイブ " + result.conversations.added + "件追加。PDF原本は対象外です。"
           );
           await Promise.all([refreshMemoryList(), refreshOwnPdfDocuments(), refreshConversationArchives()]);
         } catch (error) {
@@ -687,11 +688,18 @@ async function refreshMemoryList() {
   const container = $("memory-list");
   container.replaceChildren();
   try {
-    const memories = await listOwnMemories();
-    if (!memories.length) {
-      container.append(makeElement("p", "hint", "個人記憶はまだ登録されていません。"));
-      return;
+    const [memories, suppressions] = await Promise.all([
+      listOwnMemories(), listOwnMemorySuppressions()
+    ]);
+    const activeByMemoryId = new Map();
+    for (const suppression of suppressions) {
+      if (suppression.status === "active" && !activeByMemoryId.has(suppression.targetMemoryId)) {
+        activeByMemoryId.set(suppression.targetMemoryId, suppression);
+      }
     }
+    const visibleMemoryIds = new Set(memories.map((memory) => memory.id));
+    if (!memories.length) container.append(makeElement("p", "hint", "個人記憶はまだ登録されていません。"));
+
     for (const memory of memories) {
       const card = makeElement("article", "memory-card");
       const heading = makeElement("strong", "", memoryCategoryLabels[memory.category] || "記憶");
@@ -710,25 +718,53 @@ async function refreshMemoryList() {
           ? "見直し目安: 約" + memory.reviewAfterYears + "年"
           : "見直し目安: 長期保持")
         : "旧形式 v1（自動変換なし）";
+      const suppression = activeByMemoryId.get(memory.id);
       const meta = makeElement("small", "", [
         memoryTypeLabels[memory.memoryType] || (legacyV1 ? "旧形式 v1" : ""),
-        certaintyLabel,
-        validityLabel,
-        memoryPriorityLabel(memory.memoryPriority),
-        reviewLabel,
-        memory.temporary === true ? "一時的な記録" : "",
-        memory.source ? "出典: " + memory.source : ""
+        certaintyLabel, validityLabel, memoryPriorityLabel(memory.memoryPriority),
+        reviewLabel, memory.temporary === true ? "一時的な記録" : "",
+        memory.source ? "出典: " + memory.source : "",
+        suppression ? "参照抑制中" : ""
       ].filter(Boolean).join(" / "));
       card.append(heading, details, meta);
-      const remove = makeElement("button", "memory-delete", "この記憶を削除");
+
+      const suppressionButton = makeElement(
+        "button", "secondary",
+        suppression ? "参照抑制を解除" : "今後の記憶検索から除外"
+      );
+      suppressionButton.type = "button";
+      suppressionButton.addEventListener("click", async () => {
+        if (suppression) {
+          if (!window.confirm("この抑制記録を解除し、この個人記憶を将来の検索対象へ戻します。記憶本体は変更しません。現在のAIは個人記憶を検索していないため、今の会話応答には影響しません。続けますか？")) return;
+        } else if (!window.confirm("この個人記憶を、あなた自身の将来の検索・参照対象から除外します。記憶本体は削除せず、他の人の共有記録にも影響しません。現在のAIは個人記憶を検索していないため、今の会話応答には影響しません。続けますか？")) {
+          return;
+        }
+        suppressionButton.disabled = true;
+        try {
+          if (suppression) {
+            await restoreOwnMemorySuppression(suppression.id);
+            setStatus("参照抑制を解除しました。対象の個人記憶は削除・変更していません。");
+          } else {
+            await suppressOwnMemory(memory.id);
+            setStatus("この個人記憶を将来の検索対象から除外しました。記憶本体は保持されています。");
+          }
+          await refreshMemoryList();
+        } catch (error) {
+          setStatus("参照抑制を処理できませんでした: " + (error?.message || error));
+          suppressionButton.disabled = false;
+        }
+      });
+      card.append(suppressionButton);
+
+      const remove = makeElement("button", "memory-delete", "この記憶を物理削除");
       remove.type = "button";
       remove.addEventListener("click", async () => {
-        if (!window.confirm("この個人記憶を通常の一覧から削除します。以前に作成した暗号化バックアップにはコピーが残る場合があります。バックアップから復元すると再び登録されます。続けますか？")) return;
+        if (!window.confirm("この記憶本体をFirestoreから削除します。参照抑制の履歴と、以前の暗号化バックアップに含まれるコピーは残ります。バックアップから記憶が復元された場合、同じ記憶IDへの有効な参照抑制も引き継がれます。物理削除を続けますか？")) return;
         remove.disabled = true;
         try {
           await deleteOwnMemory(memory.id);
           await refreshMemoryList();
-          setStatus("個人記憶を通常の一覧から削除しました。以前の暗号化バックアップに含まれている場合は、バックアップから再度復元される可能性があります。");
+          setStatus("個人記憶本体を削除しました。参照抑制履歴とバックアップ内のコピーは別に保持されます。");
         } catch (error) {
           setStatus("個人記憶を削除できませんでした: " + (error?.message || error));
           remove.disabled = false;
@@ -737,8 +773,24 @@ async function refreshMemoryList() {
       card.append(remove);
       container.append(card);
     }
+
+    const orphaned = suppressions.filter((item) =>
+      item.status === "active" && !visibleMemoryIds.has(item.targetMemoryId)
+    );
+    if (orphaned.length) {
+      container.append(makeElement("p", "hint", "削除済み記憶に紐づく参照抑制の記録"));
+      for (const suppression of orphaned) {
+        const card = makeElement("article", "memory-card");
+        card.append(
+          makeElement("strong", "", "参照抑制を保持中"),
+          makeElement("p", "hint", "対象の記憶本体は現在ありません。抑制記録は残っており、同じ記憶IDでバックアップから復元された場合も除外状態を引き継ぎます。"),
+          makeElement("small", "", "対象ID: " + suppression.targetMemoryId)
+        );
+        container.append(card);
+      }
+    }
   } catch (error) {
-    container.append(makeElement("p", "hint", "個人記憶を読み込めませんでした: " + (error?.message || error)));
+    container.replaceChildren(makeElement("p", "hint", "個人記憶または参照抑制を安全に読み込めませんでした: " + (error?.message || error)));
   }
 }
 
