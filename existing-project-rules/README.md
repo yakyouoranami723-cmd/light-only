@@ -38,10 +38,10 @@ Until then, no live Rules have been changed. If a Rules test cannot be run again
 
 ## Personal-memory schema v2
 
-- New personal-memory writes use schemaVersion 2 and remain owner-private under `users/{uid}/memories/{memoryId}`. The additive overlay adds a strict v2 create path beside the existing v1 path; it does not broaden club/band sharing.
+- New personal-memory writes use schemaVersion 2 and remain owner-private under `users/{uid}/memories/{memoryId}`. The additive overlay adds a strict v2 create path beside the existing v1 path; it does not broaden club/band sharing. V1 remains readable without migration; physical deletion of both versions is denied by default.
 - V2 separates provenance (`sourceType`, `sourceUid`, `sourceId`, `assertionType`) from confidence (`certainty`) and time validity (`validity`). Importance (`memoryPriority`) is separate from context-dependent reference priority.
 - The v1 create/update shape remains available for compatibility. Existing v1 documents are not bulk-converted, and the legacy values `certainty: historical` / `validity: both` are preserved as-is.
-- V2 updates are currently blocked; the app provides manual create and owner delete, not record editing. V2 backup restore creates a newly validated owner-private record under the authenticated UID.
+- V2 updates are currently blocked pending an audited edit path. The app provides manual create/read and owner-specific suppression/restore; physical deletion is default-deny in both fresh Rules and the additive overlay. V2 backup restore creates a newly validated owner-private record under the authenticated UID.
 - The fresh Rules + synthetic compatibility CI now covers v2 positive/negative tests. This is not exact-source verification against the user's private deployed Rules. No live Rules have been published.
 
 ## Compatibility principles
@@ -69,7 +69,7 @@ Until then, no live Rules have been changed. If a Rules test cannot be run again
 - Work log: `RAIMEI_WORK_LOG_20261223.md`.
 - Latest Firestore Rules compatibility test commit: `7fae7f8339b956802a5d197fbf9f730d38dc6997`; GitHub Actions run `51216751822`: **62/62 pass, 0 fail** against the synthetic legacy fixture + current overlay. This includes five new equipment-proposal boundary tests. It is not a test of the exact private published Rules source.
 - The private combined Rules were statically checked and remain outside the public repository. Exact-source Emulator verification is still blocked by the current execution environment (Node 22.16 vs required >=24.12; Firebase CLI absent; npm DNS `EAI_AGAIN`).
-- **New product decision needed:** before club approval, the personal workspace's memory/PDF/backup/history areas are accessible, but opening a new personal conversation enables the composer while the Gateway rejects inference unless the user has active club membership. Decide whether AI conversation itself should be allowed before approval (then revisit the Gateway gate) or remain locked until approval (then align the UI). No change has been made pending user decision.
+- **Resolved product decision:** AI chat create/send/retry remains locked until active club membership approval. Personal PDFs/memories/backups/archives remain owner-private and readable before approval; no inference request is sent while unapproved. This is the user-selected policy B.
 - PR #4 remains Draft/open/unmerged. Firebase/Worker/AI/Pages production actions remain untouched.
 
 
@@ -163,3 +163,13 @@ npm run test:existing-project:emulator
 ```
 
 The runner prints only source metadata and SHA-256, keeps the private Rules text in memory, and does not write a combined Rules file, upload the source, contact production Firebase, or deploy anything. If the recorded file cannot be recovered, the command stops; do not substitute an older Rules export. The public CI suite continues to use only the synthetic fixture unless explicitly given another test path.
+
+
+## 2026-12-24 — Current personal-memory and Rules status
+- Personal-memory v1 remains readable with no silent migration; v2 new records remain owner-private. Manual create/list/backup/restore share a 500-record client-side ceiling. It is not a server-enforced quota.
+- M06 personal-memory forget support is owner-scoped suppression, not deletion. Event history is stored at `users/{uid}/memory_suppressions` and contains IDs/state/timestamps only. One current active event per memory is tracked transactionally at `users/{uid}/memory_suppression_state/{memoryId}`; Rules verify the state pointer refers to the matching event with `existsAfter/getAfter`. Both paths are owner-only and non-deletable.
+- Personal-backup envelope v3 includes suppression event history and preserves v1/v2 memory records; v1/v2 backup envelopes remain readable. The derived active-state pointer is not exported.
+- Student physical deletion UI/client code is removed. Fresh Rules and additive overlay deny personal-memory deletion. A management-authorized, exact-target, audited deletion workflow and privacy-preserving private-data request route are not implemented.
+- M06 remains partial: no natural-language forget command, no per-user suppression filters for shared club/band knowledge, and no Gateway retrieval of personal memory. UI states that suppression currently does not affect AI responses.
+- Code-bearing CI at `620f384fdd8d86eb2078870d251814ef85c12e73`: App #1085 **165/165**, Rules #739 **101/101**, Gateway #617 **51/51**; App/Gateway syntax checks pass. Rules CI uses synthetic legacy fixture + overlay, not the exact private 2026-12-22 production Rules source.
+- PR #4 remains Draft/open/unmerged. No Firebase Rules/data/Auth changes, Worker deployment, AI activation, Pages deployment, or live member operations occurred.
