@@ -175,7 +175,8 @@ test("personal memory suppression is owner-scoped, visibly distinct from deletio
   assert.match(app, /今後の記憶検索から除外/);
   assert.match(app, /参照抑制を解除/);
   assert.match(app, /過去の参照抑制記録/);
-  assert.match(app, /この記憶を物理削除/);
+  assert.doesNotMatch(app, /deleteOwnMemory/);
+  assert.doesNotMatch(app, /この記憶を物理削除/);
   assert.match(app, /現在のAIは個人記憶を検索していないため/);
   assert.match(html, /将来の検索機能向け/);
 });
@@ -186,8 +187,9 @@ test("backup restore summarizes restored memory suppression events in both file 
   assert.match(app, /memorySuppressions\?\.length/);
 });
 
-test("personal memory deletion explains that encrypted backup copies may be restored", () => {
-  assert.match(app, /以前に作成した暗号化バックアップにはコピーが残る場合があります/);
-  assert.match(app, /バックアップから復元すると再び登録されます/);
-  assert.doesNotMatch(app, /削除後は元に戻せません/);
+test("personal memory physical deletion is disabled until the audited deletion workflow is approved", () => {
+  assert.doesNotMatch(app, /deleteOwnMemory/);
+  assert.doesNotMatch(app, /この記憶を物理削除/);
+  assert.match(html, /物理削除は初期方針で原則禁止/);
+  assert.match(html, /管理権限・対象確認・監査履歴/);
 });
