@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createPersonalBackupSnapshot, validatePersonalBackupSnapshot,
-  personalMemorySignature, BACKUP_SNAPSHOT_SCHEMA
+  personalMemorySignature, BACKUP_SNAPSHOT_SCHEMA, BACKUP_MAX_MEMORIES
 } from "../src/backup-schema.js";
 import { createMemoryRecord } from "../src/memory-schema.js";
 
@@ -22,6 +22,10 @@ function sample() {
     }]
   });
 }
+
+test("backup memory cap matches the manual memory and list cap", () => {
+  assert.equal(BACKUP_MAX_MEMORIES, 500);
+});
 
 test("new backup envelope v3 includes suppression metadata without memory text", () => {
   const snapshot = sample();
