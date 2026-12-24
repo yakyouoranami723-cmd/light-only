@@ -63,6 +63,8 @@ Still unresolved: external AI transmission/retrieval of stored personal memories
 ## Reproducible code evidence
 
 - Personal memory schema/service: raimei-app/src/memory-schema.js and raimei-app/src/memories.js.
+- Personal-memory suppression schema/service and collision guard: raimei-app/src/memory-suppression-schema.js and raimei-app/src/memory-suppressions.js.
+- Backup v3 schema/export/import and regression coverage: raimei-app/src/backup-schema.js, raimei-app/src/personal-backup.js, and raimei-app/tests/backup-schema.test.mjs.
 - Club knowledge schema/service: raimei-app/src/club-knowledge-schema.js and raimei-app/src/club-knowledge.js.
 - Band knowledge service: raimei-app/src/band-knowledge.js.
 - Active AI context and persona: raimei-gateway/src/firestore-rest.js and raimei-gateway/src/chat-engine.js.
