@@ -61,7 +61,7 @@ export function restoreMemoryRecord({uid,memory}){
        !LEGACY_MEMORY_VALIDITIES.includes(memory.validity))throw new Error("旧形式の個人記憶を復元できません。");
     return {ownerUid:uid,category:memory.category,details:memory.details.trim(),source:memory.source??"",certainty:memory.certainty,validity:memory.validity,schemaVersion:1};
   }
-  if(version===MEMORY_SCHEMA_VERSION)return createMemoryRecord({uid,...memory});
+  if(version===MEMORY_SCHEMA_VERSION)return createMemoryRecord({...memory,uid});
   throw new Error("対応していない個人記憶の形式です。");
 }
 export function isLegacyMemoryRecord(memory){return (memory?.schemaVersion??1)===1;}

@@ -47,3 +47,18 @@ test("V2 backup restore preserves validated fields and ownership",()=>{
  const r=restoreMemoryRecord({uid:"uid-a",memory:{...m,sourceRecordId:"m2"}});
  assert.equal(r.schemaVersion,2);assert.equal(r.memoryPriority,8);assert.equal(r.reviewAfterYears,null);assert.equal(r.ownerUid,"uid-a");
 });
+
+test("backup-supplied uid metadata cannot override the authenticated restore owner", () => {
+  const memory = createMemoryRecord({
+    uid: "original-owner", category: "note", details: "Private note",
+    sourceType: "user_statement", assertionType: "user_statement"
+  });
+  const restored = restoreMemoryRecord({
+    uid: "current-authenticated-owner",
+    memory: { ...memory, uid: "attacker-supplied-uid", sourceRecordId: "record-1" }
+  });
+  assert.equal(restored.ownerUid, "current-authenticated-owner");
+  assert.equal(restored.createdByUid, "current-authenticated-owner");
+  assert.equal(restored.scopeId, "current-authenticated-owner");
+  assert.equal(restored.sourceUid, "current-authenticated-owner");
+});
