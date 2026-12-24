@@ -168,6 +168,24 @@ test("student and manager history views both expose record validity", () => {
   assert.ok(admin.includes('" / 有効期間: "+labels.validity'), "manager history view is missing the validity label");
 });
 
+
+
+test("personal memory suppression is owner-scoped, visibly distinct from deletion, and honest about dormant retrieval", () => {
+  assert.match(app, /listOwnMemorySuppressions/);
+  assert.match(app, /今後の記憶検索から除外/);
+  assert.match(app, /参照抑制を解除/);
+  assert.match(app, /過去の参照抑制記録/);
+  assert.match(app, /この記憶を物理削除/);
+  assert.match(app, /現在のAIは個人記憶を検索していないため/);
+  assert.match(html, /将来の検索機能向け/);
+});
+
+test("backup restore summarizes restored memory suppression events in both file and vault paths", () => {
+  assert.ok((app.match(/result\.memorySuppressions\.added/g) || []).length >= 2);
+  assert.match(app, /参照抑制 .*件/);
+  assert.match(app, /memorySuppressions\?\.length/);
+});
+
 test("personal memory deletion explains that encrypted backup copies may be restored", () => {
   assert.match(app, /以前に作成した暗号化バックアップにはコピーが残る場合があります/);
   assert.match(app, /バックアップから復元すると再び登録されます/);
