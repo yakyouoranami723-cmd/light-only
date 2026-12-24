@@ -1,0 +1,32 @@
+export const MEMORY_SUPPRESSION_SCHEMA_VERSION = 1;
+export const MEMORY_SUPPRESSION_REASONS = Object.freeze(["user_request"]);
+export const MEMORY_SUPPRESSION_STATUSES = Object.freeze(["active", "restored"]);
+
+export function isSafeFirestoreDocumentId(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= 128 &&
+    value !== "." && value !== ".." && !/^__.*__$/.test(value) &&
+    !/[\/\u0000-\u001f\u007f]/.test(value);
+}
+
+export function createMemorySuppressionRecord({
+  uid, targetMemoryId, targetSchemaVersion = 1, reasonCode = "user_request", status = "active"
+}) {
+  if (!uid) throw new Error("ログイン状態を確認できません。");
+  if (!isSafeFirestoreDocumentId(targetMemoryId)) throw new Error("対象の記憶IDが不正です。");
+  if (![1, 2].includes(targetSchemaVersion)) throw new Error("対象の記憶形式が不正です。");
+  if (!MEMORY_SUPPRESSION_REASONS.includes(reasonCode)) throw new Error("抑制理由が不正です。");
+  if (!MEMORY_SUPPRESSION_STATUSES.includes(status)) throw new Error("抑制状態が不正です。");
+  return { ownerUid: uid, targetMemoryId, targetSchemaVersion, reasonCode, status, schemaVersion: 1 };
+}
+
+// Imported owner metadata is never trusted. The active account owns the restored record.
+export function restoreMemorySuppressionRecord({ uid, suppression }) {
+  if (!suppression || typeof suppression !== "object") throw new Error("復元する抑制記録が不正です。");
+  return createMemorySuppressionRecord({
+    uid,
+    targetMemoryId: suppression.targetMemoryRecordId,
+    targetSchemaVersion: suppression.targetSchemaVersion,
+    reasonCode: suppression.reasonCode,
+    status: suppression.status
+  });
+}
