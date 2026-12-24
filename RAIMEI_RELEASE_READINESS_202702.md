@@ -6,28 +6,30 @@ Status: Development branch only; PR #4 remains Draft/open/unmerged. No real oper
 
 ## Progress estimate
 
-Initial-cohort readiness: approximately 52%.
-Code-level implementation maturity: approximately 69%.
+Initial-cohort readiness: approximately 53%.
+Code-level implementation maturity: approximately 70%.
 
 These are planning estimates, not measured test metrics. The weighting is explicit so future updates can be recalculated rather than guessed.
 
 | Workstream | Weight | Estimated completion | Weighted contribution | Evidence / remaining work |
 |---|---:|---:|---:|---|
-| Core app and club workflows | 30% | 75% | 22.5 | UID auth, member approvals, chat UI/history, manual personal memory schema v2 with v1 preservation, v1/v2 backup compatibility, local PDF, club/band knowledge, club history, band/equipment/trouble/event flows, announcements, read-only timetable and root admin site exist in code. Memory suppression, review workflow and scheduled reminders remain. |
+| Core app and club workflows | 30% | 77% | 23.1 | UID auth, member approvals, chat UI/history, manual personal memory schema v2 with v1 preservation, personal-memory owner-scoped suppression/restore, backup envelope v3 with v1/v2 compatibility, local PDF, club/band knowledge, club history, band/equipment/trouble/event flows, announcements, read-only timetable and root admin site exist in code. Shared-data suppression, conversational forget, review workflow and scheduled reminders remain. |
 | AI / Gateway implementation | 20% | 65% | 13.0 | Gemma 4 fixed, server-side identity and conversation ownership checks, Light/Oto prompts/routing, idempotent assistant write, fail-closed rate-limit requirement and disabled flag exist. Gateway does not yet use saved personal/club/band memory; Worker is not deployed and model has not been invoked from the app. |
-| Rules / identity / legacy compatibility | 20% | 65% | 13.0 | Additive overlay, source-preserving composer, role split, synthetic compatibility tests and strict private-input runner exist. Public CI uses synthetic legacy fixture; exact private Rules source has not been reloaded into Emulator. |
+| Rules / identity / legacy compatibility | 20% | 66% | 13.2 | Additive overlay, source-preserving composer, role split, owner-only personal-memory suppression rules and synthetic compatibility tests exist. Public CI uses synthetic legacy fixture; exact private Rules source has not been reloaded into Emulator. |
 | Privacy / school / operational policy | 10% | 35% | 3.5 | Owner-only personal data, member approval gate, AI-after-approval policy, source/certainty, and teacher/System Admin role split are implemented. Provider terms, minor-user data processing, retention, school approval, monitoring and emergency stop remain. |
 | Deployment and configuration | 10% | 0% | 0 | Firebase public config and Gateway URL remain blank; Worker Vars/Secrets, AI binding/rate limit namespace and deployment are not configured. |
 | iPhone acceptance and controlled-cohort test | 10% | 0% | 0 | No iPhone end-to-end test or live school/club trial has ever occurred. |
 
-The weighted total is 52.0%, reported as about 52%. Code-level implementation maturity over the first three implementation workstreams is about 69% (48.5 weighted points out of 70). This does not mean the app is 69% ready to distribute. The estimate remains the last weighted baseline while the personal-memory v2/backup changes are verified. Passing source tests do not satisfy deployment, privacy/school, exact-Rules, retention/suppression or iPhone acceptance gates.
+The weighted total is 52.8%, reported as about 53%. Code-level implementation maturity over the first three implementation workstreams is about 70% (49.3 weighted points out of 70). This does not mean the app is 70% ready to distribute. The increase reflects implementation of personal-memory suppression/restore, backup v3 and owner-only Rules—not deployment or live testing. Passing source tests do not satisfy deployment, privacy/school, exact-Rules, remaining retention/suppression policy or iPhone acceptance gates.
 
 ## Memory schema v2 work in this branch
 
 - Personal-memory manual create/UI now writes schemaVersion 2 with separate source/assertion/certainty/validity, fact-vs-judgment type, importance, context-dependent reference priority, temporary marker and review horizon metadata.
 - Existing schemaVersion 1 records remain unchanged and retain their historical values. No live or bulk data migration has occurred.
-- Personal backup envelope v2 accepts v1 legacy records and v2 records. Stable document IDs are separated from provenance source IDs for v2 export/import.
+- Personal backup envelope v3 carries v1/v2 memories plus owner-scoped suppression events; v1 and v2 envelope imports remain supported. Stable document IDs are separated from provenance source IDs for v2 export/import.
 - Both the fresh Rules source and additive existing-project overlay contain a strict owner-only v2 create rule while retaining the v1 rule. Synthetic Emulator tests cover v2 owner access and rejection of public/shared scope escalation.
+- Personal-memory suppression/restore is implemented as an owner-only lifecycle record; it stores IDs/state, never memory text, and survives backup/restore by stable record ID. Orphan targets stay suppressed until the exact memory is restored; a conflicting unrelated target ID fails closed.
+- Suppression currently applies only to manually saved personal memories. It does not implement natural-language forgetting or per-user filters for shared club/band knowledge. The AI Gateway still does not retrieve personal memory; the UI clearly discloses that the suppression state does not change current AI responses.
 - No memory retrieval to external AI has been enabled. Review horizons do not trigger automatic expiry or deletion.
 
 ## Confirmed decisions to preserve
@@ -60,10 +62,8 @@ The weighted total is 52.0%, reported as about 52%. Code-level implementation ma
 
 ## Current verification evidence
 
-Latest verified branch head: `db20660773ba21649f0c74a4f969ded8e5686185`.
-- AI Gateway PR CI run #557 passed: **51/51 tests**, 0 failures; `npm run check` passed.
-- App foundation push CI run #979 and PR CI run #980 passed: **150/150 tests**, 0 failures; `npm run check` passed. The suite includes memory schema v2 validation, v1 preservation, mixed-version backup compatibility, stable-record-ID/provenance separation, and authenticated-owner binding on restore.
-- Firestore Rules push CI run #665 and PR CI run #667 passed: **96/96 tests**, 0 failures. The suite covers valid owner-only v2 memory creation, rejection of owner/scope/privacy/priority/enum escalation, and v1 compatibility.
+Latest verified branch head will be replaced after the current M06 backup-compatibility CI completes.
+- Prior baseline CI at `db206607` passed AI Gateway #557 (51/51), App #980 (150/150), and Rules #667 (96/96). The current M06 implementation has been tested separately at `1964e72`: App #1012 (158/158) and Rules #687 (99/99) passed; AI Gateway #573 passed (51/51). A further compatibility test for schemaVersion-2 envelope containing schemaVersion-2 memory is queued at `6f1927a` and must be rechecked against final HEAD.
 - Rules CI uses the public synthetic legacy compatibility fixture + additive overlay. It does **not** use the exact private 2026-12-22 Rules source, which remains unavailable in the current runtime despite having been supplied earlier.
 - Gateway regressions cover numeric HMAC pseudonyms, restoration limited to known tokens, fail-closed malformed/pre-existing token input, Japanese names and labelled fields, era dates, passport/account/license values, fullwidth phone/postal, IPv6, generic-role false positives, whole-message context selection, and the 20,000-character aggregate ceiling.
 - These are code/CI results only. They do not constitute Worker deployment, real AI inference, Firebase production verification, live data migration, or iPhone acceptance testing.
