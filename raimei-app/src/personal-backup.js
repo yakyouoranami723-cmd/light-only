@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, writeBatch
+  collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { restoreMemoryRecord } from "./memory-schema.js";
@@ -163,11 +163,29 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
     throw new Error("復元先の参照抑制が1000件を超えています。安全のため復元を停止しました。");
   }
   const existingById = new Map(existingSnapshot.docs.map((item) => [item.id, item.data()]));
+  const destinationMemoryIds = new Set();
+  const unresolvedTargetIds = [...new Set(suppressions
+    .filter((item) => !sourceIdMap.has(item.targetMemoryRecordId))
+    .map((item) => item.targetMemoryRecordId))];
+  const memoriesCollectionRef = collection(db, "users", uid, "memories");
+  for (let offset = 0; offset < unresolvedTargetIds.length; offset += 25) {
+    const chunk = unresolvedTargetIds.slice(offset, offset + 25);
+    const snapshots = await Promise.all(chunk.map((targetId) =>
+      getDoc(doc(memoriesCollectionRef, targetId))
+    ));
+    snapshots.forEach((snapshot) => {
+      if (snapshot.exists()) destinationMemoryIds.add(snapshot.id);
+    });
+  }
   let batch = writeBatch(db), pending = 0, added = 0, skipped = 0;
   for (const suppression of suppressions) {
     const sourceSuppressionId = suppression.sourceSuppressionId;
     if (!isSafeFirestoreDocumentId(sourceSuppressionId)) throw new Error("バックアップ内の抑制記録IDが不正です。");
-    const targetMemoryId = sourceIdMap.get(suppression.targetMemoryRecordId) || suppression.targetMemoryRecordId;
+    const targetMemoryId = resolveSuppressionTargetMemoryId({
+      targetMemoryId: suppression.targetMemoryRecordId,
+      sourceIdMap,
+      destinationMemoryIds
+    });
     const existing = existingById.get(sourceSuppressionId);
     if (existing) {
       const sameRecord = existing.ownerUid === uid &&
