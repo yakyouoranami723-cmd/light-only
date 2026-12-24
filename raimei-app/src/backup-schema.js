@@ -69,10 +69,14 @@ function validMemorySuppression(suppression) {
     suppression.reasonCode === "user_request" &&
     ["active", "restored"].includes(suppression.status) &&
     suppression.schemaVersion === 1 &&
+    typeof suppression.createdAt === "string" &&
+    typeof suppression.updatedAt === "string" &&
     validTimestamp(suppression.createdAt) &&
     validTimestamp(suppression.updatedAt) &&
     validTimestamp(suppression.restoredAt) &&
-    (suppression.status !== "restored" || typeof suppression.restoredAt === "string");
+    (suppression.status === "restored"
+      ? typeof suppression.restoredAt === "string"
+      : suppression.restoredAt === null || suppression.restoredAt === undefined);
 }
 function sourceMemoryId(memory) {
   return memory?.schemaVersion === 2 ? memory.sourceRecordId : memory?.sourceId;
