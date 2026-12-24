@@ -177,6 +177,47 @@ service cloud.firestore {
         allow delete: if self(uid) && resource.data.ownerUid == uid;
       }
 
+      match /memory_suppressions/{suppressionId} {
+        allow read: if self(uid);
+        // Suppression is an owner-private, content-free tombstone. Orphan targets are valid:
+        // a deleted memory may later return from an older backup with the same stable ID.
+        allow create: if self(uid)
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.keys().hasAll(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.targetMemoryId is string
+          && request.resource.data.targetMemoryId.size() > 0
+          && request.resource.data.targetMemoryId.size() <= 128
+          && request.resource.data.targetSchemaVersion in [1, 2]
+          && request.resource.data.reasonCode == 'user_request'
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && (
+            (request.resource.data.status == 'active'
+              && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt']))
+            ||
+            (request.resource.data.status == 'restored'
+              && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt', 'restoredAt'])
+              && request.resource.data.restoredAt == request.time)
+          );
+        allow update: if self(uid)
+          && resource.data.ownerUid == uid
+          && resource.data.schemaVersion == 1
+          && resource.data.status == 'active'
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.targetMemoryId == resource.data.targetMemoryId
+          && request.resource.data.targetSchemaVersion == resource.data.targetSchemaVersion
+          && request.resource.data.reasonCode == resource.data.reasonCode
+          && request.resource.data.schemaVersion == resource.data.schemaVersion
+          && request.resource.data.keys().hasAll(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt', 'restoredAt'])
+          && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt', 'restoredAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'restoredAt'])
+          && request.resource.data.status == 'restored'
+          && request.resource.data.restoredAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
       // PDF binaries/pages are local-only until a visual-preserving storage path is approved.
       // Never accept text-only PDF records as a substitute for the original document.
       match /documents/{documentId} {
