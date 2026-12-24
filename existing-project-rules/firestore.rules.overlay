@@ -202,7 +202,8 @@ function raimeiSignedIn() {
           && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
           && raimeiValidText(request.resource.data.details, 4000)
           && raimeiValidText(request.resource.data.source, 500);
-        allow delete: if raimeiSelf(uid) && resource.data.ownerUid == uid;
+        // Physical deletion is disabled by default; owner-specific suppression is the forget path.
+        allow delete: if false;
       }
 
       match /memory_suppressions/{suppressionId} {
