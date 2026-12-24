@@ -692,7 +692,11 @@ async function refreshMemoryList() {
       listOwnMemories(), listOwnMemorySuppressions()
     ]);
     const activeByMemoryId = new Map();
+    const historyByMemoryId = new Map();
     for (const suppression of suppressions) {
+      const history = historyByMemoryId.get(suppression.targetMemoryId) || [];
+      history.push(suppression);
+      historyByMemoryId.set(suppression.targetMemoryId, history);
       if (suppression.status === "active" && !activeByMemoryId.has(suppression.targetMemoryId)) {
         activeByMemoryId.set(suppression.targetMemoryId, suppression);
       }
@@ -719,12 +723,15 @@ async function refreshMemoryList() {
           : "見直し目安: 長期保持")
         : "旧形式 v1（自動変換なし）";
       const suppression = activeByMemoryId.get(memory.id);
+      const priorSuppressionCount = (historyByMemoryId.get(memory.id) || [])
+        .filter((item) => item.status === "restored").length;
       const meta = makeElement("small", "", [
         memoryTypeLabels[memory.memoryType] || (legacyV1 ? "旧形式 v1" : ""),
         certaintyLabel, validityLabel, memoryPriorityLabel(memory.memoryPriority),
         reviewLabel, memory.temporary === true ? "一時的な記録" : "",
         memory.source ? "出典: " + memory.source : "",
-        suppression ? "参照抑制中" : ""
+        suppression ? "参照抑制中" : "",
+        priorSuppressionCount ? "過去の参照抑制記録 " + priorSuppressionCount + "件（解除済み）" : ""
       ].filter(Boolean).join(" / "));
       card.append(heading, details, meta);
 
@@ -774,16 +781,16 @@ async function refreshMemoryList() {
       container.append(card);
     }
 
-    const orphaned = suppressions.filter((item) =>
-      item.status === "active" && !visibleMemoryIds.has(item.targetMemoryId)
-    );
+    const orphaned = suppressions.filter((item) => !visibleMemoryIds.has(item.targetMemoryId));
     if (orphaned.length) {
       container.append(makeElement("p", "hint", "削除済み記憶に紐づく参照抑制の記録"));
       for (const suppression of orphaned) {
         const card = makeElement("article", "memory-card");
         card.append(
-          makeElement("strong", "", "参照抑制を保持中"),
-          makeElement("p", "hint", "対象の記憶本体は現在ありません。抑制記録は残っており、同じ記憶IDでバックアップから復元された場合も除外状態を引き継ぎます。"),
+          makeElement("strong", "", suppression.status === "active" ? "参照抑制を保持中" : "参照抑制解除済みの履歴"),
+          makeElement("p", "hint", suppression.status === "active"
+            ? "対象の記憶本体は現在ありません。抑制記録は残っており、同じ記憶IDでバックアップから復元された場合も除外状態を引き継ぎます。"
+            : "対象の記憶本体は現在ありません。この記録は過去に抑制を解除した履歴として保持されています。"),
           makeElement("small", "", "対象ID: " + suppression.targetMemoryId)
         );
         container.append(card);
