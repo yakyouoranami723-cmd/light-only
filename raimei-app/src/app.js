@@ -759,7 +759,7 @@ async function refreshMemoryList() {
       const remove = makeElement("button", "memory-delete", "この記憶を物理削除");
       remove.type = "button";
       remove.addEventListener("click", async () => {
-        if (!window.confirm("この記憶本体をFirestoreから削除します。参照抑制の履歴と、以前の暗号化バックアップに含まれるコピーは残ります。バックアップから記憶が復元された場合、同じ記憶IDへの有効な参照抑制も引き継がれます。物理削除を続けますか？")) return;
+        if (!window.confirm("この記憶本体をFirestoreから削除します。以前に作成した暗号化バックアップにはコピーが残る場合があります。バックアップから復元すると再び登録されます。参照抑制の履歴は残り、同じ記憶IDで復元された場合は有効な抑制も引き継がれます。物理削除を続けますか？")) return;
         remove.disabled = true;
         try {
           await deleteOwnMemory(memory.id);
