@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createMemorySuppressionRecord, restoreMemorySuppressionRecord, isSafeFirestoreDocumentId
+  createMemorySuppressionRecord, restoreMemorySuppressionRecord, isSafeFirestoreDocumentId,
+  resolveSuppressionTargetMemoryId
 } from "../src/memory-suppression-schema.js";
 
 test("suppression records store an owner and opaque target reference, not memory text", () => {
@@ -54,4 +55,22 @@ test("restoration preserves a previously inactive suppression state", () => {
   });
   assert.equal(restored.status, "restored");
   assert.equal(restored.targetSchemaVersion, 2);
+});
+
+test("backup suppression restoration rejects an orphan target colliding with an unrelated record", () => {
+  assert.equal(resolveSuppressionTargetMemoryId({
+    targetMemoryId: "source-1",
+    sourceIdMap: new Map([["source-1", "restored-1"]]),
+    destinationMemoryIds: new Set(["source-1"])
+  }), "restored-1");
+  assert.equal(resolveSuppressionTargetMemoryId({
+    targetMemoryId: "orphan-1",
+    sourceIdMap: new Map(),
+    destinationMemoryIds: new Set()
+  }), "orphan-1");
+  assert.throws(() => resolveSuppressionTargetMemoryId({
+    targetMemoryId: "orphan-1",
+    sourceIdMap: new Map(),
+    destinationMemoryIds: new Set(["orphan-1"])
+  }), /誤った記憶を除外しない/);
 });
