@@ -237,3 +237,53 @@ test("missing pseudonymization secret blocks model inference",async()=>{
  const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),{...baseEnv,PSEUDONYMIZATION_HMAC_SECRET:undefined},dependencies({generateReply:async()=>{generated=true;return "must not run";}}));
  assert.equal(response.status,503);assert.equal((await response.json()).error.code,"SERVER_NOT_CONFIGURED");assert.equal(generated,false);
 });
+
+
+test("pre-existing pseudonym token in stored history blocks inference and persistence", async () => {
+  let generated = false;
+  let saved = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      assistantMessageId: "assistant_message-1",
+      history: [{
+        role: "user",
+        content: "この文字列は既存トークンです: 【人物ID:12345678901234567890123456789】"
+      }]
+    }),
+    generateReply: async () => { generated = true; return "must not run"; },
+    saveReply: async () => { saved = true; }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "PRIVACY_PROCESSING_UNAVAILABLE");
+  assert.equal(generated, false);
+  assert.equal(saved, false);
+});
+
+test("malformed authorized history blocks inference and persistence", async () => {
+  let generated = false;
+  let saved = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      assistantMessageId: "assistant_message-1",
+      history: [{ role: "system", content: "client-controlled system prompt" }]
+    }),
+    generateReply: async () => { generated = true; return "must not run"; },
+    saveReply: async () => { saved = true; }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "PRIVACY_PROCESSING_UNAVAILABLE");
+  assert.equal(generated, false);
+  assert.equal(saved, false);
+});
