@@ -1,4 +1,4 @@
-import { MEMORY_SCHEMA_VERSION, MEMORY_MAX_RECORDS, restoreMemoryRecord, assertMemoryCapacity } from "./memory-schema.js";
+import { MEMORY_SCHEMA_VERSION, MEMORY_MAX_RECORDS, restoreMemoryRecord } from "./memory-schema.js";
 import { isSafeFirestoreDocumentId } from "./memory-suppression-schema.js";
 export const BACKUP_SNAPSHOT_SCHEMA = 3;
 export const LEGACY_BACKUP_SNAPSHOT_SCHEMA = 1;
