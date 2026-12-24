@@ -8,6 +8,17 @@ export function isSafeFirestoreDocumentId(value) {
     !/[\/\u0000-\u001f\u007f]/.test(value);
 }
 
+export function resolveSuppressionTargetMemoryId({
+  targetMemoryId, sourceIdMap = new Map(), destinationMemoryIds = new Set()
+}) {
+  const mapped = sourceIdMap.get(targetMemoryId);
+  if (mapped) return mapped;
+  if (destinationMemoryIds.has(targetMemoryId)) {
+    throw new Error("バックアップに対象の記憶本体がなく、復元先に同じIDの別記憶が存在します。誤った記憶を除外しないため、参照抑制の復元を停止しました。");
+  }
+  return targetMemoryId;
+}
+
 export function createMemorySuppressionRecord({
   uid, targetMemoryId, targetSchemaVersion = 1, reasonCode = "user_request", status = "active"
 }) {
@@ -21,7 +32,9 @@ export function createMemorySuppressionRecord({
 
 // Imported owner metadata is never trusted. The active account owns the restored record.
 export function restoreMemorySuppressionRecord({ uid, suppression }) {
-  if (!suppression || typeof suppression !== "object") throw new Error("復元する抑制記録が不正です。");
+  if (!suppression || typeof suppression !== "object" || suppression.schemaVersion !== 1) {
+    throw new Error("復元する抑制記録が不正です。");
+  }
   return createMemorySuppressionRecord({
     uid,
     targetMemoryId: suppression.targetMemoryRecordId,
