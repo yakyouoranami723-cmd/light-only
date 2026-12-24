@@ -21,3 +21,11 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Latest checked branch HEAD: `3fe683b25b75cbb23b0f75d4542258c838cf4447`. CI on that exact commit: App **127/127 PASS** (including syntax checks); AI Gateway **28/28 PASS**; Firestore Rules Emulator **80/80 PASS**.
 - The 80 Rules tests run against the synthetic legacy fixture plus the new overlay. They are **not** a test of the user's exact private, currently deployed Firestore Rules source. The exact latest Rules file is still required for a source-preserving composition, legacy privacy review, and Emulator validation before release. This is a blocker for release, not a request for any account detail.
 - No Firestore Rules deployment, Firebase Auth or document write, Cloudflare Worker deployment, AI activation, Pages deployment, PR merge, live operation or club trial occurred. PR #4 remains Draft/open/unmerged. No changes have been made to live Firebase data/configuration.
+
+
+## 2026-12-24 current branch addendum
+- Personal-memory suppression uses an owner-only event collection plus a transactionally maintained active pointer per memory. Both are content-free, owner-only and non-deletable; the event history is included in personal backup envelope v3.
+- Personal-memory physical deletion is denied by default. The student-facing delete operation has been removed pending an authorized audited workflow.
+- Personal memory create/list/backup/restore share a 500-record client-side limit; it is not server-enforced.
+- The current code-bearing PR CI commit is `620f384fdd8d86eb2078870d251814ef85c12e73`: App 165/165, Firestore Rules 101/101 and Gateway 51/51 passed. Rules CI uses the synthetic baseline and overlay, not the exact private production Rules source.
+- These source-level tests do not constitute a release. Exact private Rules Emulator verification, App Check and Firebase configuration review, Cloudflare Worker secrets/deployment, privacy/school approvals, and iPhone acceptance testing are still outstanding.
