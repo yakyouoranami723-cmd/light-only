@@ -86,8 +86,9 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/4
 - バンド結成は承認済み `band_requests` とバンド本体・初期メンバーを同じtransactionで紐付ける。バンド加入も申請とmember作成を同じtransactionにし、既存membershipの上書きを禁止。
 - 初代バンマスの決め方は未決定。以前の「メンバー投票→先生が最多得票者を確定」は未承認の仮案で、投票UI/関数/Rulesの昇格許可は無効。新バンドは `masterUid: null` / `masterElectionStatus: "pending_policy"` で作成する。決定方法が確定するまでは新規加入申請と残存pending申請の承認を停止し、却下のみ可能にする。投票・自動選出・自動任命は実装しない。
 - バンド結成申請を誰が起案できるかも未確定。現行の「active club memberが起案し、managerが承認」は暫定扱い。役割や募集窓口の決定と混同しない。
-- 現行Rules全文（ユーザー提供）はrepo外に保持。最新overlayを反映した合成ファイル `/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules` を作成。
-- 合成Rulesは **1,122行 / 60,907 bytes**。既存Rulesの本文はoverlay挿入部を除いてbyte-for-byte一致。旧 `light_*` match 26個、helper群、末尾catch-all denyを維持。新Rulesはcatch-allの直前へ挿入。
+- 2026-12-22に受領した現行Rules原文はrepo外のprivate inputとして扱う。原文の記録済みパスは /mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules、1,122行 / 60,907 bytes。
+- 2026-12-23に最新overlayを反映して再生成した合成候補は /mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules、1,170行 / 68,463 bytes。既存Rules本文はoverlay挿入部を除いてbyte-for-byte一致し、旧 light_* match 26個、helper群、末尾catch-all denyを維持。新Rulesはcatch-allの直前へ挿入。
+- 以前の記録にある RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules / 1,122行 / 60,907 bytesという合成版表記は誤記として扱い、現行正本として使用しない。
 - 静的検査: delimiter balance、単一wrapper/documents match/catch-all、既存Rules exact preservation、時間割read-only、初代master promotion/vote禁止をPASS。実Rules全文をFirebase Emulatorへ渡すテストは未実施。
 - CI（commit `03a8839`）: App **93/93 pass**、Gateway **28/28 pass**、Firestore Emulator **53/53 pass**。Rules suiteはsynthetic legacy fixtureを使用し、実Rules全文 + overlayの結果ではない。
 - Firebase CLI / Emulatorの追加取得はこの実行環境でタイムアウトしたため、無理に続行せず停止。実RulesのEmulator検証を未実施として明示する。

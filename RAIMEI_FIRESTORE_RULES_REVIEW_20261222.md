@@ -210,3 +210,7 @@ This entry supersedes older test counts and any earlier description that implies
 - Do not substitute old October/November Rules.
 - Do not claim the exact base has passed Emulator. Current Rules CI remains synthetic-fixture + overlay only.
 - Keep exact-source Emulator verification as a release gate. Do not repeat an upload request to the user. Continue only from a recovered existing copy or another already-authorized source; no production Rules publish, Firebase data/config write, Worker deployment, AI activation, Pages deployment, or merge is authorized by this audit.
+## 2026-12-24 recovery correction
+
+The exact 2026-12-22 Console export is the source file (1,122 lines / 60,907 bytes), not the combined output. The correct historical combined candidate regenerated on 2026-12-23 is 1,170 lines / 68,463 bytes at /mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules. The former combined filename dated 2026-12-22 with the source-size metadata is an outdated/inaccurate note.
+Current runtime and the full paginated Library scan did not recover either file. Do not ask the user to re-upload; do not run an older October/November Rules file instead.

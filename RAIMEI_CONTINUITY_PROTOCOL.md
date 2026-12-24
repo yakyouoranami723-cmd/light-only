@@ -1,0 +1,70 @@
+# RAIMEI Continuity & Regression-Prevention Protocol
+
+Applies to all future Raimei development work, including after context-window or room changes. This protocol is operational policy; it does not authorize production changes.
+
+## 1. Source-of-truth order
+
+When records disagree, use this order:
+1. The user's latest explicit correction or decision.
+2. Earlier explicit decisions, interpreted through later corrections.
+3. RAIMEI_DECISION_LEDGER_20261222.md and the latest consolidated implementation/readiness documents.
+4. Current branch files, tests and CI as evidence of implementation state.
+5. Historical logs, proposals and older branches.
+
+A feature appearing in code does not mean the user approved its product behavior. Keep each item labelled confirmed, implemented, provisional, blocked or superseded.
+
+## 2. Mandatory preflight before every task
+
+- Read the latest user request and any correction made after the prior task.
+- Read RAIMEI_WORK_LOG_CURRENT.md, RAIMEI_DECISION_LEDGER_20261222.md, RAIMEI_CURRENT_IMPLEMENTATION_20261221.md, RAIMEI_RELEASE_READINESS_202702.md and this protocol.
+- Fetch the current GitHub branch ref, PR #4, PR head, latest commits and exact-HEAD Actions runs. Never assume a recorded SHA is still HEAD.
+- Inspect the actual files and their current implementation before editing. Do not restore a behavior simply because it exists in an older snapshot.
+- Check whether a prior task already added a fix or test before duplicating it.
+
+## 3. Reuse information before asking the user
+
+For any information, value, configuration, rule text, file or decision previously supplied by the user:
+1. Check the current conversation attachments/file list.
+2. Search the entire Library with pagination; do not stop after the first page.
+3. Search the exact historical path and all recorded alternate output paths in current mounted workspaces.
+4. Inspect project work logs and decision ledgers for exact filenames, timestamps, sizes, identifiers and intended roles.
+5. Inspect relevant repository branches, commits, PR diffs and CI artifacts. Do not assume private data was committed to a public repo.
+6. Only after these checks may the item be marked inaccessible in the current execution environment.
+
+Never interpret not found in this session as the user never supplied it. Do not ask the user to resend an already supplied item. Do not substitute an older or synthetic item that merely looks similar.
+
+For private source files, keep original, generated/combined output, synthetic test fixture and historical copy as distinct records. Track exact path, date, byte size, line count and digest where available.
+
+## 4. Write and branch discipline
+
+- The working source of truth is repository yakyouoranami723-cmd/light-only, branch raimei/app-rebuild-2026-12-14, PR #4.
+- Before a write, fetch the live branch HEAD and its tree. Build commits against that exact parent and update the ref with an expected-SHA compare-and-swap. Never force-push.
+- Never omit the branch argument or write to main.
+- After every write, re-fetch the branch ref and changed files; verify that the new HEAD equals the intended commit and review the actual diff.
+- Preserve legacy features and schemas. Before removing, replacing or renaming a module/path, search all references, tests, service-worker shell entries and docs.
+
+## 5. Test and completion discipline
+
+- Run focused tests first, then full relevant test suites and syntax checks.
+- Inspect the exact failing assertion/log. Fix the cause; never weaken or delete a regression test simply to make CI green.
+- Re-run the failing suite and then inspect all relevant Actions jobs on the exact latest HEAD.
+- Distinguish static/source validation, unit tests, synthetic-fixture Firestore Emulator tests, exact private-source Firestore Emulator tests, live service integration checks, iPhone end-to-end/acceptance tests, and actual school/club operation.
+- A green synthetic Rules suite is never described as proof that the current private production Rules were tested. CI is never described as live operation.
+- Do not say done until artifact, exact HEAD, test result and remaining limitations are verified.
+
+## 6. Production safety boundaries
+
+- PR #4 remains Draft/open/unmerged unless the user explicitly approves merge.
+- No Firestore Rules publish, live Auth/data/config write, Worker deployment, AI enablement, Pages publication, real-member operation or school/club pilot without a separate explicit approval.
+- Keep AI_ENABLED disabled. Keep Firebase and Gateway URL placeholders blank until configuration and review gates are complete.
+- Never commit private Rules, secrets, service-account material or real member data to the public repository.
+
+## 7. User interruption threshold
+
+Proceed independently through all code, reviews, tests, research and documentation that can be completed safely. Ask the user only when a specific decision, credential, physical-device operation or external approval is truly unavoidable. Before asking, state what is already done and the exact single action needed; do not bundle unrelated questions.
+
+The user's standing work preference is to continue without a conversational pause until such an action is required. Do not ask the same question twice.
+
+## 8. Progress reporting
+
+Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort progress. Report separately code/implementation maturity, first-cohort operational readiness, and items explicitly outside the initial cohort (such as the separate avatar stream). State milestone weights and evidence. Update percentages after meaningful changes; never equate test pass counts with overall completion.

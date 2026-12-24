@@ -12,17 +12,18 @@ Rules全文はprivate inputとして会話内・作業環境で扱い、公開re
 - Emulator tests: `fresh-firebase/tests/existing-project-compatibility.test.mjs`
 - 説明: `existing-project-rules/README.md`
 
-## 完全版Rulesの生成状況
+## 完全版Rulesの生成状況（履歴訂正・現行正本）
 
-最新overlayをユーザー提供Rules全文へ統合した候補ファイルは、作業環境で生成済み。
+この文書の初期記録にある RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules（1,122 lines / 60,907 bytes）という記載は誤り。これは原文の行数・サイズと同じ値を合成版として記録しており、正本の合成出力として使用しない。
 
-`/mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules`
+区別するファイルは次の2つ。
 
-- 1,122 lines / 60,907 bytes
-- 元Rules本文はoverlay挿入部を除きbyte-for-byteで維持
-- 旧 `light_*` match 26個、元helper群、最後のcatch-all denyを維持
-- 追加Rulesは `match /databases/{database}/documents` 内の旧catch-all直前に配置
-- Firebase deploy/publishはしていない
+- Firebase Consoleから受領した原文: /mnt/data/RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules — 1,122 lines / 60,907 bytes。
+- 2026-12-23に最新overlayから再生成した合成版: /mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules — 1,170 lines / 68,463 bytes。
+
+2026-12-23の合成版は、原文の内容を公開repoへ複製せず、既存Rules本文の保全を静的検査した候補ファイル。旧 light_* match 26個、元helper群、最後のcatch-all denyを維持し、追加Rulesを既存catch-all直前へ挿入している。Firebase deploy/publishはしていない。
+
+両ファイルの実体は現在の実行環境にはマウントされていない。ファイル実体が回収されるまで合成版を最新overlayで再生成したり、古い11月Rulesを代用したりしない。原文のSHA-256は過去ログに記録がないため、現在のstrict runnerは原文のサイズ・行数を照合してSHA-256を実行時に表示する段階であり、歴史的digestとの照合は未実装。
 
 ## 検証状況
 
@@ -50,3 +51,8 @@ Rules全文はprivate inputとして会話内・作業環境で扱い、公開re
 - Firebase Web configは空、Worker未デプロイ、AI disabledのまま。
 - PR #4はDraft/未マージのまま。
 - 実Rules Emulator検証の後も、差分レビュー、rollback plan、初期管理者/teacher provision、Gateway認可、学校/プライバシー条件は別途必要。
+
+
+## 2026-12-24 authority correction
+
+The original top section was a historical snapshot and had an incorrect combined-file filename/size pair. The source and regenerated combined output are different files; see the corrected section above. The historical /mnt/data/RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-22_LATEST.rules label must not be treated as the latest combined artifact.

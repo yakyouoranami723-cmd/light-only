@@ -239,3 +239,10 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Latest checked branch HEAD: `3fe683b25b75cbb23b0f75d4542258c838cf4447`. CI on that exact commit: App **127/127 PASS** (including syntax checks); AI Gateway **28/28 PASS**; Firestore Rules Emulator **80/80 PASS**.
 - The 80 Rules tests run against the synthetic legacy fixture plus the new overlay. They are **not** a test of the user's exact private, currently deployed Firestore Rules source. The exact latest Rules file is still required for a source-preserving composition, legacy privacy review, and Emulator validation before release. This is a blocker for release, not a request for any account detail.
 - No Firestore Rules deployment, Firebase Auth or document write, Cloudflare Worker deployment, AI activation, Pages deployment, PR merge, live operation or club trial occurred. PR #4 remains Draft/open/unmerged. No changes have been made to live Firebase data/configuration.
+
+## 2026-12-24 continuity and release readiness addendum
+
+- New top-level guidance: follow RAIMEI_CONTINUITY_PROTOCOL.md; current initial third-year cohort readiness estimate is documented in RAIMEI_RELEASE_READINESS_202702.md.
+- User-provided private Rules source and generated combined candidate are separate artifacts with different metadata. The source is 1,122 lines / 60,907 bytes at the recorded 2026-12-22 path; the 2026-12-23 combined candidate is 1,170 lines / 68,463 bytes. The earlier 2026-12-22 combined-output label is a superseded historical error.
+- Do not ask for the exact Rules text again. Recover the already-supplied original from the recorded private work area; keep synthetic CI separate from exact-private Emulator status.
+- Existing public Firebase Web config is recoverable from the repository main/index.html. New branch config remains blank intentionally; do not ask the user to re-provide it. App Check enforcement for the new Firestore/Auth path still needs verification.

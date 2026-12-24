@@ -399,3 +399,14 @@ This entry supersedes earlier statements in this file that treated every enabled
 - The branch code and test suite are green on `3bfee859595872fa89c371179ab0b6de79b9ae9f`. Documentation/PR description are being aligned to this checkpoint.
 - The original private Rules export remains unavailable in the current execution workspace. Its already recorded historical location and metadata are retained; do not ask the user to paste or upload it again. The strict local command is ready to consume the already-supplied original when that copy is accessible and will fail closed on missing/stale/mismatched input.
 - PR #4 remains Draft/open/unmerged. No production Firebase changes, Rules deployment, Worker deployment, AI activation, Pages deployment, pilot, or iPhone acceptance test occurred.
+
+## 2026-12-24 current branch continuation
+
+- Added RAIMEI_CONTINUITY_PROTOCOL.md as a cross-task prevention procedure and RAIMEI_RELEASE_READINESS_202702.md as the initial third-year cohort readiness denominator.
+- The full Library metadata listing was paginated through all 9 pages. 119 file-name matches related to Raimei/Firebase/Rules were surfaced; the Rules exports present are October/November files. No December 22 private source/December 23 combined file was found. The current conversation file list is empty and the current mounted path is empty. Do not ask the user to resend the original.
+- Historical filename/size correction: original source RAIMEI_CURRENT_FIRESTORE_RULES_2026-12-22.rules = 1,122 lines / 60,907 bytes; correct regenerated combined candidate RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules = 1,170 lines / 68,463 bytes. The old 2026-12-22 combined filename with source metadata is superseded.
+- Recovered the public Firebase Web App config source from existing main/index.html; no need to ask the user for these public fields. Kept new branch firebase-config.js blank. Recovered no App Check site key: old main source has a blank Enterprise site-key placeholder. Added optional App Check support and three config tests; no live config or key added.
+- Current Gemma 4 model ID remains @cf/google/gemma-4-26b-a4b-it; official Cloudflare page currently lists it with reasoning, vision, function calling, ZDR feature and 256K context. No model comparison reopened. Gateway remains undeployed and AI disabled.
+- Initial third-year cohort readiness is estimated at about 55%; code-level maturity about 74%. The full weights, evidence and blockers are in RAIMEI_RELEASE_READINESS_202702.md. Avatar work remains separate and outside this initial-core denominator.
+- App Check support commit: 9e3adb773d3311424eb2989f0699534bd3e9e8d1. App and Gateway PR CI plus App push CI passed; Rules PR Emulator was running, so exact post-commit count is not recorded yet.
+- No Firebase Rules publish, Firebase/Auth/data/config write, Worker deploy, AI enable, Pages publication, merge, school/club operation or iPhone acceptance test occurred.
