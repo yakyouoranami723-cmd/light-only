@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createMemoryRecord,restoreMemoryRecord,getMemoryReviewAfterYears,MEMORY_SCHEMA_VERSION} from "../src/memory-schema.js";
+import {createMemoryRecord,restoreMemoryRecord,getMemoryReviewAfterYears,MEMORY_SCHEMA_VERSION,MEMORY_MAX_RECORDS,assertMemoryCapacity} from "../src/memory-schema.js";
 test("new personal memory uses schema v2 and separates provenance, assertion, certainty, validity and priority",()=>{
  assert.deepEqual(createMemoryRecord({uid:"uid-a",category:"learning",details:"PAの基礎を学習中",source:"本人の手動登録",certainty:"user_stated",validity:"current",memoryPriority:5,sourceType:"manual_entry",assertionType:"user_statement"}),{
   ownerUid:"uid-a",createdByUid:"uid-a",scopeType:"personal",scopeId:"uid-a",privacy:"private",classificationStatus:"classified",
@@ -61,4 +61,13 @@ test("backup-supplied uid metadata cannot override the authenticated restore own
   assert.equal(restored.createdByUid, "current-authenticated-owner");
   assert.equal(restored.scopeId, "current-authenticated-owner");
   assert.equal(restored.sourceUid, "current-authenticated-owner");
+});
+
+test("manual memory create/list/backup/restore share a hard record-count ceiling", () => {
+  assert.equal(MEMORY_MAX_RECORDS, 500);
+  assert.doesNotThrow(() => assertMemoryCapacity(499));
+  assert.doesNotThrow(() => assertMemoryCapacity(450, 50));
+  assert.throws(() => assertMemoryCapacity(500), /最大500件/);
+  assert.throws(() => assertMemoryCapacity(499, 2), /最大500件/);
+  assert.throws(() => assertMemoryCapacity(-1), /最大500件/);
 });
