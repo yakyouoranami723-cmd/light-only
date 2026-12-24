@@ -223,7 +223,7 @@ test("only masked numeric identifiers reach model and known names restore for ow
  let modelHistory,saved;
  const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),baseEnv,dependencies({
   loadContext:async()=>({uid:"uid-123",conversationId:"conversation-1",conversationMode:"auto",assistantMessageId:"assistant_message-1",history:[{role:"user",content:"田中先生に連絡した。メールはryusei@example.jp、電話は090-1234-5678。"}]}),
-  generateReply:async(_binding,history)=>{modelHistory=history;const person=tokenListForTest(history[0].content,"人物")[0];assert.ok(person);return "話を整理しよう。"+person+"に確認するとよさそう。";},
+  generateReply:async(_binding,history)=>{modelHistory=history;const person=tokenListForTest(history[0].content,"人物")[0];assert.ok(person);return "話を整理しよう。"+person+"先生に確認するとよさそう。";},
   saveReply:async(args)=>{saved=args;return {text:args.text,persona:args.persona,reused:false};}
  }));
  assert.equal(response.status,200);
