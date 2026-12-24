@@ -65,6 +65,14 @@ export async function restoreOwnMemorySuppression(suppressionId) {
   if (!suppressionSnapshot.exists()) throw new Error("抑制記録が見つかりません。");
   const suppression = suppressionSnapshot.data();
   if (suppression.ownerUid !== uid) throw new Error("本人の抑制記録ではありません。");
+  createMemorySuppressionRecord({
+    uid,
+    targetMemoryId: suppression.targetMemoryId,
+    targetSchemaVersion: suppression.targetSchemaVersion,
+    reasonCode: suppression.reasonCode,
+    status: suppression.status
+  });
+  if (suppression.schemaVersion !== 1) throw new Error("抑制記録の形式が不正です。");
   if (suppression.status === "restored") return { id: suppressionId, ...suppression };
   if (suppression.status !== "active") throw new Error("抑制状態が不正です。");
   // Keep an orphaned tombstone active until the exact memory record returns.
