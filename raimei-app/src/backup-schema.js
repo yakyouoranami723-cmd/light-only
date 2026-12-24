@@ -1,9 +1,9 @@
-import { MEMORY_SCHEMA_VERSION, restoreMemoryRecord } from "./memory-schema.js";
+import { MEMORY_SCHEMA_VERSION, MEMORY_MAX_RECORDS, restoreMemoryRecord, assertMemoryCapacity } from "./memory-schema.js";
 import { isSafeFirestoreDocumentId } from "./memory-suppression-schema.js";
 export const BACKUP_SNAPSHOT_SCHEMA = 3;
 export const LEGACY_BACKUP_SNAPSHOT_SCHEMA = 1;
 export const PREVIOUS_BACKUP_SNAPSHOT_SCHEMA = 2;
-export const BACKUP_MAX_MEMORIES = 500;
+export const BACKUP_MAX_MEMORIES = MEMORY_MAX_RECORDS;
 export const BACKUP_MAX_CONVERSATIONS = 50;
 export const BACKUP_MAX_MESSAGES_PER_CONVERSATION = 200;
 export const BACKUP_MAX_SUPPRESSIONS = 1000;
