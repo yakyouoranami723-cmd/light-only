@@ -209,6 +209,7 @@
             <section class="personal-backup-section">
               <h4>暗号化バックアップ</h4>
               <p class="hint">会話履歴・個人記憶・記憶の参照抑制記録をAES-256-GCMで暗号化します。端末内PDF原本は現在このバックアップには含まれません。ファイル保存とFirestore保管のどちらも暗号化後のデータのみを扱います。パスフレーズはアプリに保存されず、忘れると復号できません。</p>
+              <p class="hint">復元は既存データへの追加方式です。途中で失敗した場合、一部だけ追加済みのことがあります。同じバックアップを再試行すると同一IDの記録は上書きせずスキップします。内容が異なる同一IDなどの競合は、自動で上書きせず停止します。</p>
               <form id="personal-backup-create-form" class="memory-form">
                 <label>バックアップ用パスフレーズ（16〜128文字）<input name="passphrase" type="password" autocomplete="new-password" minlength="16" maxlength="128" required></label>
                 <label>パスフレーズの確認<input name="passphraseConfirm" type="password" autocomplete="new-password" minlength="16" maxlength="128" required></label>
