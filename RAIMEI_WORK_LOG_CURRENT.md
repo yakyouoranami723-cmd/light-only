@@ -485,3 +485,10 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Latest code-bearing HEAD `bd6e5397fd0c56a5a020692f4f1ee861997e3cdf` passed: App run #1031 **161/161**, Rules run #698 **99/99**, Gateway run #584 **51/51**; all 0 failures. App/Gateway `npm run check` passed. Rules run uses synthetic legacy fixture + additive overlay, not exact private Rules.
 - No live Firebase writes or Rules publish; no Worker deploy, AI activation, Pages publication, PR merge, pilot, or iPhone acceptance test.
 - Planning percentages after this scoped implementation: approximately **53% initial-cohort readiness** and **70% code-level maturity**. This is a modest weighted change for code and synthetic tests only; deployment, privacy policy, exact private Rules, retention operations and iPhone testing remain incomplete.
+
+
+## 2026-12-24 — Default-deny correction for physical deletion
+- Re-read the original integrated specification's forget/delete section and the initial Rules design. The default is suppression first; physical deletion is generally prohibited unless management authority, target confirmation and audit history are in place.
+- Removed the student-facing "physical delete" button and the `deleteOwnMemory` client service. Existing personal memory remains visible and can be suppressed/restored by the owner.
+- Fresh Firestore Rules and existing-project additive overlay now explicitly deny deletion of both legacy v1 and schema v2 personal memory records. Added/updated Emulator tests to prove owner deletion is denied; owner can still create and restore suppression events.
+- The privacy-preserving deletion request path for private data and the authorized audited physical-delete workflow are not yet implemented. This change intentionally leaves those operations unavailable rather than inventing an authority policy.
