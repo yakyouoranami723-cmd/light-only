@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createMemorySuppressionRecord, restoreMemorySuppressionRecord, isSafeFirestoreDocumentId,
-  resolveSuppressionTargetMemoryId
+  resolveSuppressionTargetMemoryId, assertSuppressionIdentityPreserved
 } from "../src/memory-suppression-schema.js";
 
 test("suppression records store an owner and opaque target reference, not memory text", () => {
@@ -73,4 +73,23 @@ test("backup suppression restoration rejects an orphan target colliding with an 
     sourceIdMap: new Map(),
     destinationMemoryIds: new Set(["orphan-1"])
   }), /誤った記憶を除外しない/);
+});
+
+test("restoring a previously suppressed record cannot remap its ID to another memory", () => {
+  const activeSuppressionIds = new Set(["suppressed-source-id"]);
+  assert.doesNotThrow(() => assertSuppressionIdentityPreserved({
+    sourceMemoryId: "suppressed-source-id",
+    destinationMemoryId: "suppressed-source-id",
+    activeSuppressionIds
+  }));
+  assert.throws(() => assertSuppressionIdentityPreserved({
+    sourceMemoryId: "suppressed-source-id",
+    destinationMemoryId: "new-random-id",
+    activeSuppressionIds
+  }), /記憶IDを別IDへ割り当てる必要があります/);
+  assert.doesNotThrow(() => assertSuppressionIdentityPreserved({
+    sourceMemoryId: "ordinary-source-id",
+    destinationMemoryId: "new-random-id",
+    activeSuppressionIds
+  }));
 });
