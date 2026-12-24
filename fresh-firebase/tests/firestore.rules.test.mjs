@@ -233,6 +233,55 @@ test('personal memories enforce bounded details and provenance', async () => {
   }));
 });
 
+
+test('memory suppression is owner-only and permits only active-to-restored transitions', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/memories/m1'), {
+    ownerUid: 'member-uid-0001', category: 'note', details: 'Private note', source: 'Manual',
+    certainty: 'confirmed', validity: 'current', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  const ref = doc(ownerDb, 'users/member-uid-0001/memory_suppressions/s1');
+  await assertSucceeds(setDoc(ref, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memory_suppressions/s1')));
+  await assertFails(updateDoc(ref, {
+    status: 'active', updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(ref, {
+    status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(ref, {
+    status: 'active', updatedAt: serverTimestamp()
+  }));
+  await assertFails(deleteDoc(ref));
+});
+
+test('memory suppression rejects extra personal content and preserves orphaned tombstones', async () => {
+  const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
+  const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/memory_suppressions/orphan'), {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'deleted-memory-id', targetSchemaVersion: 2,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(ownerDb, 'users/member-uid-0001/memory_suppressions/leak'), {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'memory-id', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    details: 'private memory content', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(otherDb, 'users/member-uid-0001/memory_suppressions/foreign'), {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'memory-id', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
 test('a user can resubmit a rejected join request but cannot edit a pending request', async () => {
   const db = env.authenticatedContext('new-user-uid-0005').firestore();
   await env.withSecurityRulesDisabled(async (context) => {
