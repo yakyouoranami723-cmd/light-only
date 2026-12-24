@@ -609,7 +609,7 @@ test("personal memories stay owner-only and deletable only by the owner", async 
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
   await assertFails(getDoc(doc(other, "users/memory-owner-uid/memories/m1")));
-  await assertSucceeds(deleteDoc(memory));
+  await assertFails(deleteDoc(memory));
 });
 
 test("club join requests are pending-only and cannot be submitted for another UID", async () => {
@@ -703,6 +703,7 @@ test("personal memory schema v2 is owner-only and cannot create shared or extern
   }));
   await assertSucceeds(getDoc(ref));
   await assertFails(getDoc(doc(other, "users/memory-v2-owner-uid/memories/v2-private")));
+  await assertFails(deleteDoc(ref));
   await assertFails(setDoc(doc(owner, "users/memory-v2-owner-uid/memories/v2-shared"), {
     ownerUid: "memory-v2-owner-uid", createdByUid: "memory-v2-owner-uid",
     scopeType: "club", scopeId: "club", privacy: "non-private",
