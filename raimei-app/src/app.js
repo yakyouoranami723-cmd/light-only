@@ -698,12 +698,12 @@ async function refreshMemoryList() {
       const remove = makeElement("button", "memory-delete", "この記憶を削除");
       remove.type = "button";
       remove.addEventListener("click", async () => {
-        if (!window.confirm("この個人記憶を削除しますか？削除後は元に戻せません。")) return;
+        if (!window.confirm("この個人記憶を通常の一覧から削除します。以前に作成した暗号化バックアップにはコピーが残る場合があります。バックアップから復元すると再び登録されます。続けますか？")) return;
         remove.disabled = true;
         try {
           await deleteOwnMemory(memory.id);
           await refreshMemoryList();
-          setStatus("個人記憶を削除しました。");
+          setStatus("個人記憶を通常の一覧から削除しました。以前の暗号化バックアップに含まれている場合は、バックアップから再度復元される可能性があります。");
         } catch (error) {
           setStatus("個人記憶を削除できませんでした: " + (error?.message || error));
           remove.disabled = false;

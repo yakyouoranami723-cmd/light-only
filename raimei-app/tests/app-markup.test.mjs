@@ -167,3 +167,9 @@ test("student and manager history views both expose record validity", () => {
   assert.match(admin, /describeClubHistoryRecord\(record\)/);
   assert.ok(admin.includes('" / 有効期間: "+labels.validity'), "manager history view is missing the validity label");
 });
+
+test("personal memory deletion explains that encrypted backup copies may be restored", () => {
+  assert.match(app, /以前に作成した暗号化バックアップにはコピーが残る場合があります/);
+  assert.match(app, /バックアップから復元すると再び登録されます/);
+  assert.doesNotMatch(app, /削除後は元に戻せません/);
+});
