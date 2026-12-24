@@ -163,6 +163,10 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
     throw new Error("復元先の参照抑制が1000件を超えています。安全のため復元を停止しました。");
   }
   const existingById = new Map(existingSnapshot.docs.map((item) => [item.id, item.data()]));
+  const newEventCount = suppressions.filter((item) => !existingById.has(item.sourceSuppressionId)).length;
+  if (existingById.size + newEventCount > BACKUP_MAX_SUPPRESSIONS) {
+    throw new Error("復元後の参照抑制履歴が1000件を超えます。既存記録を上書き・削除しないため、復元を停止しました。");
+  }
   const destinationMemoryIds = new Set();
   const unresolvedTargetIds = [...new Set(suppressions
     .filter((item) => !sourceIdMap.has(item.targetMemoryRecordId))
