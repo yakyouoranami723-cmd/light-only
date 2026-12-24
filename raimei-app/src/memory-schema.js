@@ -1,4 +1,12 @@
 export const MEMORY_SCHEMA_VERSION = 2;
+export const MEMORY_MAX_RECORDS = 500;
+
+export function assertMemoryCapacity(currentCount, increment = 1) {
+  if (!Number.isInteger(currentCount) || currentCount < 0 || !Number.isInteger(increment) || increment < 0 || currentCount + increment > MEMORY_MAX_RECORDS) {
+    throw new Error(`個人記憶は最大${MEMORY_MAX_RECORDS}件です。既存データを保持するため、これ以上追加・復元できません。`);
+  }
+}
+
 export const MEMORY_CATEGORIES = Object.freeze(["profile","preference","experience","goal","learning","note"]);
 export const MEMORY_CERTAINTIES = Object.freeze(["confirmed","user_stated","reported","observed","inferred","hypothesis","unverified"]);
 export const MEMORY_VALIDITIES = Object.freeze(["current","historical","past","superseded"]);
