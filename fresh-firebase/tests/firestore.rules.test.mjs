@@ -919,3 +919,68 @@ test('encrypted Firestore backup vault chunks are owner-only and deletable as a 
   deletion.delete(backupRef);
   await assertSucceeds(deletion.commit());
 });
+
+test('personal memory schema v2 accepts separate provenance, assertion, certainty, validity and priority fields', async () => {
+  const owner = env.authenticatedContext('memory-v2-owner-uid').firestore();
+  const other = env.authenticatedContext('memory-v2-other-uid').firestore();
+  const memoryRef = doc(owner, 'users/memory-v2-owner-uid/memories/v2-m1');
+  await assertSucceeds(setDoc(memoryRef, {
+    ownerUid: 'memory-v2-owner-uid',
+    createdByUid: 'memory-v2-owner-uid',
+    scopeType: 'personal',
+    scopeId: 'memory-v2-owner-uid',
+    privacy: 'private',
+    classificationStatus: 'classified',
+    category: 'learning',
+    details: 'PA gain staging study note',
+    source: '本人が入力した学習ノート',
+    sourceType: 'manual_entry',
+    sourceUid: 'memory-v2-owner-uid',
+    sourceId: 'manual-page-8',
+    assertionType: 'user_statement',
+    certainty: 'user_stated',
+    validity: 'current',
+    memoryType: 'fact',
+    memoryPriority: 5,
+    referencePriority: 'context-dependent',
+    temporary: false,
+    reviewAfterYears: 2,
+    tags: ['PA', '基礎'],
+    schemaVersion: 2,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(memoryRef));
+  await assertFails(getDoc(doc(other, 'users/memory-v2-owner-uid/memories/v2-m1')));
+});
+
+test('personal memory v2 rejects scope escalation, false certainty, invalid priority and unexpected fields', async () => {
+  const owner = env.authenticatedContext('memory-v2-owner-uid').firestore();
+  const base = {
+    ownerUid: 'memory-v2-owner-uid', createdByUid: 'memory-v2-owner-uid',
+    scopeType: 'personal', scopeId: 'memory-v2-owner-uid',
+    privacy: 'private', classificationStatus: 'classified',
+    category: 'note', details: 'Synthetic v2 memory', source: 'Manual',
+    sourceType: 'manual_entry', sourceUid: 'memory-v2-owner-uid', sourceId: '',
+    assertionType: 'user_statement', certainty: 'user_stated', validity: 'current',
+    memoryType: 'fact', memoryPriority: 5, referencePriority: 'context-dependent',
+    temporary: false, reviewAfterYears: 2, tags: [],
+    schemaVersion: 2, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  };
+  const invalidCases = [
+    { id: 'public-scope', patch: { privacy: 'non-private' } },
+    { id: 'shared-scope', patch: { scopeType: 'club', scopeId: 'club' } },
+    { id: 'other-owner', patch: { createdByUid: 'attacker-uid' } },
+    { id: 'invalid-certainty', patch: { certainty: 'certain' } },
+    { id: 'bad-validity', patch: { validity: 'both' } },
+    { id: 'bad-priority', patch: { memoryPriority: 11 } },
+    { id: 'bad-review', patch: { reviewAfterYears: 3 } },
+    { id: 'bad-reference-priority', patch: { referencePriority: 7 } },
+    { id: 'extra-access-field', patch: { adminVisible: true } }
+  ];
+  for (const item of invalidCases) {
+    await assertFails(setDoc(doc(owner, 'users/memory-v2-owner-uid/memories/' + item.id), {
+      ...base, ...item.patch
+    }));
+  }
+});

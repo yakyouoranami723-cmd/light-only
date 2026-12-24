@@ -10,7 +10,7 @@ import {
   writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
-import { createMemoryRecord } from "./memory-schema.js";
+import { restoreMemoryRecord } from "./memory-schema.js";
 import { validatePersonalBackupSnapshot, personalMemorySignature, BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_MEMORIES } from "./backup-schema.js";
 
 function currentUid() {
@@ -55,8 +55,8 @@ export async function exportPersonalBackupSnapshot() {
 
   const memories = memorySnapshot.docs.map((item) => {
     const data = item.data();
-    return {
-      sourceId: item.id,
+    const version = data.schemaVersion === 2 ? 2 : 1;
+    const common = {
       category: data.category,
       details: data.details,
       source: data.source || "",
@@ -64,6 +64,22 @@ export async function exportPersonalBackupSnapshot() {
       validity: data.validity,
       createdAt: toIso(data.createdAt),
       updatedAt: toIso(data.updatedAt)
+    };
+    if (version === 1) return { sourceId: item.id, schemaVersion: 1, ...common };
+    return {
+      sourceRecordId: item.id,
+      schemaVersion: 2,
+      ...common,
+      sourceType: data.sourceType,
+      sourceUid: data.sourceUid,
+      sourceId: data.sourceId || "",
+      assertionType: data.assertionType,
+      memoryType: data.memoryType,
+      memoryPriority: data.memoryPriority,
+      referencePriority: data.referencePriority,
+      temporary: data.temporary === true,
+      reviewAfterYears: data.reviewAfterYears ?? null,
+      tags: Array.isArray(data.tags) ? data.tags : []
     };
   });
 
@@ -100,7 +116,7 @@ export async function exportPersonalBackupSnapshot() {
 
   return validatePersonalBackupSnapshot({
     format: "raimei-personal-data",
-    schemaVersion: 1,
+    schemaVersion: 2,
     uid,
     exportedAt: new Date().toISOString(),
     included: ["memories", "conversationHistory"],
@@ -136,7 +152,7 @@ async function restoreMemories(uid, memories) {
     seen.add(signature);
     const ref = doc(collection(db, "users", uid, "memories"));
     batch.set(ref, {
-      ...createMemoryRecord({ uid, ...memory }),
+      ...restoreMemoryRecord({ uid, memory }),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });

@@ -13,14 +13,22 @@ These are planning estimates, not measured test metrics. The weighting is explic
 
 | Workstream | Weight | Estimated completion | Weighted contribution | Evidence / remaining work |
 |---|---:|---:|---:|---|
-| Core app and club workflows | 30% | 75% | 22.5 | UID auth, member approvals, chat UI/history, manual personal memory, local PDF, backup/restore, club/band knowledge, club history, band/equipment/trouble/event flows, announcements, read-only timetable and root admin site exist in code. Memory schema and lifecycle still need a versioned upgrade. |
+| Core app and club workflows | 30% | 75% | 22.5 | UID auth, member approvals, chat UI/history, manual personal memory schema v2 with v1 preservation, v1/v2 backup compatibility, local PDF, club/band knowledge, club history, band/equipment/trouble/event flows, announcements, read-only timetable and root admin site exist in code. Memory suppression, review workflow and scheduled reminders remain. |
 | AI / Gateway implementation | 20% | 65% | 13.0 | Gemma 4 fixed, server-side identity and conversation ownership checks, Light/Oto prompts/routing, idempotent assistant write, fail-closed rate-limit requirement and disabled flag exist. Gateway does not yet use saved personal/club/band memory; Worker is not deployed and model has not been invoked from the app. |
 | Rules / identity / legacy compatibility | 20% | 65% | 13.0 | Additive overlay, source-preserving composer, role split, synthetic compatibility tests and strict private-input runner exist. Public CI uses synthetic legacy fixture; exact private Rules source has not been reloaded into Emulator. |
 | Privacy / school / operational policy | 10% | 35% | 3.5 | Owner-only personal data, member approval gate, AI-after-approval policy, source/certainty, and teacher/System Admin role split are implemented. Provider terms, minor-user data processing, retention, school approval, monitoring and emergency stop remain. |
 | Deployment and configuration | 10% | 0% | 0 | Firebase public config and Gateway URL remain blank; Worker Vars/Secrets, AI binding/rate limit namespace and deployment are not configured. |
 | iPhone acceptance and controlled-cohort test | 10% | 0% | 0 | No iPhone end-to-end test or live school/club trial has ever occurred. |
 
-The weighted total is 52.0%, reported as about 52%. Code-level maturity over the first three implementation workstreams is about 69% (48.5 weighted points out of 70). This does not mean the app is 69% ready to distribute. The estimate was reduced after the traceability audit found that the AI Gateway does not use the saved memory/knowledge stores and the current personal memory schema omits confirmed lifecycle metadata.
+The weighted total is 52.0%, reported as about 52%. Code-level implementation maturity over the first three implementation workstreams is about 69% (48.5 weighted points out of 70). This does not mean the app is 69% ready to distribute. The estimate remains the last weighted baseline while the personal-memory v2/backup changes are verified. Passing source tests do not satisfy deployment, privacy/school, exact-Rules, retention/suppression or iPhone acceptance gates.
+
+## Memory schema v2 work in this branch
+
+- Personal-memory manual create/UI now writes schemaVersion 2 with separate source/assertion/certainty/validity, fact-vs-judgment type, importance, context-dependent reference priority, temporary marker and review horizon metadata.
+- Existing schemaVersion 1 records remain unchanged and retain their historical values. No live or bulk data migration has occurred.
+- Personal backup envelope v2 accepts v1 legacy records and v2 records. Stable document IDs are separated from provenance source IDs for v2 export/import.
+- Both the fresh Rules source and additive existing-project overlay contain a strict owner-only v2 create rule while retaining the v1 rule. Synthetic Emulator tests cover v2 owner access and rejection of public/shared scope escalation.
+- No memory retrieval to external AI has been enabled. Review horizons do not trigger automatic expiry or deletion.
 
 ## Confirmed decisions to preserve
 

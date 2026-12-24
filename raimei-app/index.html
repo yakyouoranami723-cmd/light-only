@@ -155,11 +155,21 @@
             <form id="memory-form" class="memory-form">
               <label>分類<select name="category"><option value="profile">プロフィール</option><option value="preference">好み・方針</option><option value="experience">経験</option><option value="goal">目標</option><option value="learning">学習</option><option value="note">メモ</option></select></label>
               <label>内容<textarea name="details" rows="3" maxlength="4000" required placeholder="後から参照したい内容を記録..."></textarea></label>
-              <label>出典・登録理由<input name="source" maxlength="500" placeholder="例：本人が手動登録"></label>
+              <label>出典・登録理由<input name="source" maxlength="500" placeholder="例：本人の発言 / 公式資料名 / 手動登録"></label>
               <div class="memory-selects">
-                <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
-                <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去の両方</option></select></label>
+                <label>出典の種類<select name="sourceType"><option value="manual_entry">本人が手動登録</option><option value="user_statement">本人の発言</option><option value="official_document">公式資料</option><option value="third_party_report">第三者の報告</option><option value="observation">観察記録</option><option value="admin_input">管理者入力</option></select></label>
+                <label>主張の種類<select name="assertionType"><option value="user_statement">本人の申告</option><option value="verified_fact">確認できた事実</option><option value="human_observation">人による観察</option><option value="third_party_report">第三者の報告</option><option value="inference">推論</option><option value="hypothesis">仮説</option></select></label>
               </div>
+              <div class="memory-selects">
+                <label>確度<select name="certainty"><option value="user_stated">本人の発言・申告</option><option value="confirmed">確認済み</option><option value="reported">報告</option><option value="observed">観察</option><option value="inferred">推定</option><option value="hypothesis">仮説</option><option value="unverified">未確認</option></select></label>
+                <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去時点</option><option value="past">過去の出来事</option><option value="superseded">後続記録に置換済み</option></select></label>
+              </div>
+              <div class="memory-selects">
+                <label>記憶の種類<select name="memoryType"><option value="fact">事実</option><option value="judgment">本人の判断・見解</option></select></label>
+                <label>重要度<select name="memoryPriority"><option value="1">1 / 低</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5 / 標準</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10 / 長期保持目安</option></select></label>
+              </div>
+              <label class="checkbox-label"><input type="checkbox" name="temporary"> 一時的な記録（自動削除せず、後で見直す）</label>
+              <p class="hint">重要度は確度や閲覧権限とは別です。1〜3は約1年、4〜5は約2年、6〜7は約5年で見直す目安、8〜10は長期保持の目安です。期限による自動削除や通知はまだ行いません。</p>
               <button class="primary" type="submit">個人記憶を保存</button>
             </form>
             <div class="memory-heading"><h4>保存済みの個人記憶</h4><button id="refresh-memories" class="secondary" type="button">更新</button></div>

@@ -338,9 +338,16 @@ const memoryCategoryLabels = {
   goal: "目標", learning: "学習", note: "メモ"
 };
 const certaintyLabels = {
-  confirmed: "確認済み", historical: "過去の情報", inferred: "推定", unverified: "未確認"
+  confirmed: "確認済み", user_stated: "本人の発言", reported: "第三者の報告",
+  observed: "観察", inferred: "推定", hypothesis: "仮説", unverified: "未確認",
+  historical: "旧形式：過去の情報（確度と期間が未分離）"
 };
-const validityLabels = { current: "現在有効", historical: "過去のみ", both: "現在・過去" };
+const validityLabels = {
+  current: "現在有効", historical: "過去時点", past: "過去の出来事",
+  superseded: "後続記録に置換済み", both: "旧形式：現在・過去の両方"
+};
+const memoryTypeLabels = { fact: "事実", judgment: "本人の判断・見解" };
+const memoryPriorityLabel = (priority) => Number.isInteger(priority) ? "重要度 " + priority + "/10" : "";
 
 function downloadBackupEnvelope(envelope) {
   const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
@@ -689,9 +696,27 @@ async function refreshMemoryList() {
       const card = makeElement("article", "memory-card");
       const heading = makeElement("strong", "", memoryCategoryLabels[memory.category] || "記憶");
       const details = makeElement("p", "", memory.details);
+      const legacyV1 = (memory.schemaVersion ?? 1) === 1;
+      const certaintyLabel = legacyV1 && memory.certainty === "historical"
+        ? "旧形式：過去の情報（確度と期間が未分離）"
+        : certaintyLabels[memory.certainty] || "確度不明";
+      const validityLabel = legacyV1 && memory.validity === "historical"
+        ? "旧形式：過去のみ"
+        : legacyV1 && memory.validity === "both"
+          ? "旧形式：現在・過去の両方"
+          : validityLabels[memory.validity] || "期間不明";
+      const reviewLabel = memory.schemaVersion === 2
+        ? (Number.isInteger(memory.reviewAfterYears)
+          ? "見直し目安: 約" + memory.reviewAfterYears + "年"
+          : "見直し目安: 長期保持")
+        : "旧形式 v1（自動変換なし）";
       const meta = makeElement("small", "", [
-        certaintyLabels[memory.certainty] || "確度不明",
-        validityLabels[memory.validity] || "期間不明",
+        memoryTypeLabels[memory.memoryType] || (legacyV1 ? "旧形式 v1" : ""),
+        certaintyLabel,
+        validityLabel,
+        memoryPriorityLabel(memory.memoryPriority),
+        reviewLabel,
+        memory.temporary === true ? "一時的な記録" : "",
         memory.source ? "出典: " + memory.source : ""
       ].filter(Boolean).join(" / "));
       card.append(heading, details, meta);
@@ -2179,8 +2204,13 @@ $("memory-form").addEventListener("submit", async (event) => {
       category: data.get("category"),
       details: data.get("details"),
       source: data.get("source") || "本人が手動登録",
+      sourceType: data.get("sourceType"),
+      assertionType: data.get("assertionType"),
       certainty: data.get("certainty"),
-      validity: data.get("validity")
+      validity: data.get("validity"),
+      memoryType: data.get("memoryType"),
+      memoryPriority: Number(data.get("memoryPriority")),
+      temporary: data.get("temporary") === "on"
     });
     form.reset();
     await refreshMemoryList();

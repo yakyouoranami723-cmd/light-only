@@ -655,3 +655,37 @@ test("active club and band members can read scoped knowledge but outsiders canno
   await assertSucceeds(getDoc(doc(member, "clubs/club-a/bands/band-a/knowledge/band-note")));
   await assertFails(getDoc(doc(outsider, "clubs/club-a/bands/band-a/knowledge/band-note")));
 });
+
+test("personal memory schema v2 is owner-only and cannot create shared or externally visible records", async () => {
+  const owner = env.authenticatedContext("memory-v2-owner-uid").firestore();
+  const other = env.authenticatedContext("other-user-uid").firestore();
+  const ref = doc(owner, "users/memory-v2-owner-uid/memories/v2-private");
+  await assertSucceeds(setDoc(ref, {
+    ownerUid: "memory-v2-owner-uid", createdByUid: "memory-v2-owner-uid",
+    scopeType: "personal", scopeId: "memory-v2-owner-uid",
+    privacy: "private", classificationStatus: "classified",
+    category: "learning", details: "Synthetic private v2 note",
+    source: "Manual entry", sourceType: "manual_entry",
+    sourceUid: "memory-v2-owner-uid", sourceId: "source-doc-1",
+    assertionType: "user_statement", certainty: "user_stated",
+    validity: "current", memoryType: "fact", memoryPriority: 5,
+    referencePriority: "context-dependent", temporary: false,
+    reviewAfterYears: 2, tags: ["synthetic"], schemaVersion: 2,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(other, "users/memory-v2-owner-uid/memories/v2-private")));
+  await assertFails(setDoc(doc(owner, "users/memory-v2-owner-uid/memories/v2-shared"), {
+    ownerUid: "memory-v2-owner-uid", createdByUid: "memory-v2-owner-uid",
+    scopeType: "club", scopeId: "club", privacy: "non-private",
+    classificationStatus: "classified", category: "learning",
+    details: "Must not be promoted by changing schema fields",
+    source: "Manual entry", sourceType: "manual_entry",
+    sourceUid: "memory-v2-owner-uid", sourceId: "",
+    assertionType: "user_statement", certainty: "user_stated",
+    validity: "current", memoryType: "fact", memoryPriority: 5,
+    referencePriority: "context-dependent", temporary: false,
+    reviewAfterYears: 2, tags: [], schemaVersion: 2,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});

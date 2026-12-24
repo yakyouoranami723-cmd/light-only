@@ -135,7 +135,39 @@ service cloud.firestore {
           && validText(request.resource.data.source, 500)
           && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
           && request.resource.data.validity in ['current', 'historical', 'both'];
+
+        allow create: if self(uid)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'createdByUid', 'scopeType', 'scopeId', 'privacy', 'classificationStatus', 'category', 'details', 'source', 'sourceType', 'sourceUid', 'sourceId', 'assertionType', 'certainty', 'validity', 'memoryType', 'memoryPriority', 'referencePriority', 'temporary', 'reviewAfterYears', 'tags', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['ownerUid', 'createdByUid', 'scopeType', 'scopeId', 'privacy', 'classificationStatus', 'category', 'details', 'source', 'sourceType', 'sourceUid', 'sourceId', 'assertionType', 'certainty', 'validity', 'memoryType', 'memoryPriority', 'referencePriority', 'temporary', 'reviewAfterYears', 'tags', 'schemaVersion', 'createdAt', 'updatedAt'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.createdByUid == uid
+          && request.resource.data.scopeType == 'personal'
+          && request.resource.data.scopeId == uid
+          && request.resource.data.privacy == 'private'
+          && request.resource.data.classificationStatus == 'classified'
+          && request.resource.data.schemaVersion == 2
+          && request.resource.data.category in ['profile', 'preference', 'experience', 'goal', 'learning', 'note']
+          && validText(request.resource.data.details, 4000)
+          && validText(request.resource.data.source, 500)
+          && request.resource.data.sourceType in ['manual_entry', 'user_statement', 'admin_input', 'conversation_extract', 'third_party_report', 'observation', 'official_document', 'user_correction', 'candidate_approval_confirmed']
+          && request.resource.data.sourceUid == uid
+          && validText(request.resource.data.sourceId, 128)
+          && request.resource.data.assertionType in ['verified_fact', 'user_statement', 'human_observation', 'third_party_report', 'inference', 'hypothesis']
+          && request.resource.data.certainty in ['confirmed', 'user_stated', 'reported', 'observed', 'inferred', 'hypothesis', 'unverified']
+          && request.resource.data.validity in ['current', 'historical', 'past', 'superseded']
+          && request.resource.data.memoryType in ['fact', 'judgment']
+          && request.resource.data.memoryPriority is int
+          && request.resource.data.memoryPriority >= 1
+          && request.resource.data.memoryPriority <= 10
+          && request.resource.data.referencePriority == 'context-dependent'
+          && request.resource.data.temporary is bool
+          && (request.resource.data.reviewAfterYears == null || request.resource.data.reviewAfterYears in [1, 2, 5])
+          && request.resource.data.tags is list
+          && request.resource.data.tags.size() <= 16
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
         allow update: if self(uid)
+          && resource.data.schemaVersion == 1
           && resource.data.ownerUid == uid
           && request.resource.data.ownerUid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'details', 'source', 'certainty', 'validity', 'updatedAt'])
