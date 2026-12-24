@@ -647,6 +647,34 @@ test("only a club manager can atomically approve a pending member", async () => 
   await assertSucceeds(getDoc(doc(applicant, "clubs/club-a/members/applicant-uid")));
 });
 
+
+test("owner-scoped memory suppression is content-free and append-preserving in the additive overlay", async () => {
+  const owner = env.authenticatedContext("memory-v2-owner-uid").firestore();
+  const other = env.authenticatedContext("other-user-uid").firestore();
+  const ref = doc(owner, "users/memory-v2-owner-uid/memory_suppressions/s1");
+  await assertSucceeds(setDoc(ref, {
+    ownerUid: "memory-v2-owner-uid", targetMemoryId: "deleted-target-id",
+    targetSchemaVersion: 2, reasonCode: "user_request", status: "active",
+    schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(other, "users/memory-v2-owner-uid/memory_suppressions/s1")));
+  await assertFails(updateDoc(ref, {
+    targetMemoryId: "changed-target", status: "restored",
+    restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(ref, {
+    status: "restored", restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(doc(owner, "users/memory-v2-owner-uid/memory_suppressions/leak"), {
+    ownerUid: "memory-v2-owner-uid", targetMemoryId: "m1",
+    targetSchemaVersion: 1, reasonCode: "user_request", status: "active",
+    details: "must not store memory text", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
 test("active club and band members can read scoped knowledge but outsiders cannot", async () => {
   const member = env.authenticatedContext("member-uid").firestore();
   const outsider = env.authenticatedContext("outsider-uid").firestore();
