@@ -17,6 +17,25 @@ test("automatic routing selects Oto for PA and equipment topics", () => {
   assert.equal(choosePersona("auto", "auto", "来週の部活予定を整理したい"), "light");
 });
 
+test("operational PA coordination routes to Light while technical fault analysis routes to Oto", () => {
+  assert.equal(
+    choosePersona("auto", "auto", "ライブ当日のPA担当の役割分担と準備予定を整理して。"),
+    "light"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "PAのモニターでハウリングが起きる理由を整理して。"),
+    "oto"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "機材の貸出・返却リストと在庫を整理して。"),
+    "light"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "照明のDMXアドレスとチャンネルの違いを説明して。"),
+    "oto"
+  );
+});
+
 test("explicit Oto mode overrides automatic routing", () => {
   assert.equal(choosePersona("oto", "auto", "文化祭の準備を相談したい"), "oto");
   assert.equal(choosePersona("auto", "oto", "こんにちは"), "oto");
