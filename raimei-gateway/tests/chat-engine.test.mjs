@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { CHAT_EVALUATION_CASES } from "./fixtures/chat-evaluation-cases.mjs";
 import {
   RAIMEI_MODEL,
   choosePersona,
@@ -93,3 +94,27 @@ test("retrieved evidence over the prompt budget is rejected", () => {
     { role: "user", content: "質問" }
   ], "light", "あ".repeat(8001)), /INVALID_CHAT_EVIDENCE/);
 });
+
+test("synthetic Light/Oto conversation cases route to the intended persona", () => {
+  assert.ok(CHAT_EVALUATION_CASES.length >= 10);
+  for (const item of CHAT_EVALUATION_CASES) {
+    assert.equal(
+      choosePersona(item.requestedPersona || "auto", "auto", item.message),
+      item.expectedPersona,
+      "persona routing failed for " + item.id
+    );
+    assert.ok(Array.isArray(item.mustPreserve) && item.mustPreserve.length > 0);
+  }
+});
+
+test("both personas retain shared fact, privacy and safety requirements", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([
+      { role: "user", content: "相談したい" }
+    ], persona)[0].content;
+    assert.match(system, /確認済みの事実、推測、提案を混同しません/);
+    assert.match(system, /他の部員の個人情報/);
+    assert.match(system, /危険な作業/);
+  }
+});
+
