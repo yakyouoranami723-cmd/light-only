@@ -88,10 +88,10 @@ function raimeiSignedIn() {
     // reads only the per-persona file metadata and never changes chat mode.
     match /light_avatar_config/{configId} {
       allow get: if configId == 'main'
-        && (activeClubMember('light-music-club') || systemAdmin());
+        && (raimeiActiveClubMember('light-music-club') || raimeiSystemAdmin());
       allow list: if false;
       allow create, update: if configId == 'main'
-        && systemAdmin()
+        && raimeiSystemAdmin()
         && request.resource.data.keys().hasOnly(['betaEnabled', 'liveDayEnabled', 'updatedAt', 'updatedBy'])
         && request.resource.data.keys().hasAll(['betaEnabled', 'liveDayEnabled', 'updatedAt', 'updatedBy'])
         && request.resource.data.betaEnabled is bool
@@ -103,14 +103,14 @@ function raimeiSignedIn() {
 
     match /light_avatar_files/{role} {
       allow get: if role in ['light', 'oto']
-        && (activeClubMember('light-music-club') || systemAdmin());
+        && (raimeiActiveClubMember('light-music-club') || raimeiSystemAdmin());
       allow list: if false;
       allow create, update: if role in ['light', 'oto']
-        && systemAdmin()
+        && raimeiSystemAdmin()
         && request.resource.data.keys().hasOnly(['role', 'name', 'extension', 'mimeType', 'size', 'chunkCount', 'enabled', 'updatedAt', 'updatedBy'])
         && request.resource.data.keys().hasAll(['role', 'name', 'extension', 'mimeType', 'size', 'chunkCount', 'enabled', 'updatedAt', 'updatedBy'])
         && request.resource.data.role == role
-        && validText(request.resource.data.name, 120)
+        && raimeiValidText(request.resource.data.name, 120)
         && request.resource.data.extension in ['vrm', 'glb']
         && request.resource.data.mimeType == 'model/gltf-binary'
         && request.resource.data.size is int
@@ -122,22 +122,22 @@ function raimeiSignedIn() {
         && request.resource.data.enabled is bool
         && request.resource.data.updatedAt is int
         && request.resource.data.updatedBy == request.auth.uid;
-      allow delete: if role in ['light', 'oto'] && systemAdmin();
+      allow delete: if role in ['light', 'oto'] && raimeiSystemAdmin();
 
       match /chunks/{chunkId} {
         allow read: if role in ['light', 'oto']
-          && (activeClubMember('light-music-club') || systemAdmin());
+          && (raimeiActiveClubMember('light-music-club') || raimeiSystemAdmin());
         allow create, update: if role in ['light', 'oto']
-          && systemAdmin()
+          && raimeiSystemAdmin()
           && request.resource.data.keys().hasOnly(['index', 'data', 'createdAt'])
           && request.resource.data.keys().hasAll(['index', 'data', 'createdAt'])
           && request.resource.data.index is int
           && request.resource.data.index >= 0
           && request.resource.data.index < 32
-          && validText(request.resource.data.data, 700000)
+          && raimeiValidText(request.resource.data.data, 700000)
           && request.resource.data.data.size() > 0
           && request.resource.data.createdAt is int;
-        allow delete: if role in ['light', 'oto'] && systemAdmin();
+        allow delete: if role in ['light', 'oto'] && raimeiSystemAdmin();
       }
     }
 
