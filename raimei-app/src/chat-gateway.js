@@ -81,6 +81,21 @@ export async function requestRaimeiChatReply({
     text: payload.text,
     persona: payload.persona === "oto" ? "oto" : "light",
     model: typeof payload.model === "string" ? payload.model : "",
-    cached: payload.cached === true
+    cached: payload.cached === true,
+    references: Array.isArray(payload.references)
+      ? payload.references.filter((item) =>
+          item && typeof item.id === "string" &&
+          ["club", "band", "personal"].includes(item.scope) &&
+          typeof item.title === "string"
+        ).slice(0, 8).map((item) => ({
+          id: item.id.slice(0, 128),
+          scope: item.scope,
+          title: item.title.slice(0, 120),
+          source: typeof item.source === "string" ? item.source.slice(0, 500) : "",
+          certainty: typeof item.certainty === "string" ? item.certainty.slice(0, 32) : "",
+          validity: typeof item.validity === "string" ? item.validity.slice(0, 32) : "",
+          bandId: typeof item.bandId === "string" ? item.bandId.slice(0, 128) : ""
+        }))
+      : []
   };
 }
