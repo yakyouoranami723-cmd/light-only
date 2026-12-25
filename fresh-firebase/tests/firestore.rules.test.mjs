@@ -49,6 +49,12 @@ beforeEach(async () => {
     await setDoc(doc(db, 'clubs/club-a/members/teacher-uid-0001'), {
       uid: 'teacher-uid-0001', status: 'active', role: 'teacher'
     });
+    await setDoc(doc(db, 'clubs/light-music-club'), {
+      clubId: 'light-music-club', name: 'Light Music Club', status: 'active'
+    });
+    await setDoc(doc(db, 'clubs/light-music-club/members/member-uid-0001'), {
+      uid: 'member-uid-0001', status: 'active', role: 'member'
+    });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a'), { bandId: 'band-a', name: 'Band A', status: 'active' });
     await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
@@ -1191,4 +1197,41 @@ test('personal memory v2 rejects scope escalation, false certainty, invalid prio
       ...base, ...item.patch
     }));
   }
+});
+
+
+test('active club members can read existing Admin avatar metadata and chunks, but cannot upload or change settings', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'light_avatar_config/main'), {
+      betaEnabled: false, liveDayEnabled: false, updatedAt: 1766650000000,
+      updatedBy: 'admin-uid-0001'
+    });
+    await setDoc(doc(db, 'light_avatar_files/light'), {
+      role: 'light', name: 'light.vrm', extension: 'vrm',
+      mimeType: 'model/gltf-binary', size: 1024, chunkCount: 1,
+      enabled: true, updatedAt: 1766650000000, updatedBy: 'admin-uid-0001'
+    });
+    await setDoc(doc(db, 'light_avatar_files/light/chunks/0'), {
+      index: 0, data: 'AAECAw==', createdAt: 1766650000000
+    });
+  });
+
+  const member = env.authenticatedContext('member-uid-0001').firestore();
+  const outsider = env.authenticatedContext('outsider-uid').firestore();
+  const admin = env.authenticatedContext('admin-uid-0001').firestore();
+  await assertSucceeds(getDoc(doc(member, 'light_avatar_files/light')));
+  await assertSucceeds(getDoc(doc(member, 'light_avatar_files/light/chunks/0')));
+  await assertSucceeds(getDoc(doc(member, 'light_avatar_config/main')));
+  await assertFails(getDoc(doc(outsider, 'light_avatar_files/light')));
+  await assertFails(getDoc(doc(outsider, 'light_avatar_config/main')));
+  await assertFails(setDoc(doc(member, 'light_avatar_files/oto'), {
+    role: 'oto', name: 'student.glb', extension: 'glb', mimeType: 'model/gltf-binary',
+    size: 1024, chunkCount: 1, enabled: true, updatedAt: serverTimestamp(),
+    updatedBy: 'member-uid-0001'
+  }));
+  await assertSucceeds(setDoc(doc(admin, 'light_avatar_config/main'), {
+    betaEnabled: false, liveDayEnabled: false, updatedAt: serverTimestamp(),
+    updatedBy: 'admin-uid-0001'
+  }));
 });
