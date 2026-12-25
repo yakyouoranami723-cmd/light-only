@@ -197,7 +197,7 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
   const body = await response.json();
   assert.equal(body.text, "保存資料を確認したよ。");
   assert.equal(generated.persona, "oto");
-  assert.match(generated.evidence, /source=部内PA資料/u);
+  assert.match(generated.evidence, /source="部内PA資料"/u);
   assert.doesNotMatch(generated.evidence, /田中先生/u);
   assert.equal(capturedQuery.init.method, "POST");
   assert.equal(capturedQuery.init.headers.authorization, "Bearer mock-firebase-id-token");
