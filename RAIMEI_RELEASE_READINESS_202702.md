@@ -198,3 +198,11 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - These are synthetic/source CI results only. Firestore Rules tests use fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - Planning estimates: **53% overall initial-cohort release readiness**, **49% AI program completeness** under the current weighted workstream model, and **35% avatar integration foundation**. These are not model quality metrics.
 - Worker remains undeployed, `AI_ENABLED` off, Firebase Web config/Gateway URL blank, club knowledge retrieval unset/off. No real Gemma calls, iPhone acceptance, production writes, Rules publication, Worker deployment, Pages publication, PR merge or pilot.
+
+
+## 2026-12-25 — Disconnect-aware reply persistence
+
+- Workers AI binding `env.AI.run()` currently documents `stream` but no `AbortSignal` cancellation parameter. The Gateway's HTTP fetches propagate `request.signal` and have 10-second per-fetch timeouts; model inference itself has no verified cancellation or total deadline.
+- If the client disconnects during inference and the Worker invocation remains active, the completed reply is followed by a new bounded fetch scope to re-check membership/conversation/latest-message and save the deterministic assistant document. The user can then retry/reopen and read the saved response.
+- This is not durable background processing or a guarantee across Worker runtime termination. Concurrent requests can still pay for two inferences before one deterministic write wins.
+- Latest code-bearing commit: `d4bc794651b5c534add95cc78764b0aafc8dba32`. App #1286: **183/183**; Gateway #857: **110/110**; Rules #925: **106/106** — all passed, zero failures; App/Gateway syntax checks passed. Rules suite remains synthetic compatibility coverage, not the exact private production Rules source.
