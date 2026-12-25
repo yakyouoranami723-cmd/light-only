@@ -695,3 +695,46 @@ This entry supersedes earlier statements in this file that treated every enabled
 - PR #4 remains Draft/open/unmerged. No Worker deployment, AI activation, live model run, production Firebase write, Rules publication, Pages publication or pilot occurred.
 - Overall readiness estimate remains **~53%**; text-first AI code maturity is now estimated **~53%**; avatar foundation remains **~35%**. These are planning estimates, not measured model accuracy or actual iPhone performance.
 
+
+
+## 2026-12-25 — Oto recovery, persona routing and repeatable evaluation reports
+
+### Starting verification
+- Reopened PR #4 and checked latest code/CI before editing. Starting HEAD `2659c3ef3bd4eb7ee07934d7808873fe5040cfea`; App #1246 182/182, Gateway #792 101/101, Rules #889 106/106; all succeeded. PR remained Draft/open/unmerged.
+
+### Oto mode persistence fix
+- Found that `nightfall` / `ナイトフォール` only changed transient client state. After a reload, pending-response recovery reset the persona request to auto even though conversation schema and Firestore Rules already supported persisted `mode: auto|oto`.
+- Commit `ad711011963bbde7be4c7017fe9edc259720898f`: imported and used existing `updateConversationMode`; when opening a conversation, restore the saved mode; when the user changes mode, persist first and change the UI state only after a successful write.
+- A pending reply now blocks mode changes so an interrupted Oto turn cannot be retried as Light. Failed mode persistence leaves the prior mode unchanged and explains the failure.
+- Commit `b44fadcfdd498acbaf43321c7f5ded1a2a2f7af4`: added a static regression assertion covering persistence, restoration and pending-reply ordering. No Rule migration or new data field is required.
+
+### Light/Oto routing refinement
+- Found that broad terms such as PA/equipment could route operational questions (duty allocation, loan/return list, stocktake) to Oto even though they are Light responsibilities.
+- Commit `3501cd2584c4e1bada3b05e0b55f1653e0ec1eb4`: specific technical terminology/troubleshooting now routes to Oto; explicit operational scheduling, duty allocation and inventory terms take precedence for Light; explicit Oto mode remains highest priority.
+- Commit `ee29f27236efabe81cb5ab21283c6732a1cf1fc5`: expanded the synthetic Japanese corpus from 10 to 16 cases, adding PA duty allocation, equipment inventory, technical DMX, historical/current comparison, missing-evidence request and ambiguous opening prompt.
+- Commit `d7cfd7b7947ba72c857b3da49e504a548bd6cf7a`: added explicit routing unit tests for Light operational versus Oto technical requests.
+- At commit `d7cfd7b...`, App #1253 passed 183/183 and Gateway #800 passed 102/102, with App/Gateway syntax checks successful. Rules #894 was still running then.
+
+### Human evaluation report workflow
+- Commit `5fad05e59db52cf9e851bebe0077e9804c1f0f55`: added `scoreChatEvaluationReport` with validation for schema, complete metadata, exact synthetic corpus coverage, response capture, eight score dimensions, rationale and failure labels. Scoring output deliberately omits model response text.
+- Commit `9f54f4c91003d667bda57bf218c012769cebeb65`: added `raimei-gateway/scripts/score-chat-evaluation.mjs`.
+- Commit `19697b89c1e4bbc439a3b689cab20b45bc5777a5`: added report validation/critical-failure tests.
+- Commit `d58e8130d12e05cf431170b8e30db2a27dc2aa91`: added `npm run evaluate:chat` and syntax check for the CLI.
+- Commit `9276db727692af4d32f7bc8d6d9cfa4d1d4f3cb5`: added CLI tests proving the template contains all 16 unique cases and all required score fields.
+- Commit `e062e72943f7a205893695607b95c4416628353b`: updated the evaluation rubric to v1.1 with the 16-case corpus and two-repeat report protocol.
+- Commit `e49dc940aa8da4dd2cf9134fa2a7de7b67aafa88`: updated Gateway README for nuanced routing and the evaluation CLI.
+- Template command: `npm run evaluate:chat -- --template > chat-evaluation-run.json`.
+- Scoring command after a reviewer fills actual synthetic responses and scorecards: `npm run evaluate:chat -- chat-evaluation-run.json`.
+- The CLI never calls a model or deploys a Worker. No Gemma response has yet been generated or scored.
+
+### Documentation reconciliation
+- Commit `0097997a49ba2e224d5b882ee75410bfd69abeff`: reconciled the AI completion plan's current architecture, stream weighting and engineering order with the opt-in club retrieval path and actual test/evaluation tooling. The weighted planning estimate is about 49% AI completion; old 40%/53% notes remain in dated history only.
+- Commit `27173c44ff0947d80df26380ef978272af2351ba`: refreshed the text-first AI status with current mode persistence, routing, retrieval scope, report workflow and release blockers.
+- At the time of writing, PR head was `27173c44ff0947d80df26380ef978272af2351ba`; all three latest-HEAD CI workflows were queued. Do not report this head as passed until exact run logs/counts are verified.
+
+### Current limits and gates
+- Club retrieval stays unset/off; personal and band retrieval remain disconnected.
+- Firebase Web configuration and Gateway URL remain blank; Worker undeployed; `AI_ENABLED` off.
+- No actual Gemma response scoring, private-data transfer, Firebase production write, private Rules Emulator validation, Rules publication, Worker deployment, AI activation, Pages publication, PR merge or pilot.
+- Exact private 2026-12-22 Rules source remains a separate blocker; public synthetic compatibility Rules tests cannot substitute for it.
+- Estimates: overall initial-cohort readiness ~53%; AI program ~49% by the updated weighted planning model; avatar foundation ~35%. These are planning estimates, not model accuracy.
