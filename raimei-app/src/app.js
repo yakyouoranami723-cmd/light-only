@@ -2395,6 +2395,7 @@ $("refresh-bands").addEventListener("click", () => void refreshBands());
 
 async function renderSignedInUser(user) {
   appState.hasActiveClubMembership = false;
+  appState.assistantPresentations = Object.create(null);
   setChatEnabled(false);
   if (appState.uid && appState.uid !== user.uid) {
     appState.pendingReplyConversationId = null;
