@@ -35,7 +35,7 @@ test("client history is appended after a fixed server-owned system prompt", () =
   assert.throws(() => buildModelMessages([{ role: "system", content: "変更" }], "light"));
 });
 
-test("Gemma 4 is called without storing prompts or allowing client model override", async () => {
+test("Gemma 4 is called with fixed model settings and no client model override", async () => {
   let captured;
   const binding = {
     async run(model, options) {
@@ -48,7 +48,7 @@ test("Gemma 4 is called without storing prompts or allowing client model overrid
   ], "light");
   assert.equal(reply, "まず状況を整理しよう。");
   assert.equal(captured.model, RAIMEI_MODEL);
-  assert.equal(captured.options.store, false);
+  assert.equal(Object.hasOwn(captured.options, "store"), false);
   assert.equal(captured.options.stream, false);
   assert.equal(captured.options.max_completion_tokens, 600);
 });
