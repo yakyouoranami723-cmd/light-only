@@ -48,6 +48,7 @@ test("retry after an existing assistant write reuses only the matching response 
     text: "後から生成した回答",
     model: "@cf/google/gemma-4-26b-a4b-it",
     persona: "light",
+    references: [{ id: "k1", scope: "club", title: "PA基礎", source: "講習会", certainty: "confirmed", validity: "current" }],
     clientEmail: "raimei-test@example.iam.gserviceaccount.com",
     privateKey,
     fetcher,
@@ -97,5 +98,9 @@ test("server credentials create a deterministic assistant reply document", async
   assert.equal(body.fields.text.stringValue, "回答です。");
   assert.equal(body.fields.persona.stringValue, "light");
   assert.equal(body.fields.replyToMessageId.stringValue, "message-1");
+  const savedReferences = body.fields.references.arrayValue.values;
+  assert.equal(savedReferences.length, 1);
+  assert.equal(savedReferences[0].mapValue.fields.id.stringValue, "k1");
+  assert.equal(savedReferences[0].mapValue.fields.title.stringValue, "PA基礎");
   assert.equal(patch.init.headers.authorization, "Bearer mock-access-token");
 });
