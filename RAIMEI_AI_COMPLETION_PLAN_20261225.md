@@ -96,7 +96,10 @@ Weighted planning estimate: **about 49% AI program completeness** using the abov
 ## Latest common verification baseline
 
 - Branch `raimei/app-rebuild-2026-12-14`; PR #4 Draft/open/unmerged.
-- Current revalidation is underway at the latest report-tool commit. Replace this baseline with exact final run IDs/counts only after all three latest-HEAD workflows complete.
+- Latest code-bearing commit: `9276db727692af4d32f7bc8d6d9cfa4d1d4f3cb5`; three workflows verified the same source/test state at documentation-only follow-up HEAD `27173c44ff0947d80df26380ef978272af2351ba` (later commits only update work/release documents).
+- App workflow #1262: **183/183 passed**, 0 failures; `npm run check` passed.
+- Gateway workflow #816: **107/107 passed**, 0 failures; `npm run check` passed, including `scripts/score-chat-evaluation.mjs` syntax.
+- Firestore Rules workflow #903: **106/106 passed**, 0 failures. It uses fresh Rules plus public synthetic existing-project compatibility fixture/overlay, not the exact private production Rules source.
 - Verified automated tests are deterministic source/Rules-emulator checks, not live model or iPhone acceptance.
 - Exact private 2026-12-22 production Rules source has not been verified in CI; the Rules workflow uses fresh Rules plus the public synthetic compatibility fixture and additive overlay.
 - No production Firebase writes, Worker deployment, AI activation, Pages publication, merge or pilot has occurred.
