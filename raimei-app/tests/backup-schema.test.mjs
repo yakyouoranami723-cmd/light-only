@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createPersonalBackupSnapshot, validatePersonalBackupSnapshot,
-  personalMemorySignature, BACKUP_SNAPSHOT_SCHEMA, BACKUP_MAX_MEMORIES
+  personalMemorySignature, BACKUP_SNAPSHOT_SCHEMA, BACKUP_MAX_MEMORIES,
+  partitionSuppressionWriteGroups, BACKUP_MAX_SUPPRESSION_PAIR_GROUPS_PER_BATCH
 } from "../src/backup-schema.js";
 import { createMemoryRecord } from "../src/memory-schema.js";
 
@@ -170,4 +171,31 @@ test("restored suppression backups require a restoration timestamp", () => {
     updatedAt: "2026-12-24T00:00:00.000Z", restoredAt: null
   }];
   assert.throws(() => validatePersonalBackupSnapshot(snapshot, "uid-1"), /参照抑制/);
+});
+
+test("suppression backup batches remain below Firestore cross-document Rules access budget", () => {
+  const groups = [
+    ...Array.from({ length: 11 }, (_, index) => ({
+      requiresPairCheck: true,
+      writes: [{ id: "event-" + index }, { id: "pointer-" + index }]
+    })),
+    ...Array.from({ length: 900 }, (_, index) => ({
+      requiresPairCheck: false,
+      writes: [{ id: "history-" + index }]
+    }))
+  ];
+  const partitions = partitionSuppressionWriteGroups(groups);
+  assert.ok(partitions.length > 1);
+  for (const batch of partitions) {
+    assert.ok(batch.filter((group) => group.requiresPairCheck).length <= BACKUP_MAX_SUPPRESSION_PAIR_GROUPS_PER_BATCH);
+    assert.ok(batch.reduce((sum, group) => sum + group.writes.length, 0) <= 450);
+  }
+  assert.equal(partitions.flat().length, groups.length);
+  assert.deepEqual(partitions.flat().map((group) => group.writes[0].id), groups.map((group) => group.writes[0].id));
+});
+
+test("suppression backup batch partition rejects malformed groups and unsafe settings", () => {
+  assert.throws(() => partitionSuppressionWriteGroups([{ writes: [], requiresPairCheck: true }]));
+  assert.throws(() => partitionSuppressionWriteGroups([{ writes: [{ id: "x" }], requiresPairCheck: "yes" }]));
+  assert.throws(() => partitionSuppressionWriteGroups([], { maxPairGroups: 0 }));
 });
