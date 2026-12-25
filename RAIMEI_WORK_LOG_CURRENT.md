@@ -820,3 +820,15 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Rules CI continues to use fresh Rules plus the public synthetic compatibility fixture/additive overlay; the exact private 2026-12-22 production Rules source remains unavailable and unverified.
 - These are source-level and synthetic tests. No live Gemma inference, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, real student data use, or iPhone acceptance test occurred.
 - Prompt-role separation lowers the privilege of retrieved source content; it does not eliminate prompt injection or guarantee model obedience. Continue with adversarial model evaluation when an approved synthetic inference environment is available.
+
+
+## 2026-12-25 — Gateway retrieval prompt integration regression
+
+- Added a mocked end-to-end Gateway regression on test HEAD `fa8f4819533f69f0fb85754dc4455587fb9a7477`.
+- The test runs the actual `handleRequest` flow with a synthetic club-knowledge Firestore result, the production `generateRaimeiReply` message builder, and a mocked Workers AI binding. It captures the exact model-call messages without performing inference.
+- The synthetic record contains a title marker, a body marker, an instruction-injection-like sentence, a teacher-name pattern and a phone-number pattern.
+- Assertions verify: (1) fixed system-role content contains the server-owned untrusted-source rule but no retrieved title/body/injection or raw identifiers; (2) the latest user-role message contains a JSON envelope with schema `raimei-retrieved-evidence-v1`; (3) the source markers and injection-like content remain inside the JSON reference data; and (4) names and phone numbers are pseudonymized before the model-call boundary.
+- The test also preserves the pre-existing club-retrieval regression and its expected reference metadata; the two fixtures are scoped independently.
+- Gateway workflow #905: **120/120 passed**, zero failures; `npm run check` passed. Run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51786192515
+- The last full three-workflow baseline on code/test HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e` remains App #1306 **183/183**, Gateway #892 **119/119**, Rules #945 **106/106**. Only the Gateway test file and documentation changed after that baseline; no App runtime or Rules source change was made.
+- This remains a mocked prompt-boundary test, not a live Gemma output evaluation. JSON separation lowers the privilege of retrieved content but does not guarantee immunity to prompt injection or model non-compliance.

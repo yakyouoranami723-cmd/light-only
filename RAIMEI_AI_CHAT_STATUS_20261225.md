@@ -81,12 +81,12 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2).
-- Latest test-only follow-up / verified CI HEAD: `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e` (aligned the evaluation CLI's prompt-version assertion with v1.2). The code-bearing commit also includes the saved-conflict response masking change from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`.
-- App workflow #1306: **183/183 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146250)
-- Gateway workflow #892: **119/119 passed**, 0 failures; `npm run check` passed, including prompt-role separation, JSON evidence boundary, PII and saved-conflict regressions. [Gateway CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146281)
-- Firestore Rules workflow #945: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146164)
-- All three workflows validated the same CI HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`. Rules coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- Latest runtime/code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
+- Latest Gateway integration-test HEAD: `fa8f4819533f69f0fb85754dc4455587fb9a7477` (test-only additions/corrections; runtime source unchanged after the full three-workflow verification below).
+- App workflow #1306: **183/183 passed**, 0 failures; `npm run check` passed on source/test HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`. [App CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146250)
+- Gateway workflow #905: **120/120 passed**, 0 failures; `npm run check` passed on latest test HEAD `fa8f4819533f69f0fb85754dc4455587fb9a7477`. This includes a mocked end-to-end retrieval path through the real prompt builder, verifying retrieved text is outside the system role and JSON-attached to the latest user turn. [Gateway CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51786192515)
+- Firestore Rules workflow #945: **106/106 passed**, 0 failures on source/test HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`. [Rules CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146164)
+- App/Rules files were unchanged after `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`; subsequent commits added Gateway test coverage and documentation only. Rules coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
 
 
