@@ -11,3 +11,4 @@ binding = "AI"
 # RAIMEI_CLUB_ID
 # ALLOWED_ORIGINS
 # AI_ENABLED remains "false" until the deployment gate is approved.
+# RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL remains unset/off by default; do not set true before approving the club knowledge corpus and Rules.
