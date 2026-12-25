@@ -171,7 +171,7 @@ async function restoreMemories(uid, memories, referencedSuppressionIds = new Set
     assertSuppressionIdentityPreserved({
       sourceMemoryId: sourceId,
       destinationMemoryId: targetRef.id,
-      activeSuppressionIds
+      suppressionTargetIds: protectedSuppressionIds
     });
     const restored = {
       ...restoreMemoryRecord({ uid, memory }),
