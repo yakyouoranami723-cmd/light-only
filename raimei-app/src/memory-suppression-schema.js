@@ -13,7 +13,7 @@ export function assertSuppressionIdentityPreserved({
   suppressionTargetIds = activeSuppressionIds
 }) {
   if (suppressionTargetIds.has(sourceMemoryId) && destinationMemoryId !== sourceMemoryId) {
-    throw new Error("バックアップに参照抑制の履歴がある記憶を別IDへ割り当てる必要があります。履歴を別の記憶へ誤適用しないため、記憶の復元を停止しました。");
+    throw new Error("参照抑制の履歴がある記憶IDを別IDへ割り当てる必要があります。履歴を別の記憶へ誤適用しないため、記憶の復元を停止しました。");
   }
 }
 
