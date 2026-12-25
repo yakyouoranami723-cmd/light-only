@@ -100,6 +100,7 @@ export async function saveAssistantMessage({
   text,
   model,
   persona = "light",
+  references = [],
   clientEmail,
   privateKey,
   fetcher = fetch,
@@ -129,6 +130,19 @@ export async function saveAssistantMessage({
         model: { stringValue: model },
         persona: { stringValue: persona },
         replyToMessageId: { stringValue: replyToMessageId },
+        references: {
+          arrayValue: {
+            values: (Array.isArray(references) ? references : []).slice(0, 8).map((reference) => ({
+              mapValue: {
+                fields: Object.fromEntries(
+                  ["id", "scope", "title", "source", "certainty", "validity", "bandId"]
+                    .filter((key) => typeof reference?.[key] === "string")
+                    .map((key) => [key, { stringValue: reference[key].slice(0, key === "title" ? 120 : 500) }])
+                )
+              }
+            }))
+          }
+        },
         createdAt: { timestampValue: new Date(nowMs).toISOString() }
       }
     })
@@ -146,6 +160,14 @@ export async function saveAssistantMessage({
       const existing = await existingResponse.json();
       const existingText = existing?.fields?.text?.stringValue;
       const existingPersona = existing?.fields?.persona?.stringValue;
+      const existingReferences = (existing?.fields?.references?.arrayValue?.values || [])
+        .slice(0, 8)
+        .map((item) => item?.mapValue?.fields || {})
+        .map((fields) => Object.fromEntries(
+          ["id", "scope", "title", "source", "certainty", "validity", "bandId"]
+            .map((key) => [key, fields[key]?.stringValue || ""])
+        ))
+        .filter((item) => item.id && item.title);
       if (existing?.fields?.role?.stringValue === "assistant" &&
           existing?.fields?.replyToMessageId?.stringValue === replyToMessageId &&
           typeof existingText === "string" && existingText.trim()) {
@@ -153,6 +175,7 @@ export async function saveAssistantMessage({
           messageId,
           text: existingText,
           persona: ["light", "oto"].includes(existingPersona) ? existingPersona : persona,
+          references: existingReferences,
           reused: true
         };
       }
@@ -161,5 +184,11 @@ export async function saveAssistantMessage({
   }
 
   if (!response.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
-  return { messageId, text, reused: false };
+  return {
+    messageId,
+    text,
+    persona,
+    references: Array.isArray(references) ? references.slice(0, 8) : [],
+    reused: false
+  };
 }
