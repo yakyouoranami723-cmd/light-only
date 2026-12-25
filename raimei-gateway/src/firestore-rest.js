@@ -1,3 +1,5 @@
+import { selectFirestoreSearchTokens } from "./context-retrieval.js";
+
 const FIRESTORE_ROOT = "https://firestore.googleapis.com/v1";
 const MAX_CONTEXT_CHARACTERS = 20000;
 
@@ -69,6 +71,86 @@ async function listUserScopedDocuments({
     "&orderBy=" + encodeURIComponent("createdAt desc");
   const result = await authorizedFetch(url, idToken, fetcher);
   return Array.isArray(result?.documents) ? result.documents : [];
+}
+
+function getStringArrayField(document, fieldName, maximum = 20) {
+  const values = document?.fields?.[fieldName]?.arrayValue?.values;
+  if (!Array.isArray(values)) return [];
+  return values
+    .slice(0, maximum)
+    .map((item) => item?.stringValue)
+    .filter((item) => typeof item === "string");
+}
+
+function decodeClubKnowledgeDocument(document) {
+  const id = documentId(document);
+  return {
+    id,
+    scope: "club",
+    title: getStringField(document, "title"),
+    details: getStringField(document, "details"),
+    tags: getStringArrayField(document, "tags", 10),
+    source: getStringField(document, "source"),
+    certainty: getStringField(document, "certainty"),
+    validity: getStringField(document, "validity"),
+    sourceUid: getStringField(document, "createdByUid"),
+    sourceId: id
+  };
+}
+
+/**
+ * Query only the club-common knowledge token index. The caller must first
+ * verify active membership; Firestore Rules independently enforce the same
+ * membership boundary for this ID-token-authenticated read.
+ */
+export async function searchClubKnowledgeRecords({
+  projectId,
+  clubId,
+  idToken,
+  queryText,
+  fetcher = fetch,
+  maxResults = 25
+}) {
+  if (!validSegment(clubId)) throw new Error("INVALID_DOCUMENT_PATH");
+  if (typeof idToken !== "string" || idToken.length < 20) throw new Error("MISSING_ID_TOKEN");
+  if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 30) {
+    throw new Error("INVALID_KNOWLEDGE_RESULT_LIMIT");
+  }
+
+  const tokens = selectFirestoreSearchTokens(queryText, 10);
+  if (!tokens.length) return [];
+
+  const url = documentUrl(projectId, "clubs/" + clubId) + ":runQuery";
+  const response = await fetcher(url, {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + idToken,
+      accept: "application/json",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "knowledge" }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: "searchTokens" },
+            op: "ARRAY_CONTAINS_ANY",
+            value: { arrayValue: { values: tokens.map((token) => ({ stringValue: token })) } }
+          }
+        },
+        limit: maxResults
+      }
+    })
+  });
+  if (!response.ok) throw new Error("KNOWLEDGE_SEARCH_FAILED");
+
+  const payload = await response.json();
+  if (!Array.isArray(payload)) throw new Error("INVALID_KNOWLEDGE_SEARCH_RESPONSE");
+  return payload
+    .map((item) => item?.document)
+    .filter((document) => document && typeof document.name === "string")
+    .slice(0, maxResults)
+    .map(decodeClubKnowledgeDocument);
 }
 
 function documentId(document) {
