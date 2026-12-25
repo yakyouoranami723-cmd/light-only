@@ -13,6 +13,7 @@ Avatar design and integration are a separate parallel stream. Avatar completion 
 - The selected model is fixed server-side to Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`. Do not restart model comparison absent a measured blocker.
 - The PWA stores user and assistant messages in the owner's Firestore conversation. It calls the Gateway with Firebase ID token plus conversation/message identifiers; transcript text and model ID are not client-authoritative.
 - Gateway verifies Firebase identity, active club membership, conversation ownership/state, latest user message, deterministic retry state, rate limit and request bounds. It loads up to 12 whole recent messages and 20,000 raw characters, pseudonymizes them before inference, then saves the response through a server-side service account.
+- Incoming HTTP fetches use the client `request.signal` and per-fetch 10-second timeout. The current Workers AI binding `env.AI.run()` documents `stream`, but not a cancellation `AbortSignal`; disconnect does not guarantee model cancellation. After inference returns, a fresh 10-second-bounded fetch scope (without the client signal) performs the final membership/conversation/latest-message re-check and deterministic assistant save. This preserves completed answers for retry while the Worker invocation is still active; it is not a durable background task or a runtime-termination guarantee.
 - Conversation-level mode `auto|oto` is persisted. A mode command updates that field, and opening a conversation restores it; pending replies block mode changes so retry cannot silently switch personas.
 - Light/Oto system prompts are server-owned. Explicit Oto mode wins. The deterministic router recognizes technical PA/equipment/lighting terms for Oto, while clear operational scheduling, duty allocation, and inventory requests take priority for Light. It remains a heuristic, not a learned classifier.
 - Shared club knowledge has a code-complete, opt-in lexical retrieval path. New records carry bounded `searchTokens`; the Gateway can query only `clubs/{clubId}/knowledge` using the caller's ID token, rank up to 25 candidates, place up to five selected records in bounded evidence context and save up to eight references. The flag `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL` must be exactly `true`; it remains unset/off. Existing records without `searchTokens` require an explicitly approved re-index/replacement before they can match.
@@ -95,10 +96,10 @@ Weighted planning estimate: **about 49% AI program completeness** using the abov
 
 ## Latest common verification baseline
 
-- Latest code-bearing commit: `d6f34c312ec198ae1e1a03c9a4de6c22e900bbb9`; all three workflows validated this exact source/test state. Subsequent branch commits are documentation-only.
-- App workflow #1281: **183/183 passed**, 0 failures; `npm run check` passed. The PWA shell cache is now v29 so installed clients receive the persisted-mode correction.
-- Gateway workflow #849: **108/108 passed**, 0 failures; `npm run check` passed, including the versioned evaluation CLI and immutable-case verification.
-- Firestore Rules workflow #920: **106/106 passed**, 0 failures. It uses fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private production Rules source.
+- Latest code-bearing commit: `d4bc794651b5c534add95cc78764b0aafc8dba32`; all three workflows validated this exact source/test state. Subsequent branch commits are documentation-only.
+- App workflow #1286: **183/183 passed**, 0 failures; `npm run check` passed. PWA shell cache v29 carries the persisted-mode correction.
+- Gateway workflow #857: **110/110 passed**, 0 failures; `npm run check` passed. Includes two disconnect regressions: completed response persistence after client disconnect, and post-inference membership revocation preventing save.
+- Firestore Rules workflow #925: **106/106 passed**, 0 failures. It remains fresh Rules + public synthetic compatibility fixture/additive overlay, not exact private production Rules. It uses fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private production Rules source.
 - These are deterministic code/synthetic CI results, not actual model quality or iPhone acceptance.
 - No production Firebase writes, Worker deployment, AI activation, Pages publication, merge or pilot has occurred.
 
