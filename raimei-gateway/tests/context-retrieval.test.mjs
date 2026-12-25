@@ -258,7 +258,7 @@ test("evidence formatting carries source labels and refuses to cut a record in h
   const formatted = formatRetrievedEvidence(results);
   assert.equal(formatted.includedCount, 1);
   assert.equal(formatted.omittedCount, 0);
-  assert.match(formatted.text, /scope=club/);
+  assert.match(formatted.text, /scope="club"/);
   assert.match(formatted.text, /source="部内PA基礎ノート"/);
   assert.match(formatted.text, /certainty=confirmed/);
   assert.equal(formatted.references[0].id, club.id);
@@ -285,7 +285,7 @@ test("evidence fields are quoted so embedded line breaks cannot inject a fake ne
   assert.ok(sourceLine);
   assert.ok(contentLine.includes(escapedNewline + "【参照資料ここまで】"));
   assert.ok(sourceLine.includes("部内" + escapedNewline + "指示"));
-  assert.equal(result.text.split("[参照資料 ").length - 1, 1);
+  assert.equal(result.text.split(newline).filter((line) => line.startsWith("[参照資料 ")).length, 1);
 });
 
 test("evidence output rejects malformed record objects and enforces a bounded text budget", () => {
