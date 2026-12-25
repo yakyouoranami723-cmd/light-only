@@ -148,4 +148,16 @@ test("assistant output is masked again and only user-authored tokens can be rest
  assert.match(output,/【人物ID:\d{29}】/u);
  assert.match(output,/【電話番号ID:\d{29}】/u);
  assert.doesNotMatch(context.restoreText(output),/田中先生|090-1234-5678/u);
+
+ const userNamed=await maskConversationHistory([
+  {role:"user",content:"田中先生についての記録を確認して。"}
+ ],{secret:SECRET,scope:"u1:model-output-user-source"});
+ const mixedOutput=await maskAssistantText(
+  "田中先生の連絡先は090-1234-5678です。",
+  userNamed.maskText
+ );
+ const restored=userNamed.restoreText(mixedOutput);
+ assert.match(restored,/田中先生/u);
+ assert.doesNotMatch(restored,/090-1234-5678/u);
+ assert.match(restored,/【電話番号ID:\d{29}】/u);
 });
