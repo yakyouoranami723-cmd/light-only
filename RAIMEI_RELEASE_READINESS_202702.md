@@ -229,3 +229,13 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - This confirms prompt-message construction, not live model obedience or answer quality. No Gemma output has been scored.
 - The Rules tests still use a public synthetic existing-project fixture and additive overlay. Exact private 2026-12-22 Rules source validation remains blocked.
 - Planning estimates remain **53% overall readiness**, **50% text-first AI**, **35% avatar integration foundation**. Live Firebase/Worker, school approval, deployment, AI enablement and iPhone acceptance remain release gates.
+
+
+## 2026-12-25 — Latest common CI snapshot (question-preservation test included)
+
+- Runtime/code-bearing prompt change: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; latest test/common CI HEAD: `d22f2039a2c2dc71383b75c31174f802bb2f01e1`.
+- The latest mocked end-to-end Gateway prompt test now confirms that source text remains in the JSON reference envelope and the user's original question remains intact at the beginning of the latest user-role message.
+- Exact common CI snapshot on `d22f2039a2c2dc71383b75c31174f802bb2f01e1`: App #1317 **183/183**, Gateway #914 **120/120**, Firestore Rules #956 **106/106**; all zero failures. App/Gateway syntax checks passed.
+- This verifies message construction and synthetic PII boundaries, not live model obedience or answer quality. No Gemma output has been scored.
+- Rules tests use a public synthetic existing-project fixture and additive overlay. Exact private 2026-12-22 Rules validation remains blocked.
+- Estimates remain **53% overall readiness**, **50% text-first AI**, **35% avatar integration foundation**. Live Firebase/Worker, school approval, deployment, AI enablement and iPhone acceptance remain release gates.

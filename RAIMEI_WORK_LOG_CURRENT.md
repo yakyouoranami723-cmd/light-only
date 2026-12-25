@@ -846,3 +846,16 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Rules coverage is fresh Rules plus public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - This is a mocked prompt-construction regression test, not a live Gemma output or prompt-obedience test. JSON separation lowers the privilege of stored source content but does not guarantee immunity to prompt injection.
 - Planning estimates remain **53% overall first-cohort readiness**, **50% text-first AI program**, **35% avatar integration foundation**. No live Firebase/Worker/Gemma, deployment, production write, Rules publication, merge, Pages release, or iPhone acceptance occurred.
+
+
+## 2026-12-25 — Latest common CI and verbatim-question preservation
+
+- Latest runtime/code-bearing prompt commit remains `2b6c05647bcfc55372cff628f019cc94378dc2d5`; latest Gateway integration-test and common CI HEAD is `d22f2039a2c2dc71383b75c31174f802bb2f01e1`.
+- The end-to-end prompt-boundary test now also asserts that the user's original question remains an exact prefix of the latest user-role message before the JSON reference envelope. This guards against replacing or accidentally modifying the question while attaching retrieved evidence.
+- All three workflows validate the exact same HEAD `d22f2039a2c2dc71383b75c31174f802bb2f01e1`:
+  - App #1317: **183/183 passed**, zero failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787606896
+  - Gateway #914: **120/120 passed**, zero failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787606943
+  - Firestore Rules #956: **106/106 passed**, zero failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787607101
+- Rules coverage remains fresh Rules plus public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- This is a mocked prompt-construction and PII-boundary test, not a live Gemma output or prompt-obedience test. JSON separation lowers the privilege of stored source content but does not guarantee immunity to prompt injection.
+- Estimates remain **53% overall first-cohort readiness**, **50% text-first AI program**, and **35% avatar integration foundation**. No live Firebase/Worker/Gemma, deployment, production write, Rules publication, merge, Pages release, or iPhone acceptance occurred.

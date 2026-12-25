@@ -82,13 +82,13 @@ The active development target is a dependable text conversation with Light and O
 ## Verification status and remaining gates
 
 - Latest runtime/code-bearing prompt commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes the saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
-- Latest Gateway integration-test HEAD: `fa8f4819533f69f0fb85754dc4455587fb9a7477`. It adds a mocked end-to-end test that executes the actual Gateway handler and prompt builder with a mocked Workers AI binding; no real model inference occurs.
-- Current documentation-only branch HEAD at this update: `c5108336aca40e34b2467f2b60b6db2cb9d580ad`.
-- App workflow #1313: **183/183 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198249)
-- Gateway workflow #906: **120/120 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198079)
-- Firestore Rules workflow #952: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198074)
-- All three runs validated the same exact test HEAD `fa8f4819533f69f0fb85754dc4455587fb9a7477`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
-- The new prompt-boundary test checks that retrieved text is absent from system-role content and appears only in a JSON envelope attached to the latest user message. This checks message construction and PII handling; it does not prove that a live Gemma model always obeys the untrusted-data rule.
+- Latest Gateway integration-test HEAD and exact common CI HEAD: `d22f2039a2c2dc71383b75c31174f802bb2f01e1`. The integration test executes the actual Gateway handler and prompt builder with a mocked Workers AI binding; no real model inference occurs.
+- Current branch HEAD at this status update: `d22f2039a2c2dc71383b75c31174f802bb2f01e1`.
+- App workflow #1317: **183/183 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787606896)
+- Gateway workflow #914: **120/120 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787606943)
+- Firestore Rules workflow #956: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787607101)
+- All three runs validated the same exact HEAD `d22f2039a2c2dc71383b75c31174f802bb2f01e1`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
+- The Gateway prompt test verifies that retrieved source text is absent from system-role content, appears only in a versioned JSON envelope attached to the latest user message, and leaves the original question text intact. It tests message construction and PII handling, not live Gemma obedience or answer quality.
 - These are automated source/synthetic/Rules-Emulator checks only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma answer quality or iPhone acceptance.
 
 Release-blocking items:
@@ -103,7 +103,7 @@ Release-blocking items:
 ## Progress estimates (planning only)
 
 - Overall first-cohort release readiness: **about 53%**.
-- Text-first AI program: **about 50%** by the current weighted planning model. Prompt-boundary and response-path PII tests improve code safety; model output quality remains unevaluated.
+- Text-first AI program: **about 50%** by the current weighted planning model. Prompt-boundary, source-PII and saved-response paths have synthetic coverage; model output quality remains unevaluated.
 - Avatar integration foundation: **about 35%**.
 
 These are milestone estimates, not model-accuracy scores. The Worker is undeployed; `AI_ENABLED` is off; Firebase Web config and Gateway URL remain blank. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live model test or pilot has occurred.
