@@ -178,3 +178,11 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - Rules tests use the public synthetic existing-project fixture/overlay and fresh Rules, not the exact private 2026-12-22 production Rules source.
 - No live data write, production Rules publish, Worker deployment, AI activation, Pages publication, merge or pilot occurred. Planning estimates remain ~53% overall readiness, ~50% AI chat code maturity, ~35% avatar integration foundation.
 
+## 2026-12-25 — AI quality evaluation foundation
+
+- Fixed comparison-intent retrieval: explicit comparisons of old and current records now include both temporal scopes; past-only queries remain historical; ordinary requests remain current-only.
+- Added human-scored 8-dimension evaluation (16 points maximum), minimum 10 cases, 90% case pass rate at 13/16 or higher, average 13/16 and zero critical failures. Critical failures cannot be averaged away.
+- The synthetic corpus and evaluator are deterministic source/test infrastructure only. No live Gemma outputs were run or scored.
+- Latest verified PR HEAD `9f2ed10a13e32b15b472b6b4ae49d7eca179c9f5`: App #1245 **182/182**, Gateway #791 **101/101**, Rules #888 **106/106**; all zero failures. App/Gateway syntax checks passed.
+- Overall readiness remains approximately 53%; text-first AI code maturity is estimated approximately 53%; avatar foundation approximately 35%. Actual model quality, Worker deployment, Firebase live compatibility, exact private Rules Emulator verification and iPhone acceptance remain open.
+
