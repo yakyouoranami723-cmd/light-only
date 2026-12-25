@@ -464,6 +464,51 @@ test("a reply completed after client disconnect is still revalidated and saved f
   assert.ok(postInferenceSignals.every((signal) => !signal.aborted));
 });
 
+test("client disconnect does not bypass post-inference membership revalidation", async () => {
+  const disconnect = new AbortController();
+  let contextReads = 0;
+  let saved = false;
+  const request = new Request("https://gateway.example/v1/chat", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer mock-firebase-id-token"
+    },
+    body: JSON.stringify({
+      conversationId: "conversation-1",
+      clientMessageId: "message-1"
+    }),
+    signal: disconnect.signal
+  });
+
+  const response = await handleRequest(request, baseEnv, {
+    fetcher: async () => new Response("not found", { status: 404 }),
+    verifyToken: async () => ({ uid: "uid-123", claims: {} }),
+    loadContext: async () => {
+      contextReads += 1;
+      if (contextReads === 2) throw new Error("NOT_ACTIVE_MEMBER");
+      return {
+        uid: "uid-123",
+        conversationId: "conversation-1",
+        conversationMode: "auto",
+        assistantMessageId: "assistant_message-1",
+        history: [{ role: "user", content: "PAの基礎を確認したい。" }]
+      };
+    },
+    generateReply: async () => {
+      disconnect.abort(new DOMException("client disconnected", "AbortError"));
+      return "生成された回答ですが、権限が失効しました。";
+    },
+    saveReply: async () => { saved = true; }
+  });
+
+  assert.equal(disconnect.signal.aborted, true);
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error.code, "NOT_AUTHORIZED_MEMBER");
+  assert.equal(contextReads, 2);
+  assert.equal(saved, false);
+});
+
 test("gateway returns a controlled error when the model fails", async () => {
   const response = await handleRequest(post({
     conversationId: "conversation-1",
