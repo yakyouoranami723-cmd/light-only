@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { handleRequest, createRequestScopedFetcher } from "../src/index.js";
+
+const wranglerConfig = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+
+test("Wrangler compatibility date keeps incoming Request.signal enabled", () => {
+  const compatibilityDate = /compatibility_date\\s*=\\s*"([0-9]{4}-[0-9]{2}-[0-9]{2})"/.exec(wranglerConfig)?.[1] || "";
+  const explicitlyEnabled = /compatibility_flags\\s*=\\s*\\[[^\\]]*["']enable_request_signal["']/s.test(wranglerConfig);
+  assert.ok(
+    compatibilityDate >= "2026-11-17" || explicitlyEnabled,
+    "Worker needs a compatibility date on/after 2026-11-17 or the enable_request_signal flag"
+  );
+  assert.doesNotMatch(wranglerConfig, /["']disable_request_signal["']/);
+});
 
 const baseEnv = {
   AI_ENABLED: "true",
