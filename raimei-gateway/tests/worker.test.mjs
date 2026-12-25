@@ -214,7 +214,7 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
   assert.equal(capturedQuery.body.structuredQuery.from[0].collectionId, "knowledge");
   assert.equal(capturedQuery.body.structuredQuery.where.fieldFilter.field.fieldPath, "searchTokens");
   assert.equal(saved.references[0].id, "k1");
-  assert.match(saved.references[0].title, /【人物ID:\d{29}】のミキサー基礎/u);
+  assert.match(saved.references[0].title, /【人物ID:\d{29}】先生のミキサー基礎/u);
   assert.match(saved.references[0].source, /【人物ID:\d{29}】のPA資料 【電話番号ID:\d{29}】/u);
   assert.doesNotMatch(JSON.stringify(saved.references), /田中先生|佐藤さん|090-1234-5678/u);
   assert.deepEqual(body.references, saved.references);
