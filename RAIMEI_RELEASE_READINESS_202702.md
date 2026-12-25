@@ -140,3 +140,22 @@ Latest code-bearing PR HEAD verified: 24330295b330c36690d783bba86ab331465c5f7d.
 - These remain automated code/CI results only. No actual Firebase Console state, deployed Worker, model inference, live Firestore, or iPhone-installed PWA operation was exercised.
 - Readiness remains approximately **53% initial-cohort readiness / 70% code-level maturity**. Do not increase it based solely on CI.
 
+## 2026-12-25 — Text-first AI implementation snapshot
+
+- The current engineering priority is the text-first Light/Oto conversation. Avatar work remains separate so it cannot block chat; the user is coordinating the separate avatar-design workroom.
+- AI chat now includes an opt-in shared-club-knowledge retrieval path: new records get a bounded Japanese/English search token index; Gateway reads only the club-common knowledge collection with the caller ID token; relevant sources are ranked and included in the model context; source references persist with the assistant reply and are shown below it.
+- Retrieved evidence is pseudonymized together with the conversation and JSON-quoted as untrusted source data. Personal memories, band-only knowledge, PDFs, archives and teacher/private records are not queried.
+- The retrieval switch `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL` remains unset/off by default. No production Vars/Secrets or live data were changed. Existing knowledge created before the search index field will need an approved migration/replacement if retrieval is later enabled.
+- The chat UI now renders stable Light/Oto identity IDs and an L/O fallback slot, plus saved source references. The avatar integration contract documents the planned Admin-managed persona settings and same-origin asset catalog. No Admin editor, avatar assets or 3D renderer has been added yet.
+- Latest verified code HEAD `43fb82cfd7c9d5df0c1a772dbee9506bb4246cad`: App #1201 **178/178**, Gateway #741 **89/89**, Rules #842 **103/103**; zero failures. App/Gateway `npm run check` passed.
+- These are synthetic/mocked CI checks, not live Firebase or model inference. Gateway remains undeployed, AI remains disabled, and Firebase/Gateway public settings remain blank.
+- Progress planning estimates: overall initial-cohort readiness remains approximately **53%**; text-first AI code maturity is estimated approximately **50%**; avatar integration foundation approximately **20%**. These estimates do not represent actual model quality or real-device operation.
+
+### AI-first next work
+1. Add a versioned synthetic evaluation set for ordinary chat, Light/Oto routing, evidence citation, uncertainty, conflicting/old sources and untrusted source text.
+2. Continue code-level prompt/routing refinements against that evaluation set without real student data.
+3. Prepare exact synthetic-data test/deployment instructions for the future user-authorized Firebase/Worker setup. No external secrets, billing changes, production writes or activation.
+4. After the chat is independently usable, implement the Admin avatar settings editor, asset catalog and 3D renderer according to `RAIMEI_AVATAR_INTEGRATION_CONTRACT_20261225.md`.
+
+School/teacher policy and privacy approvals remain the responsibility of the user and school teacher. Engineering should keep the required notices, permissions and fail-closed boundaries, while avoiding treating those approvals as the AI coding work.
+
