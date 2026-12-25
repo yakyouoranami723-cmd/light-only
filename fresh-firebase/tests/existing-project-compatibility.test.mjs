@@ -746,17 +746,31 @@ test("suppression state is owner-only and must point to an active event in the s
   });
   await assertSucceeds(restore.commit());
 
+  // A new suppression is valid after the previous event and pointer were restored.
   const event2 = doc(owner, "users/memory-state-owner-uid/memory_suppressions/event-2");
-  const swapWhileActive = writeBatch(owner);
-  swapWhileActive.set(event2, {
+  const resuppressAfterRestore = writeBatch(owner);
+  resuppressAfterRestore.set(event2, {
     ownerUid: "memory-state-owner-uid", targetMemoryId: "m1", targetSchemaVersion: 2,
     reasonCode: "user_request", status: "active", schemaVersion: 1,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
-  swapWhileActive.update(state, {
+  resuppressAfterRestore.update(state, {
     status: "active", activeSuppressionId: "event-2", updatedAt: serverTimestamp()
   });
-  await assertFails(swapWhileActive.commit());
+  await assertSucceeds(resuppressAfterRestore.commit());
+
+  // Replacing event-2 while it remains active, without restoring it atomically, is denied.
+  const event3 = doc(owner, "users/memory-state-owner-uid/memory_suppressions/event-3");
+  const swapBeforeRestore = writeBatch(owner);
+  swapBeforeRestore.set(event3, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m1", targetSchemaVersion: 2,
+    reasonCode: "user_request", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  swapBeforeRestore.update(state, {
+    status: "active", activeSuppressionId: "event-3", updatedAt: serverTimestamp()
+  });
+  await assertFails(swapBeforeRestore.commit());
 
   const wrongPointer = doc(owner, "users/memory-state-owner-uid/memory_suppression_state/m2");
   await assertFails(setDoc(wrongPointer, {
