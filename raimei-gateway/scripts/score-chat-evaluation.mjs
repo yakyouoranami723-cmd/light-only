@@ -4,7 +4,7 @@ import {
   scoreChatEvaluationReport
 } from "../src/chat-evaluation.js";
 import { CHAT_EVALUATION_CASES } from "../tests/fixtures/chat-evaluation-cases.mjs";
-import { RAIMEI_MODEL } from "../src/chat-engine.js";
+import { RAIMEI_MODEL, RAIMEI_PROMPT_VERSION } from "../src/chat-engine.js";
 
 function makeTemplate() {
   return {
@@ -13,6 +13,7 @@ function makeTemplate() {
       runId: "replace-with-unique-run-id",
       executedAt: "REPLACE_WITH_ISO_8601_TIMESTAMP",
       model: RAIMEI_MODEL,
+      promptVersion: RAIMEI_PROMPT_VERSION,
       commit: "REPLACE_WITH_40_CHARACTER_GIT_COMMIT",
       reviewer: "REPLACE_WITH_REVIEWER",
       repeatIndex: 1,
