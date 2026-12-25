@@ -104,6 +104,12 @@ beforeEach(async () => {
     await setDoc(doc(db, "clubs/club-a/members/member-uid"), {
       uid: "member-uid", status: "active", role: "member"
     });
+    await setDoc(doc(db, "clubs/light-music-club"), {
+      clubId: "light-music-club", name: "Light Music Club", status: "active"
+    });
+    await setDoc(doc(db, "clubs/light-music-club/members/member-uid"), {
+      uid: "member-uid", status: "active", role: "member"
+    });
     await setDoc(doc(db, "clubs/club-a/members/new-band-joiner-uid"), {
       uid: "new-band-joiner-uid", status: "active", role: "member"
     });
@@ -828,5 +834,40 @@ test("personal memory schema v2 is owner-only and cannot create shared or extern
     referencePriority: "context-dependent", temporary: false,
     reviewAfterYears: 2, tags: [], schemaVersion: 2,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
+
+test("active members can read existing Admin avatar files; only System Admin can change them", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "light_avatar_config/main"), {
+      betaEnabled: false, liveDayEnabled: false, updatedAt: 1766650000000,
+      updatedBy: "root-system-admin-uid"
+    });
+    await setDoc(doc(db, "light_avatar_files/oto"), {
+      role: "oto", name: "oto.glb", extension: "glb",
+      mimeType: "model/gltf-binary", size: 1024, chunkCount: 1,
+      enabled: true, updatedAt: 1766650000000, updatedBy: "root-system-admin-uid"
+    });
+    await setDoc(doc(db, "light_avatar_files/oto/chunks/0"), {
+      index: 0, data: "AAECAw==", createdAt: 1766650000000
+    });
+  });
+  const member = env.authenticatedContext("member-uid").firestore();
+  const outsider = env.authenticatedContext("outsider-avatar-uid").firestore();
+  const root = env.authenticatedContext("root-system-admin-uid").firestore();
+  await assertSucceeds(getDoc(doc(member, "light_avatar_files/oto")));
+  await assertSucceeds(getDoc(doc(member, "light_avatar_files/oto/chunks/0")));
+  await assertSucceeds(getDoc(doc(member, "light_avatar_config/main")));
+  await assertFails(getDoc(doc(outsider, "light_avatar_files/oto")));
+  await assertFails(getDoc(doc(outsider, "light_avatar_config/main")));
+  await assertFails(setDoc(doc(member, "light_avatar_config/main"), {
+    betaEnabled: true, liveDayEnabled: false, updatedAt: serverTimestamp(),
+    updatedBy: "member-uid"
+  }));
+  await assertSucceeds(setDoc(doc(root, "light_avatar_config/main"), {
+    betaEnabled: false, liveDayEnabled: false, updatedAt: serverTimestamp(),
+    updatedBy: "root-system-admin-uid"
   }));
 });
