@@ -274,3 +274,15 @@ This entry supersedes earlier statements in this file that treated every enabled
 ## 2026-12-24 memory traceability correction
 
 The current app has manual personal-memory storage and separate club/band knowledge forms, but the AI Gateway only loads the active conversation's latest 12 messages. It does not yet retrieve those stores. The 2026-11-22 audit explicitly leaves external-AI data scope (P08) unresolved. Do not add personal-memory or shared-knowledge data to model context until that decision is recorded. See RAIMEI_MEMORY_TRACEABILITY_20261224.md for M01-M10 mapping and schema gaps.
+
+
+## 2026-12-25 continuation — current Gateway retrieval and prompt boundary
+
+This section supersedes the 2026-12-24 statement that the Gateway did not retrieve any saved knowledge stores:
+- The Gateway now has an opt-in connector for **club-common knowledge only** at `clubs/{clubId}/knowledge`; it queries this path only when `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL` is exactly `true`. Default remains OFF and search errors fail closed.
+- Personal memories and band-only knowledge are still not connected to model context. The external-AI data-scope decision (P08), personal-memory lifecycle and band-authority boundaries remain unresolved; do not enable those scopes by inference or assumption.
+- Prompt version is `raimei-light-oto-v1.2`. Retrieved source text is request-scoped pseudonymized, JSON-encoded and attached to the latest user message as untrusted reference data. The system-role message contains only fixed server-owned rules and does not contain retrieved record text.
+- Evidence attachment fails closed if the final selected history message is not a user turn. Source IDs, provenance, certainty and validity still accompany the retrieved content and references.
+- Code commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; latest exact CI HEAD: `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`.
+- CI: App 183/183 (#1306), Gateway 119/119 (#892), Rules 106/106 (#945). The Rules suite uses the public synthetic compatibility fixture/additive overlay, not the exact private 2026-12-22 Rules source.
+- No live Firebase, Worker, Gemma inference, production write, deployment, AI activation or iPhone acceptance test has occurred.

@@ -149,6 +149,11 @@ npm run check
 - 現在のWorkerには組み込んでいない。Cloudflare Workers FreeはCPU 10ms/HTTP request・メモリ128MB・Worker bundle 64MiB（非圧縮）という制限があるため、モデル・推論ランタイムを含む稼働時間と同時実行時の余裕を検証できていない。参照: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)。将来候補にする場合は、iPhone PWA上のローカル推論として追加ダウンロード、キャッシュ、iOS Safariのメモリ/CPU、オフライン動作、誤検出/未検出を実機で評価する。現状のパターン検出器の代わりとして安全性を保証するものではない。
 
 
-## 2026-12-25 privacy regression update
+## 2026-12-25 prompt-boundary and privacy update
 
-Latest code-bearing commit `566fce81d7623bb5d7f9f3aaada7e16334de2cc7` passes Gateway **117/117**, App **183/183**, and synthetic Firestore Rules **106/106**; App/Gateway `npm run check` passed. The Rules test uses the public synthetic compatibility fixture and additive overlay, not the exact private 2026-12-22 production Rules export. Pseudonymization is still pattern-based and incomplete, not full anonymization. No live model run, Firebase production write, Worker deployment or AI activation was performed.
+- Code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; prompt version `raimei-light-oto-v1.2`.
+- Retrieved shared-club evidence is no longer inserted into the system-role message. The server-owned system prompt contains only fixed instructions; retrieved records are JSON-encoded and attached to the latest user message as untrusted reference data. Attachment fails closed if the last message is not a user turn.
+- Commit `119a9495dcc720b4bac1b36b826383ebc7c3abc9` also re-masks assistant text returned by a Firestore create-only conflict, closing the legacy saved-response path before it reaches the API response.
+- Latest CI HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`: Gateway **119/119** (workflow #892), App **183/183** (workflow #1306), and Firestore Rules **106/106** (workflow #945); App/Gateway `npm run check` passed.
+- Rules coverage remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
+- These tests do not run a real Gemma response, live Firebase operation, deployed Worker or iPhone acceptance. Pseudonymization remains pattern-based and incomplete, not full anonymization; names without honorifics, nicknames and contextual identifiers may be missed. No deployment, production write, Rules publication, AI activation or merge occurred.

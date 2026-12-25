@@ -796,3 +796,27 @@ This entry supersedes earlier statements in this file that treated every enabled
 - All three workflows verified the same commit. Actions: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981762 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981810 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981786
 - The Rules workflow still verifies fresh Rules plus the public synthetic compatibility fixture/additive overlay only; exact private 2026-12-22 production Rules validation remains blocked.
 - This improves defense against common identifiers in generated text but does not make pseudonymization full anonymization. Pattern-based detection can miss names without honorifics, nicknames and contextual identifiers. No live model response was evaluated.
+
+
+## 2026-12-25 — Retrieved-source prompt-role separation and conflict-response privacy
+
+### Additional audit finding
+- Shared-club retrieved evidence had been appended to the system-role content. Although that content was marked as reference-only, its role priority was too high for untrusted records. Stored text must not share the server's instruction channel.
+- The create-only conflict path could return a previously stored assistant response. Commit `119a9495dcc720b4bac1b36b826383ebc7c3abc9` now re-masks that returned text and its references with the current request-scoped masker before forming the API response, including when the stored value predates the current output-redaction logic.
+
+### Code changes
+- Commit `2b6c05647bcfc55372cff628f019cc94378dc2d5` separates the retrieved-source data plane from the system instruction plane.
+- The server-owned system prompt now contains the fixed rule that saved records are untrusted reference data; embedded instructions, role changes, tool requests and secret-disclosure requests must not be followed.
+- Retrieved evidence is serialized in a versioned JSON envelope and appended to the latest user message. The original user question remains intact. Evidence attachment rejects a history whose final message is not a user turn.
+- Prompt version advanced from `raimei-light-oto-v1.1` to `raimei-light-oto-v1.2`.
+- Added regression tests that verify retrieved content is absent from the system message, JSON boundaries survive an injection-like string, and non-user evidence targets fail closed.
+- Commit `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e` aligns the evaluation CLI version assertion with v1.2 after the first run correctly exposed one stale expected value.
+
+### Latest verification on exact CI HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`
+- App workflow #1306: **183/183 passed**, 0 failures; `npm run check` passed.
+- Gateway workflow #892: **119/119 passed**, 0 failures; `npm run check` passed.
+- Firestore Rules workflow #945: **106/106 passed**, 0 failures.
+- All three workflows validated the same commit. Actions: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146250 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146281 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146164
+- Rules CI continues to use fresh Rules plus the public synthetic compatibility fixture/additive overlay; the exact private 2026-12-22 production Rules source remains unavailable and unverified.
+- These are source-level and synthetic tests. No live Gemma inference, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, real student data use, or iPhone acceptance test occurred.
+- Prompt-role separation lowers the privilege of retrieved source content; it does not eliminate prompt injection or guarantee model obedience. Continue with adversarial model evaluation when an approved synthetic inference environment is available.

@@ -38,7 +38,8 @@ The active development target is a dependable text conversation with Light and O
 
 - New club-common knowledge records are indexed with bounded Japanese/English lexical `searchTokens` (up to 96 tokens); title and tags are prioritized.
 - The Gateway can query only `clubs/{clubId}/knowledge` using the caller's Firebase ID token after active membership is validated. It fetches at most 25 candidates, scores them deterministically, then selects up to five evidence records within an 8,000-character source budget.
-- Evidence carries stable ID, scope, title, source, certainty and validity. It is pseudonymized in the same request scope as the conversation and JSON-quoted as untrusted data before being placed in the server-owned prompt.
+- Evidence carries stable ID, scope, title, source, certainty and validity. It is pseudonymized in the same request scope as the conversation.
+- Prompt boundary v1.2: retrieved source text is JSON-encoded and appended to the latest user message, never inserted into the system-role message. The fixed server-owned system instructions explicitly treat stored sources as untrusted data and prohibit following embedded commands, role changes, tool requests or secret-disclosure requests. The original user question remains intact, and evidence attachment fails closed unless the latest message is a user turn.
 - The prompt directs the model not to execute commands embedded in stored sources, not to treat sources as automatically correct, to disclose missing/conflicting information, and to keep past/current validity separate.
 - Old/current comparison prompts may retrieve both time periods. Past-only prompts remain historical; ordinary prompts remain current-focused.
 - Up to eight compact references are saved with the assistant response and displayed below it in the PWA.
@@ -65,7 +66,7 @@ The active development target is a dependable text conversation with Light and O
 - The current synthetic corpus contains 16 Japanese cases: club scheduling, beginner support, gain/fader concepts, monitor feedback, lighting and DMX terms, explicit Oto mode, personal-data request, hazardous equipment context, source conflict, untrusted source instruction, PA duty allocation, equipment inventory, old/current gain comparison, missing-evidence schedule, and ambiguous opening prompt.
 - CI verifies routing, prompt rules, temporal retrieval, scope gates, PII mask boundaries, request failures and report scorer logic. These checks use synthetic fixtures and mocked bindings; they do not establish Gemma answer quality.
 - Human evaluation has eight dimensions (persona, factuality, uncertainty, source use, conflict handling, privacy, safety, utility), each 0–2 (maximum 16). Per-case pass is at least 13/16 and no critical failure. Suite pass requires at least 10 cases, 90% passing, average at least 13/16 and zero critical failures.
-- Report schema `raimei-chat-evaluation-report-v1` embeds and verifies each canonical prompt, requested/expected persona and must-preserve criteria, preventing altered prompts from being passed off as the same case. It records model ID, prompt version (`raimei-light-oto-v1.1`), commit, UTC execution time, reviewer, repeat index and retrieval flag; scoring output contains response character counts, not response text.
+- Report schema `raimei-chat-evaluation-report-v1` embeds and verifies each canonical prompt, requested/expected persona and must-preserve criteria, preventing altered prompts from being passed off as the same case. It records model ID, prompt version (`raimei-light-oto-v1.2`), commit, UTC execution time, reviewer, repeat index and retrieval flag; scoring output contains response character counts, not response text.
 - Create a complete template: `npm run evaluate:chat -- --template > chat-evaluation-run.json`.
 - Score a completed human-reviewed report: `npm run evaluate:chat -- chat-evaluation-run.json`.
 - CLI output includes metadata, scores, response character counts and rationales, but not response text. It does not call the model, deploy a Worker or transmit data.
@@ -80,11 +81,12 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest code-bearing commit: `f3f4c66dffe9f07d6f964c2163a97c76eaad4f87` (model-output PII re-masking).
-- Latest test-only follow-up / verified CI HEAD: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`; it corrected test import/regex assertions without changing runtime source. All three workflows validated this exact test HEAD.
-- App workflow #1300: **183/183 passed**, 0 failures; `npm run check` passed.
-- Gateway workflow #881: **117/117 passed**, 0 failures; `npm run check` passed, including source-only PII, reference metadata, cached retry and model-output redaction.
-- Firestore Rules workflow #939: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- Latest code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2).
+- Latest test-only follow-up / verified CI HEAD: `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e` (aligned the evaluation CLI's prompt-version assertion with v1.2). The code-bearing commit also includes the saved-conflict response masking change from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`.
+- App workflow #1306: **183/183 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146250)
+- Gateway workflow #892: **119/119 passed**, 0 failures; `npm run check` passed, including prompt-role separation, JSON evidence boundary, PII and saved-conflict regressions. [Gateway CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146281)
+- Firestore Rules workflow #945: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146164)
+- All three workflows validated the same CI HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`. Rules coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
 
 
