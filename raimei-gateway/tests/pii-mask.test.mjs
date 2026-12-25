@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createPseudonymizer,maskConversationHistory} from "../src/pii-mask.js";
+import {createPseudonymizer,maskConversationHistory,maskReferenceMetadata} from "../src/pii-mask.js";
 const SECRET="test-only-hmac-secret-that-is-at-least-thirty-two-bytes";
 const tokens=(s,label)=>[...s.matchAll(new RegExp("【"+label+"ID:(\\d{29})】","gu"))].map(m=>m[0]);
 test("names receive distinct numeric IDs and restore only known values",async()=>{const p=await createPseudonymizer({secret:SECRET,scope:"u1:c1"});const src="田中先生に相談した。友達の佐藤さんにも話した。",masked=await p.maskText(src);assert.doesNotMatch(masked,/田中|佐藤/u);assert.equal(tokens(masked,"人物").length,2);assert.match(masked,/【人物ID:\d{29}】/u);assert.equal(p.restoreText(masked),src);});
@@ -78,4 +78,62 @@ test("conversation pseudonymization enforces a 20,000-character aggregate budget
   {role:"assistant",content:"い".repeat(8000)}
  ],options);
  assert.equal(exact.history.reduce((n,item)=>n+item.content.length,0),20000);
+});
+
+
+test("retrieved source-only identifiers stay pseudonymized while user-authored identifiers can be restored",async()=>{
+ const protectedHistory=await maskConversationHistory([
+  {role:"user",content:"自分の質問には田中先生の担当についても書いた。"},
+  {role:"assistant",content:"以前の資料では佐藤先生が担当したと記録されている。"}
+ ],{secret:SECRET,scope:"u1:source-only"});
+ const maskedEvidence=await protectedHistory.maskText("保存資料には田中先生と佐藤先生が登場する。メールは source@example.jp。");
+ assert.doesNotMatch(maskedEvidence,/田中先生|佐藤先生|source@example.jp/u);
+ const restored=protectedHistory.restoreText(maskedEvidence);
+ assert.match(restored,/田中先生/u);
+ assert.doesNotMatch(restored,/佐藤先生|source@example.jp/u);
+ assert.match(restored,/【人物ID:\d{29}】/u);
+ assert.match(restored,/【メールID:\d{29}】/u);
+});
+
+test("assistant-only PII is not added to the restoration allowlist",async()=>{
+ const protectedHistory=await maskConversationHistory([
+  {role:"user",content:"機材の担当を確認したい。"},
+  {role:"assistant",content:"田中先生が担当した記録がある。"}
+ ],{secret:SECRET,scope:"u1:assistant-only"});
+ assert.doesNotMatch(protectedHistory.history[1].content,/田中先生/u);
+ assert.doesNotMatch(protectedHistory.restoreText(protectedHistory.history[1].content),/田中先生/u);
+});
+
+test("reference metadata shares pseudonyms and keeps already-masked tokens intact",async()=>{
+ const protectedHistory=await maskConversationHistory([
+  {role:"user",content:"田中先生の説明資料を探して。"}
+ ],{secret:SECRET,scope:"u1:references"});
+ const references=await maskReferenceMetadata([{
+  id:"knowledge-123",
+  scope:"club",
+  title:"田中先生のPA基礎",
+  source:"佐藤さんの資料 090-1234-5678",
+  certainty:"confirmed",
+  validity:"current"
+ }],{maskText:protectedHistory.maskText});
+ assert.doesNotMatch(JSON.stringify(references),/田中先生|佐藤さん|090-1234-5678/u);
+ assert.match(references[0].title,/【人物ID:\d{29}】/u);
+ assert.match(references[0].source,/【人物ID:\d{29}】/u);
+ assert.match(references[0].source,/【電話番号ID:\d{29}】/u);
+ const repeat=await maskReferenceMetadata(references,{maskText:protectedHistory.maskText});
+ assert.deepEqual(repeat,references);
+});
+
+test("cached reference metadata can be masked without exposing original values",async()=>{
+ const references=await maskReferenceMetadata([{
+  id:"legacy-record",
+  scope:"club",
+  title:"田中先生の資料",
+  source:"連絡先 090-1234-5678",
+  certainty:"confirmed",
+  validity:"current"
+ }],{secret:SECRET,scope:"u1:cached"});
+ assert.doesNotMatch(JSON.stringify(references),/田中先生|090-1234-5678/u);
+ assert.match(references[0].title,/【人物ID:\d{29}】/u);
+ assert.match(references[0].source,/【電話番号ID:\d{29}】/u);
 });

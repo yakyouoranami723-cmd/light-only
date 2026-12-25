@@ -41,7 +41,101 @@ export async function createPseudonymizer({secret,scope,cryptoProvider=globalThi
  const tokenOriginals=new Map(),canonicalTokens=new Map(),stats=Object.create(null);
  async function makeToken(kind,raw,canonical){const k=kind+"\u0000"+String(canonical??normalize(raw,kind));if(canonicalTokens.has(k))return canonicalTokens.get(k);const data=new TextEncoder().encode(scope+"\u0000"+k),sig=new Uint8Array(await cryptoProvider.subtle.sign("HMAC",key,data)),token="【"+LABELS[kind]+"ID:"+numeric96(sig.slice(0,12))+"】";const prior=tokenOriginals.get(token);if(prior!==undefined&&prior!==raw)throw new Error("MASK_TOKEN_COLLISION");tokenOriginals.set(token,raw);canonicalTokens.set(k,token);return token;}
  async function maskText(input){if(typeof input!=="string")throw new Error("MASK_INPUT_INVALID");if(INPUT_TOKEN.test(input))throw new Error("MASK_PLACEHOLDER_COLLISION");const list=findCandidates(input);if(!list.length)return input;let output="",cursor=0;for(const item of list){output+=input.slice(cursor,item.start)+await makeToken(item.kind,item.raw,item.key);stats[item.kind]=(stats[item.kind]||0)+1;cursor=item.end;}return output+input.slice(cursor);}
- function restoreText(input){if(typeof input!=="string")throw new Error("RESTORE_INPUT_INVALID");return input.replace(OUTPUT_TOKEN,token=>tokenOriginals.get(token)??token);}
- return {maskText,restoreText,getStats:()=>({...stats})};
+ function restoreText(input,{allowedTokens=null}={}){if(typeof input!=="string")throw new Error("RESTORE_INPUT_INVALID");return input.replace(OUTPUT_TOKEN,token=>tokenOriginals.has(token)&&(!allowedTokens||allowedTokens.has(token))?tokenOriginals.get(token):token);}
+ return {maskText,restoreText,getStats:()=>({...stats}),getTokens:()=>[...tokenOriginals.keys()]};
 }
-export async function maskConversationHistory(history,options){if(!Array.isArray(history)||!history.length||history.length>20)throw new Error("MASK_HISTORY_INVALID");const p=await createPseudonymizer(options),masked=[];let remaining=20000;for(const item of history){if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string"||!item.content.trim()||item.content.length>remaining)throw new Error("MASK_HISTORY_INVALID");masked.push({role:item.role,content:await p.maskText(item.content)});remaining-=item.content.length;}return {history:masked,restoreText:p.restoreText,stats:p.getStats()};}
+const REFERENCE_TOKEN_PATTERN = /(【(?:人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|免許証番号|旅券番号|口座番号|カード番号|IPアドレス)ID:\d{29}】)/u;
+const REFERENCE_TOKEN_EXACT = /^【(?:人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|免許証番号|旅券番号|口座番号|カード番号|IPアドレス)ID:\d{29}】$/u;
+
+async function maskTextPreservingTokens(value, maskText) {
+  const parts = value.split(REFERENCE_TOKEN_PATTERN);
+  let result = "";
+  for (const part of parts) {
+    result += REFERENCE_TOKEN_EXACT.test(part) ? part : await maskText(part);
+  }
+  return result;
+}
+
+export async function maskReferenceMetadata(references, options = {}) {
+  if (!Array.isArray(references) || references.length > 8) {
+    throw new Error("MASK_REFERENCES_INVALID");
+  }
+  let maskText = options.maskText;
+  if (typeof maskText !== "function") {
+    const pseudonymizer = await createPseudonymizer({
+      secret: options.secret,
+      scope: options.scope
+    });
+    maskText = pseudonymizer.maskText;
+  }
+
+  const textLimits = Object.freeze({ id: 128, title: 120, source: 500, bandId: 128 });
+  const scopes = new Set(["club", "band", "personal"]);
+  const certainties = new Set(["confirmed", "user_stated", "observed", "reported", "historical", "inferred", "hypothesis", "unverified"]);
+  const validities = new Set(["current", "historical", "both", "past"]);
+
+  return Promise.all(references.map(async (reference) => {
+    if (!reference || typeof reference !== "object" || Array.isArray(reference)) {
+      throw new Error("MASK_REFERENCE_INVALID");
+    }
+    const result = {};
+    for (const [key, maxLength] of Object.entries(textLimits)) {
+      const value = reference[key];
+      if (typeof value !== "string") continue;
+      if (value.length > maxLength) throw new Error("MASK_REFERENCE_FIELD_TOO_LONG:" + key);
+      result[key] = await maskTextPreservingTokens(value, maskText);
+    }
+    if (typeof reference.scope === "string") {
+      if (!scopes.has(reference.scope)) throw new Error("MASK_REFERENCE_SCOPE_INVALID");
+      result.scope = reference.scope;
+    }
+    if (typeof reference.certainty === "string") {
+      if (!certainties.has(reference.certainty)) throw new Error("MASK_REFERENCE_CERTAINTY_INVALID");
+      result.certainty = reference.certainty;
+    }
+    if (typeof reference.validity === "string") {
+      if (!validities.has(reference.validity)) throw new Error("MASK_REFERENCE_VALIDITY_INVALID");
+      result.validity = reference.validity;
+    }
+    if (!result.id || !result.title || !result.scope) {
+      throw new Error("MASK_REFERENCE_REQUIRED_FIELD_MISSING");
+    }
+    return result;
+  }));
+}
+
+export async function maskConversationHistory(history, options) {
+  if (!Array.isArray(history) || !history.length || history.length > 20) {
+    throw new Error("MASK_HISTORY_INVALID");
+  }
+  const pseudonymizer = await createPseudonymizer(options);
+  const masked = [];
+  const restorableTokens = new Set();
+  let remaining = 20000;
+
+  for (const item of history) {
+    if (!item || !["user", "assistant"].includes(item.role) ||
+        typeof item.content !== "string" || !item.content.trim() ||
+        item.content.length > remaining) {
+      throw new Error("MASK_HISTORY_INVALID");
+    }
+
+    // Only identifiers in user-authored messages are eligible for restoration.
+    // Assistant/source-only identifiers stay pseudonymized across later turns.
+    const content = item.role === "user"
+      ? await pseudonymizer.maskText(item.content)
+      : await maskTextPreservingTokens(item.content, pseudonymizer.maskText);
+    if (item.role === "user") {
+      for (const match of content.matchAll(OUTPUT_TOKEN)) restorableTokens.add(match[0]);
+    }
+    masked.push({ role: item.role, content });
+    remaining -= item.content.length;
+  }
+
+  return {
+    history: masked,
+    maskText: pseudonymizer.maskText,
+    restoreText: (input) => pseudonymizer.restoreText(input, { allowedTokens: restorableTokens }),
+    stats: pseudonymizer.getStats()
+  };
+}

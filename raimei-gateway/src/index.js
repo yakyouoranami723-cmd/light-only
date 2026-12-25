@@ -7,7 +7,7 @@ import {
 } from "./firestore-rest.js";
 import { choosePersona, generateRaimeiReply, RAIMEI_MODEL } from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
-import { maskConversationHistory } from "./pii-mask.js";
+import { maskConversationHistory, maskReferenceMetadata } from "./pii-mask.js";
 import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
 
 const JSON_HEADERS = {
@@ -204,7 +204,9 @@ async function getPreviouslySavedReply({
   messageId,
   replyToMessageId,
   idToken,
-  fetcher
+  fetcher,
+  history,
+  pseudonymizationSecret
 }) {
   const document = await getUserScopedDocument({
     projectId,
@@ -222,10 +224,20 @@ async function getPreviouslySavedReply({
   const text = getStringField(document, "text");
   if (!text) return null;
   const storedPersona = getStringField(document, "persona");
+  const protectedHistory = await maskConversationHistory(history, {
+    secret: pseudonymizationSecret,
+    scope: uid + "\\u0000" + conversationId
+  });
+  const safeText = protectedHistory.restoreText(
+    await protectedHistory.maskText(text)
+  );
+  const references = await maskReferenceMetadata(getStoredReferences(document), {
+    maskText: protectedHistory.maskText
+  });
   return {
-    text,
+    text: safeText,
     persona: ["light", "oto"].includes(storedPersona) ? storedPersona : "light",
-    references: getStoredReferences(document)
+    references
   };
 }
 
@@ -334,7 +346,9 @@ export async function handleRequest(request, env, dependencies = {}) {
       messageId: context.assistantMessageId,
       replyToMessageId: body.clientMessageId,
       idToken,
-      fetcher
+      fetcher,
+      history: context.history,
+      pseudonymizationSecret: env.PSEUDONYMIZATION_HMAC_SECRET
     });
     if (previousReply) {
       return json({
@@ -400,24 +414,26 @@ export async function handleRequest(request, env, dependencies = {}) {
 
   // Pseudonymize the transcript and retrieved source text in one request scope
   // so matching people receive the same token in both places.
-  const maskingInput = retrievedEvidence.text
-    ? [...context.history, { role: "user", content: retrievedEvidence.text }]
-    : context.history;
   let protectedContext;
+  let maskedEvidence = null;
+  let safeReferences = [];
   try {
-    protectedContext = await maskConversationHistory(maskingInput, {
+    protectedContext = await maskConversationHistory(context.history, {
       secret: env.PSEUDONYMIZATION_HMAC_SECRET,
       scope: identity.uid + "\\u0000" + context.conversationId
+    });
+    if (retrievedEvidence.text) {
+      // Source-only PII uses the same pseudonym IDs but is not eligible for
+      // restoration into the reply unless the user also supplied that value.
+      maskedEvidence = await protectedContext.maskText(retrievedEvidence.text);
+    }
+    safeReferences = await maskReferenceMetadata(retrievedEvidence.references, {
+      maskText: protectedContext.maskText
     });
   } catch {
     return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
   }
-  const maskedHistory = retrievedEvidence.text
-    ? protectedContext.history.slice(0, -1)
-    : protectedContext.history;
-  const maskedEvidence = retrievedEvidence.text
-    ? protectedContext.history[protectedContext.history.length - 1].content
-    : null;
+  const maskedHistory = protectedContext.history;
 
   let replyText;
   try {
@@ -465,7 +481,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       text: replyText,
       model: RAIMEI_MODEL,
       persona,
-      references: retrievedEvidence.references,
+      references: safeReferences,
       clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
       privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
       fetcher: completionFetcher
@@ -474,12 +490,23 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: "ASSISTANT_SAVE_FAILED" } }, 503, cors);
   }
 
+  let responseReferences = safeReferences;
+  try {
+    if (Array.isArray(saved?.references)) {
+      responseReferences = await maskReferenceMetadata(saved.references, {
+        maskText: protectedContext.maskText
+      });
+    }
+  } catch {
+    return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
+  }
+
   return json({
     text: typeof saved?.text === "string" ? saved.text : replyText,
     persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
     model: RAIMEI_MODEL,
     cached: saved?.reused === true,
-    references: Array.isArray(saved?.references) ? saved.references : retrievedEvidence.references
+    references: responseReferences
   }, 200, cors);
 }
 

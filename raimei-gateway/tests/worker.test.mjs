@@ -164,10 +164,10 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
   const knowledgeDocument = {
     name: "projects/raimei-test/databases/(default)/documents/clubs/light-music-club/knowledge/k1",
     fields: {
-      title: { stringValue: "ミキサーのゲイン基礎" },
+      title: { stringValue: "田中先生のミキサー基礎" },
       details: { stringValue: "田中先生が説明したゲインは入力段の信号レベル調整。" },
       tags: { arrayValue: { values: [{ stringValue: "PA" }, { stringValue: "ゲイン" }] } },
-      source: { stringValue: "部内PA資料" },
+      source: { stringValue: "佐藤さんのPA資料 090-1234-5678" },
       certainty: { stringValue: "confirmed" },
       validity: { stringValue: "current" },
       createdByUid: { stringValue: "teacher-uid" }
@@ -193,7 +193,9 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
       generated = { history, persona, evidence };
       assert.doesNotMatch(evidence, /田中先生/u);
       assert.match(evidence, /【人物ID:[0-9]{29}】/u);
-      return "保存資料を確認したよ。";
+      const sourceOnlyToken = evidence.match(/【人物ID:\d{29}】/u)?.[0];
+      assert.ok(sourceOnlyToken);
+      return sourceOnlyToken + "の記録を確認したよ。";
     },
     saveReply: async (args) => {
       saved = args;
@@ -202,16 +204,21 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
   }));
   assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
   const body = await response.json();
-  assert.equal(body.text, "保存資料を確認したよ。");
+  assert.match(body.text, /【人物ID:\d{29}】の記録を確認したよ。/u);
+  assert.doesNotMatch(body.text, /田中先生|佐藤さん|090-1234-5678/u);
   assert.equal(generated.persona, "oto");
-  assert.match(generated.evidence, /source="部内PA資料"/u);
-  assert.doesNotMatch(generated.evidence, /田中先生/u);
+  assert.match(generated.evidence, /source="佐藤さんのPA資料 090-1234-5678"/u);
+  assert.doesNotMatch(generated.evidence, /田中先生|佐藤さん|090-1234-5678/u);
   assert.equal(capturedQuery.init.method, "POST");
   assert.equal(capturedQuery.init.headers.authorization, "Bearer mock-firebase-id-token");
   assert.equal(capturedQuery.body.structuredQuery.from[0].collectionId, "knowledge");
   assert.equal(capturedQuery.body.structuredQuery.where.fieldFilter.field.fieldPath, "searchTokens");
   assert.equal(saved.references[0].id, "k1");
-  assert.equal(body.references[0].title, "ミキサーのゲイン基礎");
+  assert.match(saved.references[0].title, /【人物ID:\d{29}】のミキサー基礎/u);
+  assert.match(saved.references[0].source, /【人物ID:\d{29}】のPA資料 【電話番号ID:\d{29}】/u);
+  assert.doesNotMatch(JSON.stringify(saved.references), /田中先生|佐藤さん|090-1234-5678/u);
+  assert.deepEqual(body.references, saved.references);
+  assert.doesNotMatch(JSON.stringify(body.references), /田中先生|佐藤さん|090-1234-5678/u);
 });
 
 test("persistent knowledge retrieval performs zero extra reads unless the club flag is explicitly true", async () => {
@@ -694,4 +701,47 @@ test("oversized latest history blocks inference and persistence", async () => {
   assert.equal((await response.json()).error.code, "MESSAGE_TOO_LONG");
   assert.equal(generated, false);
   assert.equal(saved, false);
+});
+
+
+test("legacy cached replies and references are privacy-filtered before an idempotent response", async () => {
+  const root = "projects/raimei-test/databases/(default)/documents/";
+  const cached = {
+    name: root + "users/uid-123/conversations/conversation-1/messages/assistant_message-1",
+    fields: {
+      role: { stringValue: "assistant" },
+      text: { stringValue: "田中先生の記録ではゲインは入力段で調整します。" },
+      replyToMessageId: { stringValue: "message-1" },
+      persona: { stringValue: "oto" },
+      references: {
+        arrayValue: {
+          values: [{
+            mapValue: {
+              fields: {
+                id: { stringValue: "knowledge-legacy" },
+                scope: { stringValue: "club" },
+                title: { stringValue: "田中先生のPA資料" },
+                source: { stringValue: "佐藤さん 090-1234-5678" },
+                certainty: { stringValue: "confirmed" },
+                validity: { stringValue: "current" }
+              }
+            }
+          }]
+        }
+      }
+    }
+  };
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    fetcher: async () => new Response(JSON.stringify(cached), { status: 200 })
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.doesNotMatch(body.text, /田中先生/u);
+  assert.match(body.text, /【人物ID:\d{29}】/u);
+  assert.doesNotMatch(JSON.stringify(body.references), /田中先生|佐藤さん|090-1234-5678/u);
+  assert.match(body.references[0].title, /【人物ID:\d{29}】/u);
+  assert.match(body.references[0].source, /【電話番号ID:\d{29}】/u);
 });
