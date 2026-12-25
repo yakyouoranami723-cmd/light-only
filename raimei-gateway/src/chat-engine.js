@@ -25,16 +25,32 @@ const OTO_RULES = [
   "電源設備、通電中の機材、内部修理など安全確認が必要な作業の実施手順は示さず、顧問や担当スタッフへの確認を優先します。"
 ].join("\n");
 
-const OTO_TERMS = [
-  /\bPA\b/i, /音響|ミキサー|卓|フェーダー|ゲイン|EQ|イコライザ/i,
+const OTO_SPECIFIC_TERMS = [
+  /ミキサー|卓|フェーダー|ゲイン|EQ|イコライザ/i,
   /コンプレッサ|リミッタ|ハウリング|フィードバック|ノイズ/i,
   /マイク|DI|スピーカー|モニター|XLR|TRS|キャノン|ケーブル/i,
-  /ローディ|照明|DMX|機材|音量|音割れ|出音|返し/i
+  /DMX|灯体|調光|パッチ|アドレス|ムービング/i,
+  /電源|通電|漏電|焦げ|発熱|異臭|異音|故障|破損/i
+];
+
+const LIGHT_OPERATIONAL_TERMS = [
+  /予定|日程|スケジュール|出欠|連絡文|案内文|申請|活動記録|出演順/i,
+  /担当.{0,8}(?:割|表|分担|決め|振り|一覧)|(?:割|表|分担|決め|振り|一覧).{0,8}担当/u,
+  /(?:機材|備品|消耗品).{0,10}(?:貸出|返却|在庫|リスト|一覧|管理|購入)|(?:貸出|返却|在庫|リスト|一覧|管理|購入).{0,10}(?:機材|備品|消耗品)/u
+];
+
+const OTO_TERMS = [
+  /\bPA\b/i,
+  /音響|照明|ローディ|音量|音割れ|出音|返し/i
 ];
 
 export function choosePersona(requestedPersona, conversationMode, latestUserText) {
   if (requestedPersona === "oto" || conversationMode === "oto") return "oto";
   const text = String(latestUserText || "");
+  if (OTO_SPECIFIC_TERMS.some((pattern) => pattern.test(text))) return "oto";
+  // A broad PA/lighting/equipment mention in an operational request should
+  // not steal scheduling, coordination or inventory work from Light.
+  if (LIGHT_OPERATIONAL_TERMS.some((pattern) => pattern.test(text))) return "light";
   return OTO_TERMS.some((pattern) => pattern.test(text)) ? "oto" : "light";
 }
 
