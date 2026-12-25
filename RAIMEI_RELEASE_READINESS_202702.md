@@ -122,3 +122,10 @@ Latest code-bearing PR HEAD verified: 24330295b330c36690d783bba86ab331465c5f7d.
 - Added a static regression for both bootstrap config cache entries and cache-version rotation. App workflow #1139 passed **171/171**, zero failures, with `npm run check` successful at commit `829c9198e4a2059f646af7012c542803bf89bbf1`.
 - This is an offline bootstrap/cache correction only. It does not make the app operational or clear any external configuration/approval gate.
 
+## 2026-12-25 — Gateway response-body timeout refinement
+
+- The Gateway's request-scoped HTTP timeout now covers full upstream response-body consumption, not just response headers. Client-disconnect cancellation remains connected until the body finishes.
+- The wrapper buffers at most 1,000,000 bytes per upstream response, strips stale transport length/encoding headers on the reconstructed JSON response, and fails closed on an oversized response.
+- Regression coverage includes timeout during a stalled response body and client disconnect during body consumption. Gateway workflow #676 passed **61/61**, zero failures, with `npm run check` successful at commit `a1888b044503ab98eb1652bfc813886fb7d4c6b6`.
+- This is a per-upstream-HTTP-request bound only. It does not establish a total Gateway request deadline or cancellation of Workers AI binding inference.
+
