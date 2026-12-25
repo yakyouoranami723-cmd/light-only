@@ -100,3 +100,24 @@ test("client explains that overlong history was not sent to the model", async ()
     }), { status: 413 })
   }), /20,000文字を超えるため/u);
 });
+
+test("client accepts only bounded, typed source references from the Gateway", async () => {
+  const result = await requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      text: "回答です。",
+      persona: "light",
+      references: [
+        { id: "k1", scope: "club", title: "PA基礎", source: "講習会", certainty: "confirmed", validity: "current" },
+        { id: "x", scope: "unknown", title: "不正な範囲" },
+        { id: "broken", scope: "club" }
+      ]
+    }), { status: 200 })
+  });
+  assert.equal(result.references.length, 1);
+  assert.equal(result.references[0].id, "k1");
+  assert.equal(result.references[0].scope, "club");
+});
