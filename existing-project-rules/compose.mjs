@@ -89,12 +89,18 @@ export function composeExistingProjectRules(baseRules, overlayRules) {
   for (const marker of [
     "rules_version",
     "service cloud.firestore",
-    "match /databases/{database}/documents",
-    "match /light_"
+    "match /databases/{database}/documents"
   ]) {
     if (overlayCode.includes(marker)) {
       throw new Error("OVERLAY_CONTAINS_FORBIDDEN_WRAPPER_OR_LEGACY_PATH:" + marker);
     }
+  }
+  // Prevent the additive overlay from shadowing existing legacy collections,
+  // while allowing the explicitly approved light_avatar_* storage namespace
+  // used by the existing Admin site.
+  const forbiddenLegacyPath = /match\\s+\\/light_(?:users|admins|memories|memory_files|images|bands|band_members|system|history|history_edits|photo_edits|public_settings|avatar_config_old|avatar_files_old)\\b/;
+  if (forbiddenLegacyPath.test(overlayCode)) {
+    throw new Error("OVERLAY_CONTAINS_FORBIDDEN_WRAPPER_OR_LEGACY_PATH:legacy-light-collection");
   }
   if (!overlayRules.includes("function raimeiSystemAdmin()") ||
       !overlayRules.includes("function raimeiLegacySystemAdmin()") ||
