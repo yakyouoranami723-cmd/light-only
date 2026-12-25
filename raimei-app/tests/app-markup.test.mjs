@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v27";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v28";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
