@@ -43,10 +43,7 @@ export function buildModelMessages(history, persona) {
       !["light", "oto"].includes(persona)) {
     throw new Error("INVALID_CHAT_CONTEXT");
   }
-  if (history.length > 12 ||
-      history.reduce((total, item) => total + (typeof item?.content === "string" ? item.content.length : 0), 0) > 40000) {
-    throw new Error("INVALID_CHAT_HISTORY");
-  }
+  if (history.length > 12) throw new Error("INVALID_CHAT_HISTORY");
   const roleRules = persona === "oto" ? OTO_RULES : LIGHT_RULES;
   const messages = [{
     role: "system",
