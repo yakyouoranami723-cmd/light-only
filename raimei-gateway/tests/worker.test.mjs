@@ -240,7 +240,7 @@ test("enabled club retrieval fails closed instead of silently answering without 
   }, dependencies({
     fetcher: async (url) => String(url).endsWith(":runQuery")
       ? new Response("unavailable", { status: 503 })
-      : new Response("not found", { status: 404),
+      : new Response("not found", { status: 404 }),
     generateReply: async () => { generated = true; return "unsupported"; }
   }));
   assert.equal(response.status, 503);
