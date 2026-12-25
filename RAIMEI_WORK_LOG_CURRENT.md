@@ -590,3 +590,15 @@ This entry supersedes earlier statements in this file that treated every enabled
 - AI Gateway workflow #676 (run ID `51757362730`) passed **61/61 tests**, 0 failures; `npm run check` passed at code commit `a1888b044503ab98eb1652bfc813886fb7d4c6b6`.
 - This bounds HTTP upstream fetch plus full body consumption, but is not a total end-to-end Worker deadline and does not cancel Workers AI binding inference. Keep the inference cancellation check as a separate release item.
 
+## 2026-12-25 — Latest all-green CI and Worker compatibility guard
+
+- Added a regression guard that prevents the Cloudflare Worker compatibility date from being moved before `2026-11-17` unless the `enable_request_signal` compatibility flag is explicitly enabled. This protects the Gateway's request-disconnect propagation from a future config-only regression.
+- Corrected the guard's regex test and verified the resulting latest branch CI.
+- Latest PR HEAD at verification: `58f81c769f250ab0046e8f1690b2bb204882709e`.
+- App PR workflow #1146: **171/171 passed**, 0 failures; `npm run check` passed.
+- AI Gateway PR workflow #682: **62/62 passed**, 0 failures; `npm run check` passed.
+- Firestore Rules PR workflow #802: **103/103 passed**, 0 failures.
+- All three workflows above ran against the same latest PR HEAD. Rules CI continues to use fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules file.
+- PR #4 remains Draft/open/unmerged; no production Firebase/Rules change or publication, Worker deployment, AI activation, Pages publication, pilot or merge occurred.
+- Progress estimates remain approximately **53% initial-cohort readiness / 70% code-level maturity**. All-green CI improves confidence in the currently implemented code but does not close external policy, private Rules, configuration, deployment or real iPhone acceptance gates.
+
