@@ -95,11 +95,11 @@ export async function maskReferenceMetadata(references, options = {}) {
       if (!scopes.has(reference.scope)) throw new Error("MASK_REFERENCE_SCOPE_INVALID");
       result.scope = reference.scope;
     }
-    if (typeof reference.certainty === "string") {
+    if (typeof reference.certainty === "string" && reference.certainty) {
       if (!certainties.has(reference.certainty)) throw new Error("MASK_REFERENCE_CERTAINTY_INVALID");
       result.certainty = reference.certainty;
     }
-    if (typeof reference.validity === "string") {
+    if (typeof reference.validity === "string" && reference.validity) {
       if (!validities.has(reference.validity)) throw new Error("MASK_REFERENCE_VALIDITY_INVALID");
       result.validity = reference.validity;
     }

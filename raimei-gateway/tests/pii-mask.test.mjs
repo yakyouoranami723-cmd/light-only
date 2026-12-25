@@ -130,8 +130,8 @@ test("cached reference metadata can be masked without exposing original values",
   scope:"club",
   title:"田中先生の資料",
   source:"連絡先 090-1234-5678",
-  certainty:"confirmed",
-  validity:"current"
+  certainty:"",
+  validity:""
  }],{secret:SECRET,scope:"u1:cached"});
  assert.doesNotMatch(JSON.stringify(references),/田中先生|090-1234-5678/u);
  assert.match(references[0].title,/【人物ID:\d{29}】/u);
