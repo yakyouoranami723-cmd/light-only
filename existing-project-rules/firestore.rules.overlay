@@ -535,8 +535,8 @@ function raimeiSignedIn() {
         allow read: if raimeiActiveClubMember(clubId) || raimeiClubManager(clubId);
         // Shared knowledge is append-only to preserve provenance and audit history.
         allow create: if raimeiClubManager(clubId)
-          && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'searchTokens', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'searchTokens', 'createdByUid', 'createdAt', 'updatedAt'])
           && request.resource.data.createdByUid == request.auth.uid
           && raimeiValidText(request.resource.data.title, 120)
           && raimeiValidText(request.resource.data.details, 4000)
@@ -544,6 +544,8 @@ function raimeiSignedIn() {
           && request.resource.data.source.size() > 0
           && request.resource.data.tags is list
           && request.resource.data.tags.size() <= 10
+          && request.resource.data.searchTokens is list
+          && request.resource.data.searchTokens.size() <= 96
           && request.resource.data.certainty in ['confirmed', 'historical', 'inferred', 'unverified']
           && request.resource.data.validity in ['current', 'historical', 'both'];
         allow update, delete: if false;
