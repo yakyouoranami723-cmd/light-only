@@ -185,8 +185,14 @@ function getStoredReferences(document) {
   }).filter((item) => item.id && item.title && ["club", "band", "personal"].includes(item.scope));
 }
 
-function inferTemporalIntent(text) {
-  return /(以前|過去|昔|昨年|去年|旧版|当時|前の設定|過去の記録|履歴)/u.test(String(text || ""))
+export function inferTemporalIntent(text) {
+  const value = String(text || "").normalize("NFKC");
+  // Comparison questions need both historical and current records. A
+  // historical-only filter would hide the current side of the comparison.
+  const comparesTimeframes =
+    /(?:現行|現在|今|新旧|変更前後).{0,24}(?:旧|過去|以前|昔|違い|比較)|(?:旧|過去|以前|昔).{0,24}(?:現行|現在|今|違い|比較)|旧版と現行版|現行版と旧版|新旧比較|変更前後/u.test(value);
+  if (comparesTimeframes) return "any";
+  return /(以前|過去|昔|昨年|去年|旧版|当時|前の設定|過去の記録|履歴)/u.test(value)
     ? "past"
     : "current";
 }
