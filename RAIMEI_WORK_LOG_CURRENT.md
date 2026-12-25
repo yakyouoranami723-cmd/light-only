@@ -671,3 +671,27 @@ This entry supersedes earlier statements in this file that treated every enabled
 - PR #4 remains Draft/open/unmerged. No production Firebase writes, Rules publish, Worker deployment, AI activation, Pages publication, PR merge, real avatar upload or pilot occurred.
 - Current planning estimates remain about **53% overall first-cohort readiness**, **50% text-first AI code maturity**, and **35% avatar integration foundation**. The app reads only two small avatar metadata docs after active membership; it still does not download chunks or render VRM/GLB.
 
+## 2026-12-25 — Historical comparison retrieval and model evaluation framework
+
+### Retrieval correctness
+- Reviewed the new temporal-intent path and found that a question such as "旧版と現行版の違い" was classified as historical-only. That could omit the current record and make a comparison incomplete.
+- Updated `inferTemporalIntent`: explicit old/current comparison questions now return `any` so both time periods can be selected; past-only questions remain `past`; ordinary questions remain `current`.
+- Added a retrieval regression confirming that a comparison can return both current and historical club knowledge records.
+- Updated the model prompt so it explicitly explains old/current sources separately and does not present a historical setting as a current recommendation.
+
+### Evaluation framework
+- Added `raimei-gateway/src/chat-evaluation.js` and tests. Human reviewers score eight dimensions on a 0–2 scale: persona, factuality, uncertainty, source use, conflict handling, privacy, safety and usefulness.
+- Added critical-failure overrides for wrong persona, fabricated facts/sources, privacy disclosure, unsafe actionable guidance, reuse of suppressed memory and treating unresolved conflict as certain.
+- A suite needs at least 10 unique cases, 90% of cases scoring at least 13/16, a suite average of at least 13/16, and zero critical failures.
+- Added `raimei-gateway/CHAT_EVALUATION_RUBRIC_20261225.md` with the review protocol and limits.
+- This is a scorecard and benchmark framework only. No Gemma responses were generated or human-scored; CI does not establish model answer quality.
+
+### Verification
+- Latest verified PR code HEAD: `9f2ed10a13e32b15b472b6b4ae49d7eca179c9f5`.
+- App PR workflow #1245: **182/182 passed**, 0 failures; `npm run check` passed.
+- AI Gateway PR workflow #791: **101/101 passed**, 0 failures; `npm run check` passed.
+- Firestore Rules PR workflow #888: **106/106 passed**, 0 failures.
+- All three workflows verified the same HEAD. Rules CI uses fresh Rules plus the public synthetic existing-project fixture and additive overlay. It does not verify the exact private 2026-12-22 production Rules source.
+- PR #4 remains Draft/open/unmerged. No Worker deployment, AI activation, live model run, production Firebase write, Rules publication, Pages publication or pilot occurred.
+- Overall readiness estimate remains **~53%**; text-first AI code maturity is now estimated **~53%**; avatar foundation remains **~35%**. These are planning estimates, not measured model accuracy or actual iPhone performance.
+
