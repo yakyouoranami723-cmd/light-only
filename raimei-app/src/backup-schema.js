@@ -7,6 +7,50 @@ export const BACKUP_MAX_MEMORIES = MEMORY_MAX_RECORDS;
 export const BACKUP_MAX_CONVERSATIONS = 50;
 export const BACKUP_MAX_MESSAGES_PER_CONVERSATION = 200;
 export const BACKUP_MAX_SUPPRESSIONS = 1000;
+export const BACKUP_MAX_SUPPRESSION_PAIR_GROUPS_PER_BATCH = 4;
+
+// Active suppression event+pointer writes are validated by cross-document Rules.
+// Keep each atomic batch well below Firestore's 20 document-access-call budget,
+// even without relying on Rules access-call caching.
+export function partitionSuppressionWriteGroups(groups, {
+  maxPairGroups = BACKUP_MAX_SUPPRESSION_PAIR_GROUPS_PER_BATCH,
+  maxWrites = 450
+} = {}) {
+  if (!Array.isArray(groups) || !Number.isInteger(maxPairGroups) || maxPairGroups < 1 ||
+      !Number.isInteger(maxWrites) || maxWrites < 1) {
+    throw new Error("参照抑制のバッチ分割設定が不正です。");
+  }
+  const batches = [];
+  let current = [];
+  let pairGroups = 0;
+  let writeCount = 0;
+  const flush = () => {
+    if (current.length) batches.push(current);
+    current = [];
+    pairGroups = 0;
+    writeCount = 0;
+  };
+  for (const group of groups) {
+    if (!group || !Array.isArray(group.writes) || group.writes.length < 1 ||
+        group.writes.length > 2 || typeof group.requiresPairCheck !== "boolean") {
+      throw new Error("参照抑制の書き込みグループが不正です。");
+    }
+    const nextPairGroups = pairGroups + (group.requiresPairCheck ? 1 : 0);
+    const nextWriteCount = writeCount + group.writes.length;
+    if (current.length && (nextPairGroups > maxPairGroups || nextWriteCount > maxWrites)) {
+      flush();
+    }
+    if ((group.requiresPairCheck ? 1 : 0) > maxPairGroups || group.writes.length > maxWrites) {
+      throw new Error("参照抑制の書き込みグループがバッチ上限を超えています。");
+    }
+    current.push(group);
+    pairGroups += group.requiresPairCheck ? 1 : 0;
+    writeCount += group.writes.length;
+  }
+  flush();
+  return batches;
+}
+
 
 export function personalMemorySignature(memory) {
   const version = memory?.schemaVersion ?? 1;
