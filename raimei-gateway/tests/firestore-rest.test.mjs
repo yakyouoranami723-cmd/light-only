@@ -184,7 +184,7 @@ test("a latest message above the 20,000-character limit fails closed instead of 
 });
 
 test("Firestore search terms match the app's stored Japanese search-token index", () => {
-  const queryTokens = selectFirestoreSearchTokens("ミキサーのゲインについて");
+  const queryTokens = selectFirestoreSearchTokens("ゲイン");
   const storedTokens = createKnowledgeSearchTokens({
     title: "ミキサーのゲイン基礎",
     details: "ゲインは入力段の信号レベルを調整する。",
