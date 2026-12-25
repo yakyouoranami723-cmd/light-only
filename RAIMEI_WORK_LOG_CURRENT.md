@@ -757,3 +757,28 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Commit `3bfaaad6e2bcfdb27e7f10222564ac3f1bfd4e3b`: simulated a disconnect during generation and verified post-inference re-check/save. Gateway #855: 109/109 passed; Rules #924: 106/106 passed.
 - Commit `d4bc794651b5c534add95cc78764b0aafc8dba32`: added a second test proving that a member revoked during inference still cannot save after client disconnect. Latest CI: App #1286 183/183, Gateway #857 110/110, Rules #925 106/106; all passed, zero failures. App/Gateway syntax checks passed.
 - Residual: no model-level timeout/cancellation; no guarantee across Worker runtime termination; simultaneous requests may still incur duplicate inference before the deterministic write conflict resolves.
+
+
+## 2026-12-25 — Retrieved source PII and reference metadata boundary
+
+### Issue found
+- A source record's title/source fields are free-form text. Although retrieved evidence was pseudonymized before model inference, the compact reference metadata was persisted and returned through a separate path.
+- The prior shared restore map could also restore a name/phone number that had appeared only in retrieved evidence, if the model repeated its token. In addition, legacy cached assistant replies/references could bypass the new source path on idempotent retry.
+
+### Code changes
+- Commit `49fd60c1534975b0175836f2431c75ab92404afb`: split user-authored conversation history from retrieved evidence for pseudonymization. Only tokens first seen in user-authored messages are eligible to be restored into an assistant reply. PII found only in retrieved evidence or prior assistant content remains pseudonymized.
+- Added `maskReferenceMetadata` to apply the same request-scoped pseudonymizer to compact reference fields (`id`, `title`, `source`, `bandId`) before persistence and response. Already-masked tokens remain intact so retries are idempotent.
+- Added masking of previously saved assistant text and references on deterministic cache/retry reads, including legacy records; preserved existing pseudonym placeholders rather than exposing or corrupting them.
+- Hardened metadata enum validation while tolerating empty optional legacy certainty/validity values.
+- Synthetic regression tests cover source-only names and phone numbers across evidence, model output, persisted references, API references and old cached responses.
+
+### Latest verification
+- Latest code-bearing HEAD: `68e943abaaa912d334da571da02f848d9df439a0`.
+- App workflow #1296: **183/183 passed**, zero failures; `npm run check` passed.
+- Gateway workflow #874: **115/115 passed**, zero failures; `npm run check` passed.
+- Firestore Rules workflow #935: **106/106 passed**, zero failures. This remains fresh Rules + public synthetic existing-project fixture/additive overlay coverage, not the exact private 2026-12-22 production Rules source.
+- All three workflows verified the same code-bearing HEAD. Links: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782929044 ; https://github.com/yakyouoranami-cmd/light-only/actions/runs/51782929056 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782928971
+- Pseudonymization remains pattern-based and incomplete, not full anonymization. Names without honorifics, nicknames and contextual identifiers may still be missed.
+- The exact private 2026-12-22 Firestore Rules export was not found after paginating the Library; older October/November files are not substitutes. The exact-source Emulator verification remains blocked.
+- Planning estimates: **~53% overall initial-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. The AI estimate increases slightly because the source/reference privacy path now has end-to-end synthetic regression coverage; it is not a measured model-quality score.
+- PR #4 remains Draft/open/unmerged. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, merge, live Gemma run, real avatar upload or pilot occurred.

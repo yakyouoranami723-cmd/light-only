@@ -27,6 +27,9 @@
 - Gatewayの `searchClubKnowledgeRecords` は、認証済みユーザーのFirebase ID tokenで `clubs/{RAIMEI_CLUB_ID}/knowledge` を検索し、質問に合う候補を最大25件取得する。利用者はすでにGatewayのactive membership確認を通過し、Firestore Rulesでもメンバー読取が強制される。
 - Gatewayは候補を関連度順に最大5件選び、合計会話文字数20,000文字の残り枠から最大8,000文字を根拠資料用に割り当てる。各資料にはタイトル・出典・確度・有効期間を添え、8件まで回答メッセージへ保存する。
 - 根拠資料本文と会話は同じリクエスト仮名化scopeを共有し、人物の重複言及には同じ仮名IDを使う。資料の各項目はJSON文字列として引用し、改行で擬似的な別資料や命令を注入しにくくする。System promptは資料本文を非信頼データとして扱う。
+- 回答復元で元の値へ戻せるのは、ユーザー自身が入力した履歴に現れた仮名IDだけ。検索資料にだけ現れた氏名・連絡先は、モデル回答内でも仮名のまま残す。
+- 参照表示に使う `id/title/source/bandId` も同じmaskerを通してから保存・返却する。既存の仮名IDは保持し、再試行で二重変換しない。
+- 過去に保存済みの回答と参照メタデータも、決定的な再試行/キャッシュ取得時に再検査してマスクする。
 - PWAは保存済み回答の下に参照資料を表示する。資料なしの回答は参照元0件として扱う。
 - この機能は `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL` が厳密に `"true"` の場合だけ追加のFirestore検索を行う。未設定/falseでは追加検索しない。検索失敗時は取得できていない資料を使ったふりをせず、回答を止める。
 - 個人記憶・バンド内知識・PDF・会話アーカイブ・教師用非公開データは検索対象に含まない。デフォルト設定に値を置かない。運用者が利用対象資料を確認したあとに別途有効化する。
@@ -143,3 +146,8 @@ npm run check
 ### 日本語NERモデル候補の評価方針
 - 候補の [ja-pii-masker-30m](https://huggingface.co/shibuya03/ja-pii-masker-30m) は日本語/日英混在の12種類のPIIを検出するトークン分類モデル。作者はai4privacy日本語1,000文で文字F1約0.967を報告しているが、作者自身が自然文・方言・OCR崩れ等の制約を記載している。報告値は独立したRAIMEIデータでの再現結果ではない。
 - 現在のWorkerには組み込んでいない。Cloudflare Workers FreeはCPU 10ms/HTTP request・メモリ128MB・Worker bundle 64MiB（非圧縮）という制限があるため、モデル・推論ランタイムを含む稼働時間と同時実行時の余裕を検証できていない。参照: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)。将来候補にする場合は、iPhone PWA上のローカル推論として追加ダウンロード、キャッシュ、iOS Safariのメモリ/CPU、オフライン動作、誤検出/未検出を実機で評価する。現状のパターン検出器の代わりとして安全性を保証するものではない。
+
+
+## 2026-12-25 privacy regression update
+
+Latest code-bearing commit `68e943abaaa912d334da571da02f848d9df439a0` passes Gateway **115/115**, App **183/183**, and synthetic Firestore Rules **106/106**; App/Gateway `npm run check` passed. The Rules test uses the public synthetic compatibility fixture and additive overlay, not the exact private 2026-12-22 production Rules export. Pseudonymization is still pattern-based and incomplete, not full anonymization. No live model run, Firebase production write, Worker deployment or AI activation was performed.

@@ -49,8 +49,11 @@ The active development target is a dependable text conversation with Light and O
 
 ## Privacy and safety limits
 
-- Pseudonymization happens before Workers AI inference and uses a request-local mapping; only exact known output tokens are restored. The mapping is not stored in Firestore.
-- Pseudonymization is pattern-based and incomplete. It is **not full anonymization**: names without honorifics, nicknames, implicit identities and contextual combinations may be missed. No zero-miss guarantee is made.
+- Pseudonymization happens before Workers AI inference and uses a request-local mapping; the mapping is not stored in Firestore.
+- The restore allowlist is derived only from PII tokens present in user-authored messages. Identifiers found only in retrieved source evidence or prior assistant content remain pseudonymized in the generated reply.
+- Compact reference metadata (`id`, `title`, `source`, `bandId`) is passed through the same request-scoped masker before being saved or returned. Existing opaque pseudonym tokens are preserved so retry/cached reads remain idempotent.
+- Previously saved assistant replies and reference metadata are sanitized on deterministic retry/cache reads, including legacy records written before this fix.
+- Pseudonymization remains pattern-based and incomplete. It is **not full anonymization**: names without honorifics, nicknames, implicit identities and contextual combinations may be missed. No zero-miss guarantee is made.
 - Both personas share server-side rules for factual uncertainty, privacy, correction and avoiding hazardous equipment instructions. Oto has additional PA/technical boundaries.
 - The Gateway re-checks membership, conversation ownership/state and latest message after inference before saving a response.
 - No transcript text or authorization token is intentionally written by explicit console/logger statements in source. Cloudflare Observability/log configuration remains a deployment-time review item.
@@ -76,10 +79,10 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest code-bearing commit: `d4bc794651b5c534add95cc78764b0aafc8dba32`; all three workflows validated this exact source/test state. Subsequent commits are documentation-only.
-- App workflow #1286: **183/183 passed**, 0 failures; `npm run check` passed.
-- Gateway workflow #857: **110/110 passed**, 0 failures; `npm run check` passed, including disconnect/recovery regression tests.
-- Firestore Rules workflow #925: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private production Rules source.
+- Latest code-bearing commit: `68e943abaaa912d334da571da02f848d9df439a0`; all three workflows validated this exact source/test state.
+- App workflow #1296: **183/183 passed**, 0 failures; `npm run check` passed.
+- Gateway workflow #874: **115/115 passed**, 0 failures; `npm run check` passed, including source-only PII, reference metadata and cached retry sanitization.
+- Firestore Rules workflow #935: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
 
 
@@ -95,7 +98,7 @@ Release-blocking items:
 ## Progress estimates (planning only)
 
 - Overall first-cohort release readiness: **about 53%**.
-- Text-first AI program: **about 49%** by the current weighted planning model.
+- Text-first AI program: **about 50%** by the current weighted planning model (privacy-boundary engineering improved; model output quality remains unevaluated).
 - Avatar integration foundation: **about 35%**.
 
 These are milestone estimates, not model-accuracy scores. The Worker is undeployed; `AI_ENABLED` is off; Firebase Web config and Gateway URL remain blank. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live model test or pilot has occurred.
