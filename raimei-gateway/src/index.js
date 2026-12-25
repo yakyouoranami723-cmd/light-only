@@ -494,8 +494,17 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: "ASSISTANT_SAVE_FAILED" } }, 503, cors);
   }
 
+  let responseText = replyText;
   let responseReferences = safeReferences;
   try {
+    // A create-only conflict can return an already-stored assistant message.
+    // Re-mask that value too: it may have been created by an older code path
+    // before the current output-redaction boundary was deployed.
+    if (typeof saved?.text === "string") {
+      responseText = protectedContext.restoreText(
+        await maskAssistantText(saved.text, protectedContext.maskText)
+      );
+    }
     if (Array.isArray(saved?.references)) {
       responseReferences = await maskReferenceMetadata(saved.references, {
         maskText: protectedContext.maskText
@@ -506,7 +515,7 @@ export async function handleRequest(request, env, dependencies = {}) {
   }
 
   return json({
-    text: typeof saved?.text === "string" ? saved.text : replyText,
+    text: responseText,
     persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
     model: RAIMEI_MODEL,
     cached: saved?.reused === true,

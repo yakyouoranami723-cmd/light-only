@@ -779,3 +779,32 @@ test("model-generated identifiers are masked before assistant save and response"
   assert.match(body.text, /【人物ID:\d{29}】/u);
   assert.match(body.text, /【電話番号ID:\d{29}】/u);
 });
+
+
+test("a create conflict cannot return an unsanitized legacy assistant response", async () => {
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    generateReply: async () => {
+      generated = true;
+      return "今回の回答は安全に生成されました。";
+    },
+    saveReply: async () => ({
+      messageId: "assistant_message-1",
+      text: "旧処理で保存された田中先生の連絡先は090-1234-5678です。",
+      persona: "oto",
+      references: [],
+      reused: true
+    })
+  }));
+
+  assert.equal(response.status, 200);
+  assert.equal(generated, true);
+  const body = await response.json();
+  assert.doesNotMatch(body.text, /田中先生|090-1234-5678/u);
+  assert.match(body.text, /【人物ID:\d{29}】/u);
+  assert.match(body.text, /【電話番号ID:\d{29}】/u);
+  assert.equal(body.cached, true);
+});
