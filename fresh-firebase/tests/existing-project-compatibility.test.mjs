@@ -559,12 +559,13 @@ test("enabled legacy administrators inherit new manager authority; disabled admi
   await assertSucceeds(setDoc(doc(enabled, "clubs/club-a/knowledge/legacy-admin-note"), {
     title: "Admin-authored", details: "Allowed by enabled legacy admin grant",
     tags: [], source: "Synthetic test", certainty: "confirmed", validity: "current",
+    searchTokens: ["admin", "authored", "legacy"],
     createdByUid: "legacy-admin-uid", createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
   await assertFails(getDocs(collection(disabled, "clubs/club-a/join_requests")));
   await assertFails(setDoc(doc(disabled, "clubs/club-a/knowledge/disabled-admin-note"), {
     title: "Denied", details: "Disabled admin", tags: [], source: "Synthetic test",
-    certainty: "confirmed", validity: "current", createdByUid: "disabled-admin-uid",
+    certainty: "confirmed", validity: "current", searchTokens: ["disabled", "admin"], createdByUid: "disabled-admin-uid",
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
