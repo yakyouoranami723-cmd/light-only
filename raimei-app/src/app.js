@@ -93,6 +93,8 @@ const appState = {
   pendingReplyConversationId: null,
   pendingReplyMessageId: null,
   pendingReplyPersona: "auto",
+  // Populated later by the Admin-managed persona-settings loader; empty means L/O fallback.
+  assistantPresentations: Object.create(null),
   localAiCapability: null,
   localVisionCapability: null,
   localAiLoading: false,
@@ -223,7 +225,7 @@ function renderMessages(messages) {
     const body = makeElement("p", "", message.text);
 
     if (isAssistant) {
-      const presentation = resolveAssistantPresentation(message.persona);
+      const presentation = resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null);
       const identity = makeElement("div", "assistant-identity");
       const avatarSlot = makeElement("span", "assistant-avatar-slot", presentation.fallbackMark);
       avatarSlot.dataset.persona = presentation.personaId;
