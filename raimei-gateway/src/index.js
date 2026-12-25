@@ -13,6 +13,61 @@ const JSON_HEADERS = {
   "cache-control": "no-store"
 };
 
+/**
+ * Give each upstream HTTP request its own abort scope. The caller's signal
+ * (the incoming Worker request) is propagated, and each fetch is bounded by
+ * a timeout. Workers AI binding inference is not a fetch and is not covered.
+ */
+export function createRequestScopedFetcher(fetchImpl = fetch, parentSignal = null, timeoutMs = 10000) {
+  if (typeof fetchImpl !== "function") throw new TypeError("FETCH_IMPL_REQUIRED");
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new RangeError("FETCH_TIMEOUT_MUST_BE_POSITIVE");
+  }
+
+  return async function requestScopedFetch(input, init = {}) {
+    const controller = new AbortController();
+    const inputSignal = typeof Request !== "undefined" && input instanceof Request
+      ? input.signal
+      : null;
+    const signals = [...new Set([parentSignal, init.signal, inputSignal].filter(Boolean))];
+    const listeners = [];
+
+    const abortFrom = (signal) => {
+      if (controller.signal.aborted) return;
+      const reason = signal.reason;
+      controller.abort(reason instanceof Error
+        ? reason
+        : new DOMException("The upstream request was aborted", "AbortError"));
+    };
+
+    for (const signal of signals) {
+      if (typeof signal.addEventListener !== "function") continue;
+      if (signal.aborted) {
+        abortFrom(signal);
+        break;
+      }
+      const listener = () => abortFrom(signal);
+      signal.addEventListener("abort", listener, { once: true });
+      listeners.push([signal, listener]);
+    }
+
+    const timeout = setTimeout(() => {
+      if (!controller.signal.aborted) {
+        controller.abort(new DOMException("The upstream request timed out", "TimeoutError"));
+      }
+    }, timeoutMs);
+
+    try {
+      return await fetchImpl(input, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+      for (const [signal, listener] of listeners) {
+        signal.removeEventListener("abort", listener);
+      }
+    }
+  };
+}
+
 function json(body, status, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -98,7 +153,7 @@ async function getPreviouslySavedReply({
 }
 
 export async function handleRequest(request, env, dependencies = {}) {
-  const fetcher = dependencies.fetcher || fetch;
+  const fetcher = dependencies.fetcher || createRequestScopedFetcher(fetch, request.signal);
   const verifyToken = dependencies.verifyToken || verifyFirebaseIdToken;
   const loadContext = dependencies.loadContext || loadAuthorizedChatContext;
   const generateReply = dependencies.generateReply || generateRaimeiReply;
