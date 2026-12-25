@@ -34,6 +34,18 @@ test("operational PA coordination routes to Light while technical fault analysis
     choosePersona("auto", "auto", "照明のDMXアドレスとチャンネルの違いを説明して。"),
     "oto"
   );
+  assert.equal(
+    choosePersona("auto", "auto", "DMX卓の担当表を作って。"),
+    "light"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "PAフェーダーの担当を割り振って。"),
+    "light"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "PAフェーダーの片方から音が出ない原因を整理して。"),
+    "oto"
+  );
 });
 
 test("explicit Oto mode overrides automatic routing", () => {
