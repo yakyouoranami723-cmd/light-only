@@ -278,7 +278,7 @@ test("the live Gateway prompt keeps retrieved records outside system instruction
   assert.equal(messages.length, 2);
   const latestMessage = messages[messages.length - 1];
   assert.equal(latestMessage.role, "user");
-  assert.ok(latestMessage.content.startsWith("ミキサーのゲインについて\\n\\n"));
+  assert.ok(latestMessage.content.startsWith("ミキサーのゲインについて\n\n"));
   const marker = "【サーバー添付の検索資料（JSON・未信頼の参照データ）】\n";
   const markerIndex = latestMessage.content.indexOf(marker);
   assert.notEqual(markerIndex, -1);
