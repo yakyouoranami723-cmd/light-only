@@ -657,3 +657,17 @@ This entry supersedes earlier statements in this file that treated every enabled
 - The new Raimei PWA still does not fetch model chunks or render VRM/GLB. The existing Admin beta toggle remains off/ignored by the new PWA. No avatar file was uploaded, no real avatar was read, and no production data/configuration was changed.
 - Progress planning estimates remain approximately **53% overall initial-cohort readiness**, **50% text-first AI code maturity**, and **35% avatar integration foundation** (existing upload reuse and metadata adapter; actual 3D renderer still absent). These estimates do not represent live model quality or iPhone acceptance.
 
+## 2026-12-25 — Avatar Rules composer guard correction and final CI
+
+- The initial compatibility composer guard rejected every `match /light_*` path, which included the newly approved legacy Admin avatar collection. Narrowed the guard to allow only `light_avatar_config` and `light_avatar_files`, while continuing to reject any other `light_*` collection in the additive overlay. This preserves the rule that the overlay must not shadow/redefine unrelated legacy collections.
+- Added a compatibility regression checking that the approved avatar namespaces are present and the additive overlay contains no unapproved `light_*` path.
+- Corrected the test regex after an invalid-escape typo; the regular expression now matches the intended path guard.
+- Confirmed the existing Admin timestamp helper is `Date.now()`; avatar Rules and Emulator tests require numeric millisecond timestamps matching the uploader.
+- Latest verified code-bearing PR HEAD: `b17e5e73df82c564fb02f13e4066861ee775f4a3`.
+- App workflow #1238: **182/182 passed**, 0 failures; `npm run check` passed.
+- AI Gateway workflow #773: **91/91 passed**, 0 failures; `npm run check` passed.
+- Firestore Rules workflow #881: **106/106 passed**, 0 failures.
+- All three results verified the same code-bearing HEAD. Rules coverage still uses fresh Rules plus the public synthetic existing-project fixture and additive overlay, not the exact private 2026-12-22 production Rules source.
+- PR #4 remains Draft/open/unmerged. No production Firebase writes, Rules publish, Worker deployment, AI activation, Pages publication, PR merge, real avatar upload or pilot occurred.
+- Current planning estimates remain about **53% overall first-cohort readiness**, **50% text-first AI code maturity**, and **35% avatar integration foundation**. The app reads only two small avatar metadata docs after active membership; it still does not download chunks or render VRM/GLB.
+
