@@ -219,3 +219,13 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - Pseudonymization is pattern-based, not full anonymization. Names without honorifics, nicknames, indirect identifiers and contextual combinations can be missed. No live Gemma output has been evaluated.
 - Planning estimates remain **53% overall initial-cohort readiness**, **50% text-first AI program**, **35% avatar integration foundation**. These are milestone estimates, not AI accuracy or deployment readiness.
 - PR #4 remains Draft/open/unmerged. Worker undeployed, `AI_ENABLED` off, Firebase Web config/Gateway URL blank, shared knowledge retrieval off. No production write, Rules publication, Worker/Pages deployment, merge, live model test or pilot.
+
+
+## 2026-12-25 — Prompt-boundary integration test verified
+
+- Runtime/code-bearing prompt change: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; latest Gateway integration-test HEAD: `fa8f4819533f69f0fb85754dc4455587fb9a7477`; documentation-only branch HEAD at the update: `c5108336aca40e34b2467f2b60b6db2cb9d580ad`.
+- The added mocked end-to-end regression runs the actual Gateway handler and prompt builder with synthetic Firestore knowledge and a mocked Workers AI Binding. It proves retrieved text and injection-like strings are not inserted into the system-role content and remain in a versioned JSON envelope on the latest user message.
+- Exact common CI snapshot on `fa8f4819533f69f0fb85754dc4455587fb9a7477`: App #1313 **183/183**, Gateway #906 **120/120**, Firestore Rules #952 **106/106**; zero failures. App/Gateway syntax checks passed.
+- This confirms prompt-message construction, not live model obedience or answer quality. No Gemma output has been scored.
+- The Rules tests still use a public synthetic existing-project fixture and additive overlay. Exact private 2026-12-22 Rules source validation remains blocked.
+- Planning estimates remain **53% overall readiness**, **50% text-first AI**, **35% avatar integration foundation**. Live Firebase/Worker, school approval, deployment, AI enablement and iPhone acceptance remain release gates.

@@ -832,3 +832,17 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Gateway workflow #905: **120/120 passed**, zero failures; `npm run check` passed. Run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51786192515
 - The last full three-workflow baseline on code/test HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e` remains App #1306 **183/183**, Gateway #892 **119/119**, Rules #945 **106/106**. Only the Gateway test file and documentation changed after that baseline; no App runtime or Rules source change was made.
 - This remains a mocked prompt-boundary test, not a live Gemma output evaluation. JSON separation lowers the privilege of retrieved content but does not guarantee immunity to prompt injection or model non-compliance.
+
+
+## 2026-12-25 — Final verified prompt-boundary integration snapshot
+
+- Runtime/code-bearing prompt commit remains `2b6c05647bcfc55372cff628f019cc94378dc2d5`; latest Gateway integration-test HEAD is `fa8f4819533f69f0fb85754dc4455587fb9a7477`. Current branch HEAD `c5108336aca40e34b2467f2b60b6db2cb9d580ad` contains documentation-only changes after the verified test HEAD.
+- Added/validated a mocked end-to-end path: synthetic Firestore knowledge retrieval → request-scoped PII pseudonymization → actual `handleRequest` → production `generateRaimeiReply` prompt builder → mocked Workers AI Binding call.
+- The test asserts retrieved title/body/injection-like text is absent from the system-role message and is contained inside the versioned JSON envelope attached to the latest user message. Raw teacher-name/contact fixtures are pseudonymized before the model-call boundary.
+- All three workflows validate the exact same test HEAD `fa8f4819533f69f0fb85754dc4455587fb9a7477`:
+  - App #1313: **183/183 passed**, zero failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198249
+  - Gateway #906: **120/120 passed**, zero failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198079
+  - Firestore Rules #952: **106/106 passed**, zero failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198074
+- Rules coverage is fresh Rules plus public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- This is a mocked prompt-construction regression test, not a live Gemma output or prompt-obedience test. JSON separation lowers the privilege of stored source content but does not guarantee immunity to prompt injection.
+- Planning estimates remain **53% overall first-cohort readiness**, **50% text-first AI program**, **35% avatar integration foundation**. No live Firebase/Worker/Gemma, deployment, production write, Rules publication, merge, Pages release, or iPhone acceptance occurred.

@@ -81,17 +81,18 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest runtime/code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
-- Latest Gateway integration-test HEAD: `fa8f4819533f69f0fb85754dc4455587fb9a7477` (test-only additions/corrections; runtime source unchanged after the full three-workflow verification below).
-- App workflow #1306: **183/183 passed**, 0 failures; `npm run check` passed on source/test HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`. [App CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146250)
-- Gateway workflow #905: **120/120 passed**, 0 failures; `npm run check` passed on latest test HEAD `fa8f4819533f69f0fb85754dc4455587fb9a7477`. This includes a mocked end-to-end retrieval path through the real prompt builder, verifying retrieved text is outside the system role and JSON-attached to the latest user turn. [Gateway CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51786192515)
-- Firestore Rules workflow #945: **106/106 passed**, 0 failures on source/test HEAD `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`. [Rules CI](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51785146164)
-- App/Rules files were unchanged after `2db9b5f56c85a118e5652a7e18ed8c3fb6ff8a9e`; subsequent commits added Gateway test coverage and documentation only. Rules coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
-- These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
-
+- Latest runtime/code-bearing prompt commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes the saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
+- Latest Gateway integration-test HEAD: `fa8f4819533f69f0fb85754dc4455587fb9a7477`. It adds a mocked end-to-end test that executes the actual Gateway handler and prompt builder with a mocked Workers AI binding; no real model inference occurs.
+- Current documentation-only branch HEAD at this update: `c5108336aca40e34b2467f2b60b6db2cb9d580ad`.
+- App workflow #1313: **183/183 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198249)
+- Gateway workflow #906: **120/120 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198079)
+- Firestore Rules workflow #952: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51786198074)
+- All three runs validated the same exact test HEAD `fa8f4819533f69f0fb85754dc4455587fb9a7477`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
+- The new prompt-boundary test checks that retrieved text is absent from system-role content and appears only in a JSON envelope attached to the latest user message. This checks message construction and PII handling; it does not prove that a live Gemma model always obeys the untrusted-data rule.
+- These are automated source/synthetic/Rules-Emulator checks only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma answer quality or iPhone acceptance.
 
 Release-blocking items:
-1. Recover and validate the exact private 2026-12-22 Firestore Rules source against the additive overlay in the Firestore Emulator. Do not substitute old November Rules or synthetic public fixture.
+1. Recover and validate the exact private 2026-12-22 Firestore Rules source against the additive overlay in the Firestore Emulator. Do not substitute old November Rules or the synthetic public fixture.
 2. Confirm actual Firebase project, auth/member paths, deployed schema and Rules compatibility before connection or write.
 3. Review App Check, minimum-privilege service-account IAM, Cloudflare secrets, rate limiter, quotas, inference timeout/cancellation, provider terms and Observability settings.
 4. Complete school/minor-user privacy review, data-use notice/consent, authorized operators, retention and incident/disable procedure.
@@ -102,7 +103,7 @@ Release-blocking items:
 ## Progress estimates (planning only)
 
 - Overall first-cohort release readiness: **about 53%**.
-- Text-first AI program: **about 50%** by the current weighted planning model (privacy-boundary engineering improved; model output quality remains unevaluated).
+- Text-first AI program: **about 50%** by the current weighted planning model. Prompt-boundary and response-path PII tests improve code safety; model output quality remains unevaluated.
 - Avatar integration foundation: **about 35%**.
 
 These are milestone estimates, not model-accuracy scores. The Worker is undeployed; `AI_ENABLED` is off; Firebase Web config and Gateway URL remain blank. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live model test or pilot has occurred.
