@@ -222,17 +222,22 @@ service cloud.firestore {
           && request.resource.data.status == 'restored'
           && request.resource.data.restoredAt == request.time
           && request.resource.data.updatedAt == request.time
-          && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.ownerUid == uid
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.targetMemoryId == resource.data.targetMemoryId
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.status == 'restored'
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.activeSuppressionId == null
           && (
-            !exists(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
-            || (
-              get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.status == 'active'
+            // Legacy active events can be restored without a pointer if no pointer exists.
+            (!exists(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
+              && !existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)))
+            ||
+            // If a pointer exists, restore the event and pointer in the same atomic write.
+            (exists(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
+              && get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.ownerUid == uid
+              && get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.targetMemoryId == resource.data.targetMemoryId
+              && get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.status == 'active'
               && get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.activeSuppressionId == suppressionId
-            )
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.ownerUid == uid
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.targetMemoryId == resource.data.targetMemoryId
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.status == 'restored'
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.activeSuppressionId == null)
           );
         allow delete: if false;
       }
@@ -258,9 +263,7 @@ service cloud.firestore {
               && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
               && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
               && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1)
-            ||
-            (request.resource.data.status == 'restored'
-              && request.resource.data.activeSuppressionId == null)
+
           );
         allow update: if self(uid)
           && resource.data.ownerUid == uid
