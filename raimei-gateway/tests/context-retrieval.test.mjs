@@ -260,7 +260,7 @@ test("evidence formatting carries source labels and refuses to cut a record in h
   assert.equal(formatted.omittedCount, 0);
   assert.match(formatted.text, /scope="club"/);
   assert.match(formatted.text, /source="部内PA基礎ノート"/);
-  assert.match(formatted.text, /certainty=confirmed/);
+  assert.match(formatted.text, /certainty="confirmed"/);
   assert.equal(formatted.references[0].id, club.id);
 
   const tooSmall = formatRetrievedEvidence(results, { maxCharacters: 10 });
