@@ -169,3 +169,12 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - Rules CI does not verify the exact private 2026-12-22 production Rules source. No Rules publication, Firebase production write, Worker deployment, Pages publication, PR merge or pilot occurred.
 - Planning estimates: overall first-cohort readiness ~53%; text-first AI source/code maturity ~50%; avatar integration foundation ~35%. No percentage increase for CI passing alone.
 
+## 2026-12-25 — Final avatar metadata integration CI snapshot
+
+- Latest verified code-bearing PR HEAD: `b17e5e73df82c564fb02f13e4066861ee775f4a3`.
+- App #1238 **182/182**, Gateway #773 **91/91**, Firestore Rules #881 **106/106**; all zero failures. App and Gateway `npm run check` passed.
+- The additive Rules composer guard now permits only the approved `light_avatar_config` and `light_avatar_files` namespace while continuing to reject unrelated legacy `light_*` collections.
+- Existing Admin avatar upload metadata is readable by active club members; write/update/delete remains System Admin only. The new app loads metadata only, not binary chunks; no VRM/GLB renderer is included yet.
+- Rules tests use the public synthetic existing-project fixture/overlay and fresh Rules, not the exact private 2026-12-22 production Rules source.
+- No live data write, production Rules publish, Worker deployment, AI activation, Pages publication, merge or pilot occurred. Planning estimates remain ~53% overall readiness, ~50% AI chat code maturity, ~35% avatar integration foundation.
+
