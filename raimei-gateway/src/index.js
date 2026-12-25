@@ -2,11 +2,13 @@ import { readBearerToken, verifyFirebaseIdToken } from "./auth.js";
 import {
   getStringField,
   getUserScopedDocument,
-  loadAuthorizedChatContext
+  loadAuthorizedChatContext,
+  searchClubKnowledgeRecords
 } from "./firestore-rest.js";
 import { choosePersona, generateRaimeiReply, RAIMEI_MODEL } from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
 import { maskConversationHistory } from "./pii-mask.js";
+import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -169,6 +171,26 @@ function publicErrorCode(error) {
   }
 }
 
+function getStoredReferences(document) {
+  const values = document?.fields?.references?.arrayValue?.values;
+  if (!Array.isArray(values)) return [];
+  return values.slice(0, 8).map((item) => {
+    const fields = item?.mapValue?.fields || {};
+    const result = {};
+    for (const key of ["id", "scope", "title", "source", "certainty", "validity", "bandId"]) {
+      const value = fields[key]?.stringValue;
+      if (typeof value === "string") result[key] = value;
+    }
+    return result;
+  }).filter((item) => item.id && item.title && ["club", "band", "personal"].includes(item.scope));
+}
+
+function inferTemporalIntent(text) {
+  return /(以前|過去|昔|昨年|去年|旧版|当時|前の設定|過去の記録|履歴)/u.test(String(text || ""))
+    ? "past"
+    : "current";
+}
+
 async function getPreviouslySavedReply({
   projectId,
   uid,
@@ -196,7 +218,8 @@ async function getPreviouslySavedReply({
   const storedPersona = getStringField(document, "persona");
   return {
     text,
-    persona: ["light", "oto"].includes(storedPersona) ? storedPersona : "light"
+    persona: ["light", "oto"].includes(storedPersona) ? storedPersona : "light",
+    references: getStoredReferences(document)
   };
 }
 
@@ -312,7 +335,8 @@ export async function handleRequest(request, env, dependencies = {}) {
         text: previousReply.text,
         persona: previousReply.persona,
         model: RAIMEI_MODEL,
-        cached: true
+        cached: true,
+        references: previousReply.references
       }, 200, cors);
     }
   } catch {
@@ -336,19 +360,62 @@ export async function handleRequest(request, env, dependencies = {}) {
     latestText
   );
 
+  // Persistent knowledge is read only when this independent server flag is
+  // explicitly enabled. Personal and band scopes are never requested here.
+  let retrievedEvidence = { text: "", references: [], includedCount: 0, omittedCount: 0 };
+  if (env.RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL === "true") {
+    try {
+      const records = await searchClubKnowledgeRecords({
+        projectId: env.FIREBASE_PROJECT_ID,
+        clubId: env.RAIMEI_CLUB_ID,
+        idToken,
+        queryText: latestText,
+        fetcher,
+        maxResults: 25
+      });
+      const selected = selectContextRecords({
+        query: latestText,
+        records,
+        policy: { enabledScopes: ["club"] },
+        viewerIsActiveClubMember: true,
+        temporalIntent: inferTemporalIntent(latestText),
+        topK: 5,
+        includeUncertain: false
+      });
+      const conversationCharacters = context.history.reduce((total, item) => total + item.content.length, 0);
+      const remainingEvidenceCharacters = Math.max(0, Math.min(8000, 20000 - conversationCharacters));
+      retrievedEvidence = formatRetrievedEvidence(selected, {
+        maxCharacters: remainingEvidenceCharacters
+      });
+    } catch {
+      return json({ error: { code: "CONTEXT_RETRIEVAL_UNAVAILABLE" } }, 503, cors);
+    }
+  }
+
+  // Pseudonymize the transcript and retrieved source text in one request scope
+  // so matching people receive the same token in both places.
+  const maskingInput = retrievedEvidence.text
+    ? [...context.history, { role: "user", content: retrievedEvidence.text }]
+    : context.history;
   let protectedContext;
   try {
-    protectedContext = await maskConversationHistory(context.history, {
+    protectedContext = await maskConversationHistory(maskingInput, {
       secret: env.PSEUDONYMIZATION_HMAC_SECRET,
-      scope: identity.uid + "\u0000" + context.conversationId
+      scope: identity.uid + "\\u0000" + context.conversationId
     });
   } catch {
     return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
   }
+  const maskedHistory = retrievedEvidence.text
+    ? protectedContext.history.slice(0, -1)
+    : protectedContext.history;
+  const maskedEvidence = retrievedEvidence.text
+    ? protectedContext.history[protectedContext.history.length - 1].content
+    : null;
 
   let replyText;
   try {
-    const maskedReply = await generateReply(env.AI, protectedContext.history, persona);
+    const maskedReply = await generateReply(env.AI, maskedHistory, persona, maskedEvidence);
     replyText = protectedContext.restoreText(maskedReply);
   } catch {
     return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
@@ -384,6 +451,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       text: replyText,
       model: RAIMEI_MODEL,
       persona,
+      references: retrievedEvidence.references,
       clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
       privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
       fetcher
@@ -396,7 +464,8 @@ export async function handleRequest(request, env, dependencies = {}) {
     text: typeof saved?.text === "string" ? saved.text : replyText,
     persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
     model: RAIMEI_MODEL,
-    cached: saved?.reused === true
+    cached: saved?.reused === true,
+    references: Array.isArray(saved?.references) ? saved.references : retrievedEvidence.references
   }, 200, cors);
 }
 
