@@ -8,23 +8,6 @@ export function isSafeFirestoreDocumentId(value) {
     !/[\/\u0000-\u001f\u007f]/.test(value);
 }
 
-export function assertUniqueActiveSuppressionTargets(suppressions, targetField = "targetMemoryId") {
-  if (!Array.isArray(suppressions)) throw new Error("参照抑制の一覧が不正です。");
-  const activeTargets = new Set();
-  for (const suppression of suppressions) {
-    if (!suppression || suppression.status !== "active") continue;
-    const targetId = suppression[targetField];
-    if (!isSafeFirestoreDocumentId(targetId)) {
-      throw new Error("有効な参照抑制の対象IDが不正です。");
-    }
-    if (activeTargets.has(targetId)) {
-      throw new Error("同じ記憶に有効な参照抑制が複数あります。誤った記憶状態を復元しないため、操作を停止しました。");
-    }
-    activeTargets.add(targetId);
-  }
-  return true;
-}
-
 export function assertSuppressionIdentityPreserved({
   sourceMemoryId, destinationMemoryId, activeSuppressionIds = new Set(),
   suppressionTargetIds = activeSuppressionIds
