@@ -1,5 +1,5 @@
 # Raimei Chat Evaluation Rubric
-Version: 1.2
+Version: 1.3
 Updated: 2026-12-25
 
 ## Purpose and limits
@@ -83,7 +83,7 @@ The Gateway now includes a report validator/scorer and a small CLI. Generate the
 npm run evaluate:chat -- --template > chat-evaluation-run.json
 ```
 
-Fill the metadata and all case records before scoring. Required metadata fields are:
+Fill the metadata and all case records before scoring. Each case entry already embeds its exact Japanese prompt, requested persona (`auto` or `oto`), expected persona (`light` or `oto`), and `mustPreserve` review criteria. Leave those fixture fields unchanged; edit only the response, eight scores, critical-failure labels and rationale. Required metadata fields are:
 
 - `runId`: unique lowercase run identifier.
 - `executedAt`: canonical UTC ISO 8601 timestamp, for example `2026-12-25T12:00:00.000Z`.
