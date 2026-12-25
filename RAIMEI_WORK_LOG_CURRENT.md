@@ -581,3 +581,12 @@ This entry supersedes earlier statements in this file that treated every enabled
 - This patch only changes the PWA shell cache and its test. It does not populate Firebase or Gateway configuration, enable App Check enforcement, perform Firebase writes, deploy or publish the app.
 - App Check Console enforcement state, Web App registration and public reCAPTCHA Enterprise site-key setup remain release gates. Keep all public config values blank until those checks are completed.
 
+## 2026-12-25 — Gateway timeout extended through full response bodies
+
+- A second review found that the request-scoped 10-second timer initially stopped when upstream response headers arrived, before the JSON body had necessarily finished downloading. This was narrower than the intended upstream-request bound.
+- Updated `createRequestScopedFetcher` to keep the caller disconnect listener and timeout active while consuming the entire upstream response body. The helper reconstructs the buffered JSON Response after stripping stale content-encoding/content-length headers.
+- Added a conservative 1,000,000-byte upstream response-body ceiling; oversized responses are cancelled and rejected rather than buffered without limit.
+- Added Gateway tests for a stalled response body timing out and for an incoming client disconnect while the upstream response body is being read. Existing pre-header disconnect and timeout tests remain.
+- AI Gateway workflow #676 (run ID `51757362730`) passed **61/61 tests**, 0 failures; `npm run check` passed at code commit `a1888b044503ab98eb1652bfc813886fb7d4c6b6`.
+- This bounds HTTP upstream fetch plus full body consumption, but is not a total end-to-end Worker deadline and does not cancel Workers AI binding inference. Keep the inference cancellation check as a separate release item.
+
