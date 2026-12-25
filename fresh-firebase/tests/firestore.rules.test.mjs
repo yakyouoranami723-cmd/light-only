@@ -290,6 +290,19 @@ test('memory suppression state atomically permits one active event per memory', 
   const other = env.authenticatedContext('other-user-uid-0001').firestore();
   const event1 = doc(owner, 'users/member-uid-0001/memory_suppressions/event-1');
   const state = doc(owner, 'users/member-uid-0001/memory_suppression_state/m1');
+
+  // Neither side of an active suppression pair may be created independently.
+  await assertFails(setDoc(event1, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(state, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1',
+    activeSuppressionId: 'event-1', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+
   const create = writeBatch(owner);
   create.set(event1, {
     ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
@@ -304,6 +317,14 @@ test('memory suppression state atomically permits one active event per memory', 
   await assertSucceeds(create.commit());
   await assertSucceeds(getDoc(state));
   await assertFails(getDoc(doc(other, 'users/member-uid-0001/memory_suppression_state/m1')));
+
+  // Restore must also update both sides atomically.
+  await assertFails(updateDoc(event1, {
+    status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(state, {
+    status: 'restored', activeSuppressionId: null, updatedAt: serverTimestamp()
+  }));
 
   const restore = writeBatch(owner);
   restore.update(event1, {
@@ -345,6 +366,27 @@ test('memory suppression state atomically permits one active event per memory', 
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
   await assertFails(deleteDoc(state));
+  await assertFails(setDoc(doc(owner, 'users/member-uid-0001/memory_suppression_state/standalone-restored'), {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'standalone-restored',
+    activeSuppressionId: null, status: 'restored', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
+test('legacy active suppression without a state pointer can be restored without creating one', async () => {
+  const uid = 'legacy-suppression-owner';
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users/' + uid + '/memory_suppressions/legacy-event'), {
+      ownerUid: uid, targetMemoryId: 'legacy-memory', targetSchemaVersion: 1,
+      reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+  const owner = env.authenticatedContext(uid).firestore();
+  await assertSucceeds(updateDoc(doc(owner, 'users/' + uid + '/memory_suppressions/legacy-event'), {
+    status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(getDoc(doc(owner, 'users/' + uid + '/memory_suppression_state/legacy-memory')));
 });
 
 test('memory suppression rejects extra personal content and preserves orphaned tombstones', async () => {
