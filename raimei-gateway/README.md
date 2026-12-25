@@ -7,11 +7,24 @@
 - 会話履歴は本人のFirestore conversation subcollectionから最大12件/合計最大20,000文字を取得。クライアントがsystem promptや過去ログを任意に差し替える設計ではない。
 - 使用モデルはサーバー固定の `@cf/google/gemma-4-26b-a4b-it`。クライアントからモデルIDを指定できない。
 - Light/Otoのsystem promptはサーバー側で組み立てる。PA/音響/機材関連の語で自動ルーティングし、Oto固定も許可する。
-- `store: false`、非ストリーミング、最大600 completion tokensで初期実装。
-- 返信IDを入力メッセージIDから決定し、リトライ時に二重返信/二重推論を抑止。
+- 非ストリーミング、最大600 completion tokensで初期実装。Cloudflareのデータ保持方針は`store:false`のような未確認の入力オプションでは制御せず、公式のWorkers AIデータ利用条件とデプロイ時の機能選択を基準にする。
+- 返信IDを入力メッセージIDから決定し、再試行で最新メッセージが同じ入力に対する保存済みassistant返信である場合は、その返信を返して二重返信/二重推論を抑止する。別入力への返信や古い入力は受け付けない。
 - Assistant返信は、クライアントに書き込み権限を与えず、Workerのサービスアカウント資格情報からFirestoreへ作成する。
 - membership/会話状態を推論前後で検証し、無効化やアーカイブ後に返信を保存しない。ログアウト/別アカウント切替時にはクライアント側の未送信返信状態も破棄する。
-- 入力本文やモデル出力をWorker内でログに出さない。
+- 入力本文やモデル出力をWorker内でログに出さない。コード内にconsole/loggerによる本文ログは置かないが、Cloudflare側のObservability/ログ設定は本番有効化前に別途確認する。
+
+## Workers AIのデータ保持・ログ境界（2026-12-25確認）
+
+- 現在のモデル `@cf/google/gemma-4-26b-a4b-it` はCloudflareのモデルページでコンテキスト窓256,000 tokens、Zero Data Retention対応と記載されている。アプリ側ではモデル窓を使い切らず、最新12件・原文合計20,000文字の上限を維持する。
+- CloudflareのWorkers AIデータ利用説明では、stateful機能を使わない標準推論のCustomer Content（入力/出力）は、応答を提供するために必要な処理期間を超えて保持せず、Workers AIのモデル学習にも使わないとしている。法的義務等の例外と運用メタデータの保持は別に存在する。
+- Cloudflareは運用メタデータとしてアカウント/モデル識別子、時刻、入出力サイズ、token/neuron量、レイテンシ、リクエスト元、正規化された状態/エラーコード等を保持する場合がある。これはCustomer Contentとは別であり、「何も記録されない」という意味ではない。
+- Customer Contentが保存される例には、R2/KV/Durable Objects/Vectorize等のストレージ利用、AI Gatewayのログ/キャッシュ、アプリケーションログ、非同期/バッチ等のstateful機能が含まれる。現行Gateway経路はWorkers AI bindingを直接利用し、AI Gatewayを通さず、コードから本文をログ出力しない。Cloudflare DashboardのObservability/ログ設定は有効化前に管理者が確認する。
+- 会話原文とassistant返信は、アプリの機能としてFirebase/Firestoreへ保存される。これはWorkers AI側のZDRとは別の保存であり、学校/未成年者向けの同意・保持期間・削除運用の審査対象である。
+- この説明はWorkers AI標準推論の境界に限る。Cloudflare全体、Firebase保存、アプリのログ、法的例外を含むシステム全体が「ゼロ保存」になるとは扱わない。
+
+公式資料：
+- Workers AI data usage: https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- Gemma 4 26B A4B model: https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
 
 ## Cloudflare Workerのバインディング
 `wrangler.toml` は Workers AI binding `AI` を定義する。次の環境変数/SecretをCloudflare DashboardのWorker設定で設定する。
@@ -55,6 +68,15 @@ namespace_id = "管理者が決めた一意の整数"
 
 この通常のrate limitは地域ごとの概算制限なので、日次Neurons予算や厳格な費用上限を代替しない。
 
+
+## 2026-12-25 gateway verification
+- Latest code-bearing PR HEAD: 24330295b330c36690d783bba86ab331465c5f7d.
+- Gateway PR CI #656: 57/57 pass, 0 fail; npm run check passed.
+- App PR CI #1123: 170/170 pass, 0 fail; npm run check passed.
+- Firestore Rules PR CI #777: 103/103 pass, 0 fail. Rules run uses fresh Rules + public synthetic compatibility fixture/overlay, not the exact private production Rules source.
+- Gateway tests cover deterministic retry after a saved assistant document, rejection of mismatched/stale replies, PII masking before inference, and full preservation of a 13k+ message whose final field contains a PII pseudonym.
+- These are mocked/source-level tests. They do not run real Workers AI inference, Firebase production reads/writes, a deployed Worker, or iPhone acceptance tests.
+
 ## ローカル検証
 Node.js 24以降:
 ```bash
@@ -79,8 +101,8 @@ npm run check
 - AIは無効状態でデプロイする。学校承認・プライバシー審査・不正利用制御・実機受入後に、管理者が明示的に有効化する。
 
 ### 会話履歴の境界と送信上限
-- Gatewayのモデル文脈は最大12件・合計20,000文字。メッセージ本文を文字数で途中切断すると `氏名:` や `住所:` 等のラベルだけが消えて検出漏れを起こすため、メッセージ単位で選択し、古いメッセージは全体を省略する。
-- 最新メッセージが20,000文字を超える場合は途中を切らず、HTTP 413 / `MESSAGE_TOO_LONG` で推論を停止する。仮名化側も履歴全体20,000文字の上限を再確認する。
+- Gatewayのモデル文脈は最大12件・原文合計20,000文字。メッセージ本文を文字数で途中切断すると `氏名:` や `住所:` 等のラベルだけが消えて検出漏れを起こすため、メッセージ単位で選択し、古いメッセージは全体を省略する。仮名化後もモデル入力段階ではメッセージを途中切断せず、そのまま渡す。
+- 最新メッセージが20,000文字を超える場合は途中を切らず、HTTP 413 / `MESSAGE_TOO_LONG` で推論を停止する。仮名化側も履歴全体20,000文字の原文上限を再確認する。モデル入力側のメッセージ上限は12件であり、仮名化後の文字列に対する12,000文字の切り捨ては行わない。
 ## 会話本文の仮名化（モデル推論前）
 - GatewayはFirestoreから取得した直近会話を、Workers AI bindingへ渡す直前に仮名化する。人物・学校などは型ラベル付き29桁数字ID（例： 【人物ID:000...】）で置き換え、A/B/Cの短い仮名は使わない。
 - IDはHMAC-SHA-256の先頭96-bitを数字化し、UIDと会話IDをscopeに含める。同じ検出対象は同じ会話内で同じIDになり、別会話では異なるIDになる。同姓の人物が異なる関係語で識別された場合は別IDにする。文面から区別できない同姓同名を自動判定しない。
