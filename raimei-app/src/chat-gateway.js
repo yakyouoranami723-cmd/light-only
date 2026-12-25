@@ -10,6 +10,7 @@ const ERROR_MESSAGES = Object.freeze({
   PRIVACY_PROCESSING_UNAVAILABLE: "個人情報の保護処理を完了できなかったため、AIへの送信を停止しました。内容を確認してから再試行してください。",
   ASSISTANT_SAVE_FAILED: "AIの応答を保存できませんでした。再試行してください。",
   CHAT_STATE_UNAVAILABLE: "会話の状態を確認できませんでした。再試行してください。",
+  CONTEXT_RETRIEVAL_UNAVAILABLE: "部活の保存資料を検索できなかったため、資料を使った回答を停止しました。少し時間をおいて再試行してください。",
   SERVER_NOT_CONFIGURED: "AI Gatewayの設定がまだ完了していません。"
 });
 
