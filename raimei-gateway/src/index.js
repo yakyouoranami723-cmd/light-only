@@ -153,7 +153,7 @@ async function getPreviouslySavedReply({
 }
 
 export async function handleRequest(request, env, dependencies = {}) {
-  const fetcher = dependencies.fetcher || createRequestScopedFetcher(fetch, request.signal);
+  const fetcher = createRequestScopedFetcher(dependencies.fetcher || fetch, request.signal);
   const verifyToken = dependencies.verifyToken || verifyFirebaseIdToken;
   const loadContext = dependencies.loadContext || loadAuthorizedChatContext;
   const generateReply = dependencies.generateReply || generateRaimeiReply;
