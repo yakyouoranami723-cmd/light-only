@@ -73,6 +73,14 @@ test("assistant messages preserve stable persona IDs and render an avatar-ready 
   assert.match(app, /message\\.references/);
   assert.match(app, /参照した資料/);
 });
+test("assistant avatar presentation contract has stable personas and no mandatory avatar asset dependency", async () => {
+  const presentation = await readFile(path.join(here, "..", "src", "assistant-presentation.js"), "utf8");
+  assert.match(presentation, /ASSISTANT_PERSONA_IDS/);
+  assert.match(presentation, /avatarAssetId/);
+  assert.match(presentation, /not-configured/);
+  assert.match(presentation, /personaId/);
+});
+
 
 
 test("PWA shell cache includes every first-party app source module", async () => {
