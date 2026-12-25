@@ -254,7 +254,9 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time
           && (
-            (request.resource.data.status == 'active'
+            (resource.data.status == 'restored'
+              && resource.data.activeSuppressionId == null
+              && request.resource.data.status == 'active'
               && request.resource.data.activeSuppressionId is string
               && request.resource.data.activeSuppressionId.size() > 0
               && request.resource.data.activeSuppressionId.size() <= 128
