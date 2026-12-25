@@ -207,7 +207,7 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
   assert.match(body.text, /【人物ID:\d{29}】の記録を確認したよ。/u);
   assert.doesNotMatch(body.text, /田中先生|佐藤さん|090-1234-5678/u);
   assert.equal(generated.persona, "oto");
-  assert.match(generated.evidence, /source="佐藤さんのPA資料 090-1234-5678"/u);
+  assert.match(generated.evidence, /source="【人物ID:\d{29}】さんのPA資料 【電話番号ID:\d{29}】"/u);
   assert.doesNotMatch(generated.evidence, /田中先生|佐藤さん|090-1234-5678/u);
   assert.equal(capturedQuery.init.method, "POST");
   assert.equal(capturedQuery.init.headers.authorization, "Bearer mock-firebase-id-token");
