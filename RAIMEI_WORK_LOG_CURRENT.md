@@ -743,3 +743,10 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Firestore Rules run #903 completed successfully at source/test state `27173c44ff0947d80df26380ef978272af2351ba`: **106/106 passed**, 0 failures. The uploaded test-log artifact was inspected directly.
 - Together with App #1262 (**183/183**) and Gateway #816 (**107/107**), this verifies the same source/test state across all three workflows. Gateway `npm run check` includes the new report CLI.
 - This is not verification of the exact private production Rules source; it remains a synthetic compatibility fixture + additive overlay test.
+
+### Final cache, prompt-version and report-integrity update
+- Found that `raimei-app/sw.js` caches `app.js` cache-first and the persisted Oto-mode code had not yet rotated the shell cache. Commit `c7cc2f56d9707b482b044139cc26ba0b56aa91ec` increments shell cache to v29; `d6f34c312ec198ae1e1a03c9a4de6c22e900bbb9` updates the regression assertion. This avoids installed PWA shells continuing to load the old cached code.
+- Prompt metadata is now explicitly versioned as `raimei-light-oto-v1.1`; the evaluation report requires that version, exact model, commit and UTC timestamp.
+- The evaluation template now embeds each canonical prompt, requested persona, expected persona and must-preserve criteria. The scorer compares these fields back to the fixture and rejects prompt/criteria tampering; added regression tests.
+- Latest code-bearing commit `d6f34c312ec198ae1e1a03c9a4de6c22e900bbb9`: App #1281 **183/183**, Gateway #849 **108/108**, Rules #920 **106/106**; all successful. App/Gateway `npm run check` passed.
+- The verified Rules workflow remains synthetic existing-project compatibility coverage, not the exact private production Rules source. Live model/phone acceptance remains outstanding.
