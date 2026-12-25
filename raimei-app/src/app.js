@@ -1,7 +1,11 @@
-import { firebaseConfigured } from "./firebase.js";
+import { firebaseConfigured, db } from "./firebase.js";
 import { raimeiGateway, isRaimeiGatewayConfigured } from "../gateway-config.js";
 import { requestRaimeiChatReply } from "./chat-gateway.js";
-import { resolveAssistantPresentation } from "./assistant-presentation.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import {
+  resolveAssistantPresentation,
+  loadLegacyAvatarPresentations
+} from "./assistant-presentation.js";
 import {
   ensureOwnProfile,
   getOwnAccountState,
@@ -2417,6 +2421,17 @@ async function renderSignedInUser(user) {
 
     const membership = account.membership;
     appState.hasActiveClubMembership = canUseAiChat({ membershipStatus: membership?.status || null });
+    appState.assistantPresentations = Object.create(null);
+    if (appState.hasActiveClubMembership && firebaseConfigured) {
+      // Reuse file metadata uploaded from the existing Admin site. This only
+      // loads two small headers; VRM/GLB chunks stay unloaded until a renderer
+      // is installed, and the old full-screen avatar beta flag is ignored.
+      appState.assistantPresentations = await loadLegacyAvatarPresentations({
+        hasActiveClubMembership: true,
+        readMetadata: async (personaId) =>
+          getDoc(doc(db, "light_avatar_files", personaId))
+      });
+    }
     const access = getWorkspaceAccess({
       hasProfile: Boolean(account.profile),
       membershipStatus: membership?.status || null
@@ -2519,6 +2534,7 @@ if (!firebaseConfigured) {
     }
     appState.user = null;
     appState.uid = "";
+    appState.assistantPresentations = Object.create(null);
     appState.canManageClub = false;
     appState.hasActiveClubMembership = false;
     appState.activeConversationId = null;
