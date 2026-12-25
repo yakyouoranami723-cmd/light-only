@@ -26,7 +26,8 @@ import {
   getConversation,
   listConversations,
   listMessages,
-  renameConversation
+  renameConversation,
+  updateConversationMode
 } from "./conversations.js";
 import { createOwnMemory, listOwnMemories } from "./memories.js";
 import { listOwnMemorySuppressions, suppressOwnMemory, restoreOwnMemorySuppression } from "./memory-suppressions.js";
@@ -346,6 +347,7 @@ async function openConversation(conversationId) {
     if (!conversation) throw new Error("会話が見つかりません。");
     appState.activeConversationId = conversationId;
     appState.activeConversationMode = conversation.mode || "auto";
+    appState.operationalOverride = appState.activeConversationMode === "oto" ? "oto" : null;
     $("chat-title").textContent = conversation.title || "新しい会話";
     refreshModeStatus();
     setChatEnabled(conversation.status === "active");
@@ -1900,20 +1902,33 @@ $("message-form").addEventListener("submit", async (event) => {
     return;
   }
   const input = $("message-input");
+  if (appState.pendingReplyMessageId) {
+    setStatus("前のAI返信が未完了です。先に「AI返信を再試行」してください。モードはまだ変更していません。");
+    return;
+  }
   const command = parseModeCommand(input.value);
   if (command) {
-    appState.operationalOverride = command === "oto" ? "oto" : null;
-    input.value = "";
-    refreshModeStatus();
-    setStatus(command === "oto" ? "Otoを強制使用します。通常の会話では自動判断を行います。" : "通常の自動判断に戻しました。");
+    const button = event.currentTarget.querySelector("button[type='submit']");
+    const nextMode = command === "oto" ? "oto" : "auto";
+    button.disabled = true;
+    try {
+      if (appState.activeConversationId) {
+        await updateConversationMode(appState.activeConversationId, nextMode);
+      }
+      appState.activeConversationMode = nextMode;
+      appState.operationalOverride = nextMode === "oto" ? "oto" : null;
+      input.value = "";
+      refreshModeStatus();
+      setStatus(command === "oto" ? "Otoを強制使用します。この会話の設定に保存しました。" : "通常の自動判断に戻しました。この会話の設定に保存しました。");
+    } catch (error) {
+      setStatus("応答モードを保存できませんでした。設定は変更していません。 " + (error?.message || error));
+    } finally {
+      button.disabled = !appState.activeConversationId;
+    }
     return;
   }
   if (!appState.activeConversationId) {
     setStatus("先に新しい会話を作成してください。");
-    return;
-  }
-  if (appState.pendingReplyMessageId) {
-    setStatus("前のAI返信が未完了です。先に「AI返信を再試行」してください。");
     return;
   }
   const button = event.currentTarget.querySelector("button[type='submit']");
