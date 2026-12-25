@@ -98,7 +98,7 @@ export function composeExistingProjectRules(baseRules, overlayRules) {
   // Prevent the additive overlay from shadowing existing legacy collections,
   // while allowing the explicitly approved light_avatar_* storage namespace
   // used by the existing Admin site.
-  const forbiddenLegacyPath = /match\\s+\\/light_(?:users|admins|memories|memory_files|images|bands|band_members|system|history|history_edits|photo_edits|public_settings|avatar_config_old|avatar_files_old)\\b/;
+  const forbiddenLegacyPath = /match\s+\/light_(?:users|admins|memories|memory_files|images|bands|band_members|system|history|history_edits|photo_edits|public_settings)\b/;
   if (forbiddenLegacyPath.test(overlayCode)) {
     throw new Error("OVERLAY_CONTAINS_FORBIDDEN_WRAPPER_OR_LEGACY_PATH:legacy-light-collection");
   }
