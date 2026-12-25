@@ -427,6 +427,14 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
   }
 
+  // Workers AI binding inference does not expose a documented AbortSignal
+  // option. If the client disconnects while inference is running, the model
+  // work may still finish. Use a fresh bounded fetch scope for the final
+  // authorization re-check and deterministic save so a completed answer is
+  // not discarded solely because the response socket closed. A later retry
+  // can then read the saved assistant message without another inference.
+  const completionFetcher = createRequestScopedFetcher(dependencies.fetcher || fetch);
+
   // Re-check membership, conversation ownership/state, and latest message
   // after inference so a revoked member or archived conversation is not saved.
   try {
@@ -437,7 +445,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       idToken,
       conversationId: body.conversationId,
       clientMessageId: body.clientMessageId,
-      fetcher
+      fetcher: completionFetcher
     });
     if (refreshed.assistantMessageId !== context.assistantMessageId) {
       throw new Error("MESSAGE_NOT_LATEST");
@@ -460,7 +468,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       references: retrievedEvidence.references,
       clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
       privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
-      fetcher
+      fetcher: completionFetcher
     });
   } catch {
     return json({ error: { code: "ASSISTANT_SAVE_FAILED" } }, 503, cors);
