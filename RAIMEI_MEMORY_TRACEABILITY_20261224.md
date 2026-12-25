@@ -100,3 +100,13 @@ Still unresolved: external AI transmission/retrieval of stored personal memories
 - Emulator tests at current code-bearing PR HEAD cover event-only create denial, pointer-only create denial, event-only restore denial, pointer-only restore denial, successful paired restore, no standalone restored pointer, and legacy no-pointer restore.
 - Backup restore builds all event/pointer groups before the first suppression write, then uses a Rules-aware partitioner: at most four cross-document-validated active groups per Firestore batch and at most 450 writes. Static regression tests ensure the group builder remains present.
 - CI at PR HEAD 0458360c164998c19f6c38f31fe1587dc1eeb981: App #1113 170/170, Firestore Rules #767 103/103, AI Gateway #636 51/51; all zero failures. App and Gateway npm run check passed.
+
+## 2026-12-25 — M06 follow-up verification after CI recovery
+
+- The Firestore state-pointer creation rule no longer reads `resource.data` during a create operation. A new pointer can only be created in active state while referencing the exact active suppression event in the same atomic write.
+- The existing-project overlay regression now distinguishes a valid new suppression after the preceding event was restored from an invalid active-to-active pointer replacement that leaves the prior event active.
+- Backup/App schema duplicate helper declaration was removed; the map-returning uniqueness validator remains the single implementation used to plan target/event identity.
+- App CI #1135 passed 170/170 and Gateway CI #669 passed 59/59 (both at code-bearing HEAD `24b87404178b72dda32c1a7788761ae8f7a27b55`); both `npm run check` steps passed.
+- Firestore Rules workflow #793 passed 103/103 at test HEAD `4a6314870f5cf5452d843c4751b90950ada87a2a`. It verifies fresh Rules and the synthetic public compatibility fixture, not the exact private production Rules file.
+- Gateway upstream HTTP fetches now use request-scoped cancellation and a 10-second per-fetch timeout. Workers AI inference timeout/cancellation remains a separate unresolved operational/runtime property.
+
