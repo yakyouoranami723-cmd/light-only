@@ -42,6 +42,15 @@ const [baseRules, overlayRules] = await Promise.all([
   readFile(path.join(repoRoot, "existing-project-rules/firestore.rules.overlay"), "utf8")
 ]);
 const combinedRules = composeExistingProjectRules(baseRules, overlayRules);
+test("additive Rules composer permits only the approved avatar light_* namespace", () => {
+  assert.match(overlayRules, /match \/light_avatar_config\//);
+  assert.match(overlayRules, /match \/light_avatar_files\//);
+  assert.doesNotMatch(
+    overlayRules,
+    /match\\s+\\/light_(?!avatar_(?:config|files)\\b)[A-Za-z0-9_-]+/
+  );
+  assert.ok(combinedRules.includes("match /light_avatar_files/{role}"));
+});
 let env;
 
 before(async () => {
