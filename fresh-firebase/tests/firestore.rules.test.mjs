@@ -386,7 +386,8 @@ test('legacy active suppression without a state pointer can be restored without 
   await assertSucceeds(updateDoc(doc(owner, 'users/' + uid + '/memory_suppressions/legacy-event'), {
     status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
-  await assertFails(getDoc(doc(owner, 'users/' + uid + '/memory_suppression_state/legacy-memory')));
+  const legacyPointer = await assertSucceeds(getDoc(doc(owner, 'users/' + uid + '/memory_suppression_state/legacy-memory')));
+  assert.equal(legacyPointer.exists(), false);
 });
 
 test('memory suppression rejects extra personal content and preserves orphaned tombstones', async () => {
