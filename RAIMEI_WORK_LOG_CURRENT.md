@@ -738,3 +738,8 @@ This entry supersedes earlier statements in this file that treated every enabled
 - No actual Gemma response scoring, private-data transfer, Firebase production write, private Rules Emulator validation, Rules publication, Worker deployment, AI activation, Pages publication, PR merge or pilot.
 - Exact private 2026-12-22 Rules source remains a separate blocker; public synthetic compatibility Rules tests cannot substitute for it.
 - Estimates: overall initial-cohort readiness ~53%; AI program ~49% by the updated weighted planning model; avatar foundation ~35%. These are planning estimates, not model accuracy.
+
+### Final latest-HEAD CI result
+- Firestore Rules run #903 completed successfully at source/test state `27173c44ff0947d80df26380ef978272af2351ba`: **106/106 passed**, 0 failures. The uploaded test-log artifact was inspected directly.
+- Together with App #1262 (**183/183**) and Gateway #816 (**107/107**), this verifies the same source/test state across all three workflows. Gateway `npm run check` includes the new report CLI.
+- This is not verification of the exact private production Rules source; it remains a synthetic compatibility fixture + additive overlay test.
