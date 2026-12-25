@@ -67,7 +67,8 @@ test("PWA shell precaches both public bootstrap configs and rotates the cache ve
 });
 
 test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
-  assert.ok(app.includes("resolveAssistantPresentation(message.persona)"));
+  assert.ok(app.includes("appState.assistantPresentations[message.persona]"));
+  assert.ok(app.includes("resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null)"));
   assert.match(app, /assistant-avatar-slot/);
   assert.ok(app.includes("avatarSlot.dataset.persona = presentation.personaId"));
   assert.ok(app.includes("message.references"));
