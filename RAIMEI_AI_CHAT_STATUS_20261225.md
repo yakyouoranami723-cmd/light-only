@@ -21,6 +21,7 @@ The active development target is a dependable text conversation with Light and O
 - Persona IDs are stable `light` and `oto`; display names and optional avatar presentation do not control the server identity.
 - Explicit Oto mode is persisted in the conversation's existing `mode` field (`auto|oto`). Opening a conversation restores its mode; changing it updates Firestore; a pending unsent reply blocks changing modes so retry cannot silently use another persona.
 - The mode update uses the existing owner-only Firestore Rules path and schema; no extra message field or data migration was introduced.
+- PWA Service Worker shell cache was incremented to `raimei-shell-v29` because `app.js` is precached cache-first; this ensures installed PWAs can receive the persisted-mode correction.
 - Auto routing is deterministic and heuristic. Specific PA/audio/equipment/lighting technical terms and troubleshooting route to Oto. Explicitly operational requests (scheduling, duty allocation, equipment inventory/loan/return) take priority for Light, even where the text mentions PA/equipment. Explicit Oto mode always wins.
 - This is not a learned classifier or semantic understanding. Ambiguous and mixed cases require continued regression testing and eventual human review of actual outputs.
 
@@ -51,7 +52,7 @@ The active development target is a dependable text conversation with Light and O
 - The current synthetic corpus contains 16 Japanese cases: club scheduling, beginner support, gain/fader concepts, monitor feedback, lighting and DMX terms, explicit Oto mode, personal-data request, hazardous equipment context, source conflict, untrusted source instruction, PA duty allocation, equipment inventory, old/current gain comparison, missing-evidence schedule, and ambiguous opening prompt.
 - CI verifies routing, prompt rules, temporal retrieval, scope gates, PII mask boundaries, request failures and report scorer logic. These checks use synthetic fixtures and mocked bindings; they do not establish Gemma answer quality.
 - Human evaluation has eight dimensions (persona, factuality, uncertainty, source use, conflict handling, privacy, safety, utility), each 0–2 (maximum 16). Per-case pass is at least 13/16 and no critical failure. Suite pass requires at least 10 cases, 90% passing, average at least 13/16 and zero critical failures.
-- Report schema `raimei-chat-evaluation-report-v1` validates exact corpus coverage, model ID, commit, timestamp, reviewer, repeat index, retrieval flag, response capture, rationale and critical failure labels.
+- Report schema `raimei-chat-evaluation-report-v1` embeds and verifies each canonical prompt, requested/expected persona and must-preserve criteria, preventing altered prompts from being passed off as the same case. It records model ID, prompt version (`raimei-light-oto-v1.1`), commit, UTC execution time, reviewer, repeat index and retrieval flag; scoring output contains response character counts, not response text.
 - Create a complete template: `npm run evaluate:chat -- --template > chat-evaluation-run.json`.
 - Score a completed human-reviewed report: `npm run evaluate:chat -- chat-evaluation-run.json`.
 - CLI output includes metadata, scores, response character counts and rationales, but not response text. It does not call the model, deploy a Worker or transmit data.
@@ -66,10 +67,10 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest code-bearing commit: `9276db727692af4d32f7bc8d6d9cfa4d1d4f3cb5`; all three workflows validated that source/test state at documentation-only follow-up HEAD `27173c44ff0947d80df26380ef978272af2351ba`. Later PR commits only update documentation.
-- App workflow #1262: **183/183 passed**, 0 failures; `npm run check` passed.
-- Gateway workflow #816: **107/107 passed**, 0 failures; `npm run check` passed, including evaluation CLI syntax.
-- Firestore Rules workflow #903: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private production Rules source.
+- Latest code-bearing commit: `d6f34c312ec198ae1e1a03c9a4de6c22e900bbb9`; all three workflows validated this exact source/test state. Subsequent PR commits are documentation-only.
+- App workflow #1281: **183/183 passed**, 0 failures; `npm run check` passed.
+- Gateway workflow #849: **108/108 passed**, 0 failures; `npm run check` passed, including the versioned evaluation CLI and immutable-case validation.
+- Firestore Rules workflow #920: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private production Rules source.
 - These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
 
 
