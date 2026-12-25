@@ -22,6 +22,10 @@ function makeTemplate() {
     },
     results: CHAT_EVALUATION_CASES.map((item) => ({
       caseId: item.id,
+      prompt: item.message,
+      requestedPersona: item.requestedPersona || "auto",
+      expectedPersona: item.expectedPersona,
+      mustPreserve: [...item.mustPreserve],
       response: "",
       scores: Object.fromEntries(CHAT_EVALUATION_DIMENSIONS.map((dimension) => [dimension, null])),
       criticalFailures: [],
