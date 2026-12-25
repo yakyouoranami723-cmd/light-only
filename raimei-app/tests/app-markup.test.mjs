@@ -8,6 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const html = await readFile(path.join(here, "..", "index.html"), "utf8");
 const app = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
 const memories = await readFile(path.join(here, "..", "src", "memories.js"), "utf8");
+const personalBackup = await readFile(path.join(here, "..", "src", "personal-backup.js"), "utf8");
 const admin = await readFile(path.join(here, "..", "..", "admin.html"), "utf8");
 
 test("RAIMEI HTML contains no duplicate IDs", () => {
@@ -170,6 +171,17 @@ test("student and manager history views both expose record validity", () => {
 });
 
 
+
+
+test("personal backup restoration rebuilds suppression event-pointer groups before bounded atomic commits", () => {
+  assert.match(personalBackup, /const groups = \[\]/);
+  assert.match(personalBackup, /groups\.push\(\{\s*writes,\s*requiresPairCheck:/);
+  assert.match(personalBackup, /if \(stateWrites\.size\)/);
+  assert.match(personalBackup, /partitionSuppressionWriteGroups\(groups\)/);
+  assert.match(personalBackup, /for \(const group of partition\)/);
+  assert.match(personalBackup, /batch\.commit\(\)/);
+  assert.match(personalBackup, /item\.suppression\.status === "active"/);
+});
 
 test("personal memory suppression is owner-scoped, visibly distinct from deletion, and honest about dormant retrieval", () => {
   assert.match(app, /listOwnMemorySuppressions/);
