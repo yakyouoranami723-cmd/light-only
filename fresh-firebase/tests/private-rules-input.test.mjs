@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { copyFile, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
@@ -11,6 +12,10 @@ const repoRoot = path.resolve(here, "../..");
 const fixturePath = path.join(
   repoRoot,
   "existing-project-rules/tests/fixtures/light-legacy-baseline.rules"
+);
+const strictRunnerPath = path.join(
+  repoRoot,
+  "fresh-firebase/scripts/run-existing-project-private-rules-emulator.mjs"
 );
 
 test("private Rules loader requires an explicit source path", async () => {
@@ -77,6 +82,23 @@ test("private Rules loader accepts a distinct absolute file and reports stable m
   }
 });
 
+test("strict Emulator runner stops before launching Firebase CLI when the private source is absent", () => {
+  const env = { ...process.env };
+  delete env.RAIMEI_LEGACY_RULES_PATH;
+  env.PATH = "";
+  const result = spawnSync(process.execPath, [strictRunnerPath], {
+    cwd: path.join(repoRoot, "fresh-firebase"),
+    env,
+    encoding: "utf8",
+    timeout: 5000
+  });
+
+  assert.equal(result.error, undefined);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /PRIVATE RULES EMULATOR STOPPED: PRIVATE_BASE_RULES_PATH_REQUIRED/);
+  assert.doesNotMatch(result.stdout + result.stderr, /Starting only the local Firestore Emulator/);
+  assert.doesNotMatch(result.stdout + result.stderr, /synthetic fixture/i);
+});
 
 test("package scripts keep exact-private and synthetic Emulator commands separate", async () => {
   const packageJson = JSON.parse(await readFile(
