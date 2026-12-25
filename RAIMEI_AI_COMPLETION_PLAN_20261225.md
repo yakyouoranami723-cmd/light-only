@@ -111,3 +111,11 @@ Avatar renderer follow-up is now narrower: fetch and verify bounded chunks only 
 
 Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 182/182, Gateway #768 91/91, Rules #873 105/105. Rules coverage is fresh Rules + synthetic public compatibility overlay only, not the exact private deployed Rules source.
 
+## 2026-12-25 — Retrieval comparison and evaluation scaffolding
+
+- Temporal retrieval now distinguishes current-only questions, past-only questions and explicit old/current comparisons. Comparison mode includes both time periods; the prompt explicitly keeps their source and validity separate.
+- The pure evaluation scorecard is implemented in `raimei-gateway/src/chat-evaluation.js`; rubric and procedure are in `raimei-gateway/CHAT_EVALUATION_RUBRIC_20261225.md`.
+- Automated synthetic CI currently checks 10 case routes and supporting policy behavior, plus the scorecard calculations. Actual Gemma answer scoring is still pending a separately approved synthetic model run.
+- Next model-quality work should use the rubric rather than subjective impressions alone: run each synthetic case twice, record exact model/prompt/Worker versions, have a second reviewer review any low privacy/safety/factuality/source/conflict score, and block on any critical failure.
+- Do not enable the Worker or send stored/student data to a provider as part of this evaluation scaffold. Live use remains gated by provider terms, adult/school approval, privacy notice, secrets, rate limits, budget controls and iPhone acceptance.
+
