@@ -16,6 +16,15 @@ The active development target is a dependable text conversation with Light and O
 5. The answer is saved under a deterministic assistant message ID through a server-side service account. Retrying the same completed user message returns that saved reply rather than creating another answer.
 6. The PWA reloads saved messages and renders the persona and any attached references.
 
+## Request cancellation and completed-response recovery
+
+- `wrangler.toml` compatibility date is `2026-12-14`; Cloudflare Workers dates on/after 2026-11-17 receive client disconnect events via `request.signal` by default.
+- Pre-inference Firebase/Auth/knowledge HTTP calls use the incoming signal and a per-fetch 10-second timeout. The current Workers AI binding `env.AI.run()` documents streaming but does not document an `AbortSignal` cancellation option, so inference is not claimed to stop when the client disconnects.
+- After inference returns, the Gateway uses a fresh bounded (10-second per HTTP fetch) scope not tied to the disconnected client for final membership/ownership/conversation/latest-message verification and deterministic assistant save. This avoids discarding an already completed response just because its response socket closed; a later retry can read the persisted reply before running the model again.
+- This is not a durable background job and cannot promise persistence if the Worker invocation itself is terminated. It also does not impose a total deadline or model-level timeout.
+- Regression tests prove that a completed reply is revalidated and saved after client disconnect, and that membership revoked during inference still prevents saving.
+- Concurrent requests can still both start inference before the deterministic create-only Firestore write resolves; the stored response is deduplicated, but duplicate inference cost is not eliminated.
+
 ## Light / Oto identity and recovery
 
 - Persona IDs are stable `light` and `oto`; display names and optional avatar presentation do not control the server identity.
@@ -67,10 +76,10 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest code-bearing commit: `d6f34c312ec198ae1e1a03c9a4de6c22e900bbb9`; all three workflows validated this exact source/test state. Subsequent PR commits are documentation-only.
-- App workflow #1281: **183/183 passed**, 0 failures; `npm run check` passed.
-- Gateway workflow #849: **108/108 passed**, 0 failures; `npm run check` passed, including the versioned evaluation CLI and immutable-case validation.
-- Firestore Rules workflow #920: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private production Rules source.
+- Latest code-bearing commit: `d4bc794651b5c534add95cc78764b0aafc8dba32`; all three workflows validated this exact source/test state. Subsequent commits are documentation-only.
+- App workflow #1286: **183/183 passed**, 0 failures; `npm run check` passed.
+- Gateway workflow #857: **110/110 passed**, 0 failures; `npm run check` passed, including disconnect/recovery regression tests.
+- Firestore Rules workflow #925: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private production Rules source.
 - These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
 
 
