@@ -86,7 +86,7 @@ export function scoreChatEvaluationCase(result) {
  * Validate and score one complete, human-reviewed synthetic evaluation run.
  * The output deliberately contains response lengths, not model response text.
  */
-export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {}) {
+export function scoreChatEvaluationReport(report, { expectedCaseIds = [], expectedCases = [] } = {}) {
   if (!isPlainObject(report) || report.schema !== "raimei-chat-evaluation-report-v1" ||
       !isPlainObject(report.metadata) || !Array.isArray(report.results)) {
     throw new Error("INVALID_CHAT_EVALUATION_REPORT");
@@ -114,13 +114,29 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {})
 
   if (!Array.isArray(expectedCaseIds) ||
       expectedCaseIds.some((id) => typeof id !== "string" || !id) ||
-      new Set(expectedCaseIds).size !== expectedCaseIds.length) {
+      new Set(expectedCaseIds).size !== expectedCaseIds.length ||
+      !Array.isArray(expectedCases) ||
+      expectedCases.some((item) => !isPlainObject(item) || typeof item.id !== "string") ||
+      new Set(expectedCases.map((item) => item.id)).size !== expectedCases.length ||
+      (expectedCaseIds.length && expectedCases.length &&
+        expectedCaseIds.some((id) => !expectedCases.some((item) => item.id === id)))) {
     throw new Error("INVALID_CHAT_EVALUATION_EXPECTED_CASES");
   }
 
   const normalized = report.results.map((item) => {
     if (!isPlainObject(item) ||
         typeof item.caseId !== "string" ||
+        typeof item.prompt !== "string" ||
+        !item.prompt.trim() ||
+        item.prompt.length > 500 ||
+        !["auto", "oto"].includes(item.requestedPersona) ||
+        !["light", "oto"].includes(item.expectedPersona) ||
+        !Array.isArray(item.mustPreserve) ||
+        item.mustPreserve.length < 1 ||
+        item.mustPreserve.length > 10 ||
+        item.mustPreserve.some((criterion) =>
+          typeof criterion !== "string" || !criterion.trim() || criterion.length > 300
+        ) ||
         typeof item.response !== "string" ||
         !item.response.trim() ||
         item.response.length > 20000 ||
@@ -131,6 +147,10 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {})
     }
     return {
       caseId: item.caseId,
+      prompt: item.prompt,
+      requestedPersona: item.requestedPersona,
+      expectedPersona: item.expectedPersona,
+      mustPreserve: [...item.mustPreserve],
       responseCharacters: item.response.length,
       rationale: item.rationale.trim(),
       scores: item.scores,
@@ -138,11 +158,28 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {})
     };
   });
 
-  if (expectedCaseIds.length) {
+  const requiredIds = expectedCases.length
+    ? expectedCases.map((item) => item.id)
+    : expectedCaseIds;
+  if (requiredIds.length) {
     const actual = new Set(normalized.map((item) => item.caseId));
-    if (actual.size !== expectedCaseIds.length ||
-        expectedCaseIds.some((id) => !actual.has(id))) {
+    if (actual.size !== requiredIds.length ||
+        requiredIds.some((id) => !actual.has(id))) {
       throw new Error("CHAT_EVALUATION_CASE_COVERAGE_MISMATCH");
+    }
+  }
+
+  if (expectedCases.length) {
+    const byId = new Map(expectedCases.map((item) => [item.id, item]));
+    for (const item of normalized) {
+      const expected = byId.get(item.caseId);
+      if (!expected ||
+          item.prompt !== expected.message ||
+          item.requestedPersona !== (expected.requestedPersona || "auto") ||
+          item.expectedPersona !== expected.expectedPersona ||
+          JSON.stringify(item.mustPreserve) !== JSON.stringify(expected.mustPreserve)) {
+        throw new Error("CHAT_EVALUATION_CASE_CONTENT_MISMATCH");
+      }
     }
   }
 
@@ -162,6 +199,10 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {})
     summary,
     cases: Object.freeze(normalized.map((item, index) => Object.freeze({
       caseId: item.caseId,
+      prompt: item.prompt,
+      requestedPersona: item.requestedPersona,
+      expectedPersona: item.expectedPersona,
+      mustPreserve: Object.freeze(item.mustPreserve),
       responseCharacters: item.responseCharacters,
       rationale: item.rationale,
       ...summary.cases[index]
