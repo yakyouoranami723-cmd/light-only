@@ -7,7 +7,7 @@ import {
 } from "./firestore-rest.js";
 import { choosePersona, generateRaimeiReply, RAIMEI_MODEL } from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
-import { maskConversationHistory, maskReferenceMetadata } from "./pii-mask.js";
+import { maskConversationHistory, maskReferenceMetadata, maskAssistantText } from "./pii-mask.js";
 import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
 
 const JSON_HEADERS = {
@@ -229,7 +229,7 @@ async function getPreviouslySavedReply({
     scope: uid + "\\u0000" + conversationId
   });
   const safeText = protectedHistory.restoreText(
-    await protectedHistory.maskText(text)
+    await maskAssistantText(text, protectedHistory.maskText)
   );
   const references = await maskReferenceMetadata(getStoredReferences(document), {
     maskText: protectedHistory.maskText

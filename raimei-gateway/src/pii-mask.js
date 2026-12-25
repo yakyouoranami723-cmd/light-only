@@ -48,12 +48,18 @@ const REFERENCE_TOKEN_PATTERN = /(【(?:人物|学校|メール|電話番号|郵
 const REFERENCE_TOKEN_EXACT = /^【(?:人物|学校|メール|電話番号|郵便番号|住所|秘密情報|URL|SNSアカウント|生年月日|個人番号|免許証番号|旅券番号|口座番号|カード番号|IPアドレス)ID:\d{29}】$/u;
 
 async function maskTextPreservingTokens(value, maskText) {
+  if (typeof value !== "string") throw new Error("MASK_INPUT_INVALID");
   const parts = value.split(REFERENCE_TOKEN_PATTERN);
   let result = "";
   for (const part of parts) {
     result += REFERENCE_TOKEN_EXACT.test(part) ? part : await maskText(part);
   }
   return result;
+}
+
+export async function maskAssistantText(text, maskText) {
+  if (typeof maskText !== "function") throw new Error("MASK_FUNCTION_REQUIRED");
+  return maskTextPreservingTokens(text, maskText);
 }
 
 export async function maskReferenceMetadata(references, options = {}) {

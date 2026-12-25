@@ -710,7 +710,7 @@ test("legacy cached replies and references are privacy-filtered before an idempo
     name: root + "users/uid-123/conversations/conversation-1/messages/assistant_message-1",
     fields: {
       role: { stringValue: "assistant" },
-      text: { stringValue: "田中先生の記録ではゲインは入力段で調整します。" },
+      text: { stringValue: "田中先生の記録ではゲインは入力段で調整します。以前の回答には【人物ID:12345678901234567890123456789】も含まれる。" },
       replyToMessageId: { stringValue: "message-1" },
       persona: { stringValue: "oto" },
       references: {
@@ -741,6 +741,7 @@ test("legacy cached replies and references are privacy-filtered before an idempo
   const body = await response.json();
   assert.doesNotMatch(body.text, /田中先生/u);
   assert.match(body.text, /【人物ID:\d{29}】/u);
+  assert.match(body.text, /【人物ID:12345678901234567890123456789】/u);
   assert.doesNotMatch(JSON.stringify(body.references), /田中先生|佐藤さん|090-1234-5678/u);
   assert.match(body.references[0].title, /【人物ID:\d{29}】/u);
   assert.match(body.references[0].source, /【電話番号ID:\d{29}】/u);
