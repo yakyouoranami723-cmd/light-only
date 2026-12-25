@@ -556,3 +556,18 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Latest code-bearing PR HEAD 24330295b330c36690d783bba86ab331465c5f7d: Gateway PR CI #656 **57/57**, App PR CI #1123 **170/170**, Firestore Rules PR CI #777 **103/103**; zero failures. App/Gateway npm run check passed. Rules tests use fresh Rules + synthetic compatibility overlay, not the exact private Rules source.
 - PR #4 remains Draft/open/unmerged. No Worker deployment, AI activation, Firebase production change, Pages publication, pilot or iPhone acceptance test.
 - Planning percentages remain unchanged at about 53% initial-cohort readiness / 70% code-level maturity; this tranche improves correctness and privacy boundaries but does not satisfy deployment, school/privacy review, exact Rules verification or iPhone acceptance.
+
+## 2026-12-25 — CI recovery after context-window interruption
+
+- Recovered the exact PR branch state after the chat reached its context limit. The work was preserved in GitHub; PR #4 remained Draft/open/unmerged.
+- Fixed the App test module failure caused by a duplicate `assertUniqueActiveSuppressionTargets` declaration; the remaining map-returning validator is the backup restore implementation's intended helper.
+- Connected the exported Gateway `createRequestScopedFetcher` to the actual request path. It now wraps both the default and injected fetch implementation, propagates the incoming Request.signal and applies a 10-second timeout to each upstream HTTP fetch. This does not impose a total request deadline and does not cancel Workers AI binding inference.
+- Fixed the Firestore state-pointer `allow create` rule in fresh Rules and the additive overlay. The previous create branch attempted to read `resource.data`, which is null for a new document. New pointers are now constrained to active status and must reference their exact active event in the same atomic write.
+- Corrected the synthetic existing-project Rules regression: a new active event is valid after the old event has been restored; only replacing an event while it is still active, without a paired restore, must fail. The test now verifies both cases.
+- Latest App verification: PR workflow #1135 (run ID `51756375954`) passed **170/170**, 0 failures; `npm run check` passed. This verified the code-bearing HEAD `24b87404178b72dda32c1a7788761ae8f7a27b55`.
+- Latest Gateway verification: PR workflow #669 (run ID `51756376034`) passed **59/59**, 0 failures; `npm run check` passed. This also verified code-bearing HEAD `24b87404178b72dda32c1a7788761ae8f7a27b55`.
+- Latest Firestore Rules verification: workflow #793 (run ID `51756593016`) passed **103/103**, 0 failures at the later PR HEAD `4a6314870f5cf5452d843c4751b90950ada87a2a`. This run used fresh Rules plus the public synthetic legacy fixture/additive overlay; it did not test the exact private 2026-12-22 production Rules source.
+- The final Rules test-only commit did not change App or Gateway source; their successful test/check results above remain applicable to their unchanged code in the final branch HEAD.
+- PR #4 remains Draft/open/unmerged. No production Firebase/Rules write or publish, Worker deployment, AI activation, Pages publication, pilot or merge occurred.
+- Progress estimates are unchanged at approximately **53% initial-cohort readiness / 70% code-level maturity**. This CI recovery closes no school/privacy, exact-private-Rules, configuration, deployment or iPhone acceptance gate.
+
