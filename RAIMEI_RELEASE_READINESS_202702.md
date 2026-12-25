@@ -91,7 +91,7 @@ Latest code-bearing branch head verified: `620f384fdd8d86eb2078870d251814ef85c12
 
 ## 2026-12-25 — Current code verification snapshot
 
-- Latest PR branch HEAD: `53f0f7ef78166cfb81e6e727abcca2f76e422897`. PR #4 is still Draft/open/unmerged.
+- Latest code-bearing PR HEAD: `53f0f7ef78166cfb81e6e727abcca2f76e422897`; PR #4 remains Draft/open/unmerged. Documentation-only PR HEAD `b10912a7ac7fa1fbe0f372242327552ff885f4b3` was separately revalidated by CI.
 - App foundation PR CI #1095: **167/167 passed**, zero failures; `npm run check` passed.
 - AI Gateway PR CI #624: **51/51 passed**, zero failures; `npm run check` passed.
 - Firestore Rules PR CI #749: **101/101 passed**, zero failures. Coverage includes fresh Rules and the public synthetic existing-project compatibility fixture plus additive overlay.

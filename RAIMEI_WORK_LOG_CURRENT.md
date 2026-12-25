@@ -509,7 +509,7 @@ This entry supersedes earlier statements in this file that treated every enabled
 - The original fresh Rules test itself encoded this one-sided behavior by allowing a standalone active suppression event and standalone active-to-restored event update. This was a genuine authorization/consistency gap, not merely missing test coverage.
 
 ### Changes on PR #4
-- Latest branch HEAD: `53f0f7ef78166cfb81e6e727abcca2f76e422897`.
+- Latest code-bearing HEAD: `53f0f7ef78166cfb81e6e727abcca2f76e422897`. The next PR head `b10912a7ac7fa1fbe0f372242327552ff885f4b3` is a documentation-only update.
 - Updated `fresh-firebase/firestore.rules` and `existing-project-rules/firestore.rules.overlay` so active event creation requires the same resulting state pointer to reference that exact event and target; event restoration requires the paired state to become restored/null in the same atomic write.
 - Retained support for importing already-restored historical events without creating an active pointer. Orphan suppression targets remain supported, but an active orphan still requires its matching pointer.
 - State Rules no longer permit replacing one still-active event with another active event by changing only the pointer. A previous active event must be restored before a new event becomes current.
@@ -523,6 +523,7 @@ This entry supersedes earlier statements in this file that treated every enabled
 - App foundation PR run #1095 (run ID `51707928668`): **167/167 pass**, 0 failures; `npm run check` passed.
 - AI Gateway PR run #624 (run ID `51707928634`): **51/51 pass**, 0 failures; `npm run check` passed.
 - Firestore Rules PR run #749 (run ID `51707928684`): **101/101 pass**, 0 failures. This is fresh Rules plus the public synthetic existing-project fixture/overlay.
+- After the work-log / traceability / readiness documentation commit at PR HEAD `b10912a7ac7fa1fbe0f372242327552ff885f4b3`, CI reran at App #1096 **167/167**, Gateway #625 **51/51**, and Rules #750 **101/101**; all were successful, App/Gateway syntax checks passed.
 - PR #4 remains Draft/open/unmerged. No production Firebase/Rules change, Worker deployment, AI activation, Pages publication, merge, pilot, or iPhone acceptance test occurred.
 - Exact private 2026-12-22 Rules source was not present in this runtime and was not replaced with a synthetic or older copy. The exact-source Emulator gate remains open.
 
