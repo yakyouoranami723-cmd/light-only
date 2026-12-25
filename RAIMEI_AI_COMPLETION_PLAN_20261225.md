@@ -102,3 +102,12 @@ Weighted planning estimate: **about 40% AI program completeness**. This does not
 - Branch `raimei/app-rebuild-2026-12-14`; PR #4 Draft/open/unmerged.
 - At verified HEAD `2b1e6d2e81aaeebc2e577dc2348343191ce47336`: App 171/171, Gateway 62/62 and Firestore Rules 103/103 passed. These are source/emulator tests, not real model or iPhone acceptance.
 - No production Firebase writes, Worker deployment, AI activation, Pages publication, merge or pilot has occurred.
+
+## 2026-12-25 — Current Admin avatar hand-off
+
+The existing Admin site already uploads Light/Oto VRM/GLB files to `light_avatar_files/{light|oto}`. The new chat reads only those two metadata docs after active membership; it does not yet download chunks or render 3D. Keep the old root site's `avatarBetaEnabled` toggle separate and off while the new text chat is being tested. The new chat continues to use stable `light`/`oto` IDs and L/O fallback.
+
+Avatar renderer follow-up is now narrower: fetch and verify bounded chunks only when needed; create/revoke Blob URLs; render a shared, resource-managed VRM/GLB stage without creating one WebGL renderer per message; keep all chat controls operational if GPU or model loading fails. Do not make the avatar renderer decide persona or affect permissions. This work remains separate from the text-chat completion milestone.
+
+Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 182/182, Gateway #768 91/91, Rules #873 105/105. Rules coverage is fresh Rules + synthetic public compatibility overlay only, not the exact private deployed Rules source.
+
