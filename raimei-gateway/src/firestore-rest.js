@@ -80,12 +80,33 @@ function documentId(document) {
 function normalizeHistory(documents, clientMessageId) {
   const chronological = [...documents].reverse();
   const latest = chronological[chronological.length - 1];
-  if (!latest || documentId(latest) !== clientMessageId ||
-      getStringField(latest, "role") !== "user") {
+  if (!latest) throw new Error("MESSAGE_NOT_LATEST");
+
+  const latestId = documentId(latest);
+  const latestRole = getStringField(latest, "role");
+  const deterministicAssistantId = "assistant_" + clientMessageId;
+  const isCompletedRetry =
+    latestId === deterministicAssistantId &&
+    latestRole === "assistant" &&
+    getStringField(latest, "replyToMessageId") === clientMessageId;
+
+  let historyDocuments = chronological;
+  if (isCompletedRetry) {
+    // A retry arrives after the first request has already saved its assistant
+    // document. Accept that exact deterministic reply as the latest record,
+    // but omit it from the reconstructed prompt; the caller will return it
+    // through the idempotency lookup instead of generating another response.
+    const repliedTo = chronological[chronological.length - 2];
+    if (!repliedTo || documentId(repliedTo) !== clientMessageId ||
+        getStringField(repliedTo, "role") !== "user") {
+      throw new Error("MESSAGE_NOT_LATEST");
+    }
+    historyDocuments = chronological.slice(0, -1);
+  } else if (latestId !== clientMessageId || latestRole !== "user") {
     throw new Error("MESSAGE_NOT_LATEST");
   }
 
-  const allowed = chronological.filter((document) => {
+  const allowed = historyDocuments.filter((document) => {
     const role = getStringField(document, "role");
     return role === "user" || role === "assistant";
   });
