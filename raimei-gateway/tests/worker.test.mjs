@@ -399,6 +399,71 @@ test("concurrent create conflict returns the text and persona actually saved", a
   assert.equal(saved.cached, true);
 });
 
+test("a reply completed after client disconnect is still revalidated and saved for idempotent retry", async () => {
+  const disconnect = new AbortController();
+  let contextReads = 0;
+  let saved = false;
+  let postInferenceSignals = [];
+  const fetchImpl = async (_input, init = {}) => {
+    assert.ok(init.signal instanceof AbortSignal);
+    postInferenceSignals.push(init.signal);
+    assert.equal(init.signal.aborted, false);
+    return new Response("not found", { status: 404 });
+  };
+  const request = new Request("https://gateway.example/v1/chat", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer mock-firebase-id-token"
+    },
+    body: JSON.stringify({
+      conversationId: "conversation-1",
+      clientMessageId: "message-1",
+      persona: "auto"
+    }),
+    signal: disconnect.signal
+  });
+
+  const response = await handleRequest(request, baseEnv, {
+    fetcher: fetchImpl,
+    verifyToken: async () => ({ uid: "uid-123", claims: {} }),
+    loadContext: async ({ fetcher }) => {
+      contextReads += 1;
+      if (contextReads === 2) {
+        // This represents the post-inference membership/conversation/latest
+        // message re-check. It must use the new bounded completion fetch scope.
+        await fetcher("https://firebase.example/reauthorize");
+      }
+      return {
+        uid: "uid-123",
+        conversationId: "conversation-1",
+        conversationMode: "oto",
+        assistantMessageId: "assistant_message-1",
+        history: [{ role: "user", content: "PAフェーダーの音が出ない原因を整理したい。" }]
+      };
+    },
+    generateReply: async () => {
+      disconnect.abort(new DOMException("client disconnected", "AbortError"));
+      return "確認済みの回答です。";
+    },
+    saveReply: async ({ fetcher, text, persona, messageId }) => {
+      await fetcher("https://firebase.example/save-assistant-reply");
+      saved = true;
+      return { reused: false, text, persona, messageId, references: [] };
+    }
+  });
+
+  assert.equal(disconnect.signal.aborted, true);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.text, "確認済みの回答です。");
+  assert.equal(body.persona, "oto");
+  assert.equal(saved, true);
+  assert.equal(contextReads, 2);
+  assert.equal(postInferenceSignals.length, 3);
+  assert.ok(postInferenceSignals.every((signal) => !signal.aborted));
+});
+
 test("gateway returns a controlled error when the model fails", async () => {
   const response = await handleRequest(post({
     conversationId: "conversation-1",
