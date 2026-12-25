@@ -859,3 +859,13 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Rules coverage remains fresh Rules plus public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - This is a mocked prompt-construction and PII-boundary test, not a live Gemma output or prompt-obedience test. JSON separation lowers the privilege of stored source content but does not guarantee immunity to prompt injection.
 - Estimates remain **53% overall first-cohort readiness**, **50% text-first AI program**, and **35% avatar integration foundation**. No live Firebase/Worker/Gemma, deployment, production write, Rules publication, merge, Pages release, or iPhone acceptance occurred.
+
+
+## 2026-12-26 朝 — 16ケース会話評価テンプレートを実ファイル化
+
+- 前夜の引き継ぎに従い、既存の会話評価基盤を再設計せず、既存16ケースの正規fixtureを読み直して、記入用JSONテンプレートを追加。
+- 追加ファイル: `raimei-gateway/evaluation/chat-evaluation-run-template.json`
+- Commit: `e2c74294adff1c61b0208b240c092b448c2ac42a`（PR #4対象branchを明示）。GitHubから再取得し、16ケース、標準GemmaモデルID、現行prompt version `raimei-light-oto-v1.2` を含むことを確認。
+- テンプレートは空のresponse/score/rationale欄を持つ。実際のモデル応答や評価結果は一切捏造していない。実モデル実行はWorker/利用条件/プライバシー/承認/費用制御の配布ゲートが通るまで行わない。
+- Commit push workflow: Gateway run `51863607572` queued。現時点でCI PASSとは扱わない。
+- 次の一手: run 51863607572の完了を確認し、成功後に評価テンプレートの生成・入力手順をユーザーが短時間で実行できる状態にする。ライブ評価には進まず、実行許可とWorker準備を別途確認する。
