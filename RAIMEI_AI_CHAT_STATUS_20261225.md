@@ -70,3 +70,14 @@ The app still does not load the binary chunks or render VRM/GLB; it keeps the L/
 
 Latest PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App **182/182**, Gateway **91/91**, Rules **105/105**, all zero failures; App/Gateway syntax checks passed. Exact private production Rules and real iPhone/model execution remain untested.
 
+## 2026-12-25 — Comparison intent and evaluation framework
+
+- Fixed temporal intent so explicit comparison questions such as "旧版と現行版の違い" request both historical and current records. Past-only queries remain historical-only; ordinary queries stay current-focused.
+- Added a regression proving that current and historical club records can both reach the model for comparison prompts.
+- The retrieved-evidence prompt now instructs the model to explain different periods separately and not turn historical settings into current recommendations.
+- Added a human-scored evaluation framework with eight dimensions (persona, factuality, uncertainty, source use, conflict handling, privacy, safety and utility), 0–2 each. A suite requires at least 10 cases, 90% of cases at 13/16 or higher, average at least 13/16, and zero critical failures.
+- Detailed rubric: `raimei-gateway/CHAT_EVALUATION_RUBRIC_20261225.md`.
+- Current synthetic test corpus contains 10 cases; automated CI checks persona routing, prompt policy, retrieval behavior and scorecard math. It does not run Gemma and does not score actual answers.
+- Verified PR HEAD `9f2ed10a13e32b15b472b6b4ae49d7eca179c9f5`: App #1245 **182/182**, Gateway #791 **101/101**, Rules #888 **106/106**; zero failures. App/Gateway syntax checks passed.
+- Worker remains undeployed, `AI_ENABLED` off, Gateway URL/Firebase Web config blank, and club knowledge retrieval flag unset/off. Real model evaluation and iPhone acceptance are still outstanding.
+
