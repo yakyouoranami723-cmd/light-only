@@ -232,6 +232,33 @@ test("only masked numeric identifiers reach model and known names restore for ow
  assert.match(sent,/【人物ID:\d{29}】/u);assert.match(sent,/【メールID:\d{29}】/u);assert.match(sent,/【電話番号ID:\d{29}】/u);
  const body=await response.json();assert.match(body.text,/田中先生/u);assert.doesNotMatch(body.text,/ryusei@example.jp|090-1234-5678/u);assert.match(saved.text,/田中先生/u);
 });
+test("long latest message keeps its final PII pseudonym intact through model prompt construction", async () => {
+  const privateName = "田中太郎先生";
+  const longMessage = "相談の経緯：" + "あ".repeat(13000) + "氏名：" + privateName;
+  let modelHistory;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      assistantMessageId: "assistant_message-1",
+      history: [{ role: "user", content: longMessage }]
+    }),
+    generateReply: async (_binding, history) => {
+      modelHistory = history;
+      return "状況を整理しました。";
+    }
+  }));
+  assert.equal(response.status, 200);
+  const modelText = modelHistory[0].content;
+  assert.ok(modelText.length > 12000);
+  assert.doesNotMatch(modelText, /田中太郎先生/u);
+  assert.match(modelText, /【人物ID:\\d{29}】$/u);
+});
+
 test("missing pseudonymization secret blocks model inference",async()=>{
  let generated=false;
  const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),{...baseEnv,PSEUDONYMIZATION_HMAC_SECRET:undefined},dependencies({generateReply:async()=>{generated=true;return "must not run";}}));
