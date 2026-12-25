@@ -776,6 +776,6 @@ test("model-generated identifiers are masked before assistant save and response"
   assert.doesNotMatch(modelHistory.map(item => item.content).join("\\n"), /090-1234-5678/u);
   assert.doesNotMatch(savedText, /田中先生|090-1234-5678/u);
   assert.doesNotMatch(body.text, /田中先生|090-1234-5678/u);
-  assert.match(body.text, /【人物ID:\\d{29}】/u);
-  assert.match(body.text, /【電話番号ID:\\d{29}】/u);
+  assert.match(body.text, /【人物ID:\d{29}】/u);
+  assert.match(body.text, /【電話番号ID:\d{29}】/u);
 });

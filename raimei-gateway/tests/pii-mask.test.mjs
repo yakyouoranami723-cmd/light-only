@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createPseudonymizer,maskConversationHistory,maskReferenceMetadata} from "../src/pii-mask.js";
+import {createPseudonymizer,maskConversationHistory,maskReferenceMetadata,maskAssistantText} from "../src/pii-mask.js";
 const SECRET="test-only-hmac-secret-that-is-at-least-thirty-two-bytes";
 const tokens=(s,label)=>[...s.matchAll(new RegExp("【"+label+"ID:(\\d{29})】","gu"))].map(m=>m[0]);
 test("names receive distinct numeric IDs and restore only known values",async()=>{const p=await createPseudonymizer({secret:SECRET,scope:"u1:c1"});const src="田中先生に相談した。友達の佐藤さんにも話した。",masked=await p.maskText(src);assert.doesNotMatch(masked,/田中|佐藤/u);assert.equal(tokens(masked,"人物").length,2);assert.match(masked,/【人物ID:\d{29}】/u);assert.equal(p.restoreText(masked),src);});
