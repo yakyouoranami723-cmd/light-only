@@ -102,3 +102,15 @@ Latest code-bearing PR HEAD verified: 24330295b330c36690d783bba86ab331465c5f7d.
 - The release estimate remains approximately **53% initial-cohort readiness / 70% code-level maturity**. These are planning estimates and are not increased just because automated tests pass.
 - Exact private 2026-12-22 production Rules Emulator verification remains outstanding; CI uses the synthetic public legacy fixture and does not prove the private source. Do not request the same previously supplied source again; do not substitute old Rules.
 - Deployment, provider/minor-user/school policy review, unresolved band policy, real Firebase integration, and iPhone PWA acceptance remain open gates. No production Firebase changes, Rules publish, Worker deployment, AI activation, Pages publication, PR merge or pilot occurred.
+
+## 2026-12-25 — CI recovery / latest branch evidence
+
+- Latest PR branch HEAD: `4a6314870f5cf5452d843c4751b90950ada87a2a`; PR #4 remains Draft/open/unmerged.
+- App code at `24b87404178b72dda32c1a7788761ae8f7a27b55`: App workflow #1135 **170/170 passed**, zero failures; `npm run check` passed.
+- Gateway code at the same code-bearing HEAD: Gateway workflow #669 **59/59 passed**, zero failures; `npm run check` passed. Request-scoped fetch now propagates incoming disconnect cancellation and applies a 10-second timeout to each upstream HTTP fetch. It does not cancel Workers AI binding inference.
+- Rules at the later test-only HEAD `4a6314870f5cf5452d843c4751b90950ada87a2a`: Rules workflow #793 **103/103 passed**, zero failures. The emulator regression now tests both valid re-suppression after a previous restore and denial of replacement while the existing event remains active.
+- Rules CI still uses fresh Rules plus the public synthetic existing-project fixture/additive overlay. It does **not** verify the exact private 2026-12-22 production Rules source; that remains a release blocker.
+- The latest Rules test-only commit does not modify App or Gateway source, so the App/Gateway test and syntax-check evidence at the preceding code-bearing commit remains applicable.
+- These are automated code checks only. They do not prove real Firebase compatibility, deployed Worker behavior, actual AI inference, production privacy configuration or iPhone PWA acceptance.
+- Readiness remains approximately **53% initial-cohort readiness / 70% code-level maturity**. No deployment, merge, pilot, production write or publication occurred.
+
