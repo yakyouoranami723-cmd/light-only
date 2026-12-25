@@ -47,10 +47,11 @@ const OTO_TERMS = [
 export function choosePersona(requestedPersona, conversationMode, latestUserText) {
   if (requestedPersona === "oto" || conversationMode === "oto") return "oto";
   const text = String(latestUserText || "");
-  if (OTO_SPECIFIC_TERMS.some((pattern) => pattern.test(text))) return "oto";
-  // A broad PA/lighting/equipment mention in an operational request should
-  // not steal scheduling, coordination or inventory work from Light.
+  // The requested task matters more than isolated domain nouns: assigning
+  // staff or managing inventory remains Light work even when technical terms
+  // (for example DMX or PA) appear in the same sentence.
   if (LIGHT_OPERATIONAL_TERMS.some((pattern) => pattern.test(text))) return "light";
+  if (OTO_SPECIFIC_TERMS.some((pattern) => pattern.test(text))) return "oto";
   return OTO_TERMS.some((pattern) => pattern.test(text)) ? "oto" : "light";
 }
 
