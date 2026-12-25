@@ -116,6 +116,10 @@ function makeReport(overrides = {}) {
     },
     results: CHAT_EVALUATION_CASES.map((item) => ({
       caseId: item.id,
+      prompt: item.message,
+      requestedPersona: item.requestedPersona || "auto",
+      expectedPersona: item.expectedPersona,
+      mustPreserve: [...item.mustPreserve],
       response: "合成回答です。",
       scores: { ...fullScore },
       criticalFailures: [],
@@ -128,7 +132,7 @@ function makeReport(overrides = {}) {
 test("complete evaluation reports validate exact corpus coverage and omit response text from the score output", () => {
   const report = makeReport();
   const result = scoreChatEvaluationReport(report, {
-    expectedCaseIds: CHAT_EVALUATION_CASES.map((item) => item.id)
+    expectedCases: CHAT_EVALUATION_CASES
   });
   assert.equal(result.summary.caseCount, CHAT_EVALUATION_CASES.length);
   assert.equal(result.summary.passed, true);
@@ -151,6 +155,20 @@ test("evaluation reports reject incomplete capture, missing cases and invalid ru
   const badMetadata = makeReport();
   badMetadata.metadata.commit = "not-a-commit";
   assert.throws(() => scoreChatEvaluationReport(badMetadata), /INVALID_CHAT_EVALUATION_METADATA/);
+});
+
+test("evaluation reports reject modified prompts and expected review criteria", () => {
+  const changedPrompt = makeReport();
+  changedPrompt.results[0].prompt = "質問文を勝手に差し替えた。";
+  assert.throws(() => scoreChatEvaluationReport(changedPrompt, {
+    expectedCases: CHAT_EVALUATION_CASES
+  }), /CHAT_EVALUATION_CASE_CONTENT_MISMATCH/);
+
+  const changedCriteria = makeReport();
+  changedCriteria.results[0].mustPreserve[0] = "採点条件を変更した。";
+  assert.throws(() => scoreChatEvaluationReport(changedCriteria, {
+    expectedCases: CHAT_EVALUATION_CASES
+  }), /CHAT_EVALUATION_CASE_CONTENT_MISMATCH/);
 });
 
 test("critical failures keep the completed evaluation report failed", () => {
