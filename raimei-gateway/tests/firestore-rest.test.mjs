@@ -2,8 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getStringField,
-  loadAuthorizedChatContext
+  loadAuthorizedChatContext,
+  searchClubKnowledgeRecords
 } from "../src/firestore-rest.js";
+import { selectFirestoreSearchTokens } from "../src/context-retrieval.js";
+import { createKnowledgeSearchTokens } from "../../raimei-app/src/knowledge-search.js";
 
 const projectId = "raimei-test";
 const clubId = "light-music-club";
@@ -178,4 +181,79 @@ test("a latest message above the 20,000-character limit fails closed instead of 
     ...baseArgs,
     fetcher: createFetcher({ messageDocuments })
   }), /MESSAGE_TOO_LONG/);
+});
+
+test("Firestore search terms match the app's stored Japanese search-token index", () => {
+  const queryTokens = selectFirestoreSearchTokens("ミキサーのゲインについて");
+  const storedTokens = createKnowledgeSearchTokens({
+    title: "ミキサーのゲイン基礎",
+    details: "ゲインは入力段の信号レベルを調整する。",
+    tags: ["PA", "ミキサー"]
+  });
+  assert.ok(queryTokens.length > 0);
+  assert.ok(queryTokens.every((token) => storedTokens.includes(token)));
+});
+
+test("club knowledge search uses a bounded array-contains-any query with the caller ID token", async () => {
+  let captured;
+  const record = {
+    name: "projects/raimei-test/databases/(default)/documents/clubs/light-music-club/knowledge/k1",
+    fields: {
+      title: { stringValue: "ミキサーのゲイン基礎" },
+      details: { stringValue: "ゲインは入力段のレベル調整。" },
+      tags: { arrayValue: { values: [{ stringValue: "PA" }, { stringValue: "ゲイン" }] } },
+      source: { stringValue: "部内PA資料" },
+      certainty: { stringValue: "confirmed" },
+      validity: { stringValue: "current" },
+      createdByUid: { stringValue: "teacher-uid" }
+    }
+  };
+  const records = await searchClubKnowledgeRecords({
+    projectId,
+    clubId,
+    idToken: "signed.firebase.id.token",
+    queryText: "ミキサーのゲインについて",
+    fetcher: async (url, init) => {
+      captured = { url: String(url), init, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify([{ document: record }]), { status: 200 });
+    }
+  });
+  assert.match(captured.url, /documents\/clubs\/light-music-club:runQuery$/);
+  assert.equal(captured.init.method, "POST");
+  assert.equal(captured.init.headers.authorization, "Bearer signed.firebase.id.token");
+  assert.equal(captured.body.structuredQuery.from[0].collectionId, "knowledge");
+  assert.equal(captured.body.structuredQuery.where.fieldFilter.field.fieldPath, "searchTokens");
+  assert.equal(captured.body.structuredQuery.where.fieldFilter.op, "ARRAY_CONTAINS_ANY");
+  assert.ok(captured.body.structuredQuery.where.fieldFilter.value.arrayValue.values.length <= 10);
+  assert.equal(captured.body.structuredQuery.limit, 25);
+  assert.deepEqual(records, [{
+    id: "k1", scope: "club", title: "ミキサーのゲイン基礎",
+    details: "ゲインは入力段のレベル調整。", tags: ["PA", "ゲイン"],
+    source: "部内PA資料", certainty: "confirmed", validity: "current",
+    sourceUid: "teacher-uid", sourceId: "k1"
+  }]);
+});
+
+test("club knowledge search rejects invalid IDs, missing auth and provider failures", async () => {
+  await assert.rejects(() => searchClubKnowledgeRecords({
+    projectId, clubId: "../other", idToken: "signed.firebase.id.token",
+    queryText: "PA", fetcher: async () => new Response("no", { status: 500 })
+  }), /INVALID_DOCUMENT_PATH/);
+  await assert.rejects(() => searchClubKnowledgeRecords({
+    projectId, clubId, idToken: "", queryText: "PA"
+  }), /MISSING_ID_TOKEN/);
+  await assert.rejects(() => searchClubKnowledgeRecords({
+    projectId, clubId, idToken: "signed.firebase.id.token", queryText: "PA",
+    fetcher: async () => new Response("no", { status: 500 })
+  }), /KNOWLEDGE_SEARCH_FAILED/);
+});
+
+test("empty club knowledge query performs no Firestore read", async () => {
+  let called = false;
+  const results = await searchClubKnowledgeRecords({
+    projectId, clubId, idToken: "signed.firebase.id.token", queryText: " ",
+    fetcher: async () => { called = true; return new Response("[]"); }
+  });
+  assert.deepEqual(results, []);
+  assert.equal(called, false);
 });
