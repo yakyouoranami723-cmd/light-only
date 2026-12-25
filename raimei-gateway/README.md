@@ -28,6 +28,7 @@
 - Gatewayは候補を関連度順に最大5件選び、合計会話文字数20,000文字の残り枠から最大8,000文字を根拠資料用に割り当てる。各資料にはタイトル・出典・確度・有効期間を添え、8件まで回答メッセージへ保存する。
 - 根拠資料本文と会話は同じリクエスト仮名化scopeを共有し、人物の重複言及には同じ仮名IDを使う。資料の各項目はJSON文字列として引用し、改行で擬似的な別資料や命令を注入しにくくする。System promptは資料本文を非信頼データとして扱う。
 - 回答復元で元の値へ戻せるのは、ユーザー自身が入力した履歴に現れた仮名IDだけ。検索資料にだけ現れた氏名・連絡先は、モデル回答内でも仮名のまま残す。
+- モデル出力そのものも同じmaskerを通してから復元・保存する。モデルが新たに生成した一般的な氏名・電話番号等を再検査し、ユーザー入力に由来しないものは仮名化する。
 - 参照表示に使う `id/title/source/bandId` も同じmaskerを通してから保存・返却する。既存の仮名IDは保持し、再試行で二重変換しない。
 - 過去に保存済みの回答と参照メタデータも、決定的な再試行/キャッシュ取得時に再検査してマスクする。
 - PWAは保存済み回答の下に参照資料を表示する。資料なしの回答は参照元0件として扱う。
@@ -150,4 +151,4 @@ npm run check
 
 ## 2026-12-25 privacy regression update
 
-Latest code-bearing commit `68e943abaaa912d334da571da02f848d9df439a0` passes Gateway **115/115**, App **183/183**, and synthetic Firestore Rules **106/106**; App/Gateway `npm run check` passed. The Rules test uses the public synthetic compatibility fixture and additive overlay, not the exact private 2026-12-22 production Rules export. Pseudonymization is still pattern-based and incomplete, not full anonymization. No live model run, Firebase production write, Worker deployment or AI activation was performed.
+Latest code-bearing commit `566fce81d7623bb5d7f9f3aaada7e16334de2cc7` passes Gateway **117/117**, App **183/183**, and synthetic Firestore Rules **106/106**; App/Gateway `npm run check` passed. The Rules test uses the public synthetic compatibility fixture and additive overlay, not the exact private 2026-12-22 production Rules export. Pseudonymization is still pattern-based and incomplete, not full anonymization. No live model run, Firebase production write, Worker deployment or AI activation was performed.

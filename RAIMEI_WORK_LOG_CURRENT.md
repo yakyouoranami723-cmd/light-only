@@ -782,3 +782,16 @@ This entry supersedes earlier statements in this file that treated every enabled
 - The exact private 2026-12-22 Firestore Rules export was not found after paginating the Library; older October/November files are not substitutes. The exact-source Emulator verification remains blocked.
 - Planning estimates: **~53% overall initial-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. The AI estimate increases slightly because the source/reference privacy path now has end-to-end synthetic regression coverage; it is not a measured model-quality score.
 - PR #4 remains Draft/open/unmerged. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, merge, live Gemma run, real avatar upload or pilot occurred.
+
+
+## 2026-12-25 — Model-output PII defense in depth
+
+- Follow-up review identified that even with sanitized conversation/evidence, a model could generate a raw name/contact in the answer. The response path now applies the same request-scoped masker to the model output before restoring only user-authored identifiers.
+- Added unit and Gateway end-to-end regressions using synthetic model output containing a name and phone number. They verify those values are masked before both the deterministic Firestore save and the API response.
+- Latest code-bearing HEAD: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`.
+- App PR workflow #1300: **183/183 passed**, zero failures; `npm run check` passed.
+- Gateway PR workflow #881: **117/117 passed**, zero failures; `npm run check` passed.
+- Firestore Rules PR workflow #939: **106/106 passed**, zero failures.
+- All three workflows verified the same commit. Actions: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981762 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981810 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981786
+- The Rules workflow still verifies fresh Rules plus the public synthetic compatibility fixture/additive overlay only; exact private 2026-12-22 production Rules validation remains blocked.
+- This improves defense against common identifiers in generated text but does not make pseudonymization full anonymization. Pattern-based detection can miss names without honorifics, nicknames and contextual identifiers. No live model response was evaluated.
