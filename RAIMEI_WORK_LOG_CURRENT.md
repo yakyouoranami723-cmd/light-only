@@ -641,3 +641,19 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Next AI-first engineering work: build a synthetic evaluation set for conversational quality, Light/Oto routing, uncertainty, source conflicts and prompt-injection resistance; then prepare the exact test/deployment checklist for a user-authorized live synthetic-data run.
 - No Firebase production write/Rules publication, Worker deployment, AI activation, Pages publication, PR merge or pilot occurred.
 
+## 2026-12-25 — Reuse existing Admin avatar uploads in the new Raimei chat
+
+- Repository inspection found that the existing Admin site already uploads Light/Oto VRM and GLB assets to `light_avatar_files/{light|oto}`, with chunk documents beneath each role. The old full-screen beta toggle lives at `light_avatar_config/main` and controls the old root student site; it is not the new Raimei chat switch.
+- Avoided creating a second upload system. The new PWA reads only the two small avatar metadata documents after active club membership is confirmed. It does not download avatar chunks, create object URLs or invoke a 3D renderer yet. Chat remains text-first and the L/O fallback remains visible.
+- Added strict metadata validation and independent per-persona fallbacks. Unsupported file types, disabled/mismatched metadata, invalid sizes/chunk counts, missing files and permission errors do not block chat.
+- Added Firestore Rules for the existing avatar collection in both fresh Rules and the additive existing-project overlay. Active members may read only the known config/file metadata and chunk paths; only System Admin may modify the settings, metadata or chunks; collection listing is denied. The overlay uses Raimei-prefixed helper names and the Rules composer guard now explicitly allows this intended `light_avatar_*` namespace while continuing to reject legacy `light_*` collections in the additive overlay.
+- Confirmed the existing Admin uploader's `now()` helper is `Date.now()`; its timestamps are numeric milliseconds, matching the new Rules validation.
+- Added synthetic Rules Emulator tests for member read access, outsider denial, member write denial and System Admin setting update in both fresh Rules and the synthetic compatibility overlay.
+- Latest PR HEAD: `08c1d363d36a6e886c674b1fb31d689725c55b93`.
+- App PR workflow #1233: **182/182 passed**, 0 failures; `npm run check` passed.
+- AI Gateway PR workflow #768: **91/91 passed**, 0 failures; `npm run check` passed.
+- Firestore Rules PR workflow #873: **105/105 passed**, 0 failures.
+- All three workflows passed at the same latest PR HEAD. Rules tests use fresh Rules plus the public synthetic legacy fixture and additive overlay, not the exact private 2026-12-22 production Rules source.
+- The new Raimei PWA still does not fetch model chunks or render VRM/GLB. The existing Admin beta toggle remains off/ignored by the new PWA. No avatar file was uploaded, no real avatar was read, and no production data/configuration was changed.
+- Progress planning estimates remain approximately **53% overall initial-cohort readiness**, **50% text-first AI code maturity**, and **35% avatar integration foundation** (existing upload reuse and metadata adapter; actual 3D renderer still absent). These estimates do not represent live model quality or iPhone acceptance.
+
