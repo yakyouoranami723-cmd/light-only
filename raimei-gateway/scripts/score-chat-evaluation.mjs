@@ -65,7 +65,7 @@ async function main() {
   const raw = await readFile(argument, "utf8");
   const report = JSON.parse(raw);
   const result = scoreChatEvaluationReport(report, {
-    expectedCaseIds: CHAT_EVALUATION_CASES.map((item) => item.id)
+    expectedCases: CHAT_EVALUATION_CASES
   });
   const output = {
     metadata: result.metadata,
