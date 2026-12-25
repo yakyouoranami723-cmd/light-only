@@ -5,6 +5,8 @@ import { auth, db, requireFirebase } from "./firebase.js";
 import { restoreMemoryRecord, assertMemoryCapacity } from "./memory-schema.js";
 import {
   restoreMemorySuppressionRecord,
+  createMemorySuppressionStateRecord,
+  assertUniqueActiveSuppressionTargets,
   isSafeFirestoreDocumentId,
   resolveSuppressionTargetMemoryId,
   assertSuppressionIdentityPreserved
@@ -114,7 +116,7 @@ export async function exportPersonalBackupSnapshot() {
   }, uid);
 }
 
-async function restoreMemories(uid, memories) {
+async function restoreMemories(uid, memories, referencedSuppressionIds = new Set()) {
   const collectionRef = collection(db, "users", uid, "memories");
   const existingSnapshot = await getDocs(query(collectionRef, limit(BACKUP_MAX_MEMORIES + 1)));
   if (existingSnapshot.size > BACKUP_MAX_MEMORIES) {
@@ -131,6 +133,7 @@ async function restoreMemories(uid, memories) {
     .map((item) => item.data())
     .filter((item) => item.status === "active")
     .map((item) => item.targetMemoryId));
+  const protectedSuppressionIds = new Set([...activeSuppressionIds, ...referencedSuppressionIds]);
 
   const existingById = new Map(existingSnapshot.docs.map((item) => [item.id, item.data()]));
   const existingBySignature = new Map();
@@ -157,7 +160,7 @@ async function restoreMemories(uid, memories) {
       assertSuppressionIdentityPreserved({
         sourceMemoryId: sourceId,
         destinationMemoryId: duplicateId,
-        activeSuppressionIds
+        suppressionTargetIds: protectedSuppressionIds
       });
       sourceIdMap.set(sourceId, duplicateId);
       skipped += 1;
@@ -221,6 +224,7 @@ async function preflightOrphanSuppressionTargets(uid, suppressions, memories) {
 async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
   if (!suppressions.length) return { added: 0, skipped: 0 };
   const collectionRef = collection(db, "users", uid, "memory_suppressions");
+  const stateCollectionRef = collection(db, "users", uid, "memory_suppression_state");
   const existingSnapshot = await getDocs(query(collectionRef, limit(BACKUP_MAX_SUPPRESSIONS + 1)));
   if (existingSnapshot.size > BACKUP_MAX_SUPPRESSIONS) {
     throw new Error("復元先の参照抑制が1000件を超えています。安全のため復元を停止しました。");
@@ -244,46 +248,168 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
       if (snapshot.exists()) destinationMemoryIds.add(snapshot.id);
     });
   }
-  let batch = writeBatch(db), pending = 0, added = 0, skipped = 0;
+
+  const resolved = [];
   for (const suppression of suppressions) {
     const sourceSuppressionId = suppression.sourceSuppressionId;
-    if (!isSafeFirestoreDocumentId(sourceSuppressionId)) throw new Error("バックアップ内の抑制記録IDが不正です。");
+    if (!isSafeFirestoreDocumentId(sourceSuppressionId)) {
+      throw new Error("バックアップ内の抑制記録IDが不正です。");
+    }
     const targetMemoryId = resolveSuppressionTargetMemoryId({
       targetMemoryId: suppression.targetMemoryRecordId,
       sourceIdMap,
       destinationMemoryIds
     });
     const existing = existingById.get(sourceSuppressionId);
+    let addEvent = true;
     if (existing) {
       const sameRecord = existing.ownerUid === uid &&
         existing.targetMemoryId === targetMemoryId &&
         existing.targetSchemaVersion === suppression.targetSchemaVersion &&
         existing.reasonCode === suppression.reasonCode &&
-        existing.status === suppression.status && existing.schemaVersion === 1;
-      if (!sameRecord) throw new Error("同じIDの参照抑制記録に異なる内容が存在します。上書きせず復元を停止しました。");
-      skipped += 1;
+        existing.status === suppression.status &&
+        existing.schemaVersion === 1;
+      if (!sameRecord) {
+        throw new Error("同じIDの参照抑制記録に異なる内容が存在します。上書きせず復元を停止しました。");
+      }
+      addEvent = false;
+    }
+    resolved.push({ suppression, sourceSuppressionId, targetMemoryId, addEvent });
+  }
+
+  // Resolve IDs before checking active uniqueness, because duplicate-memory matching
+  // can map distinct source IDs onto one destination ID.
+  const activeByTarget = assertUniqueActiveSuppressionTargets(resolved.map((item) => ({
+    sourceSuppressionId: item.sourceSuppressionId,
+    targetMemoryRecordId: item.targetMemoryId,
+    status: item.suppression.status
+  })));
+
+  // Existing active events are checked too: never replace one pointer while leaving
+  // another legacy active event behind for the same target.
+  const existingActiveByTarget = new Map();
+  for (const item of existingSnapshot.docs) {
+    const data = item.data();
+    if (data.status !== "active") continue;
+    const previous = existingActiveByTarget.get(data.targetMemoryId);
+    if (previous && previous !== item.id && activeByTarget.has(data.targetMemoryId)) {
+      throw new Error("復元先に同じ記憶を対象とする有効な参照抑制が複数あります。重複を自動整理せず、復元を停止しました。");
+    }
+    existingActiveByTarget.set(data.targetMemoryId, item.id);
+  }
+  for (const [targetMemoryId, eventId] of activeByTarget) {
+    const existingActiveId = existingActiveByTarget.get(targetMemoryId);
+    if (existingActiveId && existingActiveId !== eventId) {
+      throw new Error("復元先に別の有効な参照抑制があります。既存の抑制を上書きしないため、復元を停止しました。");
+    }
+  }
+
+  const allStateTargets = [...new Set(resolved.map((item) => item.targetMemoryId))];
+  const stateByTarget = new Map();
+  for (let offset = 0; offset < allStateTargets.length; offset += 25) {
+    const chunk = allStateTargets.slice(offset, offset + 25);
+    const snapshots = await Promise.all(chunk.map((targetId) =>
+      getDoc(doc(stateCollectionRef, targetId))
+    ));
+    snapshots.forEach((snapshot, index) => {
+      if (snapshot.exists()) stateByTarget.set(chunk[index], snapshot.data());
+    });
+  }
+
+  for (const item of resolved) {
+    const state = stateByTarget.get(item.targetMemoryId);
+    if (state && (
+      state.ownerUid !== uid ||
+      state.targetMemoryId !== item.targetMemoryId ||
+      state.schemaVersion !== 1 ||
+      !["active", "restored"].includes(state.status) ||
+      (state.status === "active" && !isSafeFirestoreDocumentId(state.activeSuppressionId)) ||
+      (state.status === "restored" && state.activeSuppressionId !== null)
+    )) {
+      throw new Error("復元先の参照抑制ポインターが不正です。既存状態を変更せず停止しました。");
+    }
+    if (item.suppression.status === "restored" &&
+        state?.status === "active" &&
+        state.activeSuppressionId === item.sourceSuppressionId) {
+      throw new Error("復元済みイベントを復元先の有効ポインターが指しています。整合性を確認できないため、バックアップ復元を停止しました。");
+    }
+  }
+
+  const stateWrites = new Map();
+  for (const [targetMemoryId, eventId] of activeByTarget) {
+    const state = stateByTarget.get(targetMemoryId);
+    if (state?.status === "active" && state.activeSuppressionId !== eventId) {
+      throw new Error("復元先の参照抑制ポインターが別イベントを指しています。既存の有効状態を上書きせず復元を停止しました。");
+    }
+    if (state?.status === "active" && state.activeSuppressionId === eventId) {
       continue;
     }
-    const restored = restoreMemorySuppressionRecord({ uid, suppression });
-    const targetRef = doc(collectionRef, sourceSuppressionId);
-    batch.set(targetRef, {
-      ...restored, targetMemoryId,
-      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-      ...(restored.status === "restored" ? { restoredAt: serverTimestamp() } : {})
+    const stateRef = doc(stateCollectionRef, targetMemoryId);
+    const pointer = createMemorySuppressionStateRecord({
+      uid, targetMemoryId, activeSuppressionId: eventId, status: "active"
     });
-    existingById.set(sourceSuppressionId, { ...restored, targetMemoryId });
-    pending += 1;
-    added += 1;
-    if (pending >= 450) {
+    stateWrites.set(targetMemoryId, state
+      ? { kind: "update", ref: stateRef, data: {
+          activeSuppressionId: pointer.activeSuppressionId,
+          status: "active",
+          updatedAt: serverTimestamp()
+        } }
+      : { kind: "set", ref: stateRef, data: {
+          ...pointer, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+        } });
+  }
+
+  // Build complete event+pointer groups before the first write. Each active event
+  // and its pointer stay in the same batch; batches remain independently retry-safe.
+  const groups = [];
+  for (const item of resolved) {
+    const writes = [];
+    if (item.addEvent) {
+      const restored = restoreMemorySuppressionRecord({ uid, suppression: item.suppression });
+      const targetRef = doc(collectionRef, item.sourceSuppressionId);
+      writes.push({
+        kind: "set", ref: targetRef, data: {
+          ...restored,
+          targetMemoryId: item.targetMemoryId,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          ...(restored.status === "restored" ? { restoredAt: serverTimestamp() } : {})
+        }
+      });
+    }
+    const pointerWrite = item.suppression.status === "active"
+      ? stateWrites.get(item.targetMemoryId)
+      : null;
+    if (pointerWrite) {
+      writes.push(pointerWrite);
+      stateWrites.delete(item.targetMemoryId);
+    }
+    if (writes.length) groups.push(writes);
+  }
+  if (stateWrites.size) {
+    throw new Error("参照抑制ポインターの復元計画を完了できませんでした。何も追加せず停止しました。");
+  }
+
+  let batch = writeBatch(db), pending = 0, added = 0, skipped = 0;
+  for (const item of resolved) {
+    if (item.addEvent) added += 1;
+    else skipped += 1;
+  }
+  for (const group of groups) {
+    if (pending + group.length > 450) {
       await batch.commit();
       batch = writeBatch(db);
       pending = 0;
+    }
+    for (const write of group) {
+      if (write.kind === "update") batch.update(write.ref, write.data);
+      else batch.set(write.ref, write.data);
+      pending += 1;
     }
   }
   if (pending) await batch.commit();
   return { added, skipped };
 }
-
 async function restoreConversationArchives(uid, conversations) {
   const existingSnapshot = await getDocs(query(
     collection(db, "users", uid, "conversation_archives"), limit(501)
@@ -324,7 +450,9 @@ export async function restorePersonalBackupSnapshot(snapshot) {
   const uid = currentUid();
   const valid = validatePersonalBackupSnapshot(snapshot, uid);
   await preflightOrphanSuppressionTargets(uid, valid.memorySuppressions, valid.memories);
-  const memoryResult = await restoreMemories(uid, valid.memories);
+  const referencedSuppressionIds = new Set(valid.memorySuppressions
+    .map((item) => item.targetMemoryRecordId));
+  const memoryResult = await restoreMemories(uid, valid.memories, referencedSuppressionIds);
   const suppressionResult = await restoreMemorySuppressions(
     uid, valid.memorySuppressions, memoryResult.sourceIdMap
   );

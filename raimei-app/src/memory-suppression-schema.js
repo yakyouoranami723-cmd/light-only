@@ -9,10 +9,11 @@ export function isSafeFirestoreDocumentId(value) {
 }
 
 export function assertSuppressionIdentityPreserved({
-  sourceMemoryId, destinationMemoryId, activeSuppressionIds = new Set()
+  sourceMemoryId, destinationMemoryId, activeSuppressionIds = new Set(),
+  suppressionTargetIds = activeSuppressionIds
 }) {
-  if (activeSuppressionIds.has(sourceMemoryId) && destinationMemoryId !== sourceMemoryId) {
-    throw new Error("復元先に同じIDで有効な参照抑制がありますが、記憶IDを別IDへ割り当てる必要があります。抑制を別記憶へ誤適用しないため、記憶の復元を停止しました。");
+  if (suppressionTargetIds.has(sourceMemoryId) && destinationMemoryId !== sourceMemoryId) {
+    throw new Error("バックアップに参照抑制の履歴がある記憶を別IDへ割り当てる必要があります。履歴を別の記憶へ誤適用しないため、記憶の復元を停止しました。");
   }
 }
 
@@ -25,6 +26,24 @@ export function resolveSuppressionTargetMemoryId({
     throw new Error("バックアップに対象の記憶本体がなく、復元先に同じIDの別記憶が存在します。誤った記憶を除外しないため、参照抑制の復元を停止しました。");
   }
   return targetMemoryId;
+}
+
+export function assertUniqueActiveSuppressionTargets(suppressions) {
+  const activeByTarget = new Map();
+  for (const suppression of suppressions) {
+    if (suppression?.status !== "active") continue;
+    const targetId = suppression.targetMemoryRecordId;
+    const eventId = suppression.sourceSuppressionId;
+    if (!isSafeFirestoreDocumentId(targetId) || !isSafeFirestoreDocumentId(eventId)) {
+      throw new Error("有効な参照抑制の対象IDまたは記録IDが不正です。");
+    }
+    const previous = activeByTarget.get(targetId);
+    if (previous && previous !== eventId) {
+      throw new Error("バックアップに同じ記憶を対象とする有効な参照抑制が複数あります。誤った抑制状態を作らないため、復元を停止しました。");
+    }
+    activeByTarget.set(targetId, eventId);
+  }
+  return activeByTarget;
 }
 
 export function createMemorySuppressionStateRecord({

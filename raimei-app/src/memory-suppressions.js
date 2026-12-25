@@ -73,9 +73,13 @@ export async function suppressOwnMemory(memoryId) {
 
   const stateRef = doc(suppressionStateCollection(uid), memoryId);
   const newEventRef = doc(suppressionsCollection(uid));
-  const legacyActive = existingSuppressions.find((item) =>
+  const legacyActiveRecords = existingSuppressions.filter((item) =>
     item.targetMemoryId === memoryId && item.status === "active"
   );
+  if (legacyActiveRecords.length > 1) {
+    throw new Error("同じ記憶に対する有効な参照抑制が複数残っています。誤った状態を選ばないため、解除・再抑制を停止しました。");
+  }
+  const legacyActive = legacyActiveRecords[0] || null;
 
   return runTransaction(db, async (transaction) => {
     const stateSnapshot = await transaction.get(stateRef);
@@ -88,6 +92,7 @@ export async function suppressOwnMemory(memoryId) {
       if (activeSnapshot.exists() && isActiveEvent(activeSnapshot.data(), uid, memoryId)) {
         return { id: activeSnapshot.id, ...activeSnapshot.data() };
       }
+      throw new Error("参照抑制の状態ポインターが有効なイベントを指していません。整合性を確認できないため、新しい抑制は作成しませんでした。");
     }
 
     if (legacyActive) {
@@ -190,12 +195,22 @@ export async function restoreOwnMemorySuppression(suppressionId) {
       state = stateSnapshot.data();
       assertStateIdentity(state, uid, initial.targetMemoryId);
     }
+    if (state && (state.status !== "active" || state.activeSuppressionId !== suppressionId)) {
+      throw new Error("この抑制イベントは現在の有効ポインターと一致しません。履歴を誤って解除しないため、操作を停止しました。");
+    }
     transaction.update(suppressionRef, {
       status: "restored", restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
-    if (state?.status === "active" && state.activeSuppressionId === suppressionId) {
+    if (stateSnapshot.exists()) {
       transaction.update(stateRef, {
         status: "restored", activeSuppressionId: null, updatedAt: serverTimestamp()
+      });
+    } else {
+      const restoredPointer = createMemorySuppressionStateRecord({
+        uid, targetMemoryId: initial.targetMemoryId, activeSuppressionId: null, status: "restored"
+      });
+      transaction.set(stateRef, {
+        ...restoredPointer, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       });
     }
     return { id: suppressionId, ...event, status: "restored" };

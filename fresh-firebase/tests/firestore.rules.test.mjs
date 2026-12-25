@@ -234,7 +234,7 @@ test('personal memories enforce bounded details and provenance', async () => {
 });
 
 
-test('memory suppression is owner-only and permits only active-to-restored transitions', async () => {
+test('active suppression events require an atomic pointer and restoration requires the matching pointer transition', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
   await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/memories/m1'), {
@@ -242,20 +242,42 @@ test('memory suppression is owner-only and permits only active-to-restored trans
     certainty: 'confirmed', validity: 'current', schemaVersion: 1,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
+
   const ref = doc(ownerDb, 'users/member-uid-0001/memory_suppressions/s1');
-  await assertSucceeds(setDoc(ref, {
+  const state = doc(ownerDb, 'users/member-uid-0001/memory_suppression_state/m1');
+  const create = writeBatch(ownerDb);
+  create.set(ref, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  create.set(state, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1',
+    activeSuppressionId: 's1', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(create.commit());
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memory_suppressions/s1')));
+  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memory_suppression_state/m1')));
+
+  await assertFails(setDoc(doc(ownerDb, 'users/member-uid-0001/memory_suppressions/event-without-pointer'), {
     ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
     reasonCode: 'user_request', status: 'active', schemaVersion: 1,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
-  await assertSucceeds(getDoc(ref));
-  await assertFails(getDoc(doc(otherDb, 'users/member-uid-0001/memory_suppressions/s1')));
   await assertFails(updateDoc(ref, {
-    status: 'active', updatedAt: serverTimestamp()
-  }));
-  await assertSucceeds(updateDoc(ref, {
     status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
+
+  const restore = writeBatch(ownerDb);
+  restore.update(ref, {
+    status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  restore.update(state, {
+    status: 'restored', activeSuppressionId: null, updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(restore.commit());
   await assertFails(updateDoc(ref, {
     status: 'active', updatedAt: serverTimestamp()
   }));
@@ -304,6 +326,18 @@ test('memory suppression state atomically permits one active event per memory', 
   });
   await assertSucceeds(resuppress.commit());
 
+  const duplicateEvent = doc(owner, 'users/member-uid-0001/memory_suppressions/event-3');
+  const replaceActivePointer = writeBatch(owner);
+  replaceActivePointer.set(duplicateEvent, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  replaceActivePointer.update(state, {
+    status: 'active', activeSuppressionId: 'event-3', updatedAt: serverTimestamp()
+  });
+  await assertFails(replaceActivePointer.commit());
+
   const forged = doc(owner, 'users/member-uid-0001/memory_suppression_state/missing-event');
   await assertFails(setDoc(forged, {
     ownerUid: 'member-uid-0001', targetMemoryId: 'missing-event',
@@ -316,22 +350,40 @@ test('memory suppression state atomically permits one active event per memory', 
 test('memory suppression rejects extra personal content and preserves orphaned tombstones', async () => {
   const ownerDb = env.authenticatedContext('member-uid-0001').firestore();
   const otherDb = env.authenticatedContext('other-user-uid-0001').firestore();
-  await assertSucceeds(setDoc(doc(ownerDb, 'users/member-uid-0001/memory_suppressions/orphan'), {
+  const orphan = doc(ownerDb, 'users/member-uid-0001/memory_suppressions/orphan');
+  const orphanState = doc(ownerDb, 'users/member-uid-0001/memory_suppression_state/deleted-memory-id');
+  const orphanBatch = writeBatch(ownerDb);
+  orphanBatch.set(orphan, {
     ownerUid: 'member-uid-0001', targetMemoryId: 'deleted-memory-id', targetSchemaVersion: 2,
     reasonCode: 'user_request', status: 'active', schemaVersion: 1,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-  }));
-  await assertFails(setDoc(doc(ownerDb, 'users/member-uid-0001/memory_suppressions/leak'), {
-    ownerUid: 'member-uid-0001', targetMemoryId: 'memory-id', targetSchemaVersion: 1,
+  });
+  orphanBatch.set(orphanState, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'deleted-memory-id',
+    activeSuppressionId: 'orphan', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(orphanBatch.commit());
+
+  const leaked = writeBatch(ownerDb);
+  leaked.set(doc(ownerDb, 'users/member-uid-0001/memory_suppressions/leak'), {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'private-id', targetSchemaVersion: 1,
     reasonCode: 'user_request', status: 'active', schemaVersion: 1,
     details: 'private memory content', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-  }));
+  });
+  leaked.set(doc(ownerDb, 'users/member-uid-0001/memory_suppression_state/private-id'), {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'private-id',
+    activeSuppressionId: 'leak', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertFails(leaked.commit());
   await assertFails(setDoc(doc(otherDb, 'users/member-uid-0001/memory_suppressions/foreign'), {
     ownerUid: 'member-uid-0001', targetMemoryId: 'memory-id', targetSchemaVersion: 1,
     reasonCode: 'user_request', status: 'active', schemaVersion: 1,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
 });
+
 
 test('a user can resubmit a rejected join request but cannot edit a pending request', async () => {
   const db = env.authenticatedContext('new-user-uid-0005').firestore();

@@ -648,31 +648,55 @@ test("only a club manager can atomically approve a pending member", async () => 
 });
 
 
-test("owner-scoped memory suppression is content-free and append-preserving in the additive overlay", async () => {
+test("owner-scoped active suppression requires a matching pointer and restores atomically in the additive overlay", async () => {
   const owner = env.authenticatedContext("memory-v2-owner-uid").firestore();
   const other = env.authenticatedContext("other-user-uid").firestore();
   const ref = doc(owner, "users/memory-v2-owner-uid/memory_suppressions/s1");
-  await assertSucceeds(setDoc(ref, {
+  const state = doc(owner, "users/memory-v2-owner-uid/memory_suppression_state/deleted-target-id");
+  const create = writeBatch(owner);
+  create.set(ref, {
     ownerUid: "memory-v2-owner-uid", targetMemoryId: "deleted-target-id",
     targetSchemaVersion: 2, reasonCode: "user_request", status: "active",
     schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-  }));
+  });
+  create.set(state, {
+    ownerUid: "memory-v2-owner-uid", targetMemoryId: "deleted-target-id",
+    activeSuppressionId: "s1", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(create.commit());
   await assertSucceeds(getDoc(ref));
   await assertFails(getDoc(doc(other, "users/memory-v2-owner-uid/memory_suppressions/s1")));
-  await assertFails(updateDoc(ref, {
-    targetMemoryId: "changed-target", status: "restored",
-    restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  await assertFails(setDoc(doc(owner, "users/memory-v2-owner-uid/memory_suppressions/bypass"), {
+    ownerUid: "memory-v2-owner-uid", targetMemoryId: "another-target",
+    targetSchemaVersion: 2, reasonCode: "user_request", status: "active",
+    schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
-  await assertSucceeds(updateDoc(ref, {
+  await assertFails(updateDoc(ref, {
     status: "restored", restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
+  const restore = writeBatch(owner);
+  restore.update(ref, {
+    status: "restored", restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  restore.update(state, {
+    status: "restored", activeSuppressionId: null, updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(restore.commit());
   await assertFails(deleteDoc(ref));
-  await assertFails(setDoc(doc(owner, "users/memory-v2-owner-uid/memory_suppressions/leak"), {
+  const leak = writeBatch(owner);
+  leak.set(doc(owner, "users/memory-v2-owner-uid/memory_suppressions/leak"), {
     ownerUid: "memory-v2-owner-uid", targetMemoryId: "m1",
     targetSchemaVersion: 1, reasonCode: "user_request", status: "active",
     details: "must not store memory text", schemaVersion: 1,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-  }));
+  });
+  leak.set(doc(owner, "users/memory-v2-owner-uid/memory_suppression_state/m1"), {
+    ownerUid: "memory-v2-owner-uid", targetMemoryId: "m1",
+    activeSuppressionId: "leak", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertFails(leak.commit());
 });
 
 

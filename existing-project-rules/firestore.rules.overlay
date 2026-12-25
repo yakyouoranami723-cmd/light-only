@@ -208,8 +208,8 @@ function raimeiSignedIn() {
 
       match /memory_suppressions/{suppressionId} {
         allow read: if raimeiSelf(uid);
-        // Suppression is an owner-private, content-free tombstone. Orphan targets are valid:
-        // a deleted memory may later return from an older backup with the same stable ID.
+        // Active events and their single active pointer must be created in the same atomic write.
+        // Restored events may be imported as immutable history without becoming the current pointer.
         allow create: if raimeiSelf(uid)
           && request.resource.data.ownerUid == uid
           && request.resource.data.keys().hasAll(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
@@ -223,7 +223,13 @@ function raimeiSignedIn() {
           && request.resource.data.updatedAt == request.time
           && (
             (request.resource.data.status == 'active'
-              && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt']))
+              && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(request.resource.data.targetMemoryId))
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(request.resource.data.targetMemoryId)).data.ownerUid == uid
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(request.resource.data.targetMemoryId)).data.targetMemoryId == request.resource.data.targetMemoryId
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(request.resource.data.targetMemoryId)).data.activeSuppressionId == suppressionId
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(request.resource.data.targetMemoryId)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(request.resource.data.targetMemoryId)).data.schemaVersion == 1)
             ||
             (request.resource.data.status == 'restored'
               && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'targetSchemaVersion', 'reasonCode', 'status', 'schemaVersion', 'createdAt', 'updatedAt', 'restoredAt'])
@@ -243,31 +249,47 @@ function raimeiSignedIn() {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'restoredAt'])
           && request.resource.data.status == 'restored'
           && request.resource.data.restoredAt == request.time
-          && request.resource.data.updatedAt == request.time;
+          && request.resource.data.updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.ownerUid == uid
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.targetMemoryId == resource.data.targetMemoryId
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.status == 'restored'
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.activeSuppressionId == null
+          && (
+            !exists(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId))
+            || (
+              get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.status == 'active'
+              && get(/databases/$(database)/documents/users/$(uid)/memory_suppression_state/$(resource.data.targetMemoryId)).data.activeSuppressionId == suppressionId
+            )
+          );
         allow delete: if false;
       }
 
       match /memory_suppression_state/{memoryId} {
         allow read: if raimeiSelf(uid);
-        // One transactionally maintained active pointer per personal memory prevents
-        // duplicate active tombstones when the same user operates on multiple devices.
+        // This derived pointer is the single source of truth for the currently active event.
         allow create: if raimeiSelf(uid)
           && request.resource.data.keys().hasAll(['ownerUid', 'targetMemoryId', 'activeSuppressionId', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
           && request.resource.data.keys().hasOnly(['ownerUid', 'targetMemoryId', 'activeSuppressionId', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
           && request.resource.data.ownerUid == uid
           && request.resource.data.targetMemoryId == memoryId
-          && request.resource.data.activeSuppressionId is string
-          && request.resource.data.activeSuppressionId.size() > 0
-          && request.resource.data.activeSuppressionId.size() <= 128
-          && request.resource.data.status == 'active'
           && request.resource.data.schemaVersion == 1
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time
-          && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.ownerUid == uid
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
-          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1;
+          && (
+            (request.resource.data.status == 'active'
+              && request.resource.data.activeSuppressionId is string
+              && request.resource.data.activeSuppressionId.size() > 0
+              && request.resource.data.activeSuppressionId.size() <= 128
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.ownerUid == uid
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1)
+            ||
+            (request.resource.data.status == 'restored'
+              && request.resource.data.activeSuppressionId == null)
+          );
         allow update: if raimeiSelf(uid)
           && resource.data.ownerUid == uid
           && resource.data.targetMemoryId == memoryId
@@ -280,7 +302,10 @@ function raimeiSignedIn() {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeSuppressionId', 'status', 'updatedAt'])
           && request.resource.data.updatedAt == request.time
           && (
-            (request.resource.data.status == 'active'
+            ((resource.data.status == 'restored' ||
+                (resource.data.status == 'active'
+                  && resource.data.activeSuppressionId == request.resource.data.activeSuppressionId))
+              && request.resource.data.status == 'active'
               && request.resource.data.activeSuppressionId is string
               && request.resource.data.activeSuppressionId.size() > 0
               && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))

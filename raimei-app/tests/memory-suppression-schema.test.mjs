@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createMemorySuppressionRecord, restoreMemorySuppressionRecord, isSafeFirestoreDocumentId,
   resolveSuppressionTargetMemoryId, assertSuppressionIdentityPreserved,
-  createMemorySuppressionStateRecord
+  createMemorySuppressionStateRecord, assertUniqueActiveSuppressionTargets
 } from "../src/memory-suppression-schema.js";
 
 test("suppression records store an owner and opaque target reference, not memory text", () => {
@@ -114,4 +114,26 @@ test("suppression state permits one active pointer and preserves an inactive sta
   assert.throws(() => createMemorySuppressionStateRecord({
     uid: "u", targetMemoryId: "m1", activeSuppressionId: "event-1", status: "restored"
   }));
+});
+
+test("backup suppression planning rejects more than one active event for a single memory", () => {
+  const valid = assertUniqueActiveSuppressionTargets([
+    { sourceSuppressionId: "event-a", targetMemoryRecordId: "memory-1", status: "active" },
+    { sourceSuppressionId: "event-old", targetMemoryRecordId: "memory-2", status: "restored" },
+    { sourceSuppressionId: "event-b", targetMemoryRecordId: "memory-2", status: "active" }
+  ]);
+  assert.equal(valid.get("memory-1"), "event-a");
+  assert.equal(valid.get("memory-2"), "event-b");
+  assert.throws(() => assertUniqueActiveSuppressionTargets([
+    { sourceSuppressionId: "event-a", targetMemoryRecordId: "memory-1", status: "active" },
+    { sourceSuppressionId: "event-b", targetMemoryRecordId: "memory-1", status: "active" }
+  ]), /有効な参照抑制が複数/);
+});
+
+test("backup suppression history also prevents duplicate-content ID remapping", () => {
+  assert.throws(() => assertSuppressionIdentityPreserved({
+    sourceMemoryId: "historical-source-id",
+    destinationMemoryId: "matched-existing-id",
+    suppressionTargetIds: new Set(["historical-source-id"])
+  }), /参照抑制の履歴/);
 });
