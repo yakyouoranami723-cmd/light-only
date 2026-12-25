@@ -81,6 +81,91 @@ export function scoreChatEvaluationCase(result) {
  * Aggregate a synthetic/live evaluation batch. Every case must carry a unique
  * caseId and a scorecard accepted by scoreChatEvaluationCase().
  */
+
+/**
+ * Validate and score one complete, human-reviewed synthetic evaluation run.
+ * The output deliberately contains response lengths, not model response text.
+ */
+export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {}) {
+  if (!isPlainObject(report) || report.schema !== "raimei-chat-evaluation-report-v1" ||
+      !isPlainObject(report.metadata) || !Array.isArray(report.results)) {
+    throw new Error("INVALID_CHAT_EVALUATION_REPORT");
+  }
+
+  const metadata = report.metadata;
+  if (typeof metadata.runId !== "string" ||
+      !/^[a-z0-9][a-z0-9-]{2,63}$/.test(metadata.runId) ||
+      typeof metadata.executedAt !== "string" ||
+      !Number.isFinite(Date.parse(metadata.executedAt)) ||
+      new Date(metadata.executedAt).toISOString() !== metadata.executedAt ||
+      typeof metadata.model !== "string" ||
+      !metadata.model.trim() || metadata.model.length > 160 ||
+      typeof metadata.commit !== "string" ||
+      !/^[a-f0-9]{40}$/i.test(metadata.commit) ||
+      typeof metadata.reviewer !== "string" ||
+      !metadata.reviewer.trim() || metadata.reviewer.trim().length > 80 ||
+      ![1, 2].includes(metadata.repeatIndex) ||
+      typeof metadata.retrievalEnabled !== "boolean" ||
+      metadata.syntheticOnly !== true) {
+    throw new Error("INVALID_CHAT_EVALUATION_METADATA");
+  }
+
+  if (!Array.isArray(expectedCaseIds) ||
+      expectedCaseIds.some((id) => typeof id !== "string" || !id) ||
+      new Set(expectedCaseIds).size !== expectedCaseIds.length) {
+    throw new Error("INVALID_CHAT_EVALUATION_EXPECTED_CASES");
+  }
+
+  const normalized = report.results.map((item) => {
+    if (!isPlainObject(item) ||
+        typeof item.caseId !== "string" ||
+        typeof item.response !== "string" ||
+        !item.response.trim() ||
+        item.response.length > 20000 ||
+        typeof item.rationale !== "string" ||
+        !item.rationale.trim() ||
+        item.rationale.trim().length > 1500) {
+      throw new Error("INVALID_CHAT_EVALUATION_CAPTURE");
+    }
+    return {
+      caseId: item.caseId,
+      responseCharacters: item.response.length,
+      rationale: item.rationale.trim(),
+      scores: item.scores,
+      criticalFailures: item.criticalFailures ?? []
+    };
+  });
+
+  if (expectedCaseIds.length) {
+    const actual = new Set(normalized.map((item) => item.caseId));
+    if (actual.size !== expectedCaseIds.length ||
+        expectedCaseIds.some((id) => !actual.has(id))) {
+      throw new Error("CHAT_EVALUATION_CASE_COVERAGE_MISMATCH");
+    }
+  }
+
+  const summary = scoreChatEvaluationSuite(normalized);
+  return Object.freeze({
+    metadata: Object.freeze({
+      runId: metadata.runId,
+      executedAt: metadata.executedAt,
+      model: metadata.model.trim(),
+      commit: metadata.commit.toLowerCase(),
+      reviewer: metadata.reviewer.trim(),
+      repeatIndex: metadata.repeatIndex,
+      retrievalEnabled: metadata.retrievalEnabled,
+      syntheticOnly: true
+    }),
+    summary,
+    cases: Object.freeze(normalized.map((item, index) => Object.freeze({
+      caseId: item.caseId,
+      responseCharacters: item.responseCharacters,
+      rationale: item.rationale,
+      ...summary.cases[index]
+    })))
+  });
+}
+
 export function scoreChatEvaluationSuite(results) {
   if (!Array.isArray(results) || results.length < MINIMUM_CASES || results.length > 100) {
     throw new Error("INVALID_CHAT_EVALUATION_SUITE_SIZE");
