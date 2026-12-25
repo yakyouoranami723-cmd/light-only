@@ -118,3 +118,14 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 - Restore creates event/pointer write groups before any suppression writes. Each active group keeps both writes in the same atomic batch; history-only restored events have no pointer write.
 - Batches contain at most four cross-document-validated active groups and no more than 450 writes. This is a conservative margin under Firestore's documented 20 document-access-call budget for batched writes; do not raise the group ceiling without recalculating every Rules access path and testing at the maximum.
 - Official reference: https://firebase.google.com/docs/firestore/security/rules-conditions#access_call_limits.
+
+
+## 13. Gateway retry, message integrity and provider retention
+- The Gateway loads at most 12 complete conversation messages under an aggregate 20,000-character raw-input ceiling. The newest user message over the ceiling is rejected with HTTP 413; older context is omitted only as whole messages.
+- Never character-slice a message after PII pseudonymization. A slice can break a numeric token or remove a field label while leaving a value. The model prompt builder preserves complete masked messages.
+- A deterministic retry is accepted only if the latest stored message is exactly `assistant_{clientMessageId}`, role assistant, with `replyToMessageId === clientMessageId`, and the immediately preceding message is the matching user message. The existing assistant reply is then returned before rate limiting/inference; mismatched or stale latest messages are rejected.
+- Current model `@cf/google/gemma-4-26b-a4b-it` is listed with a 256,000-token context window. The app retains its much smaller 12-message/20,000-character request limit; do not expand it merely because the model window is larger.
+- The Gateway uses the Workers AI binding directly, not AI Gateway. The code does not set or rely on `store:false`; it is not treated as a retention guarantee.
+- Cloudflare's Workers AI data-usage page (last updated 2026-10-16) says standard inference without stateful features does not retain Customer Content after it is no longer needed to respond and does not train models on it. Cloudflare may retain operational metadata; legal/contract exceptions apply. Stateful storage, AI Gateway logging/caching, and application logs can change the data-handling boundary. Official reference: https://developers.cloudflare.com/workers-ai/platform/data-usage/.
+- Firebase/Firestore intentionally stores conversation content for the app. This storage is separate from Workers AI retention. The model provider's ZDR commitment does not make the whole system ZDR.
+- Source review found no explicit `console.*`/logger calls that emit conversation content or authorization headers. Cloudflare Dashboard Observability/log settings still require a production review; source inspection alone cannot verify deployed platform settings.
