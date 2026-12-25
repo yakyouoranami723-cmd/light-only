@@ -100,6 +100,8 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {})
       new Date(metadata.executedAt).toISOString() !== metadata.executedAt ||
       typeof metadata.model !== "string" ||
       !metadata.model.trim() || metadata.model.length > 160 ||
+      typeof metadata.promptVersion !== "string" ||
+      !metadata.promptVersion.trim() || metadata.promptVersion.length > 80 ||
       typeof metadata.commit !== "string" ||
       !/^[a-f0-9]{40}$/i.test(metadata.commit) ||
       typeof metadata.reviewer !== "string" ||
@@ -150,6 +152,7 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [] } = {})
       runId: metadata.runId,
       executedAt: metadata.executedAt,
       model: metadata.model.trim(),
+      promptVersion: metadata.promptVersion.trim(),
       commit: metadata.commit.toLowerCase(),
       reviewer: metadata.reviewer.trim(),
       repeatIndex: metadata.repeatIndex,
