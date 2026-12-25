@@ -8,99 +8,97 @@ The user and school teacher will handle school approval, operational data-use re
 
 Avatar design and integration are a separate parallel stream. Avatar completion must not block the AI program. The app's broader public-release readiness remains a separate measure from AI program completeness.
 
-## Current architecture — observed in source
+## Current architecture — verified source state (2026-12-25)
 
-- The selected model is fixed server-side to Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`. Do not restart model comparison absent a concrete blocker.
-- The PWA stores active conversation messages in the user's own Firestore conversation path. The Gateway verifies the Firebase ID token, active club membership, conversation ownership/status and latest-message/idempotent-retry state.
-- The Gateway currently selects at most the latest 12 whole messages / 20,000 raw characters, pseudonymizes the text before Workers AI inference, and saves assistant replies through a server-side service account.
-- Light/Oto prompts are server-owned. Oto is selected by the explicit Oto mode or a small keyword-pattern router; otherwise Light is used.
-- Current prompts contain basic behavioral/safety rules, but do not yet include retrieved club knowledge, band knowledge or personal memory.
-- The Gateway has no live retrieval from any persistent knowledge store. Personal memories, club knowledge, band knowledge, PDFs and archived conversations remain disconnected from the model.
-- Current automated tests use mock model bindings and synthetic Firestore responses. They prove code behavior, not actual answer quality or real inference behavior.
-- The Gateway is not deployed. AI remains disabled by default. Firebase public config and Gateway URL remain blank.
+- The selected model is fixed server-side to Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`. Do not restart model comparison absent a measured blocker.
+- The PWA stores user and assistant messages in the owner's Firestore conversation. It calls the Gateway with Firebase ID token plus conversation/message identifiers; transcript text and model ID are not client-authoritative.
+- Gateway verifies Firebase identity, active club membership, conversation ownership/state, latest user message, deterministic retry state, rate limit and request bounds. It loads up to 12 whole recent messages and 20,000 raw characters, pseudonymizes them before inference, then saves the response through a server-side service account.
+- Conversation-level mode `auto|oto` is persisted. A mode command updates that field, and opening a conversation restores it; pending replies block mode changes so retry cannot silently switch personas.
+- Light/Oto system prompts are server-owned. Explicit Oto mode wins. The deterministic router recognizes technical PA/equipment/lighting terms for Oto, while clear operational scheduling, duty allocation, and inventory requests take priority for Light. It remains a heuristic, not a learned classifier.
+- Shared club knowledge has a code-complete, opt-in lexical retrieval path. New records carry bounded `searchTokens`; the Gateway can query only `clubs/{clubId}/knowledge` using the caller's ID token, rank up to 25 candidates, place up to five selected records in bounded evidence context and save up to eight references. The flag `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL` must be exactly `true`; it remains unset/off. Existing records without `searchTokens` require an explicitly approved re-index/replacement before they can match.
+- Pure retrieval ranking contracts exist for club, band and owner-private personal scopes, including exact-UID and suppression checks. However, the live Gateway read path currently connects only the club-common knowledge collection. Personal memories, band knowledge, PDFs, archives and teacher/private records are not retrieved.
+- Evidence context includes source/title/certainty/validity, is pseudonymized with the same request scope as chat, JSON-quotes source fields and is treated as untrusted reference material. Old/current comparison intent can include both periods; past-only requests remain historical and ordinary queries stay current-focused.
+- Pseudonymization is pattern-based and incomplete. It is not full anonymization; Japanese names, nicknames and contextual identifiers can be missed. Source/docs must not claim it guarantees detection.
+- Synthetic QA now has 16 Japanese cases. A human scorecard covers eight dimensions (0–2 each, max 16) with critical-failure overrides. A report validator/scoring CLI can produce a corpus-wide template, check exact case coverage and required metadata, and score fully reviewed reports without printing response contents. None of this generates or evaluates actual Gemma responses.
+- The Gateway is not deployed; `AI_ENABLED` remains off. Firebase Web config and Gateway URL are blank. No model-backed inference or installed-iPhone acceptance has occurred.
 
 ## AI completion definition
 
 The AI program is complete when all of the following are true in source, tests and a later controlled real-device check:
 
-1. **Conversation reliability** — reliable request validation, auth, membership/ownership checks, deterministic retries, bounded input/output, timeouts, cancellation, rate-limit failure handling and safe recovery.
-2. **Light/Oto identity** — explicit mode override, predictable automatic routing, stable role boundaries, consistent Japanese tone, accurate uncertainty and corrections.
-3. **On-demand context** — retrieve only relevant records after scope checks; keep personal, club-common and band-only sources separate; never bulk-load all memories at chat start.
-4. **Evidence and conflict handling** — carry exact source IDs/title/source/certainty/validity into model context; distinguish confirmed fact, user statement, historical record, inference and unverified information; expose source references in the answer when relying on stored knowledge.
-5. **Memory lifecycle** — respect owner-private scope and suppression; avoid shared-source deletion; support explicit confirmed save/forget flows without automatic writes from model output.
-6. **Safety and privacy behavior** — robust failure-closed pseudonymization; no cross-user memory access; no prompt/data-scope escalation from conversation content; clear refusal/escalation rules for hazardous equipment or policy-sensitive tasks.
-7. **Quality evaluation** — a synthetic Japanese evaluation set covering general chat, PA/equipment, lighting, club operations, conflicting/historical knowledge, ambiguous identity, memory suppression, prompt injection and no-evidence cases; track exact expected behavior and regressions.
-8. **Controlled end-to-end proof** — actual model calls, app-to-Gateway round trip and iPhone PWA behavior, only after user/teacher setup and review.
+1. **Conversation reliability** — request validation, auth, membership/ownership, deterministic retries, bounded input/output, cancellation/timeouts, rate-limit failure handling, reconnect/recovery and user-visible safe error states.
+2. **Light/Oto identity** — explicit mode persistence, predictable auto-routing, role boundaries, coherent Japanese tone, accurate uncertainty and corrections.
+3. **On-demand context** — relevant retrieval only after scope checks; personal, club-common and band-only sources remain separate; no bulk-load at chat start.
+4. **Evidence/conflict handling** — exact source identifiers/title/source/certainty/validity reach context; confirmed fact/user statement/history/inference/unverified are distinguished; references visible in UI; no fabricated sources.
+5. **Memory lifecycle** — owner-private scope and suppression respected; shared-source deletion avoided; save/forget operations require explicit confirmation; model output never self-writes memory.
+6. **Safety/privacy** — fail-closed pseudonymization, no cross-user scope, no prompt/data-access escalation from retrieved/user content, safe escalation for hazardous equipment, and a documented plan for detector limitations.
+7. **Quality evaluation** — synthetic Japanese corpus includes operational and technical routing, conflicts/temporal comparison, no-evidence prompts, privacy/safety, prompt injection and ambiguities; actual model outputs are recorded and human-scored on fixed build metadata before any release.
+8. **Controlled end-to-end proof** — actual model calls, app-to-Gateway round trip, and iPhone Safari/installed-PWA acceptance after owner/school/provider setup and review.
 
 ## Current AI-only progress estimate
 
-This is a planning estimate, not measured model accuracy:
+Planning estimate only; this is not measured model accuracy or answer quality.
 
-| AI workstream | Weight | Estimated completion | Main reason |
+| AI workstream | Weight | Estimated completion | Current basis / remaining proof |
 |---|---:|---:|---|
-| Conversation/API/auth reliability | 20% | 80% | Strong source and mock test coverage; no deployed/real Firebase/model proof yet. |
-| Light/Oto routing and identity | 15% | 45% | Server-owned prompts exist; automatic routing is still a small keyword-pattern rule and needs broader tests/tuning. |
-| Knowledge/memory retrieval | 25% | 10% | Stores and schemas exist, but the Gateway does not retrieve them. |
-| Evidence, provenance and conflict handling | 10% | 15% | Source/certainty/validity fields exist in stores; no evidence-aware model context/answer contract. |
-| Safety/privacy behavior | 15% | 60% | Membership gates, pseudonymization and fail-closed paths exist; detector limitations and real provider configuration still need validation. |
-| Quality evaluation and end-to-end proof | 15% | 15% | Mock/unit tests exist; no model-backed answer evaluation or iPhone end-to-end acceptance. |
+| Conversation/API/auth reliability | 20% | 80% | Strong source and mock coverage, persisted mode and recovery; no deployed/real Firebase/model round trip. |
+| Light/Oto routing and identity | 15% | 50% | Server-owned prompts, persisted explicit Oto mode, expanded routing rules and 16 synthetic cases; heuristic still requires real answer review. |
+| Knowledge/memory retrieval | 25% | 30% | Club-common lexical retrieval path integrated but default OFF; no personal/band/PDF/archive retrieval or approved existing-record indexing. |
+| Evidence, provenance and conflict handling | 10% | 50% | Bounded evidence, source metadata, UI references, old/current comparison; no live corpus evaluation/model citation-quality proof. |
+| Safety/privacy behavior | 15% | 60% | Membership gate, pattern-based pseudonymization and fail-closed error paths; detector limitations/provider configuration/live validation remain. |
+| Quality evaluation and end-to-end proof | 15% | 25% | 16 synthetic cases, scorecard, report validation/CLI; no Gemma outputs scored or iPhone end-to-end test. |
 
-Weighted planning estimate: **about 40% AI program completeness**. This does not replace the broader app release estimate (about 53% in the release-readiness document) or the code-maturity estimate (about 70% across the first app/Gateway/Rules implementation streams).
+Weighted planning estimate: **about 49% AI program completeness** using the above weights. This does not replace the broader initial-cohort readiness estimate (about 53%) or avatar integration foundation (about 35%). Automated CI success alone does not increase readiness; these numbers change only when a defined milestone is actually completed.
 
 ## Engineering order
 
-### AI-1 — Define and test the retrieval contract (current next step)
-- Build a pure, synthetic-testable retrieval/ranking module.
-- Default every persistent-data scope off.
-- Require explicit per-request scope allowlists; personal records additionally require exact owner UID and suppression filtering; band knowledge additionally requires an explicit authorized band-ID list.
-- Rank lexical relevance, not raw importance. Carry title, source, certainty, validity and stable source reference through every result.
-- Never label this as semantic search; use deterministic lexical scoring until a real embedding/retrieval path is separately evaluated.
+### AI-1 — Stabilize chat and persona behavior (partially implemented)
+- Preserve explicit Oto across reload/retry by persisting the conversation mode.
+- Prevent a pending reply from being reinterpreted under a different mode.
+- Test operations-versus-technical routing: duty allocation/inventory and scheduling belong to Light; equipment troubleshooting/technical terminology belong to Oto; explicit Oto wins.
+- Continue synthetic testing for mixed/ambiguous prompts and boundary phrases. Avoid claiming semantic classification.
 
-### AI-2 — Connect retrieval to the Gateway behind independent disabled flags
-- Add separately controlled gates for club-common, personal and band data. No one flag may enable every domain.
-- Begin with synthetic fixtures and test Firestore REST requests, authorization failures, no-result cases and prompt injection.
-- Do not read personal or band data from real Firebase or send them to the model unless the corresponding user/teacher decision and exact access path are supplied.
-- Keep retrieval disabled by default and make disabled scopes perform zero Firestore reads.
+### AI-2 — Finish the club knowledge path safely
+- Keep all retrieval switches off by default and prove disabled scopes perform zero reads.
+- Test missing index, no evidence, stale evidence, conflicting/current-historical evidence and retrieval failure.
+- Create an approved re-index plan for old club records; do not mutate live records automatically.
+- Do not connect personal or band scopes until exact authorization paths, consent and suppression enforcement are reviewed.
 
-### AI-3 — Evidence-aware prompts and answer structure
-- Attach compact evidence records with stable IDs and source metadata.
-- Instruct the model to cite retrieved source labels, distinguish disagreement/age/uncertainty, and say when no source supports an answer.
-- Never let retrieved record contents override the system rules or alter access scopes.
-- Return source references separately from answer text for a UI evidence panel.
+### AI-3 — Prove evidence-aware answer quality
+- Use exact synthetic source fixtures for current/historical/conflicting records, including source labels, certainty and validity.
+- Keep retrieved records untrusted; never let record contents change system instructions or access scope.
+- Use the new evaluation report template/CLI for complete human-scored runs when a synthetic model run is authorized. Compare two repeat runs on the same exact model/build/prompt.
 
-### AI-4 — Improve Light/Oto routing and role quality
-- Preserve explicit mode override.
-- Replace the small keyword list with a tested deterministic classifier covering mixed, ambiguous and non-technical queries.
-- Evaluate continuity (stay in Oto after explicit Oto mode, return to auto when the user changes mode) and prevent keyword injection from conversation content changing server policy.
+### AI-4 — Complete memory lifecycle integration
+- Only after its own explicit gate, retrieve owner-private manual memory for the exact UID.
+- Apply active suppression both before ranking and before prompt assembly.
+- Keep save as a user-confirmed action; no automatic model-generated memory writes.
+- Shared club/band memory has independent scope/authorization and never inherits personal suppression semantics.
 
-### AI-5 — Build a repeatable model-quality suite
-- Create synthetic test conversations and expected-answer criteria, not memorized exact prose.
-- Score factual support, correct uncertainty, source attribution, persona consistency, Japanese clarity, refusal/escalation and privacy leakage.
-- Keep model calls out of ordinary CI unless a safe, cost-bounded evaluation environment exists; ordinary CI should stay deterministic and mock-based.
-
-### AI-6 — Complete memory lifecycle integration
-- Start with retrieval of owner-private manual memory only after its own gate is enabled.
-- Apply active suppression before ranking and again before prompt assembly.
-- Keep save as a user-confirmed action; model-produced memory candidates must not self-write.
-- Shared club/band memory uses separate controls and authorization.
-
-### AI-7 — Controlled real execution
-- Confirm Firebase path/rules compatibility, Cloudflare variables/secrets/rate limit, model binding, provider settings and operational notices with the user/teacher.
-- Run synthetic end-to-end tests first, then an authorized small iPhone PWA acceptance check.
+### AI-5 — Controlled real execution
+- Confirm actual Firebase paths/Rules, App Check, Cloudflare vars/secrets/rate limit/quota, provider terms and school/minor-user privacy notice.
+- Run synthetic end-to-end tests before any approved, limited iPhone Safari/PWA acceptance.
 - Do not merge, deploy, enable AI or publish without explicit approval.
+
+### AI-6 — Avatar remains a separate stream
+- Keep stable `light`/`oto` persona IDs and text fallback independent of any avatar.
+- Complete bounded chunk fetch/validation, Blob URL lifecycle and one resource-managed VRM/GLB renderer only after chat is independently usable.
+- GPU/model-loading failure must not prevent text chat or controls.
 
 ## Scope boundaries
 
-- This plan does not authorize sending stored personal, teacher, third-party, PDF or band-only content to an external model. The code should be designed now with disabled-by-default scope gates and synthetic tests.
+- This plan does not authorize sending stored personal, teacher, third-party, PDF or band-only content to an external model.
 - No broad migration or mutation of real user data.
 - No automatic memory creation, promotion or deletion.
-- No change to the chosen model without measured evidence of a concrete blocker.
-- Avatar creation/integration remains independent.
+- No model change absent measured evidence of a concrete blocker.
+- No production writes, Rules publication, Worker deployment, AI activation, Pages publication, PR merge or pilot without the appropriate explicit authorization.
 
 ## Latest common verification baseline
 
 - Branch `raimei/app-rebuild-2026-12-14`; PR #4 Draft/open/unmerged.
-- At verified HEAD `2b1e6d2e81aaeebc2e577dc2348343191ce47336`: App 171/171, Gateway 62/62 and Firestore Rules 103/103 passed. These are source/emulator tests, not real model or iPhone acceptance.
+- Current revalidation is underway at the latest report-tool commit. Replace this baseline with exact final run IDs/counts only after all three latest-HEAD workflows complete.
+- Verified automated tests are deterministic source/Rules-emulator checks, not live model or iPhone acceptance.
+- Exact private 2026-12-22 production Rules source has not been verified in CI; the Rules workflow uses fresh Rules plus the public synthetic compatibility fixture and additive overlay.
 - No production Firebase writes, Worker deployment, AI activation, Pages publication, merge or pilot has occurred.
 
 ## 2026-12-25 — Current Admin avatar hand-off
