@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v26";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v27";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -69,6 +69,10 @@ test("PWA shell precaches both public bootstrap configs and rotates the cache ve
 test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
   assert.ok(app.includes("appState.assistantPresentations[message.persona]"));
   assert.ok(app.includes("resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null)"));
+  assert.match(app, /loadLegacyAvatarPresentations/);
+  assert.match(app, /light_avatar_files/);
+  assert.match(app, /hasActiveClubMembership && firebaseConfigured/);
+
   assert.match(app, /assistant-avatar-slot/);
   assert.ok(app.includes("avatarSlot.dataset.persona = presentation.personaId"));
   assert.ok(app.includes("message.references"));
