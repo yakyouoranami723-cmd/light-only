@@ -704,6 +704,7 @@ test('club knowledge is append-only and preserves provenance', async () => {
   await assertSucceeds(setDoc(knowledgeRef, {
     title: 'PA基礎', details: '信号経路の基本', tags: ['PA', '基礎'],
     source: '講習会', certainty: 'confirmed', validity: 'current',
+    searchTokens: ['pa', '基礎', '信号', '号経', '経路'],
     createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
   await assertSucceeds(getDoc(doc(memberDb, 'clubs/club-a/knowledge/k1')));
