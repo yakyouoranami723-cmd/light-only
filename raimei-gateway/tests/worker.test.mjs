@@ -150,6 +150,104 @@ test("an authorized chat request calls the fixed model and persists its reply", 
   assert.equal(saved.messageId, "assistant_message-1");
 });
 
+test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and pseudonymized before model inference", async () => {
+  let capturedQuery;
+  let generated;
+  let saved;
+  const knowledgeDocument = {
+    name: "projects/raimei-test/databases/(default)/documents/clubs/light-music-club/knowledge/k1",
+    fields: {
+      title: { stringValue: "ミキサーのゲイン基礎" },
+      details: { stringValue: "田中先生が説明したゲインは入力段の信号レベル調整。" },
+      tags: { arrayValue: { values: [{ stringValue: "PA" }, { stringValue: "ゲイン" }] } },
+      source: { stringValue: "部内PA資料" },
+      certainty: { stringValue: "confirmed" },
+      validity: { stringValue: "current" },
+      createdByUid: { stringValue: "teacher-uid" }
+    }
+  };
+  const fetcher = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith(":runQuery")) {
+      capturedQuery = { url, init, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify([{ document: knowledgeDocument }]), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL: "true"
+  }, dependencies({
+    fetcher,
+    generateReply: async (_binding, history, persona, evidence) => {
+      generated = { history, persona, evidence };
+      assert.doesNotMatch(evidence, /田中先生/u);
+      assert.match(evidence, /【人物ID:\\d{29}】/u);
+      return "保存資料を確認したよ。";
+    },
+    saveReply: async (args) => {
+      saved = args;
+      return { text: args.text, persona: args.persona, references: args.references, reused: false };
+    }
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.text, "保存資料を確認したよ。");
+  assert.equal(generated.persona, "oto");
+  assert.match(generated.evidence, /source=部内PA資料/u);
+  assert.doesNotMatch(generated.evidence, /田中先生/u);
+  assert.equal(capturedQuery.init.method, "POST");
+  assert.equal(capturedQuery.init.headers.authorization, "Bearer mock-firebase-id-token");
+  assert.equal(capturedQuery.body.structuredQuery.from[0].collectionId, "knowledge");
+  assert.equal(capturedQuery.body.structuredQuery.where.fieldFilter.field.fieldPath, "searchTokens");
+  assert.equal(saved.references[0].id, "k1");
+  assert.equal(body.references[0].title, "ミキサーのゲイン基礎");
+});
+
+test("persistent knowledge retrieval performs zero extra reads unless the club flag is explicitly true", async () => {
+  let queried = false;
+  let evidenceValue = "not-set";
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    fetcher: async (url) => {
+      if (String(url).endsWith(":runQuery")) queried = true;
+      return new Response("not found", { status: 404 });
+    },
+    generateReply: async (_binding, _history, _persona, evidence) => {
+      evidenceValue = evidence;
+      return "普通に会話するよ。";
+    }
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(queried, false);
+  assert.equal(evidenceValue, null);
+  assert.deepEqual((await response.json()).references, []);
+});
+
+test("enabled club retrieval fails closed instead of silently answering without requested evidence", async () => {
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL: "true"
+  }, dependencies({
+    fetcher: async (url) => String(url).endsWith(":runQuery")
+      ? new Response("unavailable", { status: 503 })
+      : new Response("not found", { status: 404),
+    generateReply: async () => { generated = true; return "unsupported"; }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "CONTEXT_RETRIEVAL_UNAVAILABLE");
+  assert.equal(generated, false);
+});
+
 test("AI inference is blocked when the authenticated user rate limit is exceeded", async () => {
   let generated = false;
   const response = await handleRequest(post({
