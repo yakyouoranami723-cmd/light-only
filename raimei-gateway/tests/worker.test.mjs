@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { handleRequest, createRequestScopedFetcher } from "../src/index.js";
+import { handleRequest, createRequestScopedFetcher, inferTemporalIntent } from "../src/index.js";
 
 const wranglerConfig = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+
+test("temporal intent uses both eras for explicit old-versus-current comparisons", () => {
+  assert.equal(inferTemporalIntent("旧版と現行版の違いを教えて"), "any");
+  assert.equal(inferTemporalIntent("現行の設定と過去の設定を比較したい"), "any");
+  assert.equal(inferTemporalIntent("去年の設定を確認したい"), "past");
+  assert.equal(inferTemporalIntent("今のゲイン設定を確認したい"), "current");
+});
 
 test("Wrangler compatibility date keeps incoming Request.signal enabled", () => {
   const compatibilityDate = /compatibility_date\s*=\s*"([0-9]{4}-[0-9]{2}-[0-9]{2})"/.exec(wranglerConfig)?.[1] || "";
