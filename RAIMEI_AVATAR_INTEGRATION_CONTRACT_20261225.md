@@ -1,80 +1,59 @@
-# Raimei — future Admin-managed avatar integration contract
+# Raimei — existing Admin avatar integration contract
 Updated: 2026-12-25
 
-## Purpose
+## Goal
 
-The chat must be complete and usable as text before avatar assets exist. Avatar art is developed independently. This contract keeps persona identity stable so assets and rendering can be attached later through the existing Admin site without changing the Gateway, chat history schema or AI behavior.
+The text chat is completed independently of avatar artwork. When the Light/Oto designs are ready in the separate workroom, reuse the existing Admin site's VRM/GLB upload feature rather than creating a duplicate upload system or a new avatar collection.
 
-## Stable persona IDs
+## Existing Admin feature (already in the repository)
 
-Only these IDs are used in saved AI replies and UI data:
+The current `admin.html` already provides:
+- Light and Oto VRM/GLB uploads through the existing System Admin screen.
+- Per-role storage at `light_avatar_files/{light|oto}`.
+- Chunked file storage under `light_avatar_files/{role}/chunks/{chunkId}`.
+- Metadata fields `role`, `name`, `extension`, `mimeType`, `size`, `chunkCount`, `enabled`, `updatedAt`, `updatedBy`.
+- A shared legacy config document `light_avatar_config/main` containing `betaEnabled`, `liveDayEnabled`, `updatedAt` and `updatedBy`.
+- Maximum file size 15 MB, base64 chunks of 700,000 characters, VRM and GLB formats.
 
-- `light`
-- `oto`
+The existing Admin uploader creates chunks and then writes one metadata document. Replacing an asset deletes the old chunks and file metadata before uploading the replacement.
 
-The ID is a permanent logical identity, not the display name, art filename or asset URL. Do not use a display name or an asset filename as a persona ID.
+**Important distinction:** the Admin's `avatarBetaEnabled` toggle is for the old student site at the root `index.html`. That old mode replaces the old site's chat with a full-screen avatar experience. It does not turn the new Raimei PWA chat into avatar mode. Keep that toggle off while testing the new text chat.
 
-## Presentation settings shape
+## New Raimei chat integration (current implementation)
 
-The current client resolver accepts a setting equivalent to:
+- Saved assistant replies continue to use stable persona IDs `light` and `oto`. These IDs never depend on display names or filenames.
+- `raimei-app/src/assistant-presentation.js` now maps existing `light_avatar_files/{role}` metadata into the presentation adapter.
+- `raimei-app/src/app.js` reads only the two small metadata documents after the user has an active club membership. It does not read the avatar binary chunks.
+- Only metadata with a matching role, supported `vrm`/`glb` extension, enabled state and reasonable file/chunk limits is marked configured.
+- The old `betaEnabled` flag is intentionally ignored by the new PWA; chat continues to be text-first.
+- Missing, invalid or unreadable avatar metadata leaves the existing L/O fallback slot in place. An avatar read failure never prevents chat.
+- The app clears loaded presentation metadata when a signed-in user changes.
+- PWA shell cache was advanced to `raimei-shell-v28` to ensure installed clients receive the revised adapter.
 
-```json
-{
-  "personaId": "light",
-  "displayName": "Light",
-  "avatarAssetId": "light-avatar-v1",
-  "avatarFormat": "vrm",
-  "avatarRevision": 1
-}
-```
+## Firestore permission boundary
 
-For Oto, use `personaId: "oto"`. `avatarFormat` is limited to `vrm`, `glb` or `image`. If an asset is absent or invalid, the app shows the existing L/O fallback slot.
+- `fresh-firebase/firestore.rules` and `existing-project-rules/firestore.rules.overlay` now allow an active `light-music-club` member to read only the two known avatar metadata docs and their chunks.
+- Only System Admin may change `light_avatar_config/main`, file metadata or binary chunks. Arbitrary collection listing is denied.
+- The overlay is additive: it cannot revoke a broader legacy allow in the private base rules. The exact private Rules export still needs review/Emulator verification before any production use.
+- The new PWA reads no avatar data before active club membership is confirmed.
 
-## Planned Admin storage boundary
-
-Recommended Firestore path:
-
-`clubs/{clubId}/assistant_personas/{personaId}`
-
-The document should be content-light settings only. Planned fields:
-
-- `schemaVersion: 1`
-- `personaId`: exact document ID, `light` or `oto`
-- `displayName`: 1–32 characters
-- `avatarAssetId`: safe opaque catalog ID, not a URL
-- `avatarFormat`: `vrm`, `glb` or `image`
-- `avatarRevision`: positive integer
-- `updatedByUid`, `createdAt`, `updatedAt`
-
-Recommended authority: active club members may read the two persona presentation documents; an existing club manager/system administrator may create or update them. Student accounts must not write them. Add the Rules path only when the Admin UI and asset catalog are ready; no Rules change for this collection has been made yet.
-
-## Asset delivery
-
-Do not store arbitrary external URLs in Firestore and do not add service credentials to the browser. The preferred first implementation is a versioned, same-origin asset catalog packaged with the PWA, for example:
-
-`raimei-app/assets/avatars/{assetId}/...`
-
-The Admin site selects a known `avatarAssetId` from that catalog. Adding or replacing the underlying VRM/GLB/image is a separate asset-integration/deployment step. A future Firebase Storage upload path would require a separate plan for quota, permissions, CORS, caching and billing before implementation.
-
-## Rendering contract
-
-- Text chat, history and persona routing work without any asset.
-- The renderer receives `personaId`, `displayName`, `avatarAssetId`, `avatarFormat` and `avatarRevision`.
-- An unavailable asset, unsupported format, load failure or missing GPU capability must fall back to the L/O mark and must never block sending or reading chat messages.
-- The avatar renderer is presentation-only: it cannot decide which persona answers, access user memory, change chat authorization or write conversation messages.
-- Past messages keep their stable persona ID and source references. A later avatar change may change how old messages are visually rendered, but does not rewrite their text, persona identity or source metadata.
-
-## Current implementation status
-
-Implemented:
-- Stable `light`/`oto` IDs remain separate from avatar art.
-- Resolver in `raimei-app/src/assistant-presentation.js` supports validated optional display name and asset metadata.
-- Chat UI has the L/O fallback slot and a separate saved-source disclosure.
+## Remaining avatar work
 
 Not yet implemented:
-- Admin-site settings editor and Firestore read/write service.
-- Firestore Rules for `assistant_personas`.
-- Asset catalog and asset hosting.
-- VRM/GLB/image renderer and loading/error fallback integration.
+- Actual VRM/GLB download from the existing chunk collection in the new PWA.
+- Three.js/VRM renderer inside the assistant-message presentation slot.
+- Per-message avatar rendering/idle animation and resource disposal.
+- Actual display-name editing in Admin (the current Admin UI uses Light/Oto defaults).
+- iPhone performance, memory and fallback testing.
 
-The separate avatar workroom can create designs without waiting for chat completion. Once asset files exist, integrate them through this contract.
+The future renderer should fetch the asset only when needed, validate that every declared chunk exists and is within bounds, reconstruct a Blob URL, then load VRM/GLB. On failure it must release partial resources and keep the L/O fallback. The renderer is presentation-only: it cannot change model selection, persona identity, authorization, stored messages or knowledge retrieval.
+
+## Test strategy
+
+Synthetic tests cover:
+- Existing Admin metadata mapping for Light/VRM and Oto/GLB.
+- Disabled, mismatched, unsupported and oversized file metadata falling back to text.
+- No metadata reads before active club membership.
+- Independent failure for one avatar without preventing the other or the chat.
+
+No real avatar file was uploaded, read, rendered, deployed or published as part of this integration work.
