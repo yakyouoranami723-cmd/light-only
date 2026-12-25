@@ -360,6 +360,41 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
         } });
   }
 
+  // Build complete event+pointer groups before any suppression writes.
+  const groups = [];
+  for (const item of resolved) {
+    const writes = [];
+    if (item.addEvent) {
+      const restored = restoreMemorySuppressionRecord({ uid, suppression: item.suppression });
+      const targetRef = doc(collectionRef, item.sourceSuppressionId);
+      writes.push({
+        kind: "set", ref: targetRef, data: {
+          ...restored,
+          targetMemoryId: item.targetMemoryId,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          ...(restored.status === "restored" ? { restoredAt: serverTimestamp() } : {})
+        }
+      });
+    }
+    const pointerWrite = item.suppression.status === "active"
+      ? stateWrites.get(item.targetMemoryId)
+      : null;
+    if (pointerWrite) {
+      writes.push(pointerWrite);
+      stateWrites.delete(item.targetMemoryId);
+    }
+    if (writes.length) {
+      groups.push({
+        writes,
+        requiresPairCheck: item.suppression.status === "active"
+      });
+    }
+  }
+  if (stateWrites.size) {
+    throw new Error("参照抑制ポインターの復元計画を完了できませんでした。何も追加せず停止しました。");
+  }
+
   // Keep each atomic batch under the Firestore Rules document-access-call budget.
   // Each active event/pointer group is committed together; restored history-only
   // events do not need a cross-document pointer check.
