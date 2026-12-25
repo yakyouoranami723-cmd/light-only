@@ -13,6 +13,7 @@ import {
 } from "./memory-suppression-schema.js";
 import {
   validatePersonalBackupSnapshot, personalMemorySignature,
+  partitionSuppressionWriteGroups,
   BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_MEMORIES, BACKUP_MAX_SUPPRESSIONS
 } from "./backup-schema.js";
 
@@ -359,55 +360,25 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
         } });
   }
 
-  // Build complete event+pointer groups before the first write. Each active event
-  // and its pointer stay in the same batch; batches remain independently retry-safe.
-  const groups = [];
-  for (const item of resolved) {
-    const writes = [];
-    if (item.addEvent) {
-      const restored = restoreMemorySuppressionRecord({ uid, suppression: item.suppression });
-      const targetRef = doc(collectionRef, item.sourceSuppressionId);
-      writes.push({
-        kind: "set", ref: targetRef, data: {
-          ...restored,
-          targetMemoryId: item.targetMemoryId,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          ...(restored.status === "restored" ? { restoredAt: serverTimestamp() } : {})
-        }
-      });
-    }
-    const pointerWrite = item.suppression.status === "active"
-      ? stateWrites.get(item.targetMemoryId)
-      : null;
-    if (pointerWrite) {
-      writes.push(pointerWrite);
-      stateWrites.delete(item.targetMemoryId);
-    }
-    if (writes.length) groups.push(writes);
-  }
-  if (stateWrites.size) {
-    throw new Error("参照抑制ポインターの復元計画を完了できませんでした。何も追加せず停止しました。");
-  }
-
-  let batch = writeBatch(db), pending = 0, added = 0, skipped = 0;
+  // Keep each atomic batch under the Firestore Rules document-access-call budget.
+  // Each active event/pointer group is committed together; restored history-only
+  // events do not need a cross-document pointer check.
+  let added = 0, skipped = 0;
   for (const item of resolved) {
     if (item.addEvent) added += 1;
     else skipped += 1;
   }
-  for (const group of groups) {
-    if (pending + group.length > 450) {
-      await batch.commit();
-      batch = writeBatch(db);
-      pending = 0;
+  const partitions = partitionSuppressionWriteGroups(groups);
+  for (const partition of partitions) {
+    const batch = writeBatch(db);
+    for (const group of partition) {
+      for (const write of group.writes) {
+        if (write.kind === "update") batch.update(write.ref, write.data);
+        else batch.set(write.ref, write.data);
+      }
     }
-    for (const write of group) {
-      if (write.kind === "update") batch.update(write.ref, write.data);
-      else batch.set(write.ref, write.data);
-      pending += 1;
-    }
+    await batch.commit();
   }
-  if (pending) await batch.commit();
   return { added, skipped };
 }
 async function restoreConversationArchives(uid, conversations) {
