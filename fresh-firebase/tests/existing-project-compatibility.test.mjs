@@ -705,6 +705,18 @@ test("suppression state is owner-only and must point to an active event in the s
   const outsider = env.authenticatedContext("other-user-uid").firestore();
   const event = doc(owner, "users/memory-state-owner-uid/memory_suppressions/event-1");
   const state = doc(owner, "users/memory-state-owner-uid/memory_suppression_state/m1");
+
+  await assertFails(setDoc(event, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m1", targetSchemaVersion: 2,
+    reasonCode: "user_request", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(state, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m1",
+    activeSuppressionId: "event-1", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+
   const create = writeBatch(owner);
   create.set(event, {
     ownerUid: "memory-state-owner-uid", targetMemoryId: "m1", targetSchemaVersion: 2,
@@ -719,6 +731,21 @@ test("suppression state is owner-only and must point to an active event in the s
   await assertSucceeds(create.commit());
   await assertFails(getDoc(doc(outsider, "users/memory-state-owner-uid/memory_suppression_state/m1")));
 
+  await assertFails(updateDoc(event, {
+    status: "restored", restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(state, {
+    status: "restored", activeSuppressionId: null, updatedAt: serverTimestamp()
+  }));
+  const restore = writeBatch(owner);
+  restore.update(event, {
+    status: "restored", restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  restore.update(state, {
+    status: "restored", activeSuppressionId: null, updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(restore.commit());
+
   const wrongPointer = doc(owner, "users/memory-state-owner-uid/memory_suppression_state/m2");
   await assertFails(setDoc(wrongPointer, {
     ownerUid: "memory-state-owner-uid", targetMemoryId: "m2",
@@ -726,6 +753,11 @@ test("suppression state is owner-only and must point to an active event in the s
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
   await assertFails(deleteDoc(state));
+  await assertFails(setDoc(doc(owner, "users/memory-state-owner-uid/memory_suppression_state/standalone-restored"), {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "standalone-restored",
+    activeSuppressionId: null, status: "restored", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
 });
 
 test("active club and band members can read scoped knowledge but outsiders cannot", async () => {
