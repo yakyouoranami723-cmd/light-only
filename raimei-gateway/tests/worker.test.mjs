@@ -186,6 +186,79 @@ test("inference is not repeated when a deterministic assistant reply already exi
   assert.equal(generated, false);
 });
 
+test("a retry after Firestore saved the assistant message returns it before rate limiting or inference", async () => {
+  let rateLimited = false;
+  let generated = false;
+  let saved = false;
+  const root = "projects/raimei-test/databases/(default)/documents/";
+  const assistantDocument = {
+    name: root + "users/uid-123/conversations/conversation-1/messages/assistant_message-1",
+    fields: {
+      role: { stringValue: "assistant" },
+      text: { stringValue: "保存済みの返答です。" },
+      replyToMessageId: { stringValue: "message-1" },
+      persona: { stringValue: "oto" }
+    }
+  };
+  const userDocument = {
+    name: root + "users/uid-123/conversations/conversation-1/messages/message-1",
+    fields: {
+      role: { stringValue: "user" },
+      text: { stringValue: "ミキサーのゲインについて" }
+    }
+  };
+  const fetcher = async (input) => {
+    const url = String(input);
+    if (url.includes("/documents/clubs/")) {
+      return new Response(JSON.stringify({
+        name: root + "clubs/light-music-club/members/uid-123",
+        fields: { status: { stringValue: "active" }, role: { stringValue: "member" } }
+      }), { status: 200 });
+    }
+    if (url.includes("/documents/users/") && url.includes("/conversations/") && !url.includes("/messages")) {
+      return new Response(JSON.stringify({
+        name: root + "users/uid-123/conversations/conversation-1",
+        fields: {
+          ownerUid: { stringValue: "uid-123" },
+          status: { stringValue: "active" },
+          mode: { stringValue: "auto" }
+        }
+      }), { status: 200 });
+    }
+    if (url.includes("/messages?")) {
+      return new Response(JSON.stringify({
+        documents: [assistantDocument, userDocument]
+      }), { status: 200 });
+    }
+    if (url.endsWith("/messages/assistant_message-1")) {
+      return new Response(JSON.stringify(assistantDocument), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    RATE_LIMITER: {
+      limit: async () => { rateLimited = true; return { success: true }; }
+    }
+  }, {
+    fetcher,
+    verifyToken: async () => ({ uid: "uid-123", claims: {} }),
+    generateReply: async () => { generated = true; return "重複生成してはいけません。"; },
+    saveReply: async () => { saved = true; return { reused: false }; }
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.text, "保存済みの返答です。");
+  assert.equal(body.persona, "oto");
+  assert.equal(body.cached, true);
+  assert.equal(rateLimited, false);
+  assert.equal(generated, false);
+  assert.equal(saved, false);
+});
+
 test("concurrent create conflict returns the text and persona actually saved", async () => {
   let saved;
   const response = await handleRequest(post({
