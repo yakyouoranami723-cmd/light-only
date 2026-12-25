@@ -68,7 +68,7 @@ test("suite requires at least ten unique cases and applies a 90-percent pass thr
   const suite = scoreChatEvaluationSuite(
     Array.from({ length: 10 }, (_, i) =>
       makeCase("case-" + i, i === 9
-        ? { ...fullScore, utility: 0, factuality: 1 }
+        ? { ...fullScore, utility: 0, factuality: 0 }
         : fullScore)
     )
   );
