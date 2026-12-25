@@ -137,3 +137,15 @@ test("cached reference metadata can be masked without exposing original values",
  assert.match(references[0].title,/【人物ID:\d{29}】/u);
  assert.match(references[0].source,/【電話番号ID:\d{29}】/u);
 });
+
+
+test("assistant output is masked again and only user-authored tokens can be restored",async()=>{
+ const context=await maskConversationHistory([
+  {role:"user",content:"PAの基礎を教えて。"}
+ ],{secret:SECRET,scope:"u1:model-output"});
+ const output=await maskAssistantText("田中先生へ連絡する番号は090-1234-5678です。",context.maskText);
+ assert.doesNotMatch(output,/田中先生|090-1234-5678/u);
+ assert.match(output,/【人物ID:\d{29}】/u);
+ assert.match(output,/【電話番号ID:\d{29}】/u);
+ assert.doesNotMatch(context.restoreText(output),/田中先生|090-1234-5678/u);
+});

@@ -746,3 +746,36 @@ test("legacy cached replies and references are privacy-filtered before an idempo
   assert.match(body.references[0].title, /【人物ID:\d{29}】/u);
   assert.match(body.references[0].source, /【電話番号ID:\d{29}】/u);
 });
+
+
+test("model-generated identifiers are masked before assistant save and response", async () => {
+  let savedText = "";
+  let modelHistory;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      assistantMessageId: "assistant_message-1",
+      history: [{ role: "user", content: "PAの基礎を確認したい。" }]
+    }),
+    generateReply: async (_binding, history) => {
+      modelHistory = history;
+      return "田中先生への連絡先は090-1234-5678です。";
+    },
+    saveReply: async (args) => {
+      savedText = args.text;
+      return { text: args.text, persona: args.persona, references: [], reused: false };
+    }
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.doesNotMatch(modelHistory.map(item => item.content).join("\\n"), /090-1234-5678/u);
+  assert.doesNotMatch(savedText, /田中先生|090-1234-5678/u);
+  assert.doesNotMatch(body.text, /田中先生|090-1234-5678/u);
+  assert.match(body.text, /【人物ID:\\d{29}】/u);
+  assert.match(body.text, /【電話番号ID:\\d{29}】/u);
+});

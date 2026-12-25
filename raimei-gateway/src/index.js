@@ -438,7 +438,11 @@ export async function handleRequest(request, env, dependencies = {}) {
   let replyText;
   try {
     const maskedReply = await generateReply(env.AI, maskedHistory, persona, maskedEvidence);
-    replyText = protectedContext.restoreText(maskedReply);
+    // Defense in depth: the model can still emit an identifier even when the
+    // request context was masked. Mask new output before restoring only
+    // user-authored identifiers.
+    const privacyCheckedReply = await maskAssistantText(maskedReply, protectedContext.maskText);
+    replyText = protectedContext.restoreText(privacyCheckedReply);
   } catch {
     return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
   }
