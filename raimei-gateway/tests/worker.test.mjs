@@ -256,7 +256,7 @@ test("long latest message keeps its final PII pseudonym intact through model pro
   const modelText = modelHistory[0].content;
   assert.ok(modelText.length > 12000);
   assert.doesNotMatch(modelText, /田中太郎先生/u);
-  assert.match(modelText, /【人物ID:\\d{29}】$/u);
+  assert.match(modelText, /【人物ID:\d{29}】$/u);
 });
 
 test("missing pseudonymization secret blocks model inference",async()=>{
