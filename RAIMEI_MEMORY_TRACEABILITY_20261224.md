@@ -77,3 +77,18 @@ Still unresolved: external AI transmission/retrieval of stored personal memories
 - The shared personal-memory list and backup limit is an operational cap, not a full retention policy. M05 must still decide review ownership, post-graduation retention, reminder operations, and eventual capacity expansion.
 
 - Current suppression pointer updates are transactional per memory ID. The append-only event collection remains the audit/backup source of truth; the pointer is derived current state, not exported. Rules verify the pointer and matching event after the same atomic write.
+
+
+## 2026-12-25 — Bidirectional suppression-event / state-pointer invariant
+
+- The first implementation already validated pointer-to-event consistency in the state Rules, but the reverse direction was incomplete: an active event could be created or changed to restored without the matching state-pointer write. This allowed owner-authenticated clients to create orphan active events and inconsistent event/pointer histories.
+- Current fresh Rules and additive overlay enforce a bidirectional atomic invariant:
+  - Active event creation must be accompanied by a state pointer referencing exactly that event, target, owner and active state.
+  - Active-to-restored event update must be accompanied by the corresponding state pointer transitioning to restored/null.
+  - A still-active pointer cannot be replaced with a different active event while the previous event remains active.
+  - Restored historical event import remains supported without a current active pointer; active orphan targets remain allowed only when their pointer exists.
+- Client suppression/restore transactions now fail closed on stale pointers or duplicate active legacy events. Legacy active events with no pointer can be adopted; legacy restore without a pointer writes the restored/null pointer in the same transaction.
+- Backup v3 restore writes each active event and its matching pointer in the same batch. It validates existing event and pointer conflicts before writes, rejects multiple active events for one resolved memory ID, and does not silently overwrite another active pointer.
+- Stable memory IDs referenced by any incoming suppression history (active or restored) are protected from duplicate-content remapping. A suppression history must never be redirected to a different memory merely because its text/signature matches.
+- Regression suites at latest HEAD `53f0f7ef78166cfb81e6e727abcca2f76e422897`: App **167/167**, Gateway **51/51**, Firestore Rules **101/101**; App/Gateway syntax checks passed. Rules result is fresh Rules + public synthetic existing-project fixture/overlay, not the exact private 2026-12-22 production Rules source.
+- This remains an implementation hardening of personal-memory M06 only. Natural-language forget, shared club/band per-user filtering, audited physical deletion and external persistent-memory retrieval remain separate unimplemented policy/workflow areas.

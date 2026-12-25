@@ -88,3 +88,14 @@ Latest code-bearing branch head verified: `620f384fdd8d86eb2078870d251814ef85c12
 2. Continue code-only release preflight work and review the Gateway / App config paths; keep all production values blank and AI disabled.
 3. Maintain a recovery-only search for the already-supplied private Rules source. Do not ask the user to repeat submission.
 4. Once an actual user-side/authorized admin action becomes unavoidable, present the exact action and its prerequisites. Until then, continue independently.
+
+## 2026-12-25 — Current code verification snapshot
+
+- Latest PR branch HEAD: `53f0f7ef78166cfb81e6e727abcca2f76e422897`. PR #4 is still Draft/open/unmerged.
+- App foundation PR CI #1095: **167/167 passed**, zero failures; `npm run check` passed.
+- AI Gateway PR CI #624: **51/51 passed**, zero failures; `npm run check` passed.
+- Firestore Rules PR CI #749: **101/101 passed**, zero failures. Coverage includes fresh Rules and the public synthetic existing-project compatibility fixture plus additive overlay.
+- Current code hardening closes the reverse-direction suppression-event/state-pointer gap, pairs active event and pointer writes, refuses active pointer replacement while the old event remains active, and protects suppression-referenced stable memory IDs during backup restore.
+- The release estimate remains approximately **53% initial-cohort readiness / 70% code-level maturity**. These are planning estimates and are not increased just because automated tests pass.
+- Exact private 2026-12-22 production Rules Emulator verification remains outstanding; CI uses the synthetic public legacy fixture and does not prove the private source. Do not request the same previously supplied source again; do not substitute old Rules.
+- Deployment, provider/minor-user/school policy review, unresolved band policy, real Firebase integration, and iPhone PWA acceptance remain open gates. No production Firebase changes, Rules publish, Worker deployment, AI activation, Pages publication, PR merge or pilot occurred.

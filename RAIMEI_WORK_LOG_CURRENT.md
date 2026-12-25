@@ -500,3 +500,33 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Found that the student memory list read only 100 records while the encrypted backup allowed 500. That could hide existing records from the management UI while still exporting them.
 - Added a shared `MEMORY_MAX_RECORDS = 500` constant and validation helper. Manual create, list, backup schema validation, and backup restore now use the same 500-record ceiling. The create path refuses to add beyond the ceiling; the list refuses to present a truncated list as complete; restore validates total resulting count before writing.
 - This is a client-side operational limit, not a Firestore server-enforced quota. Concurrent requests or legacy clients may bypass it; Firestore does not currently maintain an authoritative counter. Do not describe it as a global invariant until a transaction-backed counter or server enforcement is designed.
+
+
+## 2026-12-25 — bidirectional memory-suppression consistency and backup restore hardening
+
+### Finding
+- Re-audited the latest PR HEAD after the 2026-12-24 M06 work. The state-pointer Rules checked the matching suppression event with `existsAfter/getAfter`, but the event-side Rules still permitted an active event to be created or restored without requiring the matching state-pointer transition in the same atomic write.
+- The original fresh Rules test itself encoded this one-sided behavior by allowing a standalone active suppression event and standalone active-to-restored event update. This was a genuine authorization/consistency gap, not merely missing test coverage.
+
+### Changes on PR #4
+- Latest branch HEAD: `53f0f7ef78166cfb81e6e727abcca2f76e422897`.
+- Updated `fresh-firebase/firestore.rules` and `existing-project-rules/firestore.rules.overlay` so active event creation requires the same resulting state pointer to reference that exact event and target; event restoration requires the paired state to become restored/null in the same atomic write.
+- Retained support for importing already-restored historical events without creating an active pointer. Orphan suppression targets remain supported, but an active orphan still requires its matching pointer.
+- State Rules no longer permit replacing one still-active event with another active event by changing only the pointer. A previous active event must be restored before a new event becomes current.
+- Updated `raimei-app/src/memory-suppressions.js`: corrupt/stale active pointers and duplicate active legacy events fail closed; restoring a legacy active event without an existing pointer creates a restored/null state in the same transaction.
+- Updated `raimei-app/src/personal-backup.js`: active event imports and their derived state pointers are planned and written together in each Firestore batch; restore checks existing active-event and pointer conflicts and will not silently replace an unrelated active pointer. Historical restored events remain append-only history.
+- Extended `memory-suppression-schema.js` and its tests: backup histories containing suppression references protect stable memory IDs from duplicate-content remapping, not only records currently active. Duplicate active suppression events resolving to the same destination memory cause restore to stop rather than choosing one.
+- Added negative/positive Rules Emulator regressions in fresh Rules and synthetic existing-project overlay: standalone event create fails, standalone restoration fails, paired event+state changes pass, and active pointer replacement while the previous event is still active fails.
+- A first App run had 166/167 passing because an existing test asserted an exact old error phrase. The message was adjusted without weakening the guard; the rerun is green.
+
+### CI evidence at latest HEAD
+- App foundation PR run #1095 (run ID `51707928668`): **167/167 pass**, 0 failures; `npm run check` passed.
+- AI Gateway PR run #624 (run ID `51707928634`): **51/51 pass**, 0 failures; `npm run check` passed.
+- Firestore Rules PR run #749 (run ID `51707928684`): **101/101 pass**, 0 failures. This is fresh Rules plus the public synthetic existing-project fixture/overlay.
+- PR #4 remains Draft/open/unmerged. No production Firebase/Rules change, Worker deployment, AI activation, Pages publication, merge, pilot, or iPhone acceptance test occurred.
+- Exact private 2026-12-22 Rules source was not present in this runtime and was not replaced with a synthetic or older copy. The exact-source Emulator gate remains open.
+
+### Remaining limitations
+- Backup restore remains additive/resumable across collection batches, not one cross-collection atomic transaction. A failure after one committed group may leave earlier writes; the same backup can be retried after resolving the conflict.
+- The 500-memory / 1,000-suppression limits are client-side checks, not Firestore-enforced global quotas.
+- Personal-memory suppression remains manual and owner-private; it does not implement conversational forget, shared club/band per-user suppression, physical deletion, or Gateway retrieval. The current Gateway does not load saved personal memory.
