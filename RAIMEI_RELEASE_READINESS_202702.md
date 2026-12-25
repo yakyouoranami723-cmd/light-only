@@ -159,3 +159,13 @@ Latest code-bearing PR HEAD verified: 24330295b330c36690d783bba86ab331465c5f7d.
 
 School/teacher policy and privacy approvals remain the responsibility of the user and school teacher. Engineering should keep the required notices, permissions and fail-closed boundaries, while avoiding treating those approvals as the AI coding work.
 
+## 2026-12-25 — Existing Admin avatar upload reuse
+
+- The existing Admin site already supports Light/Oto VRM/GLB uploads via `light_avatar_files/{light|oto}` plus chunk docs. The `light_avatar_config/main` beta toggle applies to the old root student site only; it does not enable avatar mode in the new PWA.
+- The new PWA now reads only the two small avatar metadata documents after active club membership is verified. It validates metadata and falls back to the L/O text mark if missing, invalid or denied. It does not fetch chunks or render 3D yet.
+- Fresh Rules and the additive existing-project overlay now permit active club members to read only the two known avatar metadata docs and their chunk paths; only System Admin may modify them; list access is denied. The composer guard has been narrowed so it protects legacy `light_*` collections while allowing the approved `light_avatar_*` namespace.
+- Synthetic Emulator tests cover member reads, outsider denials, member write denials and System Admin updates in both fresh Rules and the synthetic compatibility overlay.
+- Latest PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 **182/182**, Gateway #768 **91/91**, Rules #873 **105/105**; all zero failures. App/Gateway `npm run check` passed.
+- Rules CI does not verify the exact private 2026-12-22 production Rules source. No Rules publication, Firebase production write, Worker deployment, Pages publication, PR merge or pilot occurred.
+- Planning estimates: overall first-cohort readiness ~53%; text-first AI source/code maturity ~50%; avatar integration foundation ~35%. No percentage increase for CI passing alone.
+
