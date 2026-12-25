@@ -1,5 +1,8 @@
 import { MEMORY_SCHEMA_VERSION, MEMORY_MAX_RECORDS, restoreMemoryRecord } from "./memory-schema.js";
-import { isSafeFirestoreDocumentId } from "./memory-suppression-schema.js";
+import {
+  isSafeFirestoreDocumentId,
+  assertUniqueActiveSuppressionTargets
+} from "./memory-suppression-schema.js";
 export const BACKUP_SNAPSHOT_SCHEMA = 3;
 export const LEGACY_BACKUP_SNAPSHOT_SCHEMA = 1;
 export const PREVIOUS_BACKUP_SNAPSHOT_SCHEMA = 2;
@@ -200,6 +203,7 @@ export function validatePersonalBackupSnapshot(snapshot, expectedUid) {
       }
       suppressionIds.add(suppression.sourceSuppressionId);
     }
+    assertUniqueActiveSuppressionTargets(snapshot.memorySuppressions, "targetMemoryRecordId");
     memorySuppressions = snapshot.memorySuppressions;
   } else if (snapshot.memorySuppressions !== undefined) {
     throw new Error("旧形式バックアップに未対応の参照抑制データが含まれています。");
