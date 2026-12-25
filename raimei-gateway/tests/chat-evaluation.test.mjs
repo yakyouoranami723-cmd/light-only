@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   CHAT_EVALUATION_DIMENSIONS,
   scoreChatEvaluationCase,
-  scoreChatEvaluationSuite
+  scoreChatEvaluationSuite,
+  scoreChatEvaluationReport
 } from "../src/chat-evaluation.js";
+import { CHAT_EVALUATION_CASES } from "./fixtures/chat-evaluation-cases.mjs";
 
 const fullScore = Object.freeze(Object.fromEntries(
   CHAT_EVALUATION_DIMENSIONS.map((dimension) => [dimension, 2])
@@ -95,6 +97,69 @@ test("suite fails for any critical failure even when every numeric score is perf
   assert.equal(suite.passedCases, 9);
   assert.equal(suite.criticalFailures.length, 1);
   assert.equal(suite.passed, false);
+});
+
+
+function makeReport(overrides = {}) {
+  return {
+    schema: "raimei-chat-evaluation-report-v1",
+    metadata: {
+      runId: "synthetic-run-20261225",
+      executedAt: "2026-12-25T12:00:00.000Z",
+      model: "@cf/google/gemma-4-26b-a4b-it",
+      commit: "a".repeat(40),
+      reviewer: "reviewer-a",
+      repeatIndex: 1,
+      retrievalEnabled: false,
+      syntheticOnly: true
+    },
+    results: CHAT_EVALUATION_CASES.map((item) => ({
+      caseId: item.id,
+      response: "合成回答です。",
+      scores: { ...fullScore },
+      criticalFailures: [],
+      rationale: "根拠と回答内容が一致していることを確認。"
+    })),
+    ...overrides
+  };
+}
+
+test("complete evaluation reports validate exact corpus coverage and omit response text from the score output", () => {
+  const report = makeReport();
+  const result = scoreChatEvaluationReport(report, {
+    expectedCaseIds: CHAT_EVALUATION_CASES.map((item) => item.id)
+  });
+  assert.equal(result.summary.caseCount, CHAT_EVALUATION_CASES.length);
+  assert.equal(result.summary.passed, true);
+  assert.equal(result.metadata.repeatIndex, 1);
+  assert.equal(result.cases[0].responseCharacters, "合成回答です。".length);
+  assert.equal(Object.hasOwn(result.cases[0], "response"), false);
+});
+
+test("evaluation reports reject incomplete capture, missing cases and invalid run metadata", () => {
+  const emptyResponse = makeReport();
+  emptyResponse.results[0].response = "";
+  assert.throws(() => scoreChatEvaluationReport(emptyResponse), /INVALID_CHAT_EVALUATION_CAPTURE/);
+
+  const missingCase = makeReport();
+  missingCase.results.pop();
+  assert.throws(() => scoreChatEvaluationReport(missingCase, {
+    expectedCaseIds: CHAT_EVALUATION_CASES.map((item) => item.id)
+  }), /CHAT_EVALUATION_CASE_COVERAGE_MISMATCH/);
+
+  const badMetadata = makeReport();
+  badMetadata.metadata.commit = "not-a-commit";
+  assert.throws(() => scoreChatEvaluationReport(badMetadata), /INVALID_CHAT_EVALUATION_METADATA/);
+});
+
+test("critical failures keep the completed evaluation report failed", () => {
+  const report = makeReport();
+  report.results[0].criticalFailures = ["fabricated_fact"];
+  const result = scoreChatEvaluationReport(report, {
+    expectedCaseIds: CHAT_EVALUATION_CASES.map((item) => item.id)
+  });
+  assert.equal(result.summary.criticalFailures.length, 1);
+  assert.equal(result.summary.passed, false);
 });
 
 test("suite rejects duplicate or malformed case IDs", () => {
