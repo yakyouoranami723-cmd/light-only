@@ -369,6 +369,32 @@ test("request-scoped fetcher applies a bounded timeout to each upstream request"
   );
 });
 
+test("request-scoped fetcher keeps its timeout active until the upstream response body completes", async () => {
+  let observedSignal;
+  const wrapped = createRequestScopedFetcher((_input, init = {}) => {
+    observedSignal = init.signal;
+    return Promise.resolve(new Response(new ReadableStream({ start() {} })));
+  }, undefined, 20);
+  await assert.rejects(
+    wrapped("https://example.test/stalled-body"),
+    (error) => error?.name === "TimeoutError"
+  );
+  assert.equal(observedSignal.aborted, true);
+});
+
+test("request-scoped fetcher propagates client disconnect while reading the response body", async () => {
+  const controller = new AbortController();
+  let observedSignal;
+  const wrapped = createRequestScopedFetcher((_input, init = {}) => {
+    observedSignal = init.signal;
+    return Promise.resolve(new Response(new ReadableStream({ start() {} })));
+  }, controller.signal, 1000);
+  const pending = wrapped("https://example.test/stalled-body");
+  setTimeout(() => controller.abort(new DOMException("client disconnected", "AbortError")), 10);
+  await assert.rejects(pending, (error) => error?.name === "AbortError");
+  assert.equal(observedSignal.aborted, true);
+});
+
 test("missing pseudonymization secret blocks model inference",async()=>{
  let generated=false;
  const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),{...baseEnv,PSEUDONYMIZATION_HMAC_SECRET:undefined},dependencies({generateReply:async()=>{generated=true;return "must not run";}}));
