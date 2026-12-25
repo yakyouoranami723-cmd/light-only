@@ -67,10 +67,10 @@ test("PWA shell precaches both public bootstrap configs and rotates the cache ve
 });
 
 test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
-  assert.match(app, /resolveAssistantPresentation\\(message\\.persona\\)/);
+  assert.ok(app.includes("resolveAssistantPresentation(message.persona)"));
   assert.match(app, /assistant-avatar-slot/);
-  assert.match(app, /avatarSlot\\.dataset\\.persona = presentation\\.personaId/);
-  assert.match(app, /message\\.references/);
+  assert.ok(app.includes("avatarSlot.dataset.persona = presentation.personaId"));
+  assert.ok(app.includes("message.references"));
   assert.match(app, /参照した資料/);
 });
 test("assistant avatar presentation contract has stable personas and no mandatory avatar asset dependency", async () => {
