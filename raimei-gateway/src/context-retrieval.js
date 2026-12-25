@@ -42,6 +42,16 @@ export function tokenizeForLexicalSearch(value) {
   return [...tokens];
 }
 
+/** Select a small deterministic query set for Firestore array-contains-any. */
+export function selectFirestoreSearchTokens(query, maximum = 10) {
+  if (!Number.isInteger(maximum) || maximum < 1 || maximum > 30) {
+    throw new Error("INVALID_FIRESTORE_SEARCH_TOKEN_LIMIT");
+  }
+  return tokenizeForLexicalSearch(query)
+    .sort((a, b) => b.length - a.length || a.localeCompare(b))
+    .slice(0, maximum);
+}
+
 function toSet(value) {
   if (value instanceof Set) return value;
   return new Set(Array.isArray(value) ? value.filter((item) => typeof item === "string") : []);
