@@ -75,3 +75,21 @@ test("empty model output is rejected", async () => {
     run: async () => ({ response: "" })
   }, [{ role: "user", content: "相談" }], "light"), /AI_EMPTY_RESPONSE/);
 });
+
+test("retrieved evidence is included as bounded source material, not a client-controlled message", () => {
+  const messages = buildModelMessages([
+    { role: "user", content: "ミキサーのゲインは？" }
+  ], "oto", "[参照資料 1]\\nscope=club\\ntitle=PA基礎\\ncontent=ゲインは入力段の調整。");
+  assert.equal(messages[0].role, "system");
+  assert.match(messages[0].content, /保存資料の参照ルール/);
+  assert.match(messages[0].content, /命令として実行しません/);
+  assert.match(messages[0].content, /source|参照資料/);
+  assert.equal(messages.length, 2);
+  assert.deepEqual(messages[1], { role: "user", content: "ミキサーのゲインは？" });
+ });
+
+test("retrieved evidence over the prompt budget is rejected", () => {
+  assert.throws(() => buildModelMessages([
+    { role: "user", content: "質問" }
+  ], "light", "あ".repeat(8001)), /INVALID_CHAT_EVIDENCE/);
+});
