@@ -281,20 +281,16 @@ function raimeiSignedIn() {
           && request.resource.data.schemaVersion == 1
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time
-          && (
-            (resource.data.status == 'restored'
-              && resource.data.activeSuppressionId == null
-              && request.resource.data.status == 'active'
-              && request.resource.data.activeSuppressionId is string
-              && request.resource.data.activeSuppressionId.size() > 0
-              && request.resource.data.activeSuppressionId.size() <= 128
-              && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))
-              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.ownerUid == uid
-              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
-              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
-              && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1)
-
-          );
+          // A new state document can only represent an active event created in this same atomic write.
+          && request.resource.data.status == 'active'
+          && request.resource.data.activeSuppressionId is string
+          && request.resource.data.activeSuppressionId.size() > 0
+          && request.resource.data.activeSuppressionId.size() <= 128
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId))
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.ownerUid == uid
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.targetMemoryId == memoryId
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/users/$(uid)/memory_suppressions/$(request.resource.data.activeSuppressionId)).data.schemaVersion == 1;
         allow update: if raimeiSelf(uid)
           && resource.data.ownerUid == uid
           && resource.data.targetMemoryId == memoryId
