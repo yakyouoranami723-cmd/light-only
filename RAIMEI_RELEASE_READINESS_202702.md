@@ -129,3 +129,14 @@ Latest code-bearing PR HEAD verified: 24330295b330c36690d783bba86ab331465c5f7d.
 - Regression coverage includes timeout during a stalled response body and client disconnect during body consumption. Gateway workflow #676 passed **61/61**, zero failures, with `npm run check` successful at commit `a1888b044503ab98eb1652bfc813886fb7d4c6b6`.
 - This is a per-upstream-HTTP-request bound only. It does not establish a total Gateway request deadline or cancellation of Workers AI binding inference.
 
+## 2026-12-25 — Latest PR HEAD verification
+
+- Latest PR HEAD: `58f81c769f250ab0046e8f1690b2bb204882709e`; PR #4 remains Draft/open/unmerged.
+- App workflow #1146 passed **171/171 tests**, zero failures; `npm run check` passed.
+- AI Gateway workflow #682 passed **62/62 tests**, zero failures; `npm run check` passed. Timeout/disconnect handling now remains active through full upstream response bodies, includes a 1 MB response cap, and has a compatibility-date regression guard for Worker `Request.signal`.
+- Firestore Rules workflow #802 passed **103/103 tests**, zero failures.
+- All three workflows verified the same latest PR HEAD. Rules tests still use fresh Rules and the public synthetic existing-project fixture/overlay, not the exact private 2026-12-22 production Rules source.
+- The Firebase bootstrap module is included in the PWA install precache, cache generation v24 is in use, and the regression test checks both root config entries.
+- These remain automated code/CI results only. No actual Firebase Console state, deployed Worker, model inference, live Firestore, or iPhone-installed PWA operation was exercised.
+- Readiness remains approximately **53% initial-cohort readiness / 70% code-level maturity**. Do not increase it based solely on CI.
+
