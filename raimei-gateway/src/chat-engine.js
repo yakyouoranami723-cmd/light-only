@@ -43,6 +43,10 @@ export function buildModelMessages(history, persona) {
       !["light", "oto"].includes(persona)) {
     throw new Error("INVALID_CHAT_CONTEXT");
   }
+  if (history.length > 12 ||
+      history.reduce((total, item) => total + (typeof item?.content === "string" ? item.content.length : 0), 0) > 40000) {
+    throw new Error("INVALID_CHAT_HISTORY");
+  }
   const roleRules = persona === "oto" ? OTO_RULES : LIGHT_RULES;
   const messages = [{
     role: "system",
@@ -53,9 +57,12 @@ export function buildModelMessages(history, persona) {
         typeof item.content !== "string" || !item.content.trim()) {
       throw new Error("INVALID_CHAT_HISTORY");
     }
+    // The Firestore context selector and PII masker already enforce complete
+    // message and aggregate-input bounds. Never slice after masking: that could
+    // cut a pseudonym token or remove a label/value boundary.
     messages.push({
       role: item.role,
-      content: item.content.slice(0, 12000)
+      content: item.content
     });
   }
   return messages;
