@@ -19,7 +19,7 @@ Avatar design and integration are a separate parallel stream. Avatar completion 
 - Pure retrieval ranking contracts exist for club, band and owner-private personal scopes, including exact-UID and suppression checks. However, the live Gateway read path currently connects only the club-common knowledge collection. Personal memories, band knowledge, PDFs, archives and teacher/private records are not retrieved.
 - Evidence context includes source/title/certainty/validity, is pseudonymized with the same request scope as chat, JSON-quotes source fields and is treated as untrusted reference material. Old/current comparison intent can include both periods; past-only requests remain historical and ordinary queries stay current-focused.
 - Pseudonymization is pattern-based and incomplete. It is not full anonymization; Japanese names, nicknames and contextual identifiers can be missed. Source/docs must not claim it guarantees detection.
-- Synthetic QA now has 16 Japanese cases. A human scorecard covers eight dimensions (0–2 each, max 16) with critical-failure overrides. A report validator/scoring CLI can produce a corpus-wide template, check exact case coverage and required metadata, and score fully reviewed reports without printing response contents. None of this generates or evaluates actual Gemma responses.
+- Synthetic QA now has 16 Japanese cases. A human scorecard covers eight dimensions (0–2 each, max 16) with critical-failure overrides. The CLI embeds each exact Japanese prompt, requested/expected persona and must-preserve criteria in the template; the scorer compares those fields to the canonical fixtures and rejects altered evaluation conditions. Reports require model ID, prompt version (`raimei-light-oto-v1.1`), commit, canonical UTC timestamp, reviewer, repeat index and retrieval state. Output omits model response text. None of this generates or evaluates actual Gemma responses.
 - The Gateway is not deployed; `AI_ENABLED` remains off. Firebase Web config and Gateway URL are blank. No model-backed inference or installed-iPhone acceptance has occurred.
 
 ## AI completion definition
@@ -95,10 +95,10 @@ Weighted planning estimate: **about 49% AI program completeness** using the abov
 
 ## Latest common verification baseline
 
-- Latest code-bearing commit: `9276db727692af4d32f7bc8d6d9cfa4d1d4f3cb5`; all three workflows verified the same source/test state at documentation-only follow-up HEAD `27173c44ff0947d80df26380ef978272af2351ba`. Later branch commits only update documentation.
-- App workflow #1262: **183/183 passed**, 0 failures; `npm run check` passed.
-- Gateway workflow #816: **107/107 passed**, 0 failures; `npm run check` passed, including `scripts/score-chat-evaluation.mjs` syntax.
-- Firestore Rules workflow #903: **106/106 passed**, 0 failures. It uses fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private production Rules source.
+- Latest code-bearing commit: `d6f34c312ec198ae1e1a03c9a4de6c22e900bbb9`; all three workflows validated this exact source/test state. Subsequent branch commits are documentation-only.
+- App workflow #1281: **183/183 passed**, 0 failures; `npm run check` passed. The PWA shell cache is now v29 so installed clients receive the persisted-mode correction.
+- Gateway workflow #849: **108/108 passed**, 0 failures; `npm run check` passed, including the versioned evaluation CLI and immutable-case verification.
+- Firestore Rules workflow #920: **106/106 passed**, 0 failures. It uses fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private production Rules source.
 - These are deterministic code/synthetic CI results, not actual model quality or iPhone acceptance.
 - No production Firebase writes, Worker deployment, AI activation, Pages publication, merge or pilot has occurred.
 
