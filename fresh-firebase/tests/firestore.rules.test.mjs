@@ -326,6 +326,18 @@ test('memory suppression state atomically permits one active event per memory', 
     status: 'restored', activeSuppressionId: null, updatedAt: serverTimestamp()
   }));
 
+  const event2 = doc(owner, 'users/member-uid-0001/memory_suppressions/event-2');
+  const replaceWithoutRestore = writeBatch(owner);
+  replaceWithoutRestore.set(event2, {
+    ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
+    reasonCode: 'user_request', status: 'active', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  replaceWithoutRestore.update(state, {
+    status: 'active', activeSuppressionId: 'event-2', updatedAt: serverTimestamp()
+  });
+  await assertFails(replaceWithoutRestore.commit());
+
   const restore = writeBatch(owner);
   restore.update(event1, {
     status: 'restored', restoredAt: serverTimestamp(), updatedAt: serverTimestamp()
@@ -335,7 +347,6 @@ test('memory suppression state atomically permits one active event per memory', 
   });
   await assertSucceeds(restore.commit());
 
-  const event2 = doc(owner, 'users/member-uid-0001/memory_suppressions/event-2');
   const resuppress = writeBatch(owner);
   resuppress.set(event2, {
     ownerUid: 'member-uid-0001', targetMemoryId: 'm1', targetSchemaVersion: 1,
