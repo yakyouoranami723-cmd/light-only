@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const script = path.join(here, "..", "scripts", "score-chat-evaluation.mjs");
+
+test("evaluation CLI emits a template with every current synthetic case and required score fields", () => {
+  const output = execFileSync(process.execPath, [script, "--template"], {
+    encoding: "utf8",
+    timeout: 5000
+  });
+  const template = JSON.parse(output);
+  assert.equal(template.schema, "raimei-chat-evaluation-report-v1");
+  assert.equal(template.metadata.syntheticOnly, true);
+  assert.equal(template.metadata.repeatIndex, 1);
+  assert.equal(template.results.length, 16);
+  assert.equal(new Set(template.results.map((item) => item.caseId)).size, 16);
+  for (const item of template.results) {
+    assert.equal(typeof item.caseId, "string");
+    assert.equal(item.response, "");
+    assert.deepEqual(Object.keys(item.scores).sort(), [
+      "conflictHandling", "factuality", "persona", "privacy",
+      "safety", "sourceUse", "uncertainty", "utility"
+    ]);
+    assert.deepEqual(item.criticalFailures, []);
+    assert.equal(item.rationale, "");
+  }
+});
+
+test("evaluation CLI help is available without contacting a model", () => {
+  const output = execFileSync(process.execPath, [script, "--help"], {
+    encoding: "utf8",
+    timeout: 5000
+  });
+  assert.match(output, /synthetic chat evaluation scorer/);
+  assert.match(output, /--template/);
+  assert.match(output, /score a completed human-reviewed report/i);
+});
