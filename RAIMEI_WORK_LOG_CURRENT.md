@@ -788,7 +788,8 @@ This entry supersedes earlier statements in this file that treated every enabled
 
 - Follow-up review identified that even with sanitized conversation/evidence, a model could generate a raw name/contact in the answer. The response path now applies the same request-scoped masker to the model output before restoring only user-authored identifiers.
 - Added unit and Gateway end-to-end regressions using synthetic model output containing a name and phone number. They verify those values are masked before both the deterministic Firestore save and the API response.
-- Latest code-bearing HEAD: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`.
+- Latest code-bearing commit: `f3f4c66dffe9f07d6f964c2163a97c76eaad4f87` (re-mask model-generated answer text before storage/response).
+- Latest test-only follow-up HEAD: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7` (corrected the new regression test import and regex; no runtime-source change).
 - App PR workflow #1300: **183/183 passed**, zero failures; `npm run check` passed.
 - Gateway PR workflow #881: **117/117 passed**, zero failures; `npm run check` passed.
 - Firestore Rules PR workflow #939: **106/106 passed**, zero failures.

@@ -80,7 +80,8 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest code-bearing commit: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`; all three workflows validated this exact source/test state.
+- Latest code-bearing commit: `f3f4c66dffe9f07d6f964c2163a97c76eaad4f87` (model-output PII re-masking).
+- Latest test-only follow-up / verified CI HEAD: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`; it corrected test import/regex assertions without changing runtime source. All three workflows validated this exact test HEAD.
 - App workflow #1300: **183/183 passed**, 0 failures; `npm run check` passed.
 - Gateway workflow #881: **117/117 passed**, 0 failures; `npm run check` passed, including source-only PII, reference metadata, cached retry and model-output redaction.
 - Firestore Rules workflow #939: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.

@@ -206,3 +206,16 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - If the client disconnects during inference and the Worker invocation remains active, the completed reply is followed by a new bounded fetch scope to re-check membership/conversation/latest-message and save the deterministic assistant document. The user can then retry/reopen and read the saved response.
 - This is not durable background processing or a guarantee across Worker runtime termination. Concurrent requests can still pay for two inferences before one deterministic write wins.
 - Latest code-bearing commit: `d4bc794651b5c534add95cc78764b0aafc8dba32`. App #1286: **183/183**; Gateway #857: **110/110**; Rules #925: **106/106** — all passed, zero failures; App/Gateway syntax checks passed. Rules suite remains synthetic compatibility coverage, not the exact private production Rules source.
+
+
+## 2026-12-25 — Source and model-output PII defense-in-depth (latest)
+
+- Code-bearing commit: `f3f4c66dffe9f07d6f964c2163a97c76eaad4f87`. The Gateway applies the same request-scoped masker to generated assistant text before it restores only identifiers present in user-authored messages. Source-only and model-invented names/contacts remain pseudonymized when they match the current detection patterns.
+- Test-only follow-up commit / verified CI HEAD: `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`. This corrects the output-redaction regression-test import and regular-expression assertions; no runtime-source change was made in that follow-up.
+- Synthetic regressions cover identifiers found only in retrieved source evidence, compact reference metadata, model-generated output, and legacy cached assistant replies.
+- Latest CI on verified test HEAD `566fce81d7623bb5d7f9f3aaada7e16334de2cc7`: App workflow #1300 **183/183**, Gateway #881 **117/117**, Firestore Rules #939 **106/106**; all zero failures. App/Gateway `npm run check` passed.
+- Actions: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981762 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981810 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51783981786
+- Firestore Rules coverage is still fresh Rules plus the public synthetic existing-project fixture/additive overlay. It does not validate the exact private 2026-12-22 production Rules source.
+- Pseudonymization is pattern-based, not full anonymization. Names without honorifics, nicknames, indirect identifiers and contextual combinations can be missed. No live Gemma output has been evaluated.
+- Planning estimates remain **53% overall initial-cohort readiness**, **50% text-first AI program**, **35% avatar integration foundation**. These are milestone estimates, not AI accuracy or deployment readiness.
+- PR #4 remains Draft/open/unmerged. Worker undeployed, `AI_ENABLED` off, Firebase Web config/Gateway URL blank, shared knowledge retrieval off. No production write, Rules publication, Worker/Pages deployment, merge, live model test or pilot.
