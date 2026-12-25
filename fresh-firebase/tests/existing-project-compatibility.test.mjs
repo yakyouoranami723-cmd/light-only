@@ -47,7 +47,7 @@ test("additive Rules composer permits only the approved avatar light_* namespace
   assert.match(overlayRules, /match \/light_avatar_files\//);
   assert.doesNotMatch(
     overlayRules,
-    /match\\s+\\/light_(?!avatar_(?:config|files)\\b)[A-Za-z0-9_-]+/
+    /match\s+\/light_(?!avatar_(?:config|files)\b)[A-Za-z0-9_-]+/
   );
   assert.ok(combinedRules.includes("match /light_avatar_files/{role}"));
 });
