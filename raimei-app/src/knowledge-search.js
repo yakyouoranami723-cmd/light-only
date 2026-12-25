@@ -2,7 +2,7 @@ const MAX_INDEX_TOKENS = 96;
 
 export function tokenizeKnowledgeText(value) {
   const normalized = String(value || "").normalize("NFKC").toLocaleLowerCase("ja");
-  const chunks = normalized.match(/[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー]+|[a-z0-9]+/gu) || [];
+  const chunks = normalized.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+|[a-z0-9]+/gu) || [];
   const tokens = new Set();
 
   for (const chunk of chunks) {
