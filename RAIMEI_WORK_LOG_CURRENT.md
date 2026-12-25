@@ -571,3 +571,13 @@ This entry supersedes earlier statements in this file that treated every enabled
 - PR #4 remains Draft/open/unmerged. No production Firebase/Rules write or publish, Worker deployment, AI activation, Pages publication, pilot or merge occurred.
 - Progress estimates are unchanged at approximately **53% initial-cohort readiness / 70% code-level maturity**. This CI recovery closes no school/privacy, exact-private-Rules, configuration, deployment or iPhone acceptance gate.
 
+## 2026-12-25 — Firebase bootstrap configuration / offline shell audit
+
+- Reviewed the Firebase/App Check initialization and public configuration path. Firebase Web config and the reCAPTCHA Enterprise App Check site key remain intentionally blank. No service-account key or provider secret is stored in the client. App Check initializes only when the complete public Firebase config and a site key are present; actual project enforcement and Web App registration still require Firebase Console review. Do not infer enforcement state from source code.
+- Found that `raimei-app/src/firebase.js` imports the root-level `firebase-config.js`, but the Service Worker install cache did not include that bootstrap module. It would normally be fetched and cached on first online app load, but a first offline launch could fail while resolving the app's Firebase dependency.
+- Added `./firebase-config.js` to the explicit PWA shell precache and bumped the shell cache from `raimei-shell-v23` to `raimei-shell-v24`, ensuring clients replace the stale shell generation.
+- Added an App markup regression proving both root bootstrap config modules (`firebase-config.js`, `gateway-config.js`) are precached and the cache generation is updated.
+- App PR/push workflow #1139 (run ID `51757102351`) passed **171/171 tests**, 0 failures; `npm run check` passed at commit `829c9198e4a2059f646af7012c542803bf89bbf1`.
+- This patch only changes the PWA shell cache and its test. It does not populate Firebase or Gateway configuration, enable App Check enforcement, perform Firebase writes, deploy or publish the app.
+- App Check Console enforcement state, Web App registration and public reCAPTCHA Enterprise site-key setup remain release gates. Keep all public config values blank until those checks are completed.
+
