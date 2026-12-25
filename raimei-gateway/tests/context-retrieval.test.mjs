@@ -146,6 +146,20 @@ test("current retrieval excludes historical-only records while past intent can r
   assert.equal(past[0].validity, "historical");
 });
 
+test("comparison intent includes both current and historical records", () => {
+  const results = selectContextRecords({
+    query: "ミキサー ゲイン",
+    records: [club, clubHistorical],
+    policy: { enabledScopes: ["club"] },
+    viewerIsActiveClubMember: true,
+    temporalIntent: "any"
+  });
+  assert.deepEqual(new Set(results.map((record) => record.id)), new Set([
+    club.id,
+    clubHistorical.id
+  ]));
+});
+
 test("unverified and hypothesis records stay excluded unless explicitly requested", () => {
   const uncertain = [
     { ...club, id: "maybe", certainty: "unverified" },
