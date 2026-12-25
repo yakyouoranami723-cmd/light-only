@@ -1,6 +1,7 @@
 import { firebaseConfigured } from "./firebase.js";
 import { raimeiGateway, isRaimeiGatewayConfigured } from "../gateway-config.js";
 import { requestRaimeiChatReply } from "./chat-gateway.js";
+import { resolveAssistantPresentation } from "./assistant-presentation.js";
 import {
   ensureOwnProfile,
   getOwnAccountState,
@@ -217,11 +218,52 @@ function renderMessages(messages) {
     return;
   }
   for (const message of messages) {
-    const bubble = makeElement("article", "message-bubble " + (message.role === "user" ? "from-user" : "from-assistant"));
-    const assistantLabel = message.persona === "oto" ? "Oto" : message.persona === "light" ? "Light" : "アシスタント";
-    const role = makeElement("strong", "", message.role === "user" ? "あなた" : assistantLabel);
+    const isAssistant = message.role === "assistant";
+    const bubble = makeElement("article", "message-bubble " + (isAssistant ? "from-assistant" : "from-user"));
     const body = makeElement("p", "", message.text);
-    bubble.append(role, body);
+
+    if (isAssistant) {
+      const presentation = resolveAssistantPresentation(message.persona);
+      const identity = makeElement("div", "assistant-identity");
+      const avatarSlot = makeElement("span", "assistant-avatar-slot", presentation.fallbackMark);
+      avatarSlot.dataset.persona = presentation.personaId;
+      avatarSlot.dataset.avatarStatus = presentation.avatar.status;
+      avatarSlot.setAttribute("aria-hidden", "true");
+      const role = makeElement("strong", "", presentation.displayName);
+      identity.append(avatarSlot, role);
+      bubble.append(identity, body);
+
+      const references = Array.isArray(message.references)
+        ? message.references.filter((item) =>
+            item && typeof item.id === "string" &&
+            ["club", "band", "personal"].includes(item.scope) &&
+            typeof item.title === "string"
+          ).slice(0, 8)
+        : [];
+      if (references.length) {
+        const disclosure = makeElement("details", "message-sources");
+        disclosure.append(makeElement("summary", "", "参照した資料 " + references.length + "件"));
+        const sourceList = makeElement("ul", "message-source-list");
+        for (const reference of references) {
+          const sourceItem = makeElement("li", "message-source-item");
+          sourceItem.append(makeElement("strong", "", reference.title));
+          const sourceMeta = [
+            reference.scope === "club" ? "部活共通" : reference.scope === "band" ? "バンド内" : "個人",
+            typeof reference.source === "string" && reference.source ? reference.source : "",
+            typeof reference.certainty === "string" ? "確度: " + reference.certainty : "",
+            typeof reference.validity === "string" ? "期間: " + reference.validity : ""
+          ].filter(Boolean).join(" / ");
+          sourceItem.append(makeElement("small", "", sourceMeta));
+          sourceList.append(sourceItem);
+        }
+        disclosure.append(sourceList);
+        bubble.append(disclosure);
+      }
+    } else {
+      const role = makeElement("strong", "", "あなた");
+      bubble.append(role, body);
+    }
+
     container.append(bubble);
   }
   container.scrollTop = container.scrollHeight;
