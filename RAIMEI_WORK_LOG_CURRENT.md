@@ -777,7 +777,7 @@ This entry supersedes earlier statements in this file that treated every enabled
 - App workflow #1296: **183/183 passed**, zero failures; `npm run check` passed.
 - Gateway workflow #874: **115/115 passed**, zero failures; `npm run check` passed.
 - Firestore Rules workflow #935: **106/106 passed**, zero failures. This remains fresh Rules + public synthetic existing-project fixture/additive overlay coverage, not the exact private 2026-12-22 production Rules source.
-- All three workflows verified the same code-bearing HEAD. Links: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782929044 ; https://github.com/yakyouoranami-cmd/light-only/actions/runs/51782929056 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782928971
+- All three workflows verified the same code-bearing HEAD. Links: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782929044 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782929056 ; https://github.com/yakyouoranami723-cmd/light-only/actions/runs/51782928971
 - Pseudonymization remains pattern-based and incomplete, not full anonymization. Names without honorifics, nicknames and contextual identifiers may still be missed.
 - The exact private 2026-12-22 Firestore Rules export was not found after paginating the Library; older October/November files are not substitutes. The exact-source Emulator verification remains blocked.
 - Planning estimates: **~53% overall initial-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. The AI estimate increases slightly because the source/reference privacy path now has end-to-end synthetic regression coverage; it is not a measured model-quality score.
