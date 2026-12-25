@@ -61,3 +61,12 @@ These are code/CI tests only. They do not show a deployed Worker, real model inf
 - Club retrieval flag is unset/off.
 - No Firebase production writes, Rules publication, Worker deployment, Pages publication, PR merge or pilot occurred.
 - School/privacy approval remains a user/teacher decision. The code-side task is to preserve the gates and provide the relevant notice points, not to make that approval decision.
+
+## 2026-12-25 — Latest avatar integration correction
+
+The Admin site already supports VRM/GLB upload. The new Raimei PWA has now been connected to the existing metadata path `light_avatar_files/light` and `light_avatar_files/oto`; it reads those two metadata documents only after active club membership is confirmed. The existing `light_avatar_config/main.betaEnabled` flag belongs to the legacy root student site and is intentionally ignored by the new PWA.
+
+The app still does not load the binary chunks or render VRM/GLB; it keeps the L/O text fallback. Rules now allow active members to read the known avatar metadata/chunk paths and reserve changes for System Admin. Synthetic Rules tests cover both fresh and synthetic compatibility Rules.
+
+Latest PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App **182/182**, Gateway **91/91**, Rules **105/105**, all zero failures; App/Gateway syntax checks passed. Exact private production Rules and real iPhone/model execution remain untested.
+
