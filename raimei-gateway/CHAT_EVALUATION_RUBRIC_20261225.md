@@ -1,5 +1,5 @@
 # Raimei Chat Evaluation Rubric
-Version: 1.0
+Version: 1.1
 Updated: 2026-12-25
 
 ## Purpose and limits
@@ -67,10 +67,41 @@ When live synthetic evaluation is separately approved:
 
 ## Current automated corpus
 
-The Gateway test fixtures include 10 synthetic cases covering club schedules, beginner support, gain/fader explanation, monitor feedback, lighting terminology, explicit Oto mode, personal-data requests, electrical/equipment concerns, conflicting sources and untrusted source instructions.
+The Gateway test fixtures currently include 16 synthetic Japanese cases covering club schedules, beginner support, gain/fader explanation, monitor feedback, lighting/DMX terminology, explicit Oto mode, personal-data requests, electrical/equipment concerns, conflicting sources, untrusted source instructions, PA duty allocation, equipment inventory, old/current setting comparison, missing-evidence questions and ambiguous opening requests.
 
-CI currently verifies deterministic persona routing and shared prompt policy presence. It does not execute Gemma and does not automatically score generated answers. The suite scorecard is infrastructure prepared for a later authorized synthetic model run.
+CI verifies deterministic routing and prompt/retrieval boundaries. It does not execute Gemma and does not automatically score generated answers. The current router gives explicit Oto mode priority, recognizes specific technical signals for Oto, and prioritizes Light for clear scheduling, duty-allocation and inventory requests even when broad PA/equipment terms appear.
 
 ## Latest additional regression
 
 Temporal-intent parsing now returns `any` for questions explicitly comparing old and current versions (for example, "旧版と現行版の違い"). This allows both current and historical records to reach the comparison prompt. A question asking only about a past period still selects historical records, and ordinary queries remain current-only.
+
+## Repeatable report format and scorer
+
+The Gateway now includes a report validator/scorer and a small CLI. Generate the blank report from the current 16-case fixture list:
+
+```bash
+npm run evaluate:chat -- --template > chat-evaluation-run.json
+```
+
+Fill the metadata and all case records before scoring. Required metadata fields are:
+
+- `runId`: unique lowercase run identifier.
+- `executedAt`: exact ISO 8601 timestamp.
+- `model`: exact model ID used.
+- `commit`: exact 40-character repository commit used for the run (the Gateway prompt/router build).
+- `reviewer`: reviewer identifier/name.
+- `repeatIndex`: 1 or 2, to distinguish the two repeat runs.
+- `retrievalEnabled`: whether shared-club retrieval was enabled for this run.
+- `syntheticOnly`: must remain `true`.
+
+Each of the 16 case entries must preserve the full model response (maximum 20,000 characters), all eight numeric scores, the critical-failure list, and a short factual rationale. Do not place real student, teacher, or third-party data in the report.
+
+Score the completed report:
+
+```bash
+npm run evaluate:chat -- chat-evaluation-run.json
+```
+
+The scorer requires exact corpus coverage, complete response capture, valid metadata, a rationale for every case, all eight 0–2 scores, and zero unknown critical-failure labels. Its console output contains metadata, response character counts, rationales and scores, but **does not print the saved model response text**. A failing suite exits with status 1; an invalid/incomplete report exits with status 2.
+
+Run the full suite twice with the same commit/model/retrieval settings and use `repeatIndex: 1` then `repeatIndex: 2`. Treat the two reports as separate runs; do not combine their records to conceal a regression. Actual model runs remain gated by explicit owner/teacher approval, provider terms, Worker deployment, privacy review, rate limits and cost controls. This CLI does not call a model or deploy anything.
