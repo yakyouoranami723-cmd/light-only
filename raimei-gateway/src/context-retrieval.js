@@ -255,14 +255,14 @@ export function formatRetrievedEvidence(records, {
 
     const reference = [
       "[参照資料 " + (included.length + 1) + "]",
-      "scope=" + record.scope,
-      "id=" + safeString(record.id, 128),
-      record.bandId ? "bandId=" + safeString(record.bandId, 128) : "",
-      "title=" + safeString(record.title, 120),
-      "source=" + safeString(record.source, 500),
-      "certainty=" + safeString(record.certainty, 32),
-      "validity=" + safeString(record.validity, 32),
-      "content=" + safeString(record.details, 4000)
+      "scope=" + JSON.stringify(record.scope),
+      "id=" + JSON.stringify(safeString(record.id, 128)),
+      record.bandId ? "bandId=" + JSON.stringify(safeString(record.bandId, 128)) : "",
+      "title=" + JSON.stringify(safeString(record.title, 120)),
+      "source=" + JSON.stringify(safeString(record.source, 500)),
+      "certainty=" + JSON.stringify(safeString(record.certainty, 32)),
+      "validity=" + JSON.stringify(safeString(record.validity, 32)),
+      "content=" + JSON.stringify(safeString(record.details, 4000))
     ].filter(Boolean).join("\n");
     const nextText = text ? text + "\n\n" + reference : reference;
     if (nextText.length > maxCharacters) {
