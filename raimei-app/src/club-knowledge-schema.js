@@ -1,3 +1,5 @@
+import { createKnowledgeSearchTokens } from "./knowledge-search.js";
+
 export const KNOWLEDGE_CERTAINTIES = Object.freeze(["confirmed", "historical", "inferred", "unverified"]);
 export const KNOWLEDGE_VALIDITIES = Object.freeze(["current", "historical", "both"]);
 
@@ -20,6 +22,7 @@ export function createClubKnowledgeRecord({ uid, title, details, tags = [], sour
     source: source.trim(),
     certainty,
     validity,
+    searchTokens: createKnowledgeSearchTokens({ title: safeTitle, details: safeDetails, tags }),
     createdByUid: uid
   };
 }
