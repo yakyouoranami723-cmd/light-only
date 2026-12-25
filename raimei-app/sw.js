@@ -10,6 +10,7 @@ const SHELL_FILES = [
   "./firebase-config.js",
   "./src/app.js",
   "./src/chat-gateway.js",
+  "./src/assistant-presentation.js",
   "./src/legacy-auth.js",
   "./src/admin-compat.js",
   "./src/admin-site.js",
