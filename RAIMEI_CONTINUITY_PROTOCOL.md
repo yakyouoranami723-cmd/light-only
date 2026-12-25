@@ -96,7 +96,7 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 - v1/v2 backup envelopes remain readable and do not invent suppression records. v3 restore rebinds ownership to the authenticated UID. Files/vault are both encrypted by the existing AES-GCM flow; PDF originals and shared/teacher/band stores remain excluded.
 - Gateway does not retrieve personal memory. UI text must say suppression currently records a future retrieval preference and does not change current AI responses. Keep retrieval disabled until the separate P08/consent decision.
 - Residual M06: natural-language forget target selection/confirmation, owner-specific filters for shared club/band knowledge, privacy-preserving administrator deletion-request workflow, and a reviewed physical-deletion process for shared/system data.
-- Latest code-bearing CI evidence at commit `620f384fdd8d86eb2078870d251814ef85c12e73`: App run #1085 **165/165**, Rules run #739 **101/101**, Gateway run #617 **51/51**; all zero failures, App/Gateway syntax checks pass. Exact private production Rules are not covered; Rules CI was synthetic-fixture plus overlay.
+- Latest code-bearing CI evidence at PR HEAD `0458360c164998c19f6c38f31fe1587dc1eeb981`: App run #1113 **170/170**, Rules run #767 **103/103**, Gateway run #636 **51/51**; all zero failures, App/Gateway npm run check passed. Exact private production Rules are not covered; Rules CI was synthetic-fixture plus overlay.
 
 
 ### 12.1 Physical deletion is default-deny
@@ -109,6 +109,12 @@ Use RAIMEI_RELEASE_READINESS_202702.md as the denominator for initial cohort pro
 
 ### 12.2 Transactional active suppression pointer
 - `users/{uid}/memory_suppression_state/{memoryId}` is a derived owner-private pointer to the one active suppression event for that personal memory. It contains no memory text.
-- Event create + state pointer create/update occur in one Firestore transaction. Restore changes the event to restored and clears the pointer in the same transaction. Concurrent operations on the same memory contend on the same state document and retry through Firestore transaction semantics.
-- Rules require the state pointer to match an owner-owned event with the expected target/status via `existsAfter/getAfter`; the state collection is read-only to the owner, non-deletable, and never sent to Gateway.
+- Active event create + state pointer create/update occur in one Firestore transaction. If a pointer exists, restore changes the event to restored and clears that pointer in the same transaction. Legacy active events without a pointer can be restored by changing only the event; no standalone restored pointer is created. Concurrent operations on the same memory contend on the same state document and retry through Firestore transaction semantics.
+- Rules enforce the active event/pointer relationship in both directions using `existsAfter/getAfter`: neither side of an active create or pointer-backed restore can be written alone. Restored historical backup events may be imported without an active pointer, but standalone restored state pointers are denied. The state collection is read-only to the owner, non-deletable, and never sent to Gateway.
 - Event history remains canonical for backup. State pointers are derived and intentionally not exported; after restore, a later suppress/restore action reconstructs the pointer from the restored event. Existing pre-pointer active events are adopted transactionally when encountered.
+
+
+### 12.3 Rules-aware backup restore batching
+- Restore creates event/pointer write groups before any suppression writes. Each active group keeps both writes in the same atomic batch; history-only restored events have no pointer write.
+- Batches contain at most four cross-document-validated active groups and no more than 450 writes. This is a conservative margin under Firestore's documented 20 document-access-call budget for batched writes; do not raise the group ceiling without recalculating every Rules access path and testing at the maximum.
+- Official reference: https://firebase.google.com/docs/firestore/security/rules-conditions#access_call_limits.
