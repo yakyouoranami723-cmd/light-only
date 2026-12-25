@@ -61,10 +61,19 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v24";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v25";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
+
+test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
+  assert.match(app, /resolveAssistantPresentation\\(message\\.persona\\)/);
+  assert.match(app, /assistant-avatar-slot/);
+  assert.match(app, /avatarSlot\\.dataset\\.persona = presentation\\.personaId/);
+  assert.match(app, /message\\.references/);
+  assert.match(app, /参照した資料/);
+});
+
 
 test("PWA shell cache includes every first-party app source module", async () => {
   const sourceDirectory = path.join(here, "..", "src");
