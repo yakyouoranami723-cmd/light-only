@@ -602,3 +602,42 @@ This entry supersedes earlier statements in this file that treated every enabled
 - PR #4 remains Draft/open/unmerged; no production Firebase/Rules change or publication, Worker deployment, AI activation, Pages publication, pilot or merge occurred.
 - Progress estimates remain approximately **53% initial-cohort readiness / 70% code-level maturity**. All-green CI improves confidence in the currently implemented code but does not close external policy, private Rules, configuration, deployment or real iPhone acceptance gates.
 
+## 2026-12-25 — Text-first AI chat and avatar-independent presentation
+
+### Scope priority
+- Reprioritized current engineering around usable text conversation with Light/Oto. Avatar artwork and visual rendering remain an independent later phase and must not block chat.
+- School/privacy/operational approval stays with the user and school teacher. Engineering keeps the relevant safety gates and notices but does not treat that external approval work as the main AI implementation milestone.
+
+### Implemented
+- Added bounded Japanese/English search token generation for new club knowledge records. Title and tags are prioritized; each record receives up to 96 unique search tokens.
+- Updated fresh Firestore Rules and the additive existing-project overlay to accept only bounded `searchTokens` on club knowledge documents.
+- Added Gateway Firestore REST search using the caller's Firebase ID token. It only queries `clubs/{clubId}/knowledge`; it does not use the service-account admin path for shared knowledge reads.
+- Connected query → candidate ranking → top-5 selection → bounded evidence formatting → model prompt. Up to 8 source references are persisted with the assistant response and returned on idempotent retries.
+- Retrieved source text and recent conversation are pseudonymized together before inference. Evidence fields are JSON-quoted to prevent stored newlines/quote characters from fabricating a new source boundary. The system prompt treats retrieved content as untrusted quoted data and distinguishes source, confidence and validity.
+- Retrieval remains **off by default**. It requires `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL="true"`. The default path performs no additional persistent-knowledge query. Retrieval errors fail closed instead of pretending to have read the sources.
+- Personal memories, band-only knowledge, PDFs, archives and private teacher records remain excluded.
+- PWA displays a source disclosure under answers with up to eight validated source citations.
+- Added a stable presentation adapter for the permanent persona IDs `light` and `oto`, plus an L/O fallback slot. The adapter accepts a future display name, asset ID, format and revision without changing message/persona IDs.
+- Added the separate `RAIMEI_AVATAR_INTEGRATION_CONTRACT_20261225.md`; the Admin UI, avatar files, Firestore persona settings and VRM/GLB renderer are not yet implemented.
+- Updated the PWA cache generation to v26 and precached the two added modules. Added relevant regressions and documentation.
+
+### Verification
+- Verified code-bearing PR HEAD: `43fb82cfd7c9d5df1f97f545a247433ecb986f`? **Correction: latest verified HEAD is `43fb82cfd7c9d5df0c1a772dbee9506bb4246cad`.**
+- App PR workflow #1201: **178/178 passed**, 0 failures; `npm run check` passed.
+- AI Gateway PR workflow #741: **89/89 passed**, 0 failures; `npm run check` passed.
+- Firestore Rules PR workflow #842: **103/103 passed**, 0 failures.
+- Rules CI uses fresh Rules plus the public synthetic existing-project fixture and additive overlay. It does not verify the exact private 2026-12-22 production Rules source.
+- These tests use mocks/synthetic fixtures. No live Firebase, deployed Worker, real Gemma inference or iPhone-installed PWA acceptance has been run.
+
+### Progress estimates
+- Overall first-cohort release readiness remains approximately **53%**.
+- Text-first AI source/code maturity is estimated at approximately **50%**. This is a planning estimate, not model quality or a measure of real live inference.
+- Avatar integration foundation is approximately **20%** (stable IDs, fallback slot and contract only; no assets, Admin editor or renderer).
+- The estimates do not rise for CI passing alone; this tranche adds a code path, but real model output quality, deployment, live Firebase compatibility and iPhone acceptance remain open.
+
+### Not yet live / next steps
+- Firebase Web config and Gateway URL remain blank. Worker remains undeployed; `AI_ENABLED` remains off.
+- The club retrieval flag is unset/off. Pre-existing club knowledge without `searchTokens` will not match until an approved re-index or replacement record exists; no migration ran.
+- Next AI-first engineering work: build a synthetic evaluation set for conversational quality, Light/Oto routing, uncertainty, source conflicts and prompt-injection resistance; then prepare the exact test/deployment checklist for a user-authorized live synthetic-data run.
+- No Firebase production write/Rules publication, Worker deployment, AI activation, Pages publication, PR merge or pilot occurred.
+
