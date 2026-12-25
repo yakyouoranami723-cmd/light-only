@@ -205,14 +205,10 @@ export async function restoreOwnMemorySuppression(suppressionId) {
       transaction.update(stateRef, {
         status: "restored", activeSuppressionId: null, updatedAt: serverTimestamp()
       });
-    } else {
-      const restoredPointer = createMemorySuppressionStateRecord({
-        uid, targetMemoryId: initial.targetMemoryId, activeSuppressionId: null, status: "restored"
-      });
-      transaction.set(stateRef, {
-        ...restoredPointer, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-      });
     }
+    // No state document is needed for a restored event. Legacy active events that
+    // predate state pointers can therefore be restored without creating a free-standing
+    // inactive pointer; the event history remains the canonical audit record.
     return { id: suppressionId, ...event, status: "restored" };
   });
 }
