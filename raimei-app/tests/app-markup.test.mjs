@@ -160,6 +160,17 @@ test("AI chat creation and composer are gated by active club membership", () => 
   assert.match(app, /\$\("retry-ai"\)\.disabled = !hasClubAccess/);
 });
 
+test("Oto mode persists with its conversation and cannot change during a pending reply", () => {
+  assert.match(app, /updateConversationMode/);
+  assert.match(app, /appState\.operationalOverride = appState\.activeConversationMode === "oto" \? "oto" : null/);
+  const submitStart = app.indexOf('$("message-form").addEventListener("submit"');
+  const pendingGuard = app.indexOf("if (appState.pendingReplyMessageId)", submitStart);
+  const commandStart = app.indexOf("const command = parseModeCommand(input.value)", submitStart);
+  assert.ok(submitStart >= 0 && pendingGuard > submitStart && commandStart > pendingGuard);
+  assert.match(app.slice(commandStart, commandStart + 1500), /await updateConversationMode\(appState\.activeConversationId, nextMode\)/);
+  assert.match(app.slice(commandStart, commandStart + 1500), /応答モードを保存できませんでした/);
+});
+
 test("pre-approval account can retain personal conversation history as read-only", () => {
   assert.match(app, /await refreshConversationList\(\)/);
   assert.match(app, /if \(appState\.hasActiveClubMembership &&\s*conversation\.status === "active"/);
