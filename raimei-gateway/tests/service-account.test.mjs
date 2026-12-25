@@ -82,6 +82,7 @@ test("server credentials create a deterministic assistant reply document", async
     replyToMessageId: "message-1",
     text: "回答です。",
     model: "@cf/google/gemma-4-26b-a4b-it",
+    references: [{ id: "k1", scope: "club", title: "PA基礎", source: "講習会", certainty: "confirmed", validity: "current" }],
     clientEmail: "raimei-test@example.iam.gserviceaccount.com",
     privateKey,
     fetcher,
