@@ -1231,7 +1231,7 @@ test('active club members can read existing Admin avatar metadata and chunks, bu
     updatedBy: 'member-uid-0001'
   }));
   await assertSucceeds(setDoc(doc(admin, 'light_avatar_config/main'), {
-    betaEnabled: false, liveDayEnabled: false, updatedAt: serverTimestamp(),
+    betaEnabled: false, liveDayEnabled: false, updatedAt: 1766650001000,
     updatedBy: 'admin-uid-0001'
   }));
 });
