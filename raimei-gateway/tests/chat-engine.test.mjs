@@ -53,6 +53,23 @@ test("Gemma 4 is called without storing prompts or allowing client model overrid
   assert.equal(captured.options.max_completion_tokens, 600);
 });
 
+test("model message builder preserves complete long pseudonymized messages", () => {
+  const token = "【人物ID:12345678901234567890123456789】";
+  const content = "相談の背景です。" + "あ".repeat(13000) + token;
+  const messages = buildModelMessages([{ role: "user", content }], "light");
+  assert.equal(messages[1].content, content);
+  assert.equal(messages[1].content.length, content.length);
+  assert.ok(messages[1].content.endsWith(token));
+});
+
+test("model message builder rejects more than the server-selected twelve-message window", () => {
+  const history = Array.from({ length: 13 }, (_, index) => ({
+    role: "user",
+    content: "message " + index
+  }));
+  assert.throws(() => buildModelMessages(history, "light"), /INVALID_CHAT_HISTORY/);
+});
+
 test("empty model output is rejected", async () => {
   await assert.rejects(() => generateRaimeiReply({
     run: async () => ({ response: "" })
