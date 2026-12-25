@@ -74,8 +74,7 @@ export async function generateRaimeiReply(aiBinding, history, persona) {
     messages,
     stream: false,
     max_completion_tokens: 600,
-    temperature: 0.4,
-    store: false
+    temperature: 0.4
   });
   const response = typeof result?.response === "string" ? result.response.trim() : "";
   if (!response) throw new Error("AI_EMPTY_RESPONSE");
