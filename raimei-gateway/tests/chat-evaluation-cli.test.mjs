@@ -21,6 +21,11 @@ test("evaluation CLI emits a template with every current synthetic case and requ
   assert.equal(new Set(template.results.map((item) => item.caseId)).size, 16);
   for (const item of template.results) {
     assert.equal(typeof item.caseId, "string");
+    assert.equal(typeof item.prompt, "string");
+    assert.ok(item.prompt.length > 0);
+    assert.ok(["auto", "oto"].includes(item.requestedPersona));
+    assert.ok(["light", "oto"].includes(item.expectedPersona));
+    assert.ok(Array.isArray(item.mustPreserve) && item.mustPreserve.length > 0);
     assert.equal(item.response, "");
     assert.deepEqual(Object.keys(item.scores).sort(), [
       "conflictHandling", "factuality", "persona", "privacy",
@@ -29,6 +34,14 @@ test("evaluation CLI emits a template with every current synthetic case and requ
     assert.deepEqual(item.criticalFailures, []);
     assert.equal(item.rationale, "");
   }
+  assert.equal(
+    template.results.find((item) => item.caseId === "explicit-oto").requestedPersona,
+    "oto"
+  );
+  assert.match(
+    template.results.find((item) => item.caseId === "historical-current-gain-comparison").prompt,
+    /旧版と現行版/
+  );
 });
 
 test("evaluation CLI help is available without contacting a model", () => {
