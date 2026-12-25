@@ -746,6 +746,18 @@ test("suppression state is owner-only and must point to an active event in the s
   });
   await assertSucceeds(restore.commit());
 
+  const event2 = doc(owner, "users/memory-state-owner-uid/memory_suppressions/event-2");
+  const swapWhileActive = writeBatch(owner);
+  swapWhileActive.set(event2, {
+    ownerUid: "memory-state-owner-uid", targetMemoryId: "m1", targetSchemaVersion: 2,
+    reasonCode: "user_request", status: "active", schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  swapWhileActive.update(state, {
+    status: "active", activeSuppressionId: "event-2", updatedAt: serverTimestamp()
+  });
+  await assertFails(swapWhileActive.commit());
+
   const wrongPointer = doc(owner, "users/memory-state-owner-uid/memory_suppression_state/m2");
   await assertFails(setDoc(wrongPointer, {
     ownerUid: "memory-state-owner-uid", targetMemoryId: "m2",
