@@ -77,6 +77,60 @@ test("only an active club member can load their active conversation context", as
   ]);
 });
 
+test("retry after a deterministic assistant reply reloads the original user turn for idempotency", async () => {
+  const path = "projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/";
+  const messageDocuments = [
+    document(path + "assistant_" + clientMessageId, {
+      role: "assistant",
+      text: "保存済みの返答です。",
+      replyToMessageId: clientMessageId
+    }),
+    document(path + clientMessageId, {
+      role: "user",
+      text: "今の質問"
+    }),
+    document(path + "assistant_message-1", {
+      role: "assistant",
+      text: "前の返答です。",
+      replyToMessageId: "message-1"
+    }),
+    document(path + "message-1", {
+      role: "user",
+      text: "前の質問"
+    })
+  ];
+  const context = await loadAuthorizedChatContext({
+    ...baseArgs,
+    fetcher: createFetcher({ messageDocuments })
+  });
+  assert.equal(context.assistantMessageId, "assistant_" + clientMessageId);
+  assert.deepEqual(context.history, [
+    { role: "user", content: "前の質問" },
+    { role: "assistant", content: "前の返答です。" },
+    { role: "user", content: "今の質問" }
+  ]);
+  assert.ok(!context.history.some((item) => item.content === "保存済みの返答です。"));
+});
+
+test("a latest assistant message for a different user turn is not treated as an idempotent retry", async () => {
+  const path = "projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/";
+  const messageDocuments = [
+    document(path + "assistant_" + clientMessageId, {
+      role: "assistant",
+      text: "別の質問への返答",
+      replyToMessageId: "some-other-message"
+    }),
+    document(path + clientMessageId, {
+      role: "user",
+      text: "今の質問"
+    })
+  ];
+  await assert.rejects(() => loadAuthorizedChatContext({
+    ...baseArgs,
+    fetcher: createFetcher({ messageDocuments })
+  }), /MESSAGE_NOT_LATEST/);
+});
+
 test("inactive members are rejected before reading conversation messages", async () => {
   await assert.rejects(() => loadAuthorizedChatContext({
     ...baseArgs,
