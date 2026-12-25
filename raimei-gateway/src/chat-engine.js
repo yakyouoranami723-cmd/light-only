@@ -1,4 +1,5 @@
 export const RAIMEI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+export const RAIMEI_PROMPT_VERSION = "raimei-light-oto-v1.1";
 
 const COMMON_RULES = [
   "あなたは軽音楽部を支えるRAIMEIの対話アシスタントです。",
