@@ -114,3 +114,11 @@ Latest code-bearing PR HEAD verified: 24330295b330c36690d783bba86ab331465c5f7d.
 - These are automated code checks only. They do not prove real Firebase compatibility, deployed Worker behavior, actual AI inference, production privacy configuration or iPhone PWA acceptance.
 - Readiness remains approximately **53% initial-cohort readiness / 70% code-level maturity**. No deployment, merge, pilot, production write or publication occurred.
 
+## 2026-12-25 — PWA bootstrap / App Check audit
+
+- The Firebase Web App config, App Check site key and Gateway endpoint remain blank. No private credential is shipped in the client.
+- Firebase App Check is initialized by the client only when the complete Firebase Web config and public reCAPTCHA Enterprise site key are present. This does not reveal whether App Check enforcement is enabled in Firebase Console. Confirm existing-project enforcement, register the intended Web App and approved domains, and configure the public site key only after Console review. Do not enable production enforcement/deployment as part of this PR-only work.
+- Fixed a PWA shell omission: root-level `firebase-config.js` is a direct startup dependency imported by `src/firebase.js`, but was missing from the Service Worker install precache. Added it, retained `gateway-config.js`, and bumped the shell cache to `raimei-shell-v24` so installed clients receive the revised shell.
+- Added a static regression for both bootstrap config cache entries and cache-version rotation. App workflow #1139 passed **171/171**, zero failures, with `npm run check` successful at commit `829c9198e4a2059f646af7012c542803bf89bbf1`.
+- This is an offline bootstrap/cache correction only. It does not make the app operational or clear any external configuration/approval gate.
+
