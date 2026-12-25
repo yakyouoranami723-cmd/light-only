@@ -186,3 +186,15 @@ School/teacher policy and privacy approvals remain the responsibility of the use
 - Latest verified PR HEAD `9f2ed10a13e32b15b472b6b4ae49d7eca179c9f5`: App #1245 **182/182**, Gateway #791 **101/101**, Rules #888 **106/106**; all zero failures. App/Gateway syntax checks passed.
 - Overall readiness remains approximately 53%; text-first AI code maturity is estimated approximately 53%; avatar foundation approximately 35%. Actual model quality, Worker deployment, Firebase live compatibility, exact private Rules Emulator verification and iPhone acceptance remain open.
 
+
+
+## 2026-12-25 — Chat recovery and quality-report milestone (current)
+
+- Persisted conversation mode `auto|oto` is now used for explicit Oto mode. Opening a conversation restores it; changing it updates the existing conversation field; changing mode while a reply is pending is blocked to preserve retry identity.
+- Light/Oto auto routing now gives specific PA/technical troubleshooting terms to Oto while operational requests such as duty allocation, scheduling and equipment inventory take priority for Light. This remains a deterministic heuristic and is covered by synthetic Japanese routing cases.
+- The synthetic QA corpus now has 16 cases, including missing-evidence prompts, mixed technical/operational intent, current-vs-historical comparison and ambiguous openers.
+- Human QA tooling validates a full synthetic run report (exact corpus coverage, timestamp, model, commit, reviewer, repeat index, retrieval setting and full response capture) and calculates the 8-dimension / 16-point scorecard with critical-failure overrides. A CLI can generate a blank corpus template and score a completed report without echoing response text. No Gemma response has yet been generated or scored.
+- Latest verified code/test commit with App/Gateway checks: `27173c44ff0947d80df26380ef978272af2351ba`. App #1262: **183/183 pass**, zero failures; `npm run check` passed. Gateway #816: **107/107 pass**, zero failures; `npm run check` passed. Firestore Rules #903 was still in progress at the time this block was first recorded; update this line only after its final result is fetched.
+- These are synthetic/source CI results only. Firestore Rules tests use fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- Planning estimates: **53% overall initial-cohort release readiness**, **49% AI program completeness** under the current weighted workstream model, and **35% avatar integration foundation**. These are not model quality metrics.
+- Worker remains undeployed, `AI_ENABLED` off, Firebase Web config/Gateway URL blank, club knowledge retrieval unset/off. No real Gemma calls, iPhone acceptance, production writes, Rules publication, Worker deployment, Pages publication, PR merge or pilot.
