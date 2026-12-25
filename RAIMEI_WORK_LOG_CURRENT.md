@@ -622,7 +622,7 @@ This entry supersedes earlier statements in this file that treated every enabled
 - Updated the PWA cache generation to v26 and precached the two added modules. Added relevant regressions and documentation.
 
 ### Verification
-- Verified code-bearing PR HEAD: `43fb82cfd7c9d5df1f97f545a247433ecb986f`? **Correction: latest verified HEAD is `43fb82cfd7c9d5df0c1a772dbee9506bb4246cad`.**
+- Verified code-bearing PR HEAD: `43fb82cfd7c9d5df0c1a772dbee9506bb4246cad`.
 - App PR workflow #1201: **178/178 passed**, 0 failures; `npm run check` passed.
 - AI Gateway PR workflow #741: **89/89 passed**, 0 failures; `npm run check` passed.
 - Firestore Rules PR workflow #842: **103/103 passed**, 0 failures.
