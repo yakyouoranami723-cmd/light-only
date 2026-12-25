@@ -66,10 +66,12 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Current branch validation is running for the latest evaluation-report changes. This section must only be updated with exact counts after all three CI workflows complete on the same latest PR HEAD.
-- Earlier verified baseline at PR HEAD `2659c3ef3bd4eb7ee07934d7808873fe5040cfea`: App 182/182, Gateway 101/101, Rules 106/106; all passed. These results predate the current turn's changes.
-- Latest already completed workflow after this turn's routing changes at commit `d7cfd7b7947ba72c857b3da49e504a548bd6cf7a`: App 183/183 and Gateway 102/102 passed with syntax checks; Rules workflow was still in progress.
-- No claim of live Firebase compatibility, deployed Worker behavior, actual Gemma inference, or real iPhone acceptance is made.
+- Latest code-bearing commit: `9276db727692af4d32f7bc8d6d9cfa4d1d4f3cb5`; all three workflows validated that source/test state at documentation-only follow-up HEAD `27173c44ff0947d80df26380ef978272af2351ba`. Later PR commits only update documentation.
+- App workflow #1262: **183/183 passed**, 0 failures; `npm run check` passed.
+- Gateway workflow #816: **107/107 passed**, 0 failures; `npm run check` passed, including evaluation CLI syntax.
+- Firestore Rules workflow #903: **106/106 passed**, 0 failures. Coverage is fresh Rules plus the public synthetic existing-project fixture/additive overlay, not the exact private production Rules source.
+- These are automated source/synthetic tests only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma inference or real iPhone acceptance.
+
 
 Release-blocking items:
 1. Recover and validate the exact private 2026-12-22 Firestore Rules source against the additive overlay in the Firestore Emulator. Do not substitute old November Rules or synthetic public fixture.
