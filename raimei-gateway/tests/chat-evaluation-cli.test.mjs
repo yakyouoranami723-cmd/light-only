@@ -15,7 +15,7 @@ test("evaluation CLI emits a template with every current synthetic case and requ
   const template = JSON.parse(output);
   assert.equal(template.schema, "raimei-chat-evaluation-report-v1");
   assert.equal(template.metadata.syntheticOnly, true);
-  assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.1");
+  assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.2");
   assert.equal(template.metadata.repeatIndex, 1);
   assert.equal(template.results.length, 16);
   assert.equal(new Set(template.results.map((item) => item.caseId)).size, 16);
