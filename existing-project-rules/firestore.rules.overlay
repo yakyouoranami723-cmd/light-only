@@ -82,6 +82,65 @@ function raimeiSignedIn() {
       return value is string && value.size() <= maxLength;
     }
 
+    // Reuse the existing Admin site's avatar asset collection. Metadata and
+    // binary chunks are readable only by active club members and system admins.
+    // The legacy betaEnabled mode flag remains an old-site switch; Raimei chat
+    // reads only the per-persona file metadata and never changes chat mode.
+    match /light_avatar_config/{configId} {
+      allow get: if configId == 'main'
+        && (activeClubMember('light-music-club') || systemAdmin());
+      allow list: if false;
+      allow create, update: if configId == 'main'
+        && systemAdmin()
+        && request.resource.data.keys().hasOnly(['betaEnabled', 'liveDayEnabled', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['betaEnabled', 'liveDayEnabled', 'updatedAt', 'updatedBy'])
+        && request.resource.data.betaEnabled is bool
+        && request.resource.data.liveDayEnabled is bool
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /light_avatar_files/{role} {
+      allow get: if role in ['light', 'oto']
+        && (activeClubMember('light-music-club') || systemAdmin());
+      allow list: if false;
+      allow create, update: if role in ['light', 'oto']
+        && systemAdmin()
+        && request.resource.data.keys().hasOnly(['role', 'name', 'extension', 'mimeType', 'size', 'chunkCount', 'enabled', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['role', 'name', 'extension', 'mimeType', 'size', 'chunkCount', 'enabled', 'updatedAt', 'updatedBy'])
+        && request.resource.data.role == role
+        && validText(request.resource.data.name, 120)
+        && request.resource.data.extension in ['vrm', 'glb']
+        && request.resource.data.mimeType == 'model/gltf-binary'
+        && request.resource.data.size is int
+        && request.resource.data.size > 0
+        && request.resource.data.size <= 15728640
+        && request.resource.data.chunkCount is int
+        && request.resource.data.chunkCount >= 1
+        && request.resource.data.chunkCount <= 32
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if role in ['light', 'oto'] && systemAdmin();
+
+      match /chunks/{chunkId} {
+        allow read: if role in ['light', 'oto']
+          && (activeClubMember('light-music-club') || systemAdmin());
+        allow create, update: if role in ['light', 'oto']
+          && systemAdmin()
+          && request.resource.data.keys().hasOnly(['index', 'data', 'createdAt'])
+          && request.resource.data.keys().hasAll(['index', 'data', 'createdAt'])
+          && request.resource.data.index is int
+          && request.resource.data.index >= 0
+          && request.resource.data.index < 32
+          && validText(request.resource.data.data, 700000)
+          && request.resource.data.data.size() > 0
+          && request.resource.data.createdAt is int;
+        allow delete: if role in ['light', 'oto'] && systemAdmin();
+      }
+    }
+
     // System settings contain public, non-secret configuration only.
     match /system/{documentId} {
       allow get: if raimeiSignedIn() && documentId == 'config';
