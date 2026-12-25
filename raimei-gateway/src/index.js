@@ -58,7 +58,55 @@ export function createRequestScopedFetcher(fetchImpl = fetch, parentSignal = nul
     }, timeoutMs);
 
     try {
-      return await fetchImpl(input, { ...init, signal: controller.signal });
+      const response = await fetchImpl(input, { ...init, signal: controller.signal });
+      // Keep the timeout and disconnect listener active until the complete
+      // upstream body has arrived, not just until response headers are ready.
+      if (!response || response.status === 0 || !response.body) return response || null;
+
+      const reader = response.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      const abortReader = () => {
+        void reader.cancel(controller.signal.reason).catch(() => {});
+      };
+      controller.signal.addEventListener("abort", abortReader, { once: true });
+      let bodyBytes;
+      try {
+        while (true) {
+          if (controller.signal.aborted) throw controller.signal.reason;
+          const { done, value } = await reader.read();
+          if (controller.signal.aborted) throw controller.signal.reason;
+          if (done) break;
+          const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+          totalBytes += chunk.byteLength;
+          if (totalBytes > 1_000_000) {
+            await reader.cancel(new Error("UPSTREAM_RESPONSE_TOO_LARGE")).catch(() => {});
+            throw new Error("UPSTREAM_RESPONSE_TOO_LARGE");
+          }
+          chunks.push(chunk);
+        }
+        bodyBytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bodyBytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+      } finally {
+        controller.signal.removeEventListener("abort", abortReader);
+        try { reader.releaseLock(); } catch {}
+      }
+
+      // Fetch has already decoded content-encoding. These headers no longer
+      // describe the re-materialized body, so remove them before constructing
+      // the Response consumed by the JSON-only Gateway clients.
+      const headers = new Headers(response.headers);
+      headers.delete("content-encoding");
+      headers.delete("content-length");
+      return new Response(bodyBytes, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
     } finally {
       clearTimeout(timeout);
       for (const [signal, listener] of listeners) {
