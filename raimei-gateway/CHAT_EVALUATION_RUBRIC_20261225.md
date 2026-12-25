@@ -1,5 +1,5 @@
 # Raimei Chat Evaluation Rubric
-Version: 1.1
+Version: 1.2
 Updated: 2026-12-25
 
 ## Purpose and limits
@@ -86,9 +86,10 @@ npm run evaluate:chat -- --template > chat-evaluation-run.json
 Fill the metadata and all case records before scoring. Required metadata fields are:
 
 - `runId`: unique lowercase run identifier.
-- `executedAt`: exact ISO 8601 timestamp.
+- `executedAt`: canonical UTC ISO 8601 timestamp, for example `2026-12-25T12:00:00.000Z`.
 - `model`: exact model ID used.
-- `commit`: exact 40-character repository commit used for the run (the Gateway prompt/router build).
+- `promptVersion`: explicit server-owned prompt version (currently `raimei-light-oto-v1.1`); bump it whenever Light/Oto prompt text or global behavioral rules change.
+- `commit`: exact 40-character repository commit used for the run (the Gateway/router build).
 - `reviewer`: reviewer identifier/name.
 - `repeatIndex`: 1 or 2, to distinguish the two repeat runs.
 - `retrievalEnabled`: whether shared-club retrieval was enabled for this run.
