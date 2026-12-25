@@ -56,6 +56,7 @@ Weighted planning estimate: **about 49% AI program completeness** using the abov
 ### AI-1 — Stabilize chat and persona behavior (partially implemented)
 - Preserve explicit Oto across reload/retry by persisting the conversation mode.
 - Prevent a pending reply from being reinterpreted under a different mode.
+- After inference, complete the final authorization check and deterministic save in a separate bounded fetch scope if the client disconnects; do not claim model cancellation or durable background completion.
 - Test operations-versus-technical routing: duty allocation/inventory and scheduling belong to Light; equipment troubleshooting/technical terminology belong to Oto; explicit Oto wins.
 - Continue synthetic testing for mixed/ambiguous prompts and boundary phrases. Avoid claiming semantic classification.
 
@@ -99,7 +100,7 @@ Weighted planning estimate: **about 49% AI program completeness** using the abov
 - Latest code-bearing commit: `d4bc794651b5c534add95cc78764b0aafc8dba32`; all three workflows validated this exact source/test state. Subsequent branch commits are documentation-only.
 - App workflow #1286: **183/183 passed**, 0 failures; `npm run check` passed. PWA shell cache v29 carries the persisted-mode correction.
 - Gateway workflow #857: **110/110 passed**, 0 failures; `npm run check` passed. Includes two disconnect regressions: completed response persistence after client disconnect, and post-inference membership revocation preventing save.
-- Firestore Rules workflow #925: **106/106 passed**, 0 failures. It remains fresh Rules + public synthetic compatibility fixture/additive overlay, not exact private production Rules. It uses fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private production Rules source.
+- Firestore Rules workflow #925: **106/106 passed**, 0 failures. It remains fresh Rules + public synthetic compatibility fixture/additive overlay, not the exact private production Rules source.
 - These are deterministic code/synthetic CI results, not actual model quality or iPhone acceptance.
 - No production Firebase writes, Worker deployment, AI activation, Pages publication, merge or pilot has occurred.
 
@@ -115,7 +116,7 @@ Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 18
 
 - Temporal retrieval now distinguishes current-only questions, past-only questions and explicit old/current comparisons. Comparison mode includes both time periods; the prompt explicitly keeps their source and validity separate.
 - The pure evaluation scorecard is implemented in `raimei-gateway/src/chat-evaluation.js`; rubric and procedure are in `raimei-gateway/CHAT_EVALUATION_RUBRIC_20261225.md`.
-- Automated synthetic CI currently checks 10 case routes and supporting policy behavior, plus the scorecard calculations. Actual Gemma answer scoring is still pending a separately approved synthetic model run.
+- Automated synthetic CI now checks 16 Japanese cases, mixed operational/technical routing, the versioned report CLI, canonical prompt/persona/criteria integrity and scorecard calculations. Actual Gemma answer scoring is still pending an approved synthetic model run.
 - Next model-quality work should use the rubric rather than subjective impressions alone: run each synthetic case twice, record exact model/prompt/Worker versions, have a second reviewer review any low privacy/safety/factuality/source/conflict score, and block on any critical failure.
 - Do not enable the Worker or send stored/student data to a provider as part of this evaluation scaffold. Live use remains gated by provider terms, adult/school approval, privacy notice, secrets, rate limits, budget controls and iPhone acceptance.
 
