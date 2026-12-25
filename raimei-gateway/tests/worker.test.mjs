@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleRequest } from "../src/index.js";
+import { handleRequest, createRequestScopedFetcher } from "../src/index.js";
 
 const baseEnv = {
   AI_ENABLED: "true",
@@ -207,7 +207,9 @@ test("a retry after Firestore saved the assistant message returns it before rate
       text: { stringValue: "ミキサーのゲインについて" }
     }
   };
-  const fetcher = async (input) => {
+  const fetcher = async (input, init = {}) => {
+    assert.ok(init.signal instanceof AbortSignal);
+    assert.equal(init.signal.aborted, false);
     const url = String(input);
     if (url.includes("/documents/clubs/")) {
       return new Response(JSON.stringify({
@@ -330,6 +332,41 @@ test("long latest message keeps its final PII pseudonym intact through model pro
   assert.ok(modelText.length > 12000);
   assert.doesNotMatch(modelText, /田中太郎先生/u);
   assert.match(modelText, /【人物ID:\d{29}】$/u);
+});
+
+test("request-scoped fetcher forwards client disconnect to an upstream request", async () => {
+  const controller = new AbortController();
+  let observedSignal;
+  const wrapped = createRequestScopedFetcher((_input, init = {}) => {
+    observedSignal = init.signal;
+    return new Promise((resolve, reject) => {
+      if (observedSignal.aborted) {
+        reject(observedSignal.reason);
+        return;
+      }
+      observedSignal.addEventListener("abort", () => reject(observedSignal.reason), { once: true });
+    });
+  }, controller.signal, 1000);
+  const pending = wrapped("https://example.test/resource");
+  assert.ok(observedSignal instanceof AbortSignal);
+  controller.abort(new DOMException("client disconnected", "AbortError"));
+  await assert.rejects(pending, (error) => error?.name === "AbortError");
+  assert.equal(observedSignal.aborted, true);
+});
+
+test("request-scoped fetcher applies a bounded timeout to each upstream request", async () => {
+  const wrapped = createRequestScopedFetcher((_input, init = {}) =>
+    new Promise((resolve, reject) => {
+      if (init.signal.aborted) {
+        reject(init.signal.reason);
+        return;
+      }
+      init.signal.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+    }), undefined, 20);
+  await assert.rejects(
+    wrapped("https://example.test/slow"),
+    (error) => error?.name === "TimeoutError"
+  );
 });
 
 test("missing pseudonymization secret blocks model inference",async()=>{
