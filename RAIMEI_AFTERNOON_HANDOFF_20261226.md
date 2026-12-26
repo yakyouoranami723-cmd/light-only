@@ -122,3 +122,28 @@
 - `chat_template_kwargs.enable_thinking` remains unset. Cloudflare's current model schema marks it default `true`; the Workers Bindings Getting Started Gemma example sets it to `false`. Keep this as a controlled synthetic A/B evaluation item because it changes the reasoning/output trade-off and no actual Gemma answers have been scored yet.
 - The response-envelope fix is verified against official docs and mocked tests, not live Gemma inference. Do not advance model-quality or release-readiness percentages solely because CI is green.
 - `AI_ENABLED` remains false. No Workers AI inference, Cloudflare deployment, Firebase production write, Pages publication, PR merge or pilot occurred. PR #4 remains Draft/open/unmerged.
+
+## Later continuation — reject length-truncated completions (2026-12-26)
+
+### Reason
+- Chat Completions documents `finish_reason: length` as the model reaching the requested maximum output-token limit. The prior Gateway parsed message text but ignored this signal, so a partial answer could be persisted and shown as a complete reply.
+
+### Changes committed
+- `98687011d3c043edb42407cd53a705075a25fc74`: `chat-engine.js` now rejects `choices[0].finish_reason === "length"` with `AI_OUTPUT_TRUNCATED` before returning any partial text.
+- `0c152933015ac976524715e3aa7bce7fcca90943`: Gateway maps the explicit error to HTTP 502 / `AI_OUTPUT_TRUNCATED`; save and completion steps are not reached.
+- `316c7b460c7e08bf55312be64c5b7e043811953b`: PWA maps the error to a Japanese instruction to split or narrow the question.
+- `5903ab77754fc3cd215a2109e24561ced57294a5`: parser regression for `finish_reason: length` even when partial text is present.
+- `82b22bf4733dc39380d96789e16b893723f47d53`: Gateway regression verifies 502 and no assistant save.
+- `905ef5bf89d044ade6c6d45f688ad78650da8053`: PWA regression verifies the user-facing Japanese error.
+- `1e49f01d0d7b4fdb01dfbd779bd3dcccd677d23c`: Service Worker shell cache advanced to v39 so installed PWA fetches updated message mapping.
+- `ed7a7d4bc78c77c8af16849583c8815a26960098`: app markup test expectation updated from v38 to v39.
+
+### Verification on current PR HEAD `ed7a7d4bc78c77c8af16849583c8815a26960098`
+- App PR run `51933119958`: **199/199 pass**, 0 failures; `npm run check` passed.
+- Gateway PR run `51933120090`: **147/147 pass**, 0 failures; `npm run check`, Wrangler 4.177.0 dry-run and local workerd `/health` smoke passed. Bundle: **79.13 KiB** (gzip **21.93 KiB**).
+- Firestore Rules PR run `51933120008`: **106/106 pass**, 0 failures. This remains synthetic compatibility fixture + additive overlay coverage, not execution of the exact private 2026-12-22 production Rules source.
+
+### Limits / release boundary
+- This confirms deterministic handling of a provider response marked length-limited. It does not measure actual Gemma truncation frequency, change max completion tokens, or establish model quality.
+- `chat_template_kwargs.enable_thinking` remains unchanged; compare settings only in an authorized controlled synthetic evaluation.
+- `AI_ENABLED` remains false. No actual Workers AI inference, Cloudflare deployment, Firebase production write, Pages publication, PR merge or pilot occurred. PR #4 remains Draft/open/unmerged.
