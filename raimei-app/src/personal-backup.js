@@ -117,7 +117,7 @@ export async function exportPersonalBackupSnapshot() {
   }, uid);
 }
 
-async function restoreMemories(uid, memories, referencedSuppressionIds = new Set()) {
+async function planMemoryRestore(uid, memories, referencedSuppressionIds = new Set()) {
   const collectionRef = collection(db, "users", uid, "memories");
   const existingSnapshot = await getDocs(query(collectionRef, limit(BACKUP_MAX_MEMORIES + 1)));
   if (existingSnapshot.size > BACKUP_MAX_MEMORIES) {
@@ -187,10 +187,15 @@ async function restoreMemories(uid, memories, referencedSuppressionIds = new Set
   }
   assertMemoryCapacity(existingById.size - added, added);
 
-  // Complete the identity/collision plan before the first write. Later batches are retry-safe.
+  // Return the complete plan without mutating Firestore. Suppression conflicts
+  // and pointer invariants must also be checked before either collection is written.
+  return { added, skipped, sourceIdMap, plannedWrites };
+}
+
+async function commitMemoryRestore(plan) {
   let batch = writeBatch(db);
   let pending = 0;
-  for (const item of plannedWrites) {
+  for (const item of plan.plannedWrites) {
     batch.set(item.targetRef, item.restored);
     pending += 1;
     if (pending >= 450) {
@@ -200,7 +205,6 @@ async function restoreMemories(uid, memories, referencedSuppressionIds = new Set
     }
   }
   if (pending) await batch.commit();
-  return { added, skipped, sourceIdMap };
 }
 
 async function preflightOrphanSuppressionTargets(uid, suppressions, memories) {
@@ -222,7 +226,7 @@ async function preflightOrphanSuppressionTargets(uid, suppressions, memories) {
   }
 }
 
-async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
+async function planMemorySuppressions(uid, suppressions, sourceIdMap) {
   if (!suppressions.length) return { added: 0, skipped: 0 };
   const collectionRef = collection(db, "users", uid, "memory_suppressions");
   const stateCollectionRef = collection(db, "users", uid, "memory_suppression_state");
@@ -395,16 +399,21 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
     throw new Error("参照抑制ポインターの復元計画を完了できませんでした。何も追加せず停止しました。");
   }
 
-  // Keep each atomic batch under the Firestore Rules document-access-call budget.
-  // Each active event/pointer group is committed together; restored history-only
-  // events do not need a cross-document pointer check.
+  // Partition every active event+pointer group before any collection is written.
   let added = 0, skipped = 0;
   for (const item of resolved) {
     if (item.addEvent) added += 1;
     else skipped += 1;
   }
   const partitions = partitionSuppressionWriteGroups(groups);
-  for (const partition of partitions) {
+  return { added, skipped, partitions };
+}
+
+async function commitMemorySuppressions(plan) {
+  // Keep each atomic batch under the Firestore Rules document-access-call budget.
+  // Each active event/pointer group is committed together; restored history-only
+  // events do not need a cross-document pointer check.
+  for (const partition of plan.partitions) {
     const batch = writeBatch(db);
     for (const group of partition) {
       for (const write of group.writes) {
@@ -414,7 +423,7 @@ async function restoreMemorySuppressions(uid, suppressions, sourceIdMap) {
     }
     await batch.commit();
   }
-  return { added, skipped };
+  return { added: plan.added, skipped: plan.skipped };
 }
 async function restoreConversationArchives(uid, conversations) {
   const existingSnapshot = await getDocs(query(
@@ -458,13 +467,21 @@ export async function restorePersonalBackupSnapshot(snapshot) {
   await preflightOrphanSuppressionTargets(uid, valid.memorySuppressions, valid.memories);
   const referencedSuppressionIds = new Set(valid.memorySuppressions
     .map((item) => item.targetMemoryRecordId));
-  const memoryResult = await restoreMemories(uid, valid.memories, referencedSuppressionIds);
-  const suppressionResult = await restoreMemorySuppressions(
-    uid, valid.memorySuppressions, memoryResult.sourceIdMap
+  // Phase 1: resolve every memory ID and validate every suppression event,
+  // target, existing event collision and state pointer before the first write.
+  const memoryPlan = await planMemoryRestore(uid, valid.memories, referencedSuppressionIds);
+  const suppressionPlan = await planMemorySuppressions(
+    uid, valid.memorySuppressions, memoryPlan.sourceIdMap
   );
+
+  // Phase 2: commit only after both plans have passed their complete preflight.
+  // Writes remain split into bounded idempotent batches, so a network interruption
+  // can still leave partial progress; the caller reports that explicitly.
+  await commitMemoryRestore(memoryPlan);
+  const suppressionResult = await commitMemorySuppressions(suppressionPlan);
   const conversationResult = await restoreConversationArchives(uid, valid.conversations);
   return {
-    memories: { added: memoryResult.added, skipped: memoryResult.skipped },
+    memories: { added: memoryPlan.added, skipped: memoryPlan.skipped },
     memorySuppressions: suppressionResult,
     conversations: conversationResult
   };
