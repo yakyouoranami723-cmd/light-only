@@ -276,7 +276,11 @@ test("backup restore plans memories, suppressions and archives before the first 
   assert.ok(commitArchiveStart > planArchiveStart);
   assert.doesNotMatch(personalBackup.slice(planMemoryStart, commitMemoryStart), /batch\.commit\(/);
   assert.doesNotMatch(personalBackup.slice(planSuppressionStart, commitSuppressionStart), /batch\.commit\(/);
-  assert.doesNotMatch(personalBackup.slice(planArchiveStart, commitArchiveStart), /batch\.commit\(/);
+  const archivePlanBody = personalBackup.slice(planArchiveStart, commitArchiveStart);
+  assert.doesNotMatch(archivePlanBody, /batch\.commit\(/);
+  assert.match(archivePlanBody, /limit\(501\)/);
+  assert.match(archivePlanBody, /existingSnapshot\.size \+ added >= 500/);
+  assert.match(archivePlanBody, /existingSourceIds\.add\(conversation\.sourceId\)/);
 });
 
 test("personal memory physical deletion is disabled until the audited deletion workflow is approved", () => {
