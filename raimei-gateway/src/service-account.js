@@ -113,38 +113,60 @@ export async function saveAssistantMessage({
     nowMs
   });
   const path = "users/" + uid + "/conversations/" + conversationId + "/messages/" + messageId;
-  const url = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
-    "/databases/(default)/documents/" + encodeDocumentPath(path) +
-    "?currentDocument.exists=false";
+  const parentPath = "users/" + uid + "/conversations/" + conversationId;
+  const messageName = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
+    "/databases/(default)/documents/" + encodeDocumentPath(path);
+  const parentName = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
+    "/databases/(default)/documents/" + encodeDocumentPath(parentPath);
+  const commitUrl = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
+    "/databases/(default)/documents:commit";
 
-  const response = await fetcher(url, {
-    method: "PATCH",
+  // Save the deterministic assistant message and touch the parent conversation
+  // in one atomic commit. This keeps conversation recency accurate and lets
+  // backup export detect an assistant reply added during snapshot capture.
+  const response = await fetcher(commitUrl, {
+    method: "POST",
     headers: {
       authorization: "Bearer " + accessToken,
       "content-type": "application/json"
     },
     body: JSON.stringify({
-      fields: {
-        role: { stringValue: "assistant" },
-        text: { stringValue: text },
-        model: { stringValue: model },
-        persona: { stringValue: persona },
-        replyToMessageId: { stringValue: replyToMessageId },
-        references: {
-          arrayValue: {
-            values: (Array.isArray(references) ? references : []).slice(0, 8).map((reference) => ({
-              mapValue: {
-                fields: Object.fromEntries(
-                  ["id", "scope", "title", "source", "certainty", "validity", "bandId"]
-                    .filter((key) => typeof reference?.[key] === "string")
-                    .map((key) => [key, { stringValue: reference[key].slice(0, key === "title" ? 120 : 500) }])
-                )
-              }
-            }))
-          }
+      writes: [
+        {
+          update: {
+            name: messageName,
+            fields: {
+              role: { stringValue: "assistant" },
+              text: { stringValue: text },
+              model: { stringValue: model },
+              persona: { stringValue: persona },
+              replyToMessageId: { stringValue: replyToMessageId },
+              references: {
+                arrayValue: {
+                  values: (Array.isArray(references) ? references : []).slice(0, 8).map((reference) => ({
+                    mapValue: {
+                      fields: Object.fromEntries(
+                        ["id", "scope", "title", "source", "certainty", "validity", "bandId"]
+                          .filter((key) => typeof reference?.[key] === "string")
+                          .map((key) => [key, { stringValue: reference[key].slice(0, key === "title" ? 120 : 500) }])
+                      )
+                    }
+                  }))
+                }
+              },
+              createdAt: { timestampValue: new Date(nowMs).toISOString() }
+            }
+          },
+          currentDocument: { exists: false }
         },
-        createdAt: { timestampValue: new Date(nowMs).toISOString() }
-      }
+        {
+          transform: {
+            document: parentName,
+            fieldTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }]
+          },
+          currentDocument: { exists: true }
+        }
+      ]
     })
   });
 
@@ -157,7 +179,14 @@ export async function saveAssistantMessage({
       { headers: { authorization: "Bearer " + accessToken, accept: "application/json" } }
     );
     if (existingResponse.ok) {
-      const existing = await existingResponse.json();
+      const [existing, existingConversationResponse] = await Promise.all([
+        existingResponse.json(),
+        fetcher(parentName, {
+          headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
+        })
+      ]);
+      if (!existingConversationResponse.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
+      const existingConversation = await existingConversationResponse.json();
       const existingText = existing?.fields?.text?.stringValue;
       const existingPersona = existing?.fields?.persona?.stringValue;
       const existingReferences = (existing?.fields?.references?.arrayValue?.values || [])
@@ -170,7 +199,9 @@ export async function saveAssistantMessage({
         .filter((item) => item.id && item.title);
       if (existing?.fields?.role?.stringValue === "assistant" &&
           existing?.fields?.replyToMessageId?.stringValue === replyToMessageId &&
-          typeof existingText === "string" && existingText.trim()) {
+          typeof existingText === "string" && existingText.trim() &&
+          existingConversation?.fields?.ownerUid?.stringValue === uid &&
+          existingConversation?.fields?.status?.stringValue === "active") {
         return {
           messageId,
           text: existingText,

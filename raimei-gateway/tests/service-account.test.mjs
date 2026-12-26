@@ -27,17 +27,28 @@ test("retry after an existing assistant write reuses only the matching response 
         token_type: "Bearer"
       }), { status: 200 });
     }
-    if (String(input).includes("currentDocument.exists=false")) {
+    if (String(input).endsWith("/documents:commit")) {
       return new Response("precondition failed", { status: 409 });
     }
-    return new Response(JSON.stringify({
-      fields: {
-        role: { stringValue: "assistant" },
-        text: { stringValue: "先に保存した回答" },
-        persona: { stringValue: "oto" },
-        replyToMessageId: { stringValue: "message-1" }
-      }
-    }), { status: 200 });
+    if (String(input).endsWith("/messages/assistant_message-1")) {
+      return new Response(JSON.stringify({
+        fields: {
+          role: { stringValue: "assistant" },
+          text: { stringValue: "先に保存した回答" },
+          persona: { stringValue: "oto" },
+          replyToMessageId: { stringValue: "message-1" }
+        }
+      }), { status: 200 });
+    }
+    if (String(input).endsWith("/conversations/conversation-1")) {
+      return new Response(JSON.stringify({
+        fields: {
+          ownerUid: { stringValue: "uid-123" },
+          status: { stringValue: "active" }
+        }
+      }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
   };
   const result = await saveAssistantMessage({
     projectId: "raimei-test",
@@ -91,17 +102,77 @@ test("server credentials create a deterministic assistant reply document", async
 
   assert.equal(result.reused, false);
   assert.equal(result.messageId, "assistant_message-1");
-  const patch = requests.find((item) => item.init.method === "PATCH");
-  assert.ok(patch);
-  assert.match(patch.url, /currentDocument\.exists=false/);
-  const body = JSON.parse(patch.init.body);
-  assert.equal(body.fields.role.stringValue, "assistant");
-  assert.equal(body.fields.text.stringValue, "回答です。");
-  assert.equal(body.fields.persona.stringValue, "light");
-  assert.equal(body.fields.replyToMessageId.stringValue, "message-1");
-  const savedReferences = body.fields.references.arrayValue.values;
+  const commit = requests.find((item) => item.url.endsWith("/documents:commit"));
+  assert.ok(commit);
+  assert.equal(commit.init.method, "POST");
+  const body = JSON.parse(commit.init.body);
+  assert.equal(body.writes.length, 2);
+  const messageWrite = body.writes[0];
+  assert.match(messageWrite.update.name, /users\/uid-123\/conversations\/conversation-1\/messages\/assistant_message-1$/);
+  assert.equal(messageWrite.currentDocument.exists, false);
+  assert.equal(messageWrite.update.fields.role.stringValue, "assistant");
+  assert.equal(messageWrite.update.fields.text.stringValue, "回答です。");
+  assert.equal(messageWrite.update.fields.persona.stringValue, "light");
+  assert.equal(messageWrite.update.fields.replyToMessageId.stringValue, "message-1");
+  const savedReferences = messageWrite.update.fields.references.arrayValue.values;
   assert.equal(savedReferences.length, 1);
   assert.equal(savedReferences[0].mapValue.fields.id.stringValue, "k1");
   assert.equal(savedReferences[0].mapValue.fields.title.stringValue, "PA基礎");
-  assert.equal(patch.init.headers.authorization, "Bearer mock-access-token");
+  const touchWrite = body.writes[1];
+  assert.match(touchWrite.transform.document, /users\/uid-123\/conversations\/conversation-1$/);
+  assert.equal(touchWrite.currentDocument.exists, true);
+  assert.deepEqual(touchWrite.transform.fieldTransforms, [
+    { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+  ]);
+  assert.equal(commit.init.headers.authorization, "Bearer mock-access-token");
+});
+
+test("idempotent retry does not reuse an assistant reply after its conversation becomes unavailable", async () => {
+  const privateKey = await makePrivateKeyPem();
+  const fetcher = async (input) => {
+    if (String(input).includes("oauth2.googleapis.com/token")) {
+      return new Response(JSON.stringify({
+        access_token: "mock-access-token-archived",
+        expires_in: 3600,
+        token_type: "Bearer"
+      }), { status: 200 });
+    }
+    if (String(input).endsWith("/documents:commit")) {
+      return new Response("precondition failed", { status: 409 });
+    }
+    if (String(input).endsWith("/messages/assistant_message-1")) {
+      return new Response(JSON.stringify({
+        fields: {
+          role: { stringValue: "assistant" },
+          text: { stringValue: "古い回答" },
+          persona: { stringValue: "light" },
+          replyToMessageId: { stringValue: "message-1" }
+        }
+      }), { status: 200 });
+    }
+    if (String(input).endsWith("/conversations/conversation-1")) {
+      return new Response(JSON.stringify({
+        fields: {
+          ownerUid: { stringValue: "uid-123" },
+          status: { stringValue: "archived" }
+        }
+      }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+
+  await assert.rejects(() => saveAssistantMessage({
+    projectId: "raimei-test",
+    uid: "uid-123",
+    conversationId: "conversation-1",
+    messageId: "assistant_message-1",
+    replyToMessageId: "message-1",
+    text: "新しい回答",
+    model: "@cf/google/gemma-4-26b-a4b-it",
+    persona: "light",
+    clientEmail: "raimei-test@example.iam.gserviceaccount.com",
+    privateKey,
+    fetcher,
+    nowMs: 1900000000002
+  }), /ASSISTANT_MESSAGE_WRITE_FAILED/);
 });
