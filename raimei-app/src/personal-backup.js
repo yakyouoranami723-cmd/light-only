@@ -425,40 +425,60 @@ async function commitMemorySuppressions(plan) {
   }
   return { added: plan.added, skipped: plan.skipped };
 }
-async function restoreConversationArchives(uid, conversations) {
-  const existingSnapshot = await getDocs(query(
-    collection(db, "users", uid, "conversation_archives"), limit(501)
-  ));
-  if (existingSnapshot.size > 500) throw new Error("復元済み会話アーカイブが500件を超えています。");
+async function planConversationArchives(uid, conversations) {
+  const collectionRef = collection(db, "users", uid, "conversation_archives");
+  const existingSnapshot = await getDocs(query(collectionRef, limit(501)));
+  if (existingSnapshot.size > 500) {
+    throw new Error("復元済み会話アーカイブが500件を超えています。");
+  }
   const existingSourceIds = new Set(existingSnapshot.docs.map((item) => item.data().sourceConversationId));
-  let added = 0, skipped = 0;
+  const plannedArchives = [];
+  let added = 0;
+  let skipped = 0;
+
   for (const conversation of conversations) {
     if (existingSourceIds.has(conversation.sourceId)) {
       skipped += 1;
       continue;
     }
-    const archiveRef = doc(collection(db, "users", uid, "conversation_archives"));
-    const batch = writeBatch(db);
+    if (existingSnapshot.size + added >= 500) {
+      throw new Error("復元後の会話アーカイブが500件を超えます。既存記録を上書き・削除しないため、復元を停止しました。");
+    }
+
+    const archiveRef = doc(collectionRef);
     const now = serverTimestamp();
-    batch.set(archiveRef, {
+    const archive = {
       ownerUid: uid, sourceConversationId: conversation.sourceId,
       title: conversation.title.slice(0, 120), mode: conversation.mode,
       sourceStatus: conversation.status, messageCount: conversation.messages.length,
       status: "read_only_archive", schemaVersion: 1, createdAt: now, importedAt: now
-    });
-    conversation.messages.forEach((message, index) => {
-      const messageRef = doc(collection(archiveRef, "messages"));
-      batch.set(messageRef, {
+    };
+    const messages = conversation.messages.map((message, index) => ({
+      ref: doc(collection(archiveRef, "messages")),
+      data: {
         ownerUid: uid, role: message.role, text: message.text,
         sourceMessageId: message.sourceId || "", index,
         createdAt: dateOrNow(message.createdAt), importedAt: now
-      });
-    });
-    await batch.commit();
+      }
+    }));
+    plannedArchives.push({ archiveRef, archive, messages });
     existingSourceIds.add(conversation.sourceId);
     added += 1;
   }
-  return { added, skipped };
+
+  return { added, skipped, plannedArchives };
+}
+
+async function commitConversationArchives(plan) {
+  for (const item of plan.plannedArchives) {
+    const batch = writeBatch(db);
+    batch.set(item.archiveRef, item.archive);
+    for (const message of item.messages) {
+      batch.set(message.ref, message.data);
+    }
+    await batch.commit();
+  }
+  return { added: plan.added, skipped: plan.skipped };
 }
 
 export async function restorePersonalBackupSnapshot(snapshot) {
@@ -473,13 +493,14 @@ export async function restorePersonalBackupSnapshot(snapshot) {
   const suppressionPlan = await planMemorySuppressions(
     uid, valid.memorySuppressions, memoryPlan.sourceIdMap
   );
+  const conversationPlan = await planConversationArchives(uid, valid.conversations);
 
-  // Phase 2: commit only after both plans have passed their complete preflight.
+  // Phase 2: commit only after memory, suppression and archive plans all pass.
   // Writes remain split into bounded idempotent batches, so a network interruption
   // can still leave partial progress; the caller reports that explicitly.
   await commitMemoryRestore(memoryPlan);
   const suppressionResult = await commitMemorySuppressions(suppressionPlan);
-  const conversationResult = await restoreConversationArchives(uid, valid.conversations);
+  const conversationResult = await commitConversationArchives(conversationPlan);
   return {
     memories: { added: memoryPlan.added, skipped: memoryPlan.skipped },
     memorySuppressions: suppressionResult,
