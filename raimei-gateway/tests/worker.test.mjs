@@ -212,6 +212,8 @@ test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and
   assert.doesNotMatch(generated.evidence, /田中先生|佐藤さん|090-1234-5678/u);
   assert.equal(capturedQuery.init.method, "POST");
   assert.equal(capturedQuery.init.headers.authorization, "Bearer mock-firebase-id-token");
+  assert.match(capturedQuery.url, /\/documents\/clubs\/light-music-club:runQuery$/u);
+  assert.doesNotMatch(capturedQuery.url, /\/users\/|\/bands\//u);
   assert.equal(capturedQuery.body.structuredQuery.from[0].collectionId, "knowledge");
   assert.equal(capturedQuery.body.structuredQuery.where.fieldFilter.field.fieldPath, "searchTokens");
   assert.equal(saved.references[0].id, "k1");
