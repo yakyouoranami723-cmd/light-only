@@ -146,3 +146,10 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - This client-side contract remains unchanged: PWA receives a validated JSON `{ text, persona, model, references }` payload and does not inspect the provider envelope.
 - Regression CI at HEAD `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0`: Gateway 145/145, App 198/198, Rules 106/106. Wrangler dry-run and local workerd `/health` smoke pass; no actual AI inference has run.
 - `chat_template_kwargs.enable_thinking` remains a pending controlled evaluation because official default and example differ. Do not choose based on unit tests alone.
+
+## 2026-12-26 — incomplete output is no longer persisted
+
+- If Gemma's first chat-completion choice reports `finish_reason: "length"`, `generateRaimeiReply` throws `AI_OUTPUT_TRUNCATED`; Gateway returns 502 and does not save the partial answer.
+- PWA maps the code to a clear Japanese message suggesting the user split or narrow the prompt. `sw.js` cache is v39; app markup regression test now tracks it.
+- CI on `ed7a7d4bc78c77c8af16849583c8815a26960098`: App 199/199, Gateway 147/147, Rules 106/106. Gateway bundle dry-run and local workerd health smoke passed. Rules still synthetic fixture/overlay only.
+- This does not change the 600 completion-token cap or `enable_thinking` setting. Their effects need an actual authorized synthetic evaluation before changing.
