@@ -1040,3 +1040,12 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Rules tests remain synthetic compatibility/additive-overlay coverage, not exact private 2026-12-22 production Rules validation.
 - Cloudflare schema lists `chat_template_kwargs.enable_thinking` default true, while the Workers Bindings Getting Started Gemma sample sets false. Do not silently change it; compare under controlled synthetic evaluation once actual Gemma execution is separately authorized.
 - CI uses mock Workers AI binding; no live Gemma inference, deploy, production write, AI activation, Pages publication, merge or pilot. PR #4 remains Draft/open/unmerged.
+
+## 2026-12-26 continuation — explicit length-truncation failure path
+
+- Chat Completions defines `finish_reason: "length"` as stopping at the requested output-token limit. Gateway previously ignored that field and could treat partial model text as a full answer.
+- `chat-engine.js` now throws `AI_OUTPUT_TRUNCATED` before returning partial text when the first choice has `finish_reason === "length"` (`98687011...`). `index.js` maps it to HTTP 502 and exits before assistant persistence (`0c152933...`).
+- PWA shows a Japanese retry suggestion to split/narrow the question (`316c7b46...`). Tests cover parser rejection, Gateway no-save behavior, and client mapping. Shell cache advanced to v39 (`1e49f01...`); its fixed-version app markup assertion was updated (`ed7a7d4...`).
+- Current PR HEAD `ed7a7d4bc78c77c8af16849583c8815a26960098`: App #1420 **199/199**, Gateway #1030 **147/147**, Rules #1133 **106/106**; all three workflows success. Gateway Wrangler dry-run and local workerd health smoke succeeded. Bundle 79.13 KiB / gzip 21.93 KiB.
+- Rules count remains synthetic compatibility fixture + additive overlay, not the exact private 2026-12-22 production Rules source.
+- This hardens partial-output handling; it does not prove model quality or actual truncation frequency. No live inference, deploy, production write, AI enablement, Pages publish, merge or pilot. PR #4 remains Draft/open/unmerged.
