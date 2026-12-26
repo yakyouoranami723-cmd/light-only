@@ -310,9 +310,9 @@ test("backup restore reports partial-commit risk separately from post-commit vie
   assert.match(app, /error\?\.restorePhase === "commit"/);
   assert.match(app, /事前検査で停止しました。Firestoreへの復元書き込みは開始していません/);
   assert.match(app, /保存処理中にエラーが発生しました。複数の保存単位に分けているため、一部が追加済みの可能性があります/);
-  assert.match(backup, /restorePhase = "preflight"/);
-  assert.match(backup, /restorePhase = "commit"/);
-  assert.match(backup, /wrapped\.restorePhase = restorePhase/);
+  assert.match(personalBackup, /restorePhase = "preflight"/);
+  assert.match(personalBackup, /restorePhase = "commit"/);
+  assert.match(personalBackup, /wrapped\.restorePhase = restorePhase/);
   assert.match(app, /バックアップの保存は完了しましたが、一覧表示の更新に失敗しました/);
   const vaultStart = app.indexOf('const restore = makeElement("button", "", "復元")');
   const vaultEnd = app.indexOf('const remove = makeElement("button", "", "削除")', vaultStart);
@@ -333,7 +333,7 @@ test("backup restore separates preflight rejection from commit-stage partial pro
   assert.match(app, /function backupRestoreFailureMessage\(error\)/);
   assert.match(app, /error\?\.restorePhase === "preflight"/);
   assert.match(app, /error\?\.restorePhase === "commit"/);
-  assert.match(backup, /restorePhase = "preflight"/);
-  assert.match(backup, /restorePhase = "commit"/);
-  assert.match(backup, /wrapped\.restorePhase = restorePhase/);
+  assert.match(personalBackup, /restorePhase = "preflight"/);
+  assert.match(personalBackup, /restorePhase = "commit"/);
+  assert.match(personalBackup, /wrapped\.restorePhase = restorePhase/);
 });
