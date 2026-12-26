@@ -82,16 +82,16 @@ The active development target is a dependable text conversation with Light and O
 ## Verification status and remaining gates
 
 - Latest runtime/code-bearing prompt commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
-- Latest backup-restore implementation commit: `26dea42a1b1140223f21296d9e2b0fcb7a1f029c`; latest tests-only follow-ups: `c936bad0833165f39996fe927fd49b579a662656` and `5b35bfcffd2dc0cfd87d8ec98f15288e0228f015`.
-- Exact common CI HEAD: `5b35bfcffd2dc0cfd87d8ec98f15288e0228f015`.
-- App workflow #1356: **188/188 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51901999804)
-- Gateway workflow #949: **124/124 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51901999695)
-- Firestore Rules workflow #981: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51901999718)
-- All three workflows validated the same exact HEAD `5b35bfcffd2dc0cfd87d8ec98f15288e0228f015`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
+- Latest backup-restore implementation commit: `26dea42a1b1140223f21296d9e2b0fcb7a1f029c`; latest backup-plan regression-test additions: `f43a680c3909895a8991d24959d341419c3e62a7` and `5be3daf52dd73d6296a457ca8845f7010e12291a`.
+- Exact common CI HEAD: `5be3daf52dd73d6296a457ca8845f7010e12291a`.
+- App workflow #1360: **188/188 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522861)
+- Gateway workflow #951: **124/124 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522828)
+- Firestore Rules workflow #983: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522852)
+- All three workflows validated the same exact HEAD `5be3daf52dd73d6296a457ca8845f7010e12291a`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
 - Gateway evaluation CLI tests verify that the checked-in 16-case JSON template exactly matches CLI output, reject blank/incomplete reports, score a complete synthetic report, and do not echo model response text. Mocked retrieval tests pin search to `clubs/{clubId}/knowledge`, ensure no `users/` or `bands/` query occurs, and prove inactive membership, unavailable/archived conversations and stale message IDs cause zero knowledge queries and zero AI calls.
 - PWA chat retry retains the deterministic message ID until the saved reply is read back and the conversation list refreshed. The PWA response parser and source display accept only `club` references; `band` and `personal` references remain blocked pending P08 approval. Service Worker shell cache is **v34**.
-- Personal-backup restore now has a two-phase plan/commit design. Before any Firestore write, it resolves memory identity/duplicates/capacity, suppression event collisions/targets/active uniqueness/state pointers/batch partitions, and conversation archive identity/capacity. Only after all three plans pass does it commit bounded batches. This prevents known validation conflicts from occurring after memory writes.
-- Restore UI distinguishes preflight rejection (no restore writes started) from commit-stage failure (partial progress may exist because writes are split into bounded batches). A post-save list refresh failure is reported as a display-refresh issue, not as a failed restore. Retry remains safe for identical existing records; existing content is not overwritten. PDF originals are explicitly excluded from backup.
+- Personal-backup restore preflights three plans before any Firestore write: memory identity/duplicates/capacity, suppression event collisions/targets/active uniqueness/state pointers/write partitions, and conversation-archive duplicate IDs/capacity (including the 500-archive ceiling). Only after all pass does the bounded commit phase begin.
+- Restore UI distinguishes preflight rejection (no restore writes started), commit-stage failure (partial progress may exist because writes are split into bounded batches), and post-save display-refresh failure. Repeated restore skips identical records; existing content is not overwritten. PDF originals are explicitly excluded from backups.
 - These are automated source/synthetic/Rules-Emulator checks only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma answer quality or iPhone acceptance.
 
 Release-blocking items:

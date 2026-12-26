@@ -376,3 +376,10 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - Service Worker cache: `raimei-shell-v34`.
 - Latest App CI #1356: **188/188 passed**, zero failures; `npm run check` passed. The common PR CI HEAD also passed Gateway #949 (124/124) and Rules #981 (106/106).
 - The Rules suite remains synthetic compatibility coverage; exact private production Rules verification and owner-led iPhone acceptance are still outstanding.
+
+
+## 2026-12-26 verification follow-up
+
+- The backup preflight test now verifies the final 500-conversation-archive cap and duplicate source-ID handling within the archive planning phase; it also verifies all memory/suppression/archive planning completes before the first commit.
+- Latest verified common CI HEAD `5be3daf52dd73d6296a457ca8845f7010e12291a`: App **188/188** (#1360), Gateway **124/124** (#951), Rules **106/106** (#983). App/Gateway syntax checks passed.
+- Installed PWA Service Worker cache: `raimei-shell-v34`.

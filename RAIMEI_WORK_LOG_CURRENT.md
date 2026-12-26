@@ -945,3 +945,16 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - All three PR workflows validated the same exact common HEAD. The Rules suite remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
 - No live Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live Gemma inference/evaluation, or iPhone acceptance occurred.
 - Planning estimates remain approximate: **~53% overall first-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. These are milestone estimates, not model-accuracy measures.
+
+
+## 2026-12-26 — Final preflight coverage for archive capacity
+
+- Added a regression assertion that the conversation-archive plan itself performs the 501-document bounded read, checks the final 500-archive ceiling before planning any additional archive, and records source IDs to skip duplicates before commit.
+- The combined static test now verifies the full sequence: orphan suppression target preflight → memory plan → suppression plan → conversation archive plan → memory commit → suppression commit → archive commit.
+- It also verifies that none of the three plan functions contains a Firestore batch commit. Thus known duplicate/identity/capacity/pointer conflicts in the three backup domains are checked before the first write.
+- Latest exact common CI HEAD `5be3daf52dd73d6296a457ca8845f7010e12291a`:
+  - App workflow #1360: **188/188 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522861
+  - Gateway workflow #951: **124/124 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522828
+  - Firestore Rules workflow #983: **106/106 passed**, 0 failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522852
+- The Rules run remains fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules source.
+- All test runs use synthetic/mock data. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live Gemma response, or iPhone acceptance occurred.

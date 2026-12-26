@@ -324,3 +324,11 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - Latest common CI HEAD `5b35bfcffd2dc0cfd87d8ec98f15288e0228f015`: App **188/188** (#1356), Gateway **124/124** (#949), Rules **106/106** (#981). App/Gateway `npm run check` passed.
 - Rules CI remains the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - No live Firebase, Worker, Gemma inference, production write, Rules publication, deployment, AI activation, PR merge, or iPhone acceptance occurred.
+
+
+## 2026-12-26 follow-up — archive-capacity planning guard
+
+- Extended the backup restore preflight regression test to pin the conversation-archive 500-item ceiling within `planConversationArchives`, before any Firestore writes. The plan checks its bounded `limit(501)` snapshot, ensures `existingSnapshot.size + added` never exceeds 500, and adds each source ID to the planning set so duplicates in the same backup are skipped.
+- Full three-domain ordering test verifies that memory, suppression and archive plans all complete before `commitMemoryRestore`, `commitMemorySuppressions` or `commitConversationArchives` run.
+- Latest common CI HEAD `5be3daf52dd73d6296a457ca8845f7010e12291a`: App **188/188** (#1360), Gateway **124/124** (#951), Rules **106/106** (#983); App/Gateway `npm run check` passed.
+- Rules CI remains the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
