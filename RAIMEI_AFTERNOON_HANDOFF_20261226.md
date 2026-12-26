@@ -56,3 +56,25 @@
 - 5分: 上記3 CIの完了状態を確認。期待: 同一HEADの結論が確定。
 - 10分: 失敗したjobのみログ確認。触る範囲: evaluation module/test。
 - 20〜30分: CIが通った後に、隔離された実推論環境の接続条件を確認。秘密値の要求・本番deploy・実データ送信はしない。
+## Evening continuation — Wrangler Worker bundle verification (2026-12-26)
+
+### Gap identified
+- PR #4 already had a Cloudflare Workers Durable Object runtime adapter (src/worker-entry.js) and SQLite-backed coordinator core, but Gateway CI only ran Node tests and syntax checks. The actual Worker entrypoint and Wrangler configuration were not yet compiled as a deployment bundle in CI.
+
+### Changes committed
+1. 3d108905a132149bdb63745faac75a680f4a1cdf — ci(gateway): validate Wrangler bundle without deployment
+   - Added a non-deploying Wrangler bundle validation step to .github/workflows/verify-raimei-gateway.yml.
+   - Pins Wrangler to 4.177.0 and runs wrangler deploy --dry-run after the existing Node tests and syntax checks.
+2. 924346cbfbb7fd721cbebb556ee3ec3578068a02 — docs(gateway): document non-deploying Worker bundle check
+   - Documents the reproducible local command and explicitly distinguishes bundle validation from live runtime, account-secret, or permission validation.
+
+### Verification
+- Gateway push run #1003 (commit 3d108905...): 143/143 tests passed, 0 failed; npm run check passed; Wrangler dry-run passed.
+- Gateway push run #1005 (commit 924346cb...): 143/143 tests passed, 0 failed; npm run check passed; Wrangler dry-run passed.
+- Wrangler 4.177.0 produced a Worker bundle of 78.31 KiB (gzip 21.68 KiB) and recognized env.CHAT_REQUEST_LOCKS as a Durable Object binding and env.AI as an AI binding.
+- Both runs ended with --dry-run: exiting now. No Cloudflare deployment or real AI inference occurred.
+
+### Boundary / next work
+- This closes a compile/bundle-validation gap for the actual Worker entrypoint and binding declarations. It does not prove live Worker runtime behavior, configured account-side bindings/secrets, Firebase/Rules compatibility, model answer quality, or iPhone acceptance.
+- PR #4 remains Draft/open/unmerged. No Firebase production write, Cloudflare deployment, AI activation, Pages publication, or merge occurred.
+- The 16-case synthetic evaluation remains prepared but has no actual Gemma responses; do not fabricate outputs. Continue source-level reliability and reproducibility work until a separately approved synthetic model-run environment is available.
