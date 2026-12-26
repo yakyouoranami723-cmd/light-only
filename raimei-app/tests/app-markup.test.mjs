@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v35";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v36";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -333,21 +333,30 @@ test("backup restore confirmation does not imply PDF originals are included", ()
 });
 
 
-test("file and Vault restore calls share a tab-local concurrency guard that always releases", () => {
-  assert.match(personalBackup, /let personalBackupRestoreInProgress = false/);
+test("backup export and restore share one tab-local snapshot/write guard", () => {
+  assert.match(personalBackup, /let personalBackupOperationInProgress = false/);
+  const exportStart = personalBackup.indexOf("export async function exportPersonalBackupSnapshot");
+  const exportEnd = personalBackup.indexOf("async function planMemoryRestore", exportStart);
+  assert.ok(exportStart >= 0 && exportEnd > exportStart);
+  const exportBody = personalBackup.slice(exportStart, exportEnd);
+  assert.match(exportBody, /if \(personalBackupOperationInProgress\)/);
+  assert.match(exportBody, /PERSONAL_BACKUP_OPERATION_ALREADY_RUNNING/);
+  assert.match(exportBody, /personalBackupOperationInProgress = true/);
+  assert.match(exportBody, /finally \{[\s\S]*personalBackupOperationInProgress = false/);
+
   const start = personalBackup.indexOf("export async function restorePersonalBackupSnapshot");
   const end = personalBackup.indexOf("export async function listRestoredConversationArchives", start);
   assert.ok(start >= 0 && end > start);
   const restore = personalBackup.slice(start, end);
-  const guard = restore.indexOf("if (personalBackupRestoreInProgress)");
-  const acquire = restore.indexOf("personalBackupRestoreInProgress = true");
-  const release = restore.indexOf("personalBackupRestoreInProgress = false");
+  const guard = restore.indexOf("if (personalBackupOperationInProgress)");
+  const acquire = restore.indexOf("personalBackupOperationInProgress = true");
+  const release = restore.indexOf("personalBackupOperationInProgress = false");
   assert.ok(guard >= 0 && acquire > guard);
   assert.ok(restore.indexOf("try {", acquire) > acquire);
   assert.ok(release > restore.indexOf("} finally {"));
   assert.match(restore, /blocked\.restorePhase = "blocked"/);
   assert.match(app, /error\?\.restorePhase === "blocked"/);
-  assert.match(app, /別のバックアップ復元がこのタブで進行中です/);
+  assert.match(app, /別のバックアップ作成または復元がこのタブで進行中です/);
 });
 
 test("backup restore separates preflight rejection from commit-stage partial progress", () => {

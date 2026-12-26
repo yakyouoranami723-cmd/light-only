@@ -20,7 +20,7 @@ import {
 // Prevent file and encrypted-Vault restore controls in this tab from planning
 // and committing against the same account concurrently. This is deliberately
 // a tab-local guard, not a cross-tab/device distributed lock.
-let personalBackupRestoreInProgress = false;
+let personalBackupOperationInProgress = false;
 
 function currentUid() {
   requireFirebase();
@@ -43,85 +43,93 @@ function sourceMemoryRecordId(memory) {
 }
 
 export async function exportPersonalBackupSnapshot() {
-  const uid = currentUid();
-  const [memorySnapshot, conversationSnapshot, suppressionSnapshot] = await Promise.all([
-    getDocs(query(collection(db, "users", uid, "memories"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_MEMORIES + 1))),
-    getDocs(query(collection(db, "users", uid, "conversations"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_CONVERSATIONS + 1))),
-    getDocs(query(collection(db, "users", uid, "memory_suppressions"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_SUPPRESSIONS + 1)))
-  ]);
-  if (memorySnapshot.size > BACKUP_MAX_MEMORIES) throw new Error("個人記憶が500件を超えています。先に整理してください。");
-  if (conversationSnapshot.size > BACKUP_MAX_CONVERSATIONS) throw new Error("会話履歴が50件を超えています。古い会話をアーカイブ/整理してください。");
-  if (suppressionSnapshot.size > BACKUP_MAX_SUPPRESSIONS) throw new Error("参照抑制の記録が1000件を超えています。安全のためバックアップを停止しました。");
-
-  const memories = memorySnapshot.docs.map((item) => {
-    const data = item.data();
-    const version = data.schemaVersion === 2 ? 2 : 1;
-    const common = {
-      category: data.category, details: data.details, source: data.source || "",
-      certainty: data.certainty, validity: data.validity,
-      createdAt: toIso(data.createdAt), updatedAt: toIso(data.updatedAt)
-    };
-    if (version === 1) return { sourceId: item.id, schemaVersion: 1, ...common };
-    return {
-      sourceRecordId: item.id, schemaVersion: 2, ...common,
-      sourceType: data.sourceType, sourceUid: data.sourceUid, sourceId: data.sourceId || "",
-      assertionType: data.assertionType, memoryType: data.memoryType,
-      memoryPriority: data.memoryPriority, referencePriority: data.referencePriority,
-      temporary: data.temporary === true, reviewAfterYears: data.reviewAfterYears ?? null,
-      tags: Array.isArray(data.tags) ? data.tags : []
-    };
-  });
-
-  const memorySuppressions = suppressionSnapshot.docs.map((item) => {
-    const data = item.data();
-    return {
-      sourceSuppressionId: item.id,
-      targetMemoryRecordId: data.targetMemoryId,
-      targetSchemaVersion: data.targetSchemaVersion,
-      reasonCode: data.reasonCode,
-      status: data.status,
-      schemaVersion: data.schemaVersion,
-      createdAt: toIso(data.createdAt),
-      updatedAt: toIso(data.updatedAt),
-      restoredAt: toIso(data.restoredAt)
-    };
-  });
-
-  const conversations = [];
-  for (const item of conversationSnapshot.docs) {
-    const data = item.data();
-    const messageSnapshot = await getDocs(query(
-      collection(db, "users", uid, "conversations", item.id, "messages"),
-      orderBy("createdAt", "asc"), limit(201)
-    ));
-    if (messageSnapshot.size > 200) {
-      throw new Error("1つの会話に200件を超えるメッセージがあります。現在のバックアップ上限を超えています。");
-    }
-    conversations.push({
-      sourceId: item.id, title: data.title || "新しい会話",
-      mode: data.mode || "auto", status: data.status || "active",
-      createdAt: toIso(data.createdAt), updatedAt: toIso(data.updatedAt),
-      messages: messageSnapshot.docs.map((message) => {
-        const messageData = message.data();
-        return {
-          sourceId: message.id, role: messageData.role,
-          text: messageData.text, createdAt: toIso(messageData.createdAt)
-        };
-      })
-    });
+  if (personalBackupOperationInProgress) {
+    throw new Error("PERSONAL_BACKUP_OPERATION_ALREADY_RUNNING");
   }
-  return validatePersonalBackupSnapshot({
-    format: "raimei-personal-data", schemaVersion: 3, uid,
-    exportedAt: new Date().toISOString(),
-    included: ["memories", "conversationHistory", "memorySuppressions"],
-    excluded: [
-      "profile", "notifications", "clubMembership", "bandMembership",
-      "sharedClubData", "sharedBandData", "pdfOriginalAndRenderedPages"
-    ],
-    memories, conversations, memorySuppressions
-  }, uid);
+  personalBackupOperationInProgress = true;
+  try {
+  
+    const uid = currentUid();
+    const [memorySnapshot, conversationSnapshot, suppressionSnapshot] = await Promise.all([
+      getDocs(query(collection(db, "users", uid, "memories"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_MEMORIES + 1))),
+      getDocs(query(collection(db, "users", uid, "conversations"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_CONVERSATIONS + 1))),
+      getDocs(query(collection(db, "users", uid, "memory_suppressions"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_SUPPRESSIONS + 1)))
+    ]);
+    if (memorySnapshot.size > BACKUP_MAX_MEMORIES) throw new Error("個人記憶が500件を超えています。先に整理してください。");
+    if (conversationSnapshot.size > BACKUP_MAX_CONVERSATIONS) throw new Error("会話履歴が50件を超えています。古い会話をアーカイブ/整理してください。");
+    if (suppressionSnapshot.size > BACKUP_MAX_SUPPRESSIONS) throw new Error("参照抑制の記録が1000件を超えています。安全のためバックアップを停止しました。");
+  
+    const memories = memorySnapshot.docs.map((item) => {
+      const data = item.data();
+      const version = data.schemaVersion === 2 ? 2 : 1;
+      const common = {
+        category: data.category, details: data.details, source: data.source || "",
+        certainty: data.certainty, validity: data.validity,
+        createdAt: toIso(data.createdAt), updatedAt: toIso(data.updatedAt)
+      };
+      if (version === 1) return { sourceId: item.id, schemaVersion: 1, ...common };
+      return {
+        sourceRecordId: item.id, schemaVersion: 2, ...common,
+        sourceType: data.sourceType, sourceUid: data.sourceUid, sourceId: data.sourceId || "",
+        assertionType: data.assertionType, memoryType: data.memoryType,
+        memoryPriority: data.memoryPriority, referencePriority: data.referencePriority,
+        temporary: data.temporary === true, reviewAfterYears: data.reviewAfterYears ?? null,
+        tags: Array.isArray(data.tags) ? data.tags : []
+      };
+    });
+  
+    const memorySuppressions = suppressionSnapshot.docs.map((item) => {
+      const data = item.data();
+      return {
+        sourceSuppressionId: item.id,
+        targetMemoryRecordId: data.targetMemoryId,
+        targetSchemaVersion: data.targetSchemaVersion,
+        reasonCode: data.reasonCode,
+        status: data.status,
+        schemaVersion: data.schemaVersion,
+        createdAt: toIso(data.createdAt),
+        updatedAt: toIso(data.updatedAt),
+        restoredAt: toIso(data.restoredAt)
+      };
+    });
+  
+    const conversations = [];
+    for (const item of conversationSnapshot.docs) {
+      const data = item.data();
+      const messageSnapshot = await getDocs(query(
+        collection(db, "users", uid, "conversations", item.id, "messages"),
+        orderBy("createdAt", "asc"), limit(201)
+      ));
+      if (messageSnapshot.size > 200) {
+        throw new Error("1つの会話に200件を超えるメッセージがあります。現在のバックアップ上限を超えています。");
+      }
+      conversations.push({
+        sourceId: item.id, title: data.title || "新しい会話",
+        mode: data.mode || "auto", status: data.status || "active",
+        createdAt: toIso(data.createdAt), updatedAt: toIso(data.updatedAt),
+        messages: messageSnapshot.docs.map((message) => {
+          const messageData = message.data();
+          return {
+            sourceId: message.id, role: messageData.role,
+            text: messageData.text, createdAt: toIso(messageData.createdAt)
+          };
+        })
+      });
+    }
+    return validatePersonalBackupSnapshot({
+      format: "raimei-personal-data", schemaVersion: 3, uid,
+      exportedAt: new Date().toISOString(),
+      included: ["memories", "conversationHistory", "memorySuppressions"],
+      excluded: [
+        "profile", "notifications", "clubMembership", "bandMembership",
+        "sharedClubData", "sharedBandData", "pdfOriginalAndRenderedPages"
+      ],
+      memories, conversations, memorySuppressions
+    }, uid);
+  } finally {
+    personalBackupOperationInProgress = false;
+  }
 }
-
 async function planMemoryRestore(uid, memories, referencedSuppressionIds = new Set()) {
   const collectionRef = collection(db, "users", uid, "memories");
   const existingSnapshot = await getDocs(query(collectionRef, limit(BACKUP_MAX_MEMORIES + 1)));
@@ -487,12 +495,12 @@ async function commitConversationArchives(plan) {
 }
 
 export async function restorePersonalBackupSnapshot(snapshot) {
-  if (personalBackupRestoreInProgress) {
-    const blocked = new Error("PERSONAL_BACKUP_RESTORE_ALREADY_RUNNING");
+  if (personalBackupOperationInProgress) {
+    const blocked = new Error("PERSONAL_BACKUP_OPERATION_ALREADY_RUNNING");
     blocked.restorePhase = "blocked";
     throw blocked;
   }
-  personalBackupRestoreInProgress = true;
+  personalBackupOperationInProgress = true;
   let restorePhase = "preflight";
   try {
     const uid = currentUid();
@@ -525,7 +533,7 @@ export async function restorePersonalBackupSnapshot(snapshot) {
     wrapped.restorePhase = restorePhase;
     throw wrapped;
   } finally {
-    personalBackupRestoreInProgress = false;
+    personalBackupOperationInProgress = false;
   }
 }
 
