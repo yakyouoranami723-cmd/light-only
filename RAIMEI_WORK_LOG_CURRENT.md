@@ -1021,3 +1021,12 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Gateway CI #1003 and #1005 both succeeded. Each run: 143/143 tests pass, npm run check passes, Wrangler 4.177.0 dry-run succeeds. Bundle: 78.31 KiB (gzip 21.68 KiB); recognized the Durable Object CHAT_REQUEST_LOCKS and Workers AI AI bindings.
 - Dry-run confirms compile/bundle/config compatibility only. It is not deployment, live DO execution, live Firebase/Rules validation, real Gemma inference, or iPhone acceptance.
 - PR #4 remains Draft/open/unmerged. No production changes, Worker deploy, Pages publication, AI enablement, or merge.
+## 2026-12-26 continuation — local Worker runtime smoke test
+
+- Extended Gateway CI with a local-only Wrangler 4.177.0 workerd smoke test. It launches `wrangler dev --local`, calls GET /health and asserts `status=ok` and `aiEnabled=false`; no Cloudflare account/remote bindings or model call are used.
+- The process runs under its own session/process group; trap cleanup terminates the full group. Startup poll suppresses transient connection errors and emits Wrangler logs only on failure.
+- Commit containing this workflow version: 5dafe49711a9b53a35a2242a53d4c00c8ad7dd41. README boundary explanation commit: 236388fa56426ffb3d03890e4d85cf852ca0798b.
+- On code HEAD 5dafe497..., Gateway push + PR workflow: **143/143 pass**, npm run check pass, Wrangler dry-run pass, local workerd /health smoke pass. Bundle 78.31 KiB / gzip 21.68 KiB; DO and AI bindings recognized.
+- Same PR head: App **198/198 pass**, Rules **106/106 pass**. Rules use the synthetic compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- Local smoke verifies Worker boot/health only; it does not execute a DO request, real Workers AI, Firebase production, or model-quality evaluation.
+- PR #4 remains Draft/open/unmerged; no deploy, production write, AI activation, Pages publication, or pilot.
