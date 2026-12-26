@@ -54,11 +54,13 @@ export function sameBackupCollectionSnapshot(before, after) {
 
     if (afterById.size !== before.docs.length) return false;
 
+    const beforeIds = new Set();
     for (const item of before.docs) {
       if (!item || typeof item.id !== "string" || !item.id ||
-          typeof item.data !== "function") {
+          typeof item.data !== "function" || beforeIds.has(item.id)) {
         return false;
       }
+      beforeIds.add(item.id);
       const latest = afterById.get(item.id);
       if (!latest || !sameBackupTimestamp(item.data()?.updatedAt, latest.data()?.updatedAt)) {
         return false;

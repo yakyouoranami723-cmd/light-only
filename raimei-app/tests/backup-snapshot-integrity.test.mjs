@@ -71,6 +71,10 @@ test("changed update time, added/deleted ID, or duplicate/malformed IDs invalida
   assert.equal(sameBackupCollectionSnapshot(base, snapshot([])), false);
   assert.equal(sameBackupCollectionSnapshot(
     snapshot([doc("conversation-1", "x"), doc("conversation-1", "x")]),
+    snapshot([doc("conversation-1", "x"), doc("conversation-2", "x")])
+  ), false);
+  assert.equal(sameBackupCollectionSnapshot(
+    snapshot([doc("conversation-1", "x"), doc("conversation-1", "x")]),
     snapshot([doc("conversation-1", "x"), doc("conversation-1", "x")])
   ), false);
   assert.equal(sameBackupCollectionSnapshot(null, base), false);
