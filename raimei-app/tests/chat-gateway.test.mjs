@@ -73,6 +73,18 @@ test("client explains temporary Workers AI capacity rejection", async () => {
   }), /AIの処理が混み合っています/u);
 });
 
+test("client explains when the model output reached its length limit", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "AI_OUTPUT_TRUNCATED" }
+    }), { status: 502 })
+  }), /回答が長さの上限で途中までになりました/u);
+});
+
 test("client explains when the same message is already being processed", async () => {
   await assert.rejects(() => requestRaimeiChatReply({
     gatewayUrl: "https://raimei-gateway.example",
