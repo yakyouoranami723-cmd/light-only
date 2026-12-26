@@ -869,3 +869,34 @@ This entry supersedes earlier statements in this file that treated every enabled
 - テンプレートは空のresponse/score/rationale欄を持つ。実際のモデル応答や評価結果は一切捏造していない。実モデル実行はWorker/利用条件/プライバシー/承認/費用制御の配布ゲートが通るまで行わない。
 - Commit push workflow: Gateway run `51863607572` queued。現時点でCI PASSとは扱わない。
 - 次の一手: run 51863607572の完了を確認し、成功後に評価テンプレートの生成・入力手順をユーザーが短時間で実行できる状態にする。ライブ評価には進まず、実行許可とWorker準備を別途確認する。
+
+
+## 2026-12-26 — Evaluation-template integrity, PWA retry recovery, and reference-scope enforcement
+
+### Evaluation template / CLI integrity
+- Added a regression test comparing the committed `raimei-gateway/evaluation/chat-evaluation-run-template.json` against the current CLI-generated template, including every canonical question, requested/expected persona, must-preserve criterion, model ID and prompt version.
+- The new comparison correctly detected one stale first-case prompt in the committed snapshot. Regenerated the checked-in template from `tests/fixtures/chat-evaluation-cases.mjs`; the canonical fixture remains the source of truth.
+- Added CLI execution tests: an unfilled template is rejected with exit status 2; a complete 16-case synthetic report is scored; stdout contains score metadata and response character counts but does not echo response content.
+- Gateway tests: **123/123 passed**, 0 failures; `npm run check` passed.
+
+### iPhone PWA deterministic retry recovery
+- Audit of `retryPendingChatReply()` found that pending conversation/message IDs were cleared immediately after the Gateway response, before the app finished reloading the saved message and refreshing the conversation list.
+- If Gateway persistence succeeded but one of those UI refreshes failed, the retry button could remain visible without the deterministic identifiers it needed. This was a real client recovery defect, not a model issue.
+- The app now retains the pending identity until the saved message has been read back and the conversation list refresh has completed. If UI refresh fails, the same message ID remains available; the Gateway's existing deterministic create-only/idempotent path returns the already-saved response instead of generating another reply.
+- Added an App regression assertion for the clear-after-readback/list-refresh ordering. Service Worker shell cache advanced from `raimei-shell-v30` to `raimei-shell-v31` so installed PWA clients do not keep cache-first `app.js` from before the fix.
+- App tests: **184/184 passed**, 0 failures; `npm run check` passed.
+
+### PWA source-reference boundary
+- The Gateway currently retrieves only explicitly enabled club-common records; band-only and personal memories remain excluded because external-AI data scope P08 is unresolved.
+- Hardened both `raimei-app/src/chat-gateway.js` response parsing and `raimei-app/src/app.js` source rendering to accept/display only `scope === "club"`. Even if a future or malformed response contains `band` or `personal` references, the PWA will not display them under the current authorization model.
+- Extended client tests with band/personal references to confirm that only a valid club reference survives parsing; App markup test also pins the UI scope filter.
+- The Gateway's mocked retrieval integration regression now asserts the actual Firestore URL targets `clubs/{clubId}/knowledge` and never `users/` or `bands/` paths.
+- Service Worker shell cache advanced to `raimei-shell-v31` for the changed first-party PWA modules.
+
+### Latest full verification on common HEAD `ab2e385a8678a51b41f4391bc2639ec972877b0f`
+- App workflow #1330: **184/184 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51898538770
+- Gateway workflow #930: **123/123 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51898538719
+- Firestore Rules workflow #966: **106/106 passed**, 0 failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51898538736
+- All three PR workflows validated the same exact common HEAD. The Rules suite remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
+- These tests remain source-level, synthetic, and emulator tests. No live Gemma inference, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, real member data use, or iPhone acceptance test occurred.
+- Estimates remain planning-only: **~53% overall first-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. Model response quality is still unmeasured.

@@ -81,14 +81,17 @@ The active development target is a dependable text conversation with Light and O
 
 ## Verification status and remaining gates
 
-- Latest runtime/code-bearing prompt commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes the saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
-- Latest Gateway integration-test HEAD and exact common CI HEAD: `d22f2039a2c2dc71383b75c31174f802bb2f01e1`. The integration test executes the actual Gateway handler and prompt builder with a mocked Workers AI binding; no real model inference occurs.
-- Current branch HEAD at this status update: `d22f2039a2c2dc71383b75c31174f802bb2f01e1`.
-- App workflow #1317: **183/183 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787606896)
-- Gateway workflow #914: **120/120 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787606943)
-- Firestore Rules workflow #956: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51787607101)
-- All three runs validated the same exact HEAD `d22f2039a2c2dc71383b75c31174f802bb2f01e1`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
-- The Gateway prompt test verifies that retrieved source text is absent from system-role content, appears only in a versioned JSON envelope attached to the latest user message, and leaves the original question text intact. It tests message construction and PII handling, not live Gemma obedience or answer quality.
+- Latest runtime/code-bearing prompt commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5` (retrieved-source prompt-role separation, prompt v1.2; includes saved-conflict response re-masking from `119a9495dcc720b4bac1b36b826383ebc7c3abc9`).
+- Latest App recovery/cache/reference-scope changes are on code HEAD `8108981890c7f0d96533177077570890dfd01954`; test-only follow-up `ab2e385a8678a51b41f4391bc2639ec972877b0f` aligns the PWA shell-cache assertion with v31.
+- Exact common CI HEAD: `ab2e385a8678a51b41f4391bc2639ec972877b0f`.
+- App workflow #1330: **184/184 passed**, 0 failures; `npm run check` passed. [App CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51898538770)
+- Gateway workflow #930: **123/123 passed**, 0 failures; `npm run check` passed. [Gateway CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51898538719)
+- Firestore Rules workflow #966: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51898538736)
+- All three workflows validated the same exact HEAD `ab2e385a8678a51b41f4391bc2639ec972877b0f`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
+- Gateway evaluation CLI tests now verify that the checked-in 16-case JSON template exactly matches the CLI output, rejects blank/incomplete reports, scores a complete synthetic report, and does not echo model response text. The first sync test caught one stale prompt; the checked-in template was regenerated from the canonical fixture.
+- A mocked Gateway integration test pins the Firestore retrieval query to `clubs/{clubId}/knowledge`, confirms no `users/` or `bands/` query is made, and checks that source content is JSON-attached to the latest user message outside the system role. No live Gemma inference occurs.
+- The iPhone PWA now keeps a pending message ID until the server-saved reply has been read back and the conversation list refreshed. If the UI refresh fails after the Gateway has saved a reply, the same deterministic message ID remains available for an idempotent retry. The service-worker shell cache is v31.
+- The PWA's response parser and source display now accept only `club` references. `band` and `personal` references are discarded until the corresponding external-AI data scope is separately approved; this enforces the unresolved P08 boundary in the client as well as the Gateway.
 - These are automated source/synthetic/Rules-Emulator checks only. They do not establish live Firebase compatibility, deployed Worker behavior, actual Gemma answer quality or iPhone acceptance.
 
 Release-blocking items:

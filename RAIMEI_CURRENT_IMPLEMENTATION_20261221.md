@@ -288,3 +288,16 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - The mocked end-to-end Gateway test exercises the actual request handler and prompt builder with synthetic Firestore evidence and a mocked AI binding. It verifies retrieved content is absent from the system-role message, appears in a JSON envelope on the latest user message, and the original question is preserved verbatim. This is not a live Gemma inference test.
 - The Rules suite uses the public synthetic compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - No live Firebase, Worker, Gemma inference, production write, deployment, AI activation or iPhone acceptance test has occurred.
+
+
+## 2026-12-26 continuation — PWA retry recovery and club-only reference rendering
+
+- The PWA chat retry path previously cleared the pending conversation/message IDs before saved-message readback and conversation-list refresh. If Gateway persistence succeeded but UI refresh failed, the retry UI could be left without the deterministic ID needed to retrieve the saved answer.
+- Updated `retryPendingChatReply()` to clear only the still-matching pending identity after the saved reply has been read back and the conversation list refresh completes. UI refresh errors leave the same ID available for idempotent retry.
+- Added the App regression assertion for clear-after-refresh ordering; service-worker cache now uses `raimei-shell-v31`.
+- The client parser and UI source renderer now accept only club-common `scope` references. Band/personal reference payloads are discarded; P08 external-AI data-scope approval is not inferred from Firestore read access.
+- Gateway retrieval tests also pin the real request URL to `clubs/{clubId}/knowledge`, rejecting accidental `users/` or `bands/` reads.
+- Evaluation CLI integrity was extended: the committed 16-case JSON template is compared to current CLI output; blank templates fail closed; complete synthetic reports can be scored without printing response text.
+- Latest verified common CI HEAD `ab2e385a8678a51b41f4391bc2639ec972877b0f`: App **184/184** (#1330), Gateway **123/123** (#930), Rules **106/106** (#966). App/Gateway `npm run check` passed.
+- Rules CI remains fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules source.
+- No real Gemma inference, live Firebase operation, production write, Rules publication, Worker deployment, AI activation, PR merge or iPhone acceptance occurred.

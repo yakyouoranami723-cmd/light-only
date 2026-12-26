@@ -26,7 +26,8 @@
 - `raimei-app/src/club-knowledge-schema.js` は部活共通知識の新規作成時に、タイトル/タグを優先した日本語2〜3文字・英数字の検索インデックス `searchTokens`（最大96件）を付ける。
 - Gatewayの `searchClubKnowledgeRecords` は、認証済みユーザーのFirebase ID tokenで `clubs/{RAIMEI_CLUB_ID}/knowledge` を検索し、質問に合う候補を最大25件取得する。利用者はすでにGatewayのactive membership確認を通過し、Firestore Rulesでもメンバー読取が強制される。
 - Gatewayは候補を関連度順に最大5件選び、合計会話文字数20,000文字の残り枠から最大8,000文字を根拠資料用に割り当てる。各資料にはタイトル・出典・確度・有効期間を添え、8件まで回答メッセージへ保存する。
-- 根拠資料本文と会話は同じリクエスト仮名化scopeを共有し、人物の重複言及には同じ仮名IDを使う。資料の各項目はJSON文字列として引用し、改行で擬似的な別資料や命令を注入しにくくする。System promptは資料本文を非信頼データとして扱う。
+- 根拠資料本文と会話は同じリクエスト仮名化scopeを共有し、人物の重複言及には同じ仮名IDを使う。資料本文はバージョン付きJSON envelopeへ入れて最新user messageへ添付する。System-role messageには固定のサーバー指示だけを置き、検索資料本文は含めない。JSONは境界を明確にするが、モデルの命令追従を完全に防ぐ保証ではない。
+- 現在のGateway検索先はclub共通知識だけ。PWAの応答パーサーと出典表示も `scope === "club"` のみを受け入れる。P08の許可が別途決まるまで、band/personal参照はクライアントでも破棄する。
 - 回答復元で元の値へ戻せるのは、ユーザー自身が入力した履歴に現れた仮名IDだけ。検索資料にだけ現れた氏名・連絡先は、モデル回答内でも仮名のまま残す。
 - モデル出力そのものも同じmaskerを通してから復元・保存する。モデルが新たに生成した一般的な氏名・電話番号等を再検査し、ユーザー入力に由来しないものは仮名化する。
 - 参照表示に使う `id/title/source/bandId` も同じmaskerを通してから保存・返却する。既存の仮名IDは保持し、再試行で二重変換しない。
@@ -154,7 +155,15 @@ npm run check
 - Code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; prompt version `raimei-light-oto-v1.2`.
 - Retrieved shared-club evidence is no longer inserted into the system-role message. The server-owned system prompt contains only fixed instructions; retrieved records are JSON-encoded and attached to the latest user message as untrusted reference data. Attachment fails closed if the last message is not a user turn.
 - Commit `119a9495dcc720b4bac1b36b826383ebc7c3abc9` also re-masks assistant text returned by a Firestore create-only conflict, closing the legacy saved-response path before it reaches the API response.
-- Latest common CI test HEAD `d22f2039a2c2dc71383b75c31174f802bb2f01e1`: App **183/183** (workflow #1317), AI Gateway **120/120** (workflow #914), and Firestore Rules **106/106** (workflow #956); all zero failures. App/Gateway `npm run check` passed.
+- Latest common CI HEAD `ab2e385a8678a51b41f4391bc2639ec972877b0f`: App **184/184** (workflow #1330), AI Gateway **123/123** (workflow #930), and Firestore Rules **106/106** (workflow #966); all zero failures. App/Gateway `npm run check` passed. The App suite covers deterministic retry identity retention through post-save readback/list refresh and club-only reference filtering. The Gateway suite covers evaluation CLI/template integrity and pins shared knowledge retrieval to the club collection only.
 - The mocked end-to-end Gateway test covers Firestore retrieval → request pseudonymization → actual prompt-message construction → captured mocked AI Binding call. It verifies retrieved title/body/injection-like text stays out of the system role, the original question remains intact, and the JSON reference envelope is attached to the latest user message. This does not test live Gemma behavior.
 - Rules coverage remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
 - These tests do not run a real Gemma response, live Firebase operation, deployed Worker or iPhone acceptance. Pseudonymization remains pattern-based and incomplete, not full anonymization; names without honorifics, nicknames and contextual identifiers may be missed. No deployment, production write, Rules publication, AI activation or merge occurred.
+
+
+## 2026-12-26 — PWA retry and approved reference-scope boundary
+
+- The PWA retains deterministic pending message IDs until the Gateway-saved reply has been read back and the conversation list refresh succeeds. A failed UI refresh can therefore retry the same message ID and receive the existing saved reply idempotently.
+- Service Worker shell cache is `raimei-shell-v31`.
+- PWA response parsing and source display only accept `club` references. Band/personal scope references are discarded until P08 is separately resolved and approved.
+- Client/Gateway regression suite at common HEAD `ab2e385a8678a51b41f4391bc2639ec972877b0f`: App 184/184, Gateway 123/123, Rules 106/106.
