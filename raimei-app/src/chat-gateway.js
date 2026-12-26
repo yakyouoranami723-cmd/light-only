@@ -8,6 +8,8 @@ const ERROR_MESSAGES = Object.freeze({
   AUTH_UNAVAILABLE: "認証サーバーに接続できませんでした。",
   AI_INFERENCE_FAILED: "AIから応答を取得できませんでした。時間をおいて再試行してください。",
   AI_CAPACITY_BUSY: "AIの処理が混み合っています。少し待ってから再試行してください。",
+  CHAT_REPLY_IN_PROGRESS: "このメッセージの返信を作成中です。少し待ってから履歴を更新してください。",
+  CHAT_COORDINATOR_UNAVAILABLE: "同じメッセージの重複実行を確認できませんでした。安全のため送信を停止しました。時間をおいて再試行してください。",
   PRIVACY_PROCESSING_UNAVAILABLE: "個人情報の保護処理を完了できなかったため、AIへの送信を停止しました。内容を確認してから再試行してください。",
   ASSISTANT_SAVE_FAILED: "AIの応答を保存できませんでした。再試行してください。",
   CHAT_STATE_UNAVAILABLE: "会話の状態を確認できませんでした。再試行してください。",

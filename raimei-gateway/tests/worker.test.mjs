@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { handleRequest, createRequestScopedFetcher, inferTemporalIntent } from "../src/index.js";
 import { generateRaimeiReply } from "../src/chat-engine.js";
+import { ChatRequestCoordinator } from "../src/chat-request-coordinator.js";
 
 const wranglerConfig = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
 
@@ -21,7 +22,39 @@ test("Wrangler compatibility date keeps incoming Request.signal enabled", () => 
     "Worker needs a compatibility date on/after 2026-11-17 or the enable_request_signal flag"
   );
   assert.doesNotMatch(wranglerConfig, /["']disable_request_signal["']/);
+  assert.match(wranglerConfig, /name\s*=\s*"CHAT_REQUEST_LOCKS"/);
+  assert.match(wranglerConfig, /new_sqlite_classes\s*=\s*\["ChatRequestCoordinator"\]/);
 });
+
+function createMemoryCoordinatorStorage() {
+  const data = new Map();
+  return {
+    transactionSync(callback) { return callback(); },
+    kv: {
+      get(key) { return data.get(key); },
+      put(key, value) { data.set(key, structuredClone(value)); },
+      delete(key) { return data.delete(key); },
+      list({ prefix = "" } = {}) {
+        return new Map([...data.entries()].filter(([key]) => key.startsWith(prefix)));
+      }
+    }
+  };
+}
+
+function createLockNamespace() {
+  const objects = new Map();
+  return {
+    idFromName(name) { return name; },
+    get(id) {
+      let object = objects.get(id);
+      if (!object) {
+        object = new ChatRequestCoordinator({ storage: createMemoryCoordinatorStorage() });
+        objects.set(id, object);
+      }
+      return { fetch: (input, init) => object.fetch(new Request(input, init)) };
+    }
+  };
+}
 
 const baseEnv = {
   AI_ENABLED: "true",
@@ -32,7 +65,8 @@ const baseEnv = {
   PSEUDONYMIZATION_HMAC_SECRET: "test-only-hmac-secret-that-is-at-least-thirty-two-bytes",
   ALLOWED_ORIGINS: "https://raimei.example",
   AI: { run: async () => ({ response: "unused" }) },
-  RATE_LIMITER: { limit: async () => ({ success: true }) }
+  RATE_LIMITER: { limit: async () => ({ success: true }) },
+  CHAT_REQUEST_LOCKS: createLockNamespace()
 };
 
 function post(body, headers = {}) {
@@ -974,4 +1008,107 @@ test("a create conflict cannot return an unsanitized legacy assistant response",
   assert.match(body.text, /【人物ID:\d{29}】/u);
   assert.match(body.text, /【電話番号ID:\d{29}】/u);
   assert.equal(body.cached, true);
+});
+
+test("same message arriving concurrently is rejected before a second inference starts", async () => {
+  let active = false;
+  let inferenceCount = 0;
+  let signalStarted;
+  let finishInference;
+  const started = new Promise((resolve) => { signalStarted = resolve; });
+  const pending = new Promise((resolve) => { finishInference = resolve; });
+  let completed = 0;
+  let released = 0;
+
+  const deps = dependencies({
+    acquireRequestLock: async () => {
+      if (active) return { state: "busy", retryAfterMs: 2000 };
+      active = true;
+      return { state: "acquired", token: "owner-token-00000001" };
+    },
+    completeRequestLock: async () => { completed += 1; active = false; },
+    releaseRequestLock: async () => { released += 1; active = false; },
+    generateReply: async () => {
+      inferenceCount += 1;
+      signalStarted();
+      return pending;
+    }
+  });
+
+  const first = handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, deps);
+  await started;
+
+  const second = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, deps);
+  assert.equal(second.status, 409);
+  assert.equal(second.headers.get("retry-after"), "2");
+  assert.equal((await second.json()).error.code, "CHAT_REPLY_IN_PROGRESS");
+  assert.equal(inferenceCount, 1);
+
+  finishInference("一度だけ生成された返信");
+  const firstResponse = await first;
+  assert.equal(firstResponse.status, 200);
+  assert.equal(inferenceCount, 1);
+  assert.equal(completed, 1);
+  assert.equal(released, 0);
+});
+
+test("completed coordinator request re-reads persisted reply rather than running inference", async () => {
+  let inferenceCount = 0;
+  let previousReplyReads = 0;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    acquireRequestLock: async () => ({ state: "completed", retryAfterMs: 5000 }),
+    getPreviousReply: undefined,
+    generateReply: async () => { inferenceCount += 1; return "should not run"; },
+    fetcher: async () => {
+      previousReplyReads += 1;
+      if (previousReplyReads === 1) return new Response("not found", { status: 404 });
+      return new Response(JSON.stringify({
+        fields: {
+          role: { stringValue: "assistant" },
+          text: { stringValue: "保存済みの返信" },
+          persona: { stringValue: "oto" },
+          replyToMessageId: { stringValue: "message-1" }
+        }
+      }), { status: 200 });
+    }
+  }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).text, "保存済みの返信");
+  assert.equal(previousReplyReads, 2);
+  assert.equal(inferenceCount, 0);
+});
+
+test("coordinator outage fails closed before inference", async () => {
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    acquireRequestLock: async () => { throw new Error("DO_UNAVAILABLE"); },
+    generateReply: async () => { generated = true; return "no"; }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "CHAT_COORDINATOR_UNAVAILABLE");
+  assert.equal(generated, false);
+});
+
+test("missing Durable Object binding fails closed as server misconfiguration", async () => {
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    CHAT_REQUEST_LOCKS: undefined
+  }, dependencies());
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "SERVER_NOT_CONFIGURED");
 });

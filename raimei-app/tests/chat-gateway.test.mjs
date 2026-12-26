@@ -73,6 +73,30 @@ test("client explains temporary Workers AI capacity rejection", async () => {
   }), /AIの処理が混み合っています/u);
 });
 
+test("client explains when the same message is already being processed", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "CHAT_REPLY_IN_PROGRESS" }
+    }), { status: 409, headers: { "retry-after": "2" } })
+  }), /このメッセージの返信を作成中です/u);
+});
+
+test("client explains coordinator failure without retrying as a generic inference error", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "CHAT_COORDINATOR_UNAVAILABLE" }
+    }), { status: 503 })
+  }), /重複実行を確認できませんでした/u);
+});
+
 test("client does not expose a message body or user UID in the gateway request", async () => {
   let body;
   await requestRaimeiChatReply({

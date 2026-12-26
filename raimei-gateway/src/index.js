@@ -12,6 +12,8 @@ import {
   RAIMEI_MODEL
 } from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
+import { ChatRequestCoordinator } from "./chat-request-coordinator.js";
+export { ChatRequestCoordinator };
 import { maskConversationHistory, maskReferenceMetadata, maskAssistantText } from "./pii-mask.js";
 import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
 
@@ -154,6 +156,56 @@ function validId(value) {
     /^[A-Za-z0-9_-]+$/.test(value);
 }
 
+async function coordinatorAction(lock, action) {
+  const response = await lock.stub.fetch("https://raimei-chat-coordinator/" + action, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      requestKey: lock.requestKey,
+      token: lock.token
+    })
+  });
+  if (!response?.ok) throw new Error("CHAT_COORDINATOR_UNAVAILABLE");
+  return response.json();
+}
+
+export async function acquireChatRequestLock(env, uid, conversationId, messageId, signal = null) {
+  const namespace = env?.CHAT_REQUEST_LOCKS;
+  if (!namespace || typeof namespace.idFromName !== "function" ||
+      typeof namespace.get !== "function" || typeof uid !== "string" || !uid) {
+    throw new Error("CHAT_COORDINATOR_UNAVAILABLE");
+  }
+  const stub = namespace.get(namespace.idFromName(uid));
+  const lock = {
+    stub,
+    requestKey: conversationId + ":" + messageId,
+    token: crypto.randomUUID()
+  };
+  const response = await stub.fetch("https://raimei-chat-coordinator/claim", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      requestKey: lock.requestKey,
+      token: lock.token
+    }),
+    ...(signal ? { signal } : {})
+  });
+  if (!response?.ok) throw new Error("CHAT_COORDINATOR_UNAVAILABLE");
+  const result = await response.json();
+  if (!["acquired", "busy", "completed"].includes(result?.state)) {
+    throw new Error("CHAT_COORDINATOR_UNAVAILABLE");
+  }
+  return { ...lock, state: result.state, retryAfterMs: result.retryAfterMs || 0 };
+}
+
+export async function completeChatRequestLock(lock) {
+  return coordinatorAction(lock, "complete");
+}
+
+export async function releaseChatRequestLock(lock) {
+  return coordinatorAction(lock, "release");
+}
+
 function errorStatus(error) {
   switch (error?.message) {
     case "NOT_ACTIVE_MEMBER": return 403;
@@ -284,7 +336,9 @@ export async function handleRequest(request, env, dependencies = {}) {
   if (!env.FIREBASE_PROJECT_ID || !env.RAIMEI_CLUB_ID || !env.AI ||
       !env.RATE_LIMITER || typeof env.RATE_LIMITER.limit !== "function" ||
       !env.FIREBASE_SERVICE_ACCOUNT_EMAIL || !env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ||
-      !env.PSEUDONYMIZATION_HMAC_SECRET) {
+      !env.PSEUDONYMIZATION_HMAC_SECRET ||
+      !env.CHAT_REQUEST_LOCKS || typeof env.CHAT_REQUEST_LOCKS.idFromName !== "function" ||
+      typeof env.CHAT_REQUEST_LOCKS.get !== "function") {
     return json({ error: { code: "SERVER_NOT_CONFIGURED" } }, 503, cors);
   }
 
@@ -341,8 +395,8 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
   }
 
-  // Idempotency: a client retry returns the existing assistant message rather
-  // than spending model usage or adding another reply.
+  // Return an already saved deterministic response before claiming a new
+  // inference slot. This keeps ordinary retries cheap.
   try {
     const previousReply = await getPreviouslySavedReply({
       projectId: env.FIREBASE_PROJECT_ID,
@@ -368,173 +422,255 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
   }
 
-  let rateLimit;
+  // Claim a per-user/per-message lease before retrieval and model inference.
+  // The completed marker closes the race where the first saved-reply lookup
+  // happened immediately before a concurrent request persisted its answer.
+  let requestLock;
   try {
-    rateLimit = await env.RATE_LIMITER.limit({ key: "raimei-chat:" + identity.uid });
+    const acquire = dependencies.acquireRequestLock || acquireChatRequestLock;
+    requestLock = await acquire(
+      env, identity.uid, context.conversationId, body.clientMessageId, request.signal
+    );
   } catch {
-    return json({ error: { code: "RATE_LIMIT_UNAVAILABLE" } }, 503, cors);
-  }
-  if (!rateLimit?.success) {
-    return json({ error: { code: "RATE_LIMITED" } }, 429, cors);
+    return json({ error: { code: "CHAT_COORDINATOR_UNAVAILABLE" } }, 503, cors);
   }
 
-  const latestText = context.history[context.history.length - 1]?.content || "";
-  const persona = choosePersona(
-    body.persona || "auto",
-    context.conversationMode,
-    latestText
-  );
+  if (requestLock.state === "busy") {
+    return json(
+      { error: { code: "CHAT_REPLY_IN_PROGRESS" } },
+      409,
+      { ...cors, "retry-after": "2" }
+    );
+  }
 
-  // Persistent knowledge is read only when this independent server flag is
-  // explicitly enabled. Personal and band scopes are never requested here.
-  let retrievedEvidence = { text: "", references: [], includedCount: 0, omittedCount: 0 };
-  if (env.RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL === "true") {
+  if (requestLock.state === "completed") {
     try {
-      const records = await searchClubKnowledgeRecords({
+      const completedReply = await getPreviouslySavedReply({
         projectId: env.FIREBASE_PROJECT_ID,
-        clubId: env.RAIMEI_CLUB_ID,
+        uid: identity.uid,
+        conversationId: context.conversationId,
+        messageId: context.assistantMessageId,
+        replyToMessageId: body.clientMessageId,
         idToken,
-        queryText: latestText,
         fetcher,
-        maxResults: 25
+        history: context.history,
+        pseudonymizationSecret: env.PSEUDONYMIZATION_HMAC_SECRET
       });
-      const selected = selectContextRecords({
-        query: latestText,
-        records,
-        policy: { enabledScopes: ["club"] },
-        viewerIsActiveClubMember: true,
-        temporalIntent: inferTemporalIntent(latestText),
-        topK: 5,
-        includeUncertain: false
-      });
-      const conversationCharacters = context.history.reduce((total, item) => total + item.content.length, 0);
-      const remainingEvidenceCharacters = Math.max(0, Math.min(8000, 20000 - conversationCharacters));
-      retrievedEvidence = formatRetrievedEvidence(selected, {
-        maxCharacters: remainingEvidenceCharacters
-      });
+      if (completedReply) {
+        return json({
+          text: completedReply.text,
+          persona: completedReply.persona,
+          model: RAIMEI_MODEL,
+          cached: true,
+          references: completedReply.references
+        }, 200, cors);
+      }
     } catch {
-      return json({ error: { code: "CONTEXT_RETRIEVAL_UNAVAILABLE" } }, 503, cors);
+      return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
     }
+    return json(
+      { error: { code: "CHAT_REPLY_IN_PROGRESS" } },
+      409,
+      { ...cors, "retry-after": "2" }
+    );
   }
 
-  // Pseudonymize the transcript and retrieved source text in one request scope
-  // so matching people receive the same token in both places.
-  let protectedContext;
-  let maskedEvidence = null;
-  let safeReferences = [];
-  try {
-    protectedContext = await maskConversationHistory(context.history, {
-      secret: env.PSEUDONYMIZATION_HMAC_SECRET,
-      scope: identity.uid + "\\u0000" + context.conversationId
-    });
-    if (retrievedEvidence.text) {
-      // Source-only PII uses the same pseudonym IDs but is not eligible for
-      // restoration into the reply unless the user also supplied that value.
-      maskedEvidence = await protectedContext.maskText(retrievedEvidence.text);
-    }
-    safeReferences = await maskReferenceMetadata(retrievedEvidence.references, {
-      maskText: protectedContext.maskText
-    });
-  } catch {
-    return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
-  }
-  const maskedHistory = protectedContext.history;
-
-  let replyText;
-  try {
-    const maskedReply = await generateReply(env.AI, maskedHistory, persona, maskedEvidence);
-    // Defense in depth: the model can still emit an identifier even when the
-    // request context was masked. Mask new output before restoring only
-    // user-authored identifiers.
-    const privacyCheckedReply = await maskAssistantText(maskedReply, protectedContext.maskText);
-    replyText = protectedContext.restoreText(privacyCheckedReply);
-  } catch (error) {
-    if (isWorkersAiCapacityError(error)) {
-      return json({ error: { code: "AI_CAPACITY_BUSY" } }, 503, cors);
-    }
-    return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
+  if (requestLock.state !== "acquired") {
+    return json({ error: { code: "CHAT_COORDINATOR_UNAVAILABLE" } }, 503, cors);
   }
 
-  // Workers AI binding inference does not expose a documented AbortSignal
-  // option. If the client disconnects while inference is running, the model
-  // work may still finish. Use a fresh bounded fetch scope for the final
-  // authorization re-check and deterministic save so a completed answer is
-  // not discarded solely because the response socket closed. A later retry
-  // can then read the saved assistant message without another inference.
-  const completionFetcher = createRequestScopedFetcher(dependencies.fetcher || fetch);
-
-  // Re-check membership, conversation ownership/state, and latest message
-  // after inference so a revoked member or archived conversation is not saved.
-  let completionConversationUpdateTime = "";
+  let assistantSaved = false;
   try {
-    const refreshed = await loadContext({
-      projectId: env.FIREBASE_PROJECT_ID,
-      clubId: env.RAIMEI_CLUB_ID,
-      uid: identity.uid,
-      idToken,
-      conversationId: body.conversationId,
-      clientMessageId: body.clientMessageId,
-      fetcher: completionFetcher
-    });
-    if (refreshed.assistantMessageId !== context.assistantMessageId) {
-      throw new Error("MESSAGE_NOT_LATEST");
-    }
-    if (typeof refreshed.conversationUpdateTime !== "string" || !refreshed.conversationUpdateTime) {
-      throw new Error("CONVERSATION_VERSION_UNAVAILABLE");
-    }
-    completionConversationUpdateTime = refreshed.conversationUpdateTime;
-  } catch (error) {
-    return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
-  }
-
-  let saved;
+    let assistantSaved = false;
   try {
-    saved = await saveReply({
-      projectId: env.FIREBASE_PROJECT_ID,
-      uid: identity.uid,
-      conversationId: context.conversationId,
-      messageId: context.assistantMessageId,
-      replyToMessageId: body.clientMessageId,
-      conversationUpdateTime: completionConversationUpdateTime,
-      text: replyText,
-      model: RAIMEI_MODEL,
-      persona,
-      references: safeReferences,
-      clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
-      privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
-      fetcher: completionFetcher
-    });
-  } catch {
-    return json({ error: { code: "ASSISTANT_SAVE_FAILED" } }, 503, cors);
-  }
-
-  let responseText = replyText;
-  let responseReferences = safeReferences;
-  try {
-    // A create-only conflict can return an already-stored assistant message.
-    // Re-mask that value too: it may have been created by an older code path
-    // before the current output-redaction boundary was deployed.
-    if (typeof saved?.text === "string") {
-      responseText = protectedContext.restoreText(
-        await maskAssistantText(saved.text, protectedContext.maskText)
-      );
+    let rateLimit;
+    try {
+      rateLimit = await env.RATE_LIMITER.limit({ key: "raimei-chat:" + identity.uid });
+    } catch {
+      return json({ error: { code: "RATE_LIMIT_UNAVAILABLE" } }, 503, cors);
     }
-    if (Array.isArray(saved?.references)) {
-      responseReferences = await maskReferenceMetadata(saved.references, {
+    if (!rateLimit?.success) {
+      return json({ error: { code: "RATE_LIMITED" } }, 429, cors);
+    }
+  
+    const latestText = context.history[context.history.length - 1]?.content || "";
+    const persona = choosePersona(
+      body.persona || "auto",
+      context.conversationMode,
+      latestText
+    );
+  
+    // Persistent knowledge is read only when this independent server flag is
+    // explicitly enabled. Personal and band scopes are never requested here.
+    let retrievedEvidence = { text: "", references: [], includedCount: 0, omittedCount: 0 };
+    if (env.RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL === "true") {
+      try {
+        const records = await searchClubKnowledgeRecords({
+          projectId: env.FIREBASE_PROJECT_ID,
+          clubId: env.RAIMEI_CLUB_ID,
+          idToken,
+          queryText: latestText,
+          fetcher,
+          maxResults: 25
+        });
+        const selected = selectContextRecords({
+          query: latestText,
+          records,
+          policy: { enabledScopes: ["club"] },
+          viewerIsActiveClubMember: true,
+          temporalIntent: inferTemporalIntent(latestText),
+          topK: 5,
+          includeUncertain: false
+        });
+        const conversationCharacters = context.history.reduce((total, item) => total + item.content.length, 0);
+        const remainingEvidenceCharacters = Math.max(0, Math.min(8000, 20000 - conversationCharacters));
+        retrievedEvidence = formatRetrievedEvidence(selected, {
+          maxCharacters: remainingEvidenceCharacters
+        });
+      } catch {
+        return json({ error: { code: "CONTEXT_RETRIEVAL_UNAVAILABLE" } }, 503, cors);
+      }
+    }
+  
+    // Pseudonymize the transcript and retrieved source text in one request scope
+    // so matching people receive the same token in both places.
+    let protectedContext;
+    let maskedEvidence = null;
+    let safeReferences = [];
+    try {
+      protectedContext = await maskConversationHistory(context.history, {
+        secret: env.PSEUDONYMIZATION_HMAC_SECRET,
+        scope: identity.uid + "\\u0000" + context.conversationId
+      });
+      if (retrievedEvidence.text) {
+        // Source-only PII uses the same pseudonym IDs but is not eligible for
+        // restoration into the reply unless the user also supplied that value.
+        maskedEvidence = await protectedContext.maskText(retrievedEvidence.text);
+      }
+      safeReferences = await maskReferenceMetadata(retrievedEvidence.references, {
         maskText: protectedContext.maskText
       });
+    } catch {
+      return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
     }
-  } catch {
-    return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
+    const maskedHistory = protectedContext.history;
+  
+    let replyText;
+    try {
+      const maskedReply = await generateReply(env.AI, maskedHistory, persona, maskedEvidence);
+      // Defense in depth: the model can still emit an identifier even when the
+      // request context was masked. Mask new output before restoring only
+      // user-authored identifiers.
+      const privacyCheckedReply = await maskAssistantText(maskedReply, protectedContext.maskText);
+      replyText = protectedContext.restoreText(privacyCheckedReply);
+    } catch (error) {
+      if (isWorkersAiCapacityError(error)) {
+        return json({ error: { code: "AI_CAPACITY_BUSY" } }, 503, cors);
+      }
+      return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
+    }
+  
+    // Workers AI binding inference does not expose a documented AbortSignal
+    // option. If the client disconnects while inference is running, the model
+    // work may still finish. Use a fresh bounded fetch scope for the final
+    // authorization re-check and deterministic save so a completed answer is
+    // not discarded solely because the response socket closed. A later retry
+    // can then read the saved assistant message without another inference.
+    const completionFetcher = createRequestScopedFetcher(dependencies.fetcher || fetch);
+  
+    // Re-check membership, conversation ownership/state, and latest message
+    // after inference so a revoked member or archived conversation is not saved.
+    let completionConversationUpdateTime = "";
+    try {
+      const refreshed = await loadContext({
+        projectId: env.FIREBASE_PROJECT_ID,
+        clubId: env.RAIMEI_CLUB_ID,
+        uid: identity.uid,
+        idToken,
+        conversationId: body.conversationId,
+        clientMessageId: body.clientMessageId,
+        fetcher: completionFetcher
+      });
+      if (refreshed.assistantMessageId !== context.assistantMessageId) {
+        throw new Error("MESSAGE_NOT_LATEST");
+      }
+      if (typeof refreshed.conversationUpdateTime !== "string" || !refreshed.conversationUpdateTime) {
+        throw new Error("CONVERSATION_VERSION_UNAVAILABLE");
+      }
+      completionConversationUpdateTime = refreshed.conversationUpdateTime;
+    } catch (error) {
+      return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
+    }
+  
+    let saved;
+    try {
+      saved = await saveReply({
+        projectId: env.FIREBASE_PROJECT_ID,
+        uid: identity.uid,
+        conversationId: context.conversationId,
+        messageId: context.assistantMessageId,
+        replyToMessageId: body.clientMessageId,
+        conversationUpdateTime: completionConversationUpdateTime,
+        text: replyText,
+        model: RAIMEI_MODEL,
+        persona,
+        references: safeReferences,
+        clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
+        privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
+        fetcher: completionFetcher
+      });
+    } catch {
+      return json({ error: { code: "ASSISTANT_SAVE_FAILED" } }, 503, cors);
+    }
+  
+    // The assistant reply is durable now. Mark completion before returning so
+    // late retries re-read Firestore rather than starting another inference.
+    assistantSaved = true;
+    try {
+      const complete = dependencies.completeRequestLock || completeChatRequestLock;
+      await complete(requestLock);
+    } catch {
+      // If the completion marker cannot be stored, preserve the active lease
+      // until expiry rather than opening an immediate duplicate-inference gap.
+    }
+  
+    let responseText = replyText;
+    let responseReferences = safeReferences;
+    try {
+      // A create-only conflict can return an already-stored assistant message.
+      // Re-mask that value too: it may have been created by an older code path
+      // before the current output-redaction boundary was deployed.
+      if (typeof saved?.text === "string") {
+        responseText = protectedContext.restoreText(
+          await maskAssistantText(saved.text, protectedContext.maskText)
+        );
+      }
+      if (Array.isArray(saved?.references)) {
+        responseReferences = await maskReferenceMetadata(saved.references, {
+          maskText: protectedContext.maskText
+        });
+      }
+    } catch {
+      return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
+    }
+  
+    return json({
+      text: responseText,
+      persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
+      model: RAIMEI_MODEL,
+      cached: saved?.reused === true,
+      references: responseReferences
+    }, 200, cors);
+  } finally {
+    if (!assistantSaved) {
+      try {
+        const release = dependencies.releaseRequestLock || releaseChatRequestLock;
+        await release(requestLock);
+      } catch {
+        // A failed release is recovered by the bounded lease expiry.
+      }
+    }
   }
-
-  return json({
-    text: responseText,
-    persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
-    model: RAIMEI_MODEL,
-    cached: saved?.reused === true,
-    references: responseReferences
-  }, 200, cors);
 }
 
 export default {
