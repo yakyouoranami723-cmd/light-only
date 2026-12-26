@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { handleRequest, createRequestScopedFetcher, inferTemporalIntent } from "../src/index.js";
 import { generateRaimeiReply } from "../src/chat-engine.js";
-import { ChatRequestCoordinator } from "../src/chat-request-coordinator.js";
+import { ChatRequestCoordinatorCore } from "../src/chat-request-coordinator.js";
 
 const wranglerConfig = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+const durableObjectEntrypoint = await readFile(new URL("../src/worker-entry.js", import.meta.url), "utf8");
 
 test("temporal intent uses both eras for explicit old-versus-current comparisons", () => {
   assert.equal(inferTemporalIntent("旧版と現行版の違いを教えて"), "any");
@@ -24,6 +25,10 @@ test("Wrangler compatibility date keeps incoming Request.signal enabled", () => 
   assert.doesNotMatch(wranglerConfig, /["']disable_request_signal["']/);
   assert.match(wranglerConfig, /name\s*=\s*"CHAT_REQUEST_LOCKS"/);
   assert.match(wranglerConfig, /new_sqlite_classes\s*=\s*\["ChatRequestCoordinator"\]/);
+  assert.match(durableObjectEntrypoint, /import \{ DurableObject \} from "cloudflare:workers"/);
+  assert.match(durableObjectEntrypoint, /class ChatRequestCoordinator extends DurableObject/);
+  assert.match(durableObjectEntrypoint, /super\(ctx, env\)/);
+  assert.match(durableObjectEntrypoint, /this\.coordinator\.fetch\(request\)/);
 });
 
 function createMemoryCoordinatorStorage() {
@@ -48,7 +53,7 @@ function createLockNamespace() {
       // A fresh object per test invocation prevents unrelated test cases from
       // sharing lease rows. Cross-request lease behavior is covered directly
       // by the Durable Object unit tests below.
-      const object = new ChatRequestCoordinator({ storage: createMemoryCoordinatorStorage() });
+      const object = new ChatRequestCoordinatorCore({ storage: createMemoryCoordinatorStorage() });
       return { fetch: (input, init) => object.fetch(new Request(input, init)) };
     }
   };

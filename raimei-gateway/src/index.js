@@ -12,8 +12,6 @@ import {
   RAIMEI_MODEL
 } from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
-import { ChatRequestCoordinator } from "./chat-request-coordinator.js";
-export { ChatRequestCoordinator };
 import { maskConversationHistory, maskReferenceMetadata, maskAssistantText } from "./pii-mask.js";
 import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
 

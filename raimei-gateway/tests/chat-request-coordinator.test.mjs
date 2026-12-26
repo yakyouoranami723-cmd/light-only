@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ChatRequestCoordinator,
+  ChatRequestCoordinatorCore,
   CHAT_REQUEST_LEASE_MS,
   CHAT_REQUEST_COMPLETED_TTL_MS
 } from "../src/chat-request-coordinator.js";
@@ -36,7 +36,7 @@ async function call(object, action, requestKey, token) {
 }
 
 test("concurrent claims for the same message admit exactly one owner", async () => {
-  const object = new ChatRequestCoordinator({ storage: createStorage() });
+  const object = new ChatRequestCoordinatorCore({ storage: createStorage() });
   const [first, second] = await Promise.all([
     call(object, "claim", "conversation-1:message-1", "owner-token-00000001"),
     call(object, "claim", "conversation-1:message-1", "owner-token-00000002")
@@ -46,7 +46,7 @@ test("concurrent claims for the same message admit exactly one owner", async () 
 });
 
 test("different messages can run independently under the same user object", async () => {
-  const object = new ChatRequestCoordinator({ storage: createStorage() });
+  const object = new ChatRequestCoordinatorCore({ storage: createStorage() });
   const first = await call(object, "claim", "conversation-1:message-1", "owner-token-00000001");
   const second = await call(object, "claim", "conversation-2:message-1", "owner-token-00000002");
   assert.equal(first.body.state, "acquired");
@@ -54,7 +54,7 @@ test("different messages can run independently under the same user object", asyn
 });
 
 test("completed marker blocks a late retry and expires for recovery", async () => {
-  const object = new ChatRequestCoordinator({ storage: createStorage() });
+  const object = new ChatRequestCoordinatorCore({ storage: createStorage() });
   const realNow = Date.now;
   let now = 1_900_000_000_000;
   Date.now = () => now;
@@ -75,7 +75,7 @@ test("completed marker blocks a late retry and expires for recovery", async () =
 });
 
 test("only current owner can complete or release a lease", async () => {
-  const object = new ChatRequestCoordinator({ storage: createStorage() });
+  const object = new ChatRequestCoordinatorCore({ storage: createStorage() });
   await call(object, "claim", "conversation-1:message-1", "owner-token-00000001");
   const wrongComplete = await call(object, "complete", "conversation-1:message-1", "owner-token-00000002");
   const wrongRelease = await call(object, "release", "conversation-1:message-1", "owner-token-00000002");
@@ -89,7 +89,7 @@ test("only current owner can complete or release a lease", async () => {
 });
 
 test("expired lease can be replaced and stale owner cannot release the replacement", async () => {
-  const object = new ChatRequestCoordinator({ storage: createStorage() });
+  const object = new ChatRequestCoordinatorCore({ storage: createStorage() });
   const realNow = Date.now;
   let now = 1_900_000_000_000;
   Date.now = () => now;
@@ -105,7 +105,7 @@ test("expired lease can be replaced and stale owner cannot release the replaceme
 });
 
 test("malformed request IDs and oversized payloads fail closed", async () => {
-  const object = new ChatRequestCoordinator({ storage: createStorage() });
+  const object = new ChatRequestCoordinatorCore({ storage: createStorage() });
   const invalid = await object.fetch(request("claim", "../owner:message-1", "owner-token-00000001"));
   assert.equal(invalid.status, 400);
   const oversized = await object.fetch(new Request("https://coordinator.test/claim", {

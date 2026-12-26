@@ -37,7 +37,7 @@ function validToken(value) {
  * inference stays in the Gateway Worker and never runs while this object is
  * occupied by a network operation.
  */
-export class ChatRequestCoordinator {
+export class ChatRequestCoordinatorCore {
   constructor(ctx) {
     if (!ctx?.storage?.transactionSync || !ctx?.storage?.kv) {
       throw new TypeError("CHAT_COORDINATOR_SQLITE_STORAGE_REQUIRED");
