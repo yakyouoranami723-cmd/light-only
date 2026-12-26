@@ -260,11 +260,13 @@ test("backup restore plans memory and suppression invariants before the first wr
   assert.ok(suppressionCommit > memoryCommit);
 
   const planMemoryStart = personalBackup.indexOf("async function planMemoryRestore");
+  const commitMemoryStart = personalBackup.indexOf("async function commitMemoryRestore");
   const planSuppressionStart = personalBackup.indexOf("async function planMemorySuppressions");
   const commitSuppressionStart = personalBackup.indexOf("async function commitMemorySuppressions");
-  assert.ok(planMemoryStart >= 0 && planSuppressionStart > planMemoryStart);
+  assert.ok(planMemoryStart >= 0 && commitMemoryStart > planMemoryStart);
+  assert.ok(planSuppressionStart > commitMemoryStart);
   assert.ok(commitSuppressionStart > planSuppressionStart);
-  assert.doesNotMatch(personalBackup.slice(planMemoryStart, planSuppressionStart), /batch\.commit\(/);
+  assert.doesNotMatch(personalBackup.slice(planMemoryStart, commitMemoryStart), /batch\.commit\(/);
   assert.doesNotMatch(personalBackup.slice(planSuppressionStart, commitSuppressionStart), /batch\.commit\(/);
 });
 
