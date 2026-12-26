@@ -23,7 +23,13 @@ test("timestamp equality supports Firestore seconds/nanoseconds and ISO strings"
     { seconds: 1_900_000_000, nanoseconds: 124 }
   ), false);
   assert.equal(sameBackupTimestamp("2026-12-26T06:00:00.000Z", "2026-12-26T06:00:00.000Z"), true);
+  assert.equal(sameBackupTimestamp("2026-12-26T06:00:00.000Z", "2026-12-26T07:00:00.000+01:00"), true);
+  assert.equal(sameBackupTimestamp("not-a-timestamp", "not-a-timestamp"), false);
   assert.equal(sameBackupTimestamp("2026-12-26T06:00:00.000Z", "2026-12-26T06:00:01.000Z"), false);
+  assert.equal(sameBackupTimestamp(
+    { seconds: 10, nanoseconds: 1_000_000_000 },
+    { seconds: 10, nanoseconds: 1_000_000_000 }
+  ), false);
 });
 
 test("Firestore Timestamp isEqual is used when present", () => {

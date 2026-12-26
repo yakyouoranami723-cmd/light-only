@@ -21,11 +21,15 @@ export function sameBackupTimestamp(left, right) {
   }
 
   if (typeof left === "string" && typeof right === "string") {
-    return left.length > 0 && left === right;
+    const leftTime = Date.parse(left);
+    const rightTime = Date.parse(right);
+    return Number.isFinite(leftTime) && Number.isFinite(rightTime) && leftTime === rightTime;
   }
 
-  if (typeof left.seconds === "number" && typeof left.nanoseconds === "number" &&
-      typeof right.seconds === "number" && typeof right.nanoseconds === "number") {
+  if (Number.isInteger(left.seconds) && Number.isInteger(left.nanoseconds) &&
+      Number.isInteger(right.seconds) && Number.isInteger(right.nanoseconds) &&
+      left.nanoseconds >= 0 && left.nanoseconds < 1_000_000_000 &&
+      right.nanoseconds >= 0 && right.nanoseconds < 1_000_000_000) {
     return left.seconds === right.seconds && left.nanoseconds === right.nanoseconds;
   }
 
