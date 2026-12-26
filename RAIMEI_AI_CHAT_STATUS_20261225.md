@@ -151,5 +151,5 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 
 - If Gemma's first chat-completion choice reports `finish_reason: "length"`, `generateRaimeiReply` throws `AI_OUTPUT_TRUNCATED`; Gateway returns 502 and does not save the partial answer.
 - PWA maps the code to a clear Japanese message suggesting the user split or narrow the prompt. `sw.js` cache is v39; app markup regression test now tracks it.
-- CI on `ed7a7d4bc78c77c8af16849583c8815a26960098`: App 199/199, Gateway 147/147, Rules 106/106. Gateway bundle dry-run and local workerd health smoke passed. Rules still synthetic fixture/overlay only.
+- CI on code HEAD `f9c3929ab649c076db8892bfc653fba6c5cade32`: App 199/199, Gateway 147/147, Rules 106/106. Gateway bundle dry-run and local workerd health smoke passed. The truncation path is tested for no assistant save and request-lease release. Rules still synthetic fixture/overlay only.
 - This does not change the 600 completion-token cap or `enable_thinking` setting. Their effects need an actual authorized synthetic evaluation before changing.
