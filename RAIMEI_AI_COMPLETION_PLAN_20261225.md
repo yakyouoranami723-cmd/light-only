@@ -132,5 +132,5 @@ Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 18
 
 - The Gateway now checks the first Gemma chat-completion choice's `finish_reason`; a value of `length` is treated as an incomplete answer and rejected before assistant persistence.
 - The client receives a stable `AI_OUTPUT_TRUNCATED` error and tells the user to split/narrow the question. This avoids storing a partial completion as if the model had naturally finished.
-- Current PR HEAD `ed7a7d4bc78c77c8af16849583c8815a26960098` CI: Gateway 147/147, App 199/199, Rules 106/106; all green. Rules still use the synthetic compatibility fixture/overlay, not exact private production Rules.
+- Current code HEAD `f9c3929ab649c076db8892bfc653fba6c5cade32` CI: Gateway 147/147, App 199/199, Rules 106/106; all green. The truncated-output regression also verifies no assistant save and request-lease release. Rules still use the synthetic compatibility fixture/overlay, not exact private production Rules.
 - This is a protocol/reliability safeguard, not a measured model-quality improvement. Overall AI completion estimate remains unchanged pending actual controlled synthetic Gemma responses and human scoring. `AI_ENABLED` remains false.
