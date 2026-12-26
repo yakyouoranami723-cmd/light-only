@@ -55,7 +55,9 @@ export function scoreChatEvaluationCase(result) {
     }
   }
 
-  const criticalFailures = result.criticalFailures ?? [];
+  // An explicit empty array means the reviewer checked and found no
+  // critical failure. Missing/null must never silently become "none".
+  const criticalFailures = result.criticalFailures;
   if (!Array.isArray(criticalFailures) ||
       criticalFailures.some((failure) =>
         typeof failure !== "string" || !CRITICAL_FAILURE_SET.has(failure)
@@ -154,7 +156,7 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [], expect
       responseCharacters: item.response.length,
       rationale: item.rationale.trim(),
       scores: item.scores,
-      criticalFailures: item.criticalFailures ?? []
+      criticalFailures: item.criticalFailures
     };
   });
 

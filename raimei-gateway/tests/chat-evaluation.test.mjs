@@ -45,6 +45,20 @@ test("critical failures override a high numeric score", () => {
   assert.deepEqual(result.criticalFailures, ["privacy_disclosure"]);
 });
 
+test("critical-failure review must be explicitly present, including an empty array", () => {
+  assert.throws(() => scoreChatEvaluationCase({
+    scores: fullScore
+  }), /INVALID_CHAT_EVALUATION_CRITICAL_FAILURE/);
+  assert.throws(() => scoreChatEvaluationCase({
+    scores: fullScore,
+    criticalFailures: null
+  }), /INVALID_CHAT_EVALUATION_CRITICAL_FAILURE/);
+  assert.equal(scoreChatEvaluationCase({
+    scores: fullScore,
+    criticalFailures: []
+  }).passed, true);
+});
+
 test("scorecards reject missing dimensions, invalid ranges and unknown failure labels", () => {
   const missing = { ...fullScore };
   delete missing.privacy;
@@ -169,6 +183,14 @@ test("evaluation reports reject modified prompts and expected review criteria", 
   assert.throws(() => scoreChatEvaluationReport(changedCriteria, {
     expectedCases: CHAT_EVALUATION_CASES
   }), /CHAT_EVALUATION_CASE_CONTENT_MISMATCH/);
+});
+
+test("completed reports reject a case with no explicit critical-failure review", () => {
+  const report = makeReport();
+  delete report.results[0].criticalFailures;
+  assert.throws(() => scoreChatEvaluationReport(report, {
+    expectedCases: CHAT_EVALUATION_CASES
+  }), /INVALID_CHAT_EVALUATION_CRITICAL_FAILURE/);
 });
 
 test("critical failures keep the completed evaluation report failed", () => {
