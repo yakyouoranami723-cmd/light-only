@@ -243,7 +243,7 @@ function renderMessages(messages) {
       const references = Array.isArray(message.references)
         ? message.references.filter((item) =>
             item && typeof item.id === "string" &&
-            ["club", "band", "personal"].includes(item.scope) &&
+            item.scope === "club" &&
             typeof item.title === "string"
           ).slice(0, 8)
         : [];

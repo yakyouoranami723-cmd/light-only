@@ -76,6 +76,7 @@ test("assistant messages preserve stable persona IDs and render an avatar-ready 
   assert.match(app, /assistant-avatar-slot/);
   assert.ok(app.includes("avatarSlot.dataset.persona = presentation.personaId"));
   assert.ok(app.includes("message.references"));
+  assert.match(app, /item\.scope === "club"/);
   assert.match(app, /参照した資料/);
 });
 test("assistant avatar presentation contract has stable personas and no mandatory avatar asset dependency", async () => {

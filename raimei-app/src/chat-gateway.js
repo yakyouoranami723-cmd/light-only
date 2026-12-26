@@ -86,7 +86,7 @@ export async function requestRaimeiChatReply({
     references: Array.isArray(payload.references)
       ? payload.references.filter((item) =>
           item && typeof item.id === "string" &&
-          ["club", "band", "personal"].includes(item.scope) &&
+          item.scope === "club" &&
           typeof item.title === "string"
         ).slice(0, 8).map((item) => ({
           id: item.id.slice(0, 128),

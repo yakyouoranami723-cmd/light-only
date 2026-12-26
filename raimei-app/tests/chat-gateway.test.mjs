@@ -112,6 +112,8 @@ test("client accepts only bounded, typed source references from the Gateway", as
       persona: "light",
       references: [
         { id: "k1", scope: "club", title: "PA基礎", source: "講習会", certainty: "confirmed", validity: "current" },
+        { id: "band-record", scope: "band", title: "バンド内資料" },
+        { id: "personal-record", scope: "personal", title: "個人メモ" },
         { id: "x", scope: "unknown", title: "不正な範囲" },
         { id: "broken", scope: "club" }
       ]
@@ -120,4 +122,5 @@ test("client accepts only bounded, typed source references from the Gateway", as
   assert.equal(result.references.length, 1);
   assert.equal(result.references[0].id, "k1");
   assert.equal(result.references[0].scope, "club");
+  assert.deepEqual(result.references.map((item) => item.scope), ["club"]);
 });
