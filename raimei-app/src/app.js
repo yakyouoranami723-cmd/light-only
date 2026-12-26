@@ -2309,7 +2309,7 @@ $("personal-backup-restore-form").addEventListener("submit", async (event) => {
     const confirmed = window.confirm(
       "このバックアップを現在のアカウントへ追加復元しますか？\n" +
       backupCounts(snapshot) +
-      "\n\n既存データは上書きせず、重複する記憶/参照抑制/PDF/会話はスキップします。"
+      "\n\n既存データは上書きせず、重複する記憶/参照抑制/会話アーカイブはスキップします。PDF原本はバックアップ対象外です。"
     );
     if (!confirmed) return;
     const result = await restorePersonalBackupSnapshot(snapshot);

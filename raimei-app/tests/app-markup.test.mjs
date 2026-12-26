@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v32";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v33";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -306,4 +306,10 @@ test("backup restore reports partial-commit risk separately from post-commit vie
   const vaultRestore = app.slice(vaultStart, vaultEnd);
   assert.match(vaultRestore, /setStatus\(backupRestoreSummary\(result\)\)/);
   assert.doesNotMatch(vaultRestore, /参照抑制 .*result\.memorySuppressions\.added.*参照抑制 .*result\.memorySuppressions\.added/s);
+});
+
+
+test("backup restore confirmation does not imply PDF originals are included", () => {
+  assert.match(app, /重複する記憶\/参照抑制\/会話アーカイブはスキップします。PDF原本はバックアップ対象外です。/);
+  assert.doesNotMatch(app, /重複する記憶\/参照抑制\/PDF\/会話はスキップ/);
 });
