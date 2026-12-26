@@ -7,6 +7,7 @@ const ERROR_MESSAGES = Object.freeze({
   UNAUTHENTICATED: "ログイン状態を確認できません。再ログインしてください。",
   AUTH_UNAVAILABLE: "認証サーバーに接続できませんでした。",
   AI_INFERENCE_FAILED: "AIから応答を取得できませんでした。時間をおいて再試行してください。",
+  AI_OUTPUT_TRUNCATED: "回答が長さの上限で途中までになりました。質問を分けるか、要点を絞って再送してください。",
   AI_CAPACITY_BUSY: "AIの処理が混み合っています。少し待ってから再試行してください。",
   CHAT_REPLY_IN_PROGRESS: "このメッセージの返信を作成中です。少し待ってから履歴を更新してください。",
   CHAT_COORDINATOR_UNAVAILABLE: "同じメッセージの重複実行を確認できませんでした。安全のため送信を停止しました。時間をおいて再試行してください。",
