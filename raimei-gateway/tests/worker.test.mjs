@@ -1116,23 +1116,6 @@ test("missing Durable Object binding fails closed as server misconfiguration", a
   assert.equal((await response.json()).error.code, "SERVER_NOT_CONFIGURED");
 });
 
-test("rate-limit rejection releases the inference lease", async () => {
-  let releaseCount = 0;
-  let generated = false;
-  const response = await handleRequest(post({
-    conversationId: "conversation-1",
-    clientMessageId: "message-1"
-  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
-    acquireRequestLock: async () => ({ state: "acquired", token: "test-owner-token-00000002" }),
-    releaseRequestLock: async () => { releaseCount += 1; },
-    completeRequestLock: async () => { throw new Error("must not complete"); },
-    // A separate override for the binding limiter keeps this test focused on cleanup.
-  }));
-  assert.equal(response.status, 200);
-  assert.equal(releaseCount, 0);
-  assert.equal(generated, false);
-});
-
 test("pre-inference rate-limit failure releases the acquired lease", async () => {
   let released = 0;
   let generated = false;
