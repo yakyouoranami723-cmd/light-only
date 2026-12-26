@@ -1865,11 +1865,11 @@ async function retryPendingChatReply() {
       clientMessageId,
       persona: appState.pendingReplyPersona || "auto"
     });
-    appState.pendingReplyConversationId = null;
-    appState.pendingReplyMessageId = null;
-    appState.pendingReplyPersona = "auto";
-    retryButton.hidden = true;
 
+    // Keep the deterministic retry identity until the saved reply has been
+    // read back and the conversation list refresh has completed. If either
+    // UI refresh fails, the same message ID can safely retry and receive the
+    // already-saved response instead of leaving a dead retry button.
     if (appState.activeConversationId === conversationId) {
       const [messages, conversation] = await Promise.all([
         listMessages(conversationId),
@@ -1879,6 +1879,14 @@ async function retryPendingChatReply() {
       renderMessages(messages);
     }
     await refreshConversationList();
+
+    if (appState.pendingReplyConversationId === conversationId &&
+        appState.pendingReplyMessageId === clientMessageId) {
+      appState.pendingReplyConversationId = null;
+      appState.pendingReplyMessageId = null;
+      appState.pendingReplyPersona = "auto";
+    }
+    if (appState.activeConversationId === conversationId) retryButton.hidden = true;
     setStatus((result.persona === "oto" ? "Oto" : "Light") + "の返信を保存しました。");
     return true;
   } catch (error) {

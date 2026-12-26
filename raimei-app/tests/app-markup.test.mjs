@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v29";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v30";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -246,4 +246,18 @@ test("personal memory physical deletion is disabled until the audited deletion w
   assert.doesNotMatch(memories, /deleteOwnMemory|deleteDoc/);
   assert.match(html, /物理削除は初期方針で原則禁止/);
   assert.match(html, /管理権限・対象確認・監査履歴/);
+});
+
+
+test("chat retry identity survives a saved reply when client history refresh fails", () => {
+  const start = app.indexOf("async function retryPendingChatReply()");
+  const end = app.indexOf('$("retry-ai").addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const retry = app.slice(start, end);
+  const readBack = retry.indexOf("await refreshConversationList()");
+  const clearPending = retry.indexOf("appState.pendingReplyConversationId = null");
+  assert.ok(readBack >= 0 && clearPending > readBack,
+    "retry IDs must remain available until the saved reply is read back and the list refresh completes");
+  assert.match(retry, /catch \(error\) \{[\s\S]*retryButton\.hidden = appState\.activeConversationId !== conversationId/);
+  assert.match(retry, /決定的ID|already-saved|same message ID/);
 });
