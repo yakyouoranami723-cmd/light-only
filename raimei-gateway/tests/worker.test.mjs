@@ -626,6 +626,40 @@ test("client disconnect does not bypass post-inference membership revalidation",
   assert.equal(saved, false);
 });
 
+test("gateway refuses assistant save when post-inference conversation version is unavailable", async () => {
+  let contextReads = 0;
+  let generated = false;
+  let saved = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => {
+      contextReads += 1;
+      const context = {
+        uid: "uid-123",
+        conversationId: "conversation-1",
+        conversationMode: "auto",
+        assistantMessageId: "assistant_message-1",
+        history: [{ role: "user", content: "PAの説明をして。" }]
+      };
+      if (contextReads === 1) context.conversationUpdateTime = "2026-12-26T06:00:00.000000Z";
+      return context;
+    },
+    generateReply: async () => {
+      generated = true;
+      return "回答です。";
+    },
+    saveReply: async () => { saved = true; }
+  }));
+
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "AUTHORIZATION_UNAVAILABLE");
+  assert.equal(contextReads, 2);
+  assert.equal(generated, true);
+  assert.equal(saved, false);
+});
+
 test("gateway returns a controlled error when the model fails", async () => {
   const response = await handleRequest(post({
     conversationId: "conversation-1",
