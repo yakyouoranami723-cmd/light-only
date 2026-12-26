@@ -89,7 +89,16 @@ test("Gemma 4 is called with fixed model settings and no client model override",
   const binding = {
     async run(model, options, bindingOptions) {
       captured = { model, options, bindingOptions };
-      return { response: "  まず状況を整理しよう。  " };
+      return {
+        id: "completion-test",
+        object: "chat.completion",
+        choices: [{
+          index: 0,
+          message: { role: "assistant", content: "  まず状況を整理しよう。  ", refusal: null },
+          finish_reason: "stop",
+          logprobs: null
+        }]
+      };
     }
   };
   const reply = await generateRaimeiReply(binding, [
@@ -101,6 +110,30 @@ test("Gemma 4 is called with fixed model settings and no client model override",
   assert.equal(captured.options.stream, false);
   assert.equal(captured.options.max_completion_tokens, 600);
   assert.deepEqual(captured.bindingOptions, { rejectIfBusy: true });
+});
+test("Gemma chat completion text blocks are joined in order", async () => {
+  const reply = await generateRaimeiReply({
+    run: async () => ({
+      choices: [{
+        message: {
+          role: "assistant",
+          content: [
+            { type: "text", text: "一つ目。" },
+            { type: "refusal", refusal: "ignored non-text segment" },
+            { type: "text", text: "二つ目。" }
+          ]
+        }
+      }]
+    })
+  }, [{ role: "user", content: "質問" }], "light");
+  assert.equal(reply, "一つ目。二つ目。");
+});
+
+test("legacy Workers AI response field remains a compatibility fallback", async () => {
+  const reply = await generateRaimeiReply({
+    run: async () => ({ response: "  legacy response  " })
+  }, [{ role: "user", content: "質問" }], "light");
+  assert.equal(reply, "legacy response");
 });
 
 test("Workers AI capacity code 3040 is recognized across thrown and structured failures", async () => {
@@ -138,9 +171,13 @@ test("model message builder rejects more than the server-selected twelve-message
   assert.throws(() => buildModelMessages(history, "light"), /INVALID_CHAT_HISTORY/);
 });
 
-test("empty model output is rejected", async () => {
+test("empty chat completion content is rejected", async () => {
   await assert.rejects(() => generateRaimeiReply({
-    run: async () => ({ response: "" })
+    run: async () => ({
+      id: "completion-empty",
+      object: "chat.completion",
+      choices: [{ message: { role: "assistant", content: null } }]
+    })
   }, [{ role: "user", content: "相談" }], "light"), /AI_EMPTY_RESPONSE/);
 });
 
