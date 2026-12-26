@@ -427,8 +427,14 @@ function backupRestoreSummary(result) {
 }
 
 function backupRestoreFailureMessage(error) {
-  return "バックアップの復元は完了しませんでした。復号・入力検証で止まった場合は何も追加されていません。復元開始後のエラーの場合は複数の保存単位に分けているため、一部が追加済みの可能性があります。既存データは上書きせず、同じ内容の記録は再実行時にスキップします。 " +
-    (error?.message || error);
+  const detail = error?.message || error;
+  if (error?.restorePhase === "preflight") {
+    return "バックアップの事前検査で停止しました。Firestoreへの復元書き込みは開始していません。既存データは変更されていません。 " + detail;
+  }
+  if (error?.restorePhase === "commit") {
+    return "バックアップの保存処理中にエラーが発生しました。複数の保存単位に分けているため、一部が追加済みの可能性があります。既存データは上書きせず、同じ内容の記録は再実行時にスキップします。 " + detail;
+  }
+  return "バックアップの読み込み・復号・入力検証中に停止しました。復元書き込みは開始していません。 " + detail;
 }
 
 async function refreshBackupViewsAfterRestore(includeVault = false) {

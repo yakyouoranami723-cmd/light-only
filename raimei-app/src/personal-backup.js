@@ -482,30 +482,38 @@ async function commitConversationArchives(plan) {
 }
 
 export async function restorePersonalBackupSnapshot(snapshot) {
-  const uid = currentUid();
-  const valid = validatePersonalBackupSnapshot(snapshot, uid);
-  await preflightOrphanSuppressionTargets(uid, valid.memorySuppressions, valid.memories);
-  const referencedSuppressionIds = new Set(valid.memorySuppressions
-    .map((item) => item.targetMemoryRecordId));
-  // Phase 1: resolve every memory ID and validate every suppression event,
-  // target, existing event collision and state pointer before the first write.
-  const memoryPlan = await planMemoryRestore(uid, valid.memories, referencedSuppressionIds);
-  const suppressionPlan = await planMemorySuppressions(
-    uid, valid.memorySuppressions, memoryPlan.sourceIdMap
-  );
-  const conversationPlan = await planConversationArchives(uid, valid.conversations);
+  let restorePhase = "preflight";
+  try {
+    const uid = currentUid();
+    const valid = validatePersonalBackupSnapshot(snapshot, uid);
+    await preflightOrphanSuppressionTargets(uid, valid.memorySuppressions, valid.memories);
+    const referencedSuppressionIds = new Set(valid.memorySuppressions
+      .map((item) => item.targetMemoryRecordId));
 
-  // Phase 2: commit only after memory, suppression and archive plans all pass.
-  // Writes remain split into bounded idempotent batches, so a network interruption
-  // can still leave partial progress; the caller reports that explicitly.
-  await commitMemoryRestore(memoryPlan);
-  const suppressionResult = await commitMemorySuppressions(suppressionPlan);
-  const conversationResult = await commitConversationArchives(conversationPlan);
-  return {
-    memories: { added: memoryPlan.added, skipped: memoryPlan.skipped },
-    memorySuppressions: suppressionResult,
-    conversations: conversationResult
-  };
+    // Phase 1: resolve every memory ID, suppression event/state pointer and
+    // conversation archive capacity before the first Firestore write.
+    const memoryPlan = await planMemoryRestore(uid, valid.memories, referencedSuppressionIds);
+    const suppressionPlan = await planMemorySuppressions(
+      uid, valid.memorySuppressions, memoryPlan.sourceIdMap
+    );
+    const conversationPlan = await planConversationArchives(uid, valid.conversations);
+
+    // Phase 2: every known validation is complete; only now begin bounded commits.
+    // A network/runtime interruption can still leave partial progress.
+    restorePhase = "commit";
+    await commitMemoryRestore(memoryPlan);
+    const suppressionResult = await commitMemorySuppressions(suppressionPlan);
+    const conversationResult = await commitConversationArchives(conversationPlan);
+    return {
+      memories: { added: memoryPlan.added, skipped: memoryPlan.skipped },
+      memorySuppressions: suppressionResult,
+      conversations: conversationResult
+    };
+  } catch (error) {
+    const wrapped = new Error(error?.message || String(error));
+    wrapped.restorePhase = restorePhase;
+    throw wrapped;
+  }
 }
 
 export async function listRestoredConversationArchives() {

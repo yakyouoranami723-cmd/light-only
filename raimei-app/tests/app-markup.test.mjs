@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v33";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v34";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -306,8 +306,13 @@ test("backup restore reports partial-commit risk separately from post-commit vie
   assert.match(app, /function backupRestoreSummary\(result\)/);
   assert.match(app, /result\.memorySuppressions\.added/);
   assert.match(app, /result\.memorySuppressions\.skipped/);
-  assert.match(app, /復号・入力検証で止まった場合は何も追加されていません/);
-  assert.match(app, /復元開始後のエラーの場合は複数の保存単位に分けているため、一部が追加済みの可能性があります/);
+  assert.match(app, /error\.restorePhase === "preflight"/);
+  assert.match(app, /error\.restorePhase === "commit"/);
+  assert.match(app, /事前検査で停止しました。Firestoreへの復元書き込みは開始していません/);
+  assert.match(app, /保存処理中にエラーが発生しました。複数の保存単位に分けているため、一部が追加済みの可能性があります/);
+  assert.match(backup, /restorePhase = "preflight"/);
+  assert.match(backup, /restorePhase = "commit"/);
+  assert.match(backup, /wrapped\.restorePhase = restorePhase/);
   assert.match(app, /バックアップの保存は完了しましたが、一覧表示の更新に失敗しました/);
   const vaultStart = app.indexOf('const restore = makeElement("button", "", "復元")');
   const vaultEnd = app.indexOf('const remove = makeElement("button", "", "削除")', vaultStart);
@@ -321,4 +326,14 @@ test("backup restore reports partial-commit risk separately from post-commit vie
 test("backup restore confirmation does not imply PDF originals are included", () => {
   assert.match(app, /重複する記憶\/参照抑制\/会話アーカイブはスキップします。PDF原本はバックアップ対象外です。/);
   assert.doesNotMatch(app, /重複する記憶\/参照抑制\/PDF\/会話はスキップ/);
+});
+
+
+test("backup restore separates preflight rejection from commit-stage partial progress", () => {
+  assert.match(app, /function backupRestoreFailureMessage\(error\)/);
+  assert.match(app, /error\.restorePhase === "preflight"/);
+  assert.match(app, /error\.restorePhase === "commit"/);
+  assert.match(backup, /restorePhase = "preflight"/);
+  assert.match(backup, /restorePhase = "commit"/);
+  assert.match(backup, /wrapped\.restorePhase = restorePhase/);
 });
