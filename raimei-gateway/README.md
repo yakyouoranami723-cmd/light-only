@@ -115,8 +115,11 @@ Node.js 24以降:
 ```bash
 npm test
 npm run check
+npx --yes wrangler@4.177.0 deploy --dry-run --outdir ./worker-bundle-check
 ```
-テストはモックFirebase/Cloudflare bindingを使い、実AI推論・実Firestore・実Cloudflareデプロイは実行しない。
+Gateway CIも同じWranglerバージョンで `deploy --dry-run` を実行し、`src/worker-entry.js`・Durable Object export・Bindings/Migrationsを含むWorker bundle/configを検証する。`--dry-run` はcompile/bundleのみで、Cloudflareへのdeploy・実環境への接続は行わない。Wranglerは4.177.0に固定し、CI結果を再現可能にする。
+
+NodeテストはモックFirebase/Cloudflare bindingを使い、実AI推論・実Firestore・実Cloudflare deployは実行しない。Wrangler dry-runはランタイム上での本番動作やアカウント側のSecret/権限までは検証しない。
 
 ## 未完了
 - CloudflareアカウントへのWorkerデプロイ、実AI Bindingの設定。
