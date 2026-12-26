@@ -306,8 +306,8 @@ test("backup restore reports partial-commit risk separately from post-commit vie
   assert.match(app, /function backupRestoreSummary\(result\)/);
   assert.match(app, /result\.memorySuppressions\.added/);
   assert.match(app, /result\.memorySuppressions\.skipped/);
-  assert.match(app, /error\.restorePhase === "preflight"/);
-  assert.match(app, /error\.restorePhase === "commit"/);
+  assert.match(app, /error\?\.restorePhase === "preflight"/);
+  assert.match(app, /error\?\.restorePhase === "commit"/);
   assert.match(app, /事前検査で停止しました。Firestoreへの復元書き込みは開始していません/);
   assert.match(app, /保存処理中にエラーが発生しました。複数の保存単位に分けているため、一部が追加済みの可能性があります/);
   assert.match(backup, /restorePhase = "preflight"/);
@@ -331,8 +331,8 @@ test("backup restore confirmation does not imply PDF originals are included", ()
 
 test("backup restore separates preflight rejection from commit-stage partial progress", () => {
   assert.match(app, /function backupRestoreFailureMessage\(error\)/);
-  assert.match(app, /error\.restorePhase === "preflight"/);
-  assert.match(app, /error\.restorePhase === "commit"/);
+  assert.match(app, /error\?\.restorePhase === "preflight"/);
+  assert.match(app, /error\?\.restorePhase === "commit"/);
   assert.match(backup, /restorePhase = "preflight"/);
   assert.match(backup, /restorePhase = "commit"/);
   assert.match(backup, /wrapped\.restorePhase = restorePhase/);
