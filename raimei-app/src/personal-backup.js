@@ -34,6 +34,29 @@ function toIso(value) {
   if (typeof value === "string") return value;
   return null;
 }
+
+function sameBackupTimestamp(left, right) {
+  if (left?.isEqual instanceof Function) return left.isEqual(right);
+  if (right?.isEqual instanceof Function) return right.isEqual(left);
+  if (left && right &&
+      typeof left.seconds === "number" && typeof left.nanoseconds === "number" &&
+      typeof right.seconds === "number" && typeof right.nanoseconds === "number") {
+    return left.seconds === right.seconds && left.nanoseconds === right.nanoseconds;
+  }
+  return left === right;
+}
+
+function sameBackupCollectionSnapshot(before, after) {
+  if (!before || !after || before.size !== after.size) return false;
+  const afterById = new Map(after.docs.map((item) => [item.id, item]));
+  return before.docs.every((item) => {
+    const latest = afterById.get(item.id);
+    return latest && sameBackupTimestamp(
+      item.data().updatedAt,
+      latest.data().updatedAt
+    );
+  });
+}
 function dateOrNow(value) {
   const parsed = value ? new Date(value) : new Date();
   return Number.isFinite(parsed.getTime()) ? Timestamp.fromDate(parsed) : Timestamp.now();
@@ -116,6 +139,20 @@ export async function exportPersonalBackupSnapshot() {
         })
       });
     }
+    // Re-read all top-level collections after the conversation messages have
+    // been captured. Normal chat appends update the parent conversation in the
+    // same batch, so an edit during export invalidates the mixed-time snapshot.
+    const [latestMemorySnapshot, latestConversationSnapshot, latestSuppressionSnapshot] = await Promise.all([
+      getDocs(query(collection(db, "users", uid, "memories"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_MEMORIES + 1))),
+      getDocs(query(collection(db, "users", uid, "conversations"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_CONVERSATIONS + 1))),
+      getDocs(query(collection(db, "users", uid, "memory_suppressions"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_SUPPRESSIONS + 1)))
+    ]);
+    if (!sameBackupCollectionSnapshot(memorySnapshot, latestMemorySnapshot) ||
+        !sameBackupCollectionSnapshot(conversationSnapshot, latestConversationSnapshot) ||
+        !sameBackupCollectionSnapshot(suppressionSnapshot, latestSuppressionSnapshot)) {
+      throw new Error("BACKUP_SOURCE_CHANGED_DURING_EXPORT");
+    }
+
     return validatePersonalBackupSnapshot({
       format: "raimei-personal-data", schemaVersion: 3, uid,
       exportedAt: new Date().toISOString(),

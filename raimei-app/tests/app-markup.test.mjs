@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v36";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v37";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -332,6 +332,22 @@ test("backup restore confirmation does not imply PDF originals are included", ()
   assert.doesNotMatch(app, /重複する記憶\/参照抑制\/PDF\/会話はスキップ/);
 });
 
+
+test("backup export aborts if memory, conversation or suppression sources change during capture", () => {
+  const exportStart = personalBackup.indexOf("export async function exportPersonalBackupSnapshot");
+  const exportEnd = personalBackup.indexOf("async function planMemoryRestore", exportStart);
+  assert.ok(exportStart >= 0 && exportEnd > exportStart);
+  const exportBody = personalBackup.slice(exportStart, exportEnd);
+  const finalRead = exportBody.indexOf("const [latestMemorySnapshot, latestConversationSnapshot, latestSuppressionSnapshot]");
+  const sourceCheck = exportBody.indexOf("sameBackupCollectionSnapshot(memorySnapshot, latestMemorySnapshot)");
+  const validate = exportBody.indexOf("return validatePersonalBackupSnapshot");
+  assert.ok(finalRead >= 0 && sourceCheck > finalRead && validate > sourceCheck);
+  assert.equal((exportBody.match(/sameBackupCollectionSnapshot\(/g) || []).length, 3);
+  assert.match(personalBackup, /function sameBackupTimestamp\(left, right\)/);
+  assert.match(personalBackup, /left\.seconds === right\.seconds && left\.nanoseconds === right\.nanoseconds/);
+  assert.match(personalBackup, /BACKUP_SOURCE_CHANGED_DURING_EXPORT/);
+  assert.match(app, /バックアップ作成中に個人データが更新されたため、中止しました/);
+});
 
 test("backup export and restore share one tab-local snapshot/write guard", () => {
   assert.match(personalBackup, /let personalBackupOperationInProgress = false/);

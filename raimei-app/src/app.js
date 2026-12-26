@@ -2295,6 +2295,8 @@ $("personal-backup-create-form").addEventListener("submit", async (event) => {
   } catch (error) {
     if (error?.message === "PERSONAL_BACKUP_OPERATION_ALREADY_RUNNING") {
       setStatus("別のバックアップ作成または復元がこのタブで進行中です。完了してから再試行してください。");
+    } else if (error?.message === "BACKUP_SOURCE_CHANGED_DURING_EXPORT") {
+      setStatus("バックアップ作成中に個人データが更新されたため、中止しました。編集が終わってから再試行してください。");
     } else {
       setStatus("バックアップを作成できませんでした: " + (error?.message || error));
     }
