@@ -301,3 +301,12 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - Latest verified common CI HEAD `ab2e385a8678a51b41f4391bc2639ec972877b0f`: App **184/184** (#1330), Gateway **123/123** (#930), Rules **106/106** (#966). App/Gateway `npm run check` passed.
 - Rules CI remains fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules source.
 - No real Gemma inference, live Firebase operation, production write, Rules publication, Worker deployment, AI activation, PR merge or iPhone acceptance occurred.
+
+
+## 2026-12-26 follow-up — retrieval order and authorization boundary
+
+- Added a Gateway handler regression for the order of operations: even when `RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL=true`, inactive membership, unavailable/archived conversations, and non-latest message IDs must be rejected before the knowledge collection is queried.
+- The test asserts three outcomes for each unauthorized/stale condition: correct public error/status, zero Firestore `:runQuery` requests, and zero AI calls.
+- Latest common CI HEAD `237e28e0bc572f3e05f5d0570397aee944271f31`: App **184/184** (#1333), Gateway **124/124** (#936), Rules **106/106** (#969). App/Gateway `npm run check` passed.
+- Rules suite remains a fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules source.
+- No live Firebase, Worker, Gemma inference, production write, deployment, AI activation, PR merge, or iPhone acceptance occurred.

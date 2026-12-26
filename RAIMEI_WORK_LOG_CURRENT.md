@@ -900,3 +900,16 @@ This entry supersedes earlier statements in this file that treated every enabled
 - All three PR workflows validated the same exact common HEAD. The Rules suite remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
 - These tests remain source-level, synthetic, and emulator tests. No live Gemma inference, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, real member data use, or iPhone acceptance test occurred.
 - Estimates remain planning-only: **~53% overall first-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. Model response quality is still unmeasured.
+
+
+## 2026-12-26 — Authorization-before-retrieval regression
+
+- Extended the Gateway retrieval-order regression from the inactive-member case to three independent rejected contexts: `NOT_ACTIVE_MEMBER`, `CONVERSATION_NOT_AVAILABLE` (including archived/unavailable conversations), and `MESSAGE_NOT_LATEST`.
+- For each rejected context, the test enables the club retrieval flag, injects a Firestore query counter, and verifies the expected authorization/staleness error, **zero** `:runQuery` calls, and **zero** model calls.
+- This pins the handler's security ordering: Firebase identity and server-authoritative membership/conversation/latest-message checks must complete before club knowledge retrieval is allowed to run.
+- Latest common CI HEAD `237e28e0bc572f3e05f5d0570397aee944271f31`:
+  - App workflow #1333: **184/184 passed**, zero failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51899071428
+  - Gateway workflow #936: **124/124 passed**, zero failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51899071440
+  - Firestore Rules workflow #969: **106/106 passed**, zero failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51899071501
+- All three PR workflows validated the same commit. Rules coverage remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
+- No live Gemma inference, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, real member data use, or iPhone acceptance test occurred.
