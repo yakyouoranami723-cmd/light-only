@@ -9,6 +9,7 @@ const html = await readFile(path.join(here, "..", "index.html"), "utf8");
 const app = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
 const memories = await readFile(path.join(here, "..", "src", "memories.js"), "utf8");
 const personalBackup = await readFile(path.join(here, "..", "src", "personal-backup.js"), "utf8");
+const backupSnapshotIntegrity = await readFile(path.join(here, "..", "src", "backup-snapshot-integrity.js"), "utf8");
 const admin = await readFile(path.join(here, "..", "..", "admin.html"), "utf8");
 
 test("RAIMEI HTML contains no duplicate IDs", () => {
@@ -343,8 +344,8 @@ test("backup export aborts if memory, conversation or suppression sources change
   const validate = exportBody.indexOf("return validatePersonalBackupSnapshot");
   assert.ok(finalRead >= 0 && sourceCheck > finalRead && validate > sourceCheck);
   assert.equal((exportBody.match(/sameBackupCollectionSnapshot\(/g) || []).length, 3);
-  assert.match(personalBackup, /function sameBackupTimestamp\(left, right\)/);
-  assert.match(personalBackup, /left\.seconds === right\.seconds && left\.nanoseconds === right\.nanoseconds/);
+  assert.match(backupSnapshotIntegrity, /export function sameBackupTimestamp\(left, right\)/);
+  assert.match(backupSnapshotIntegrity, /left\.seconds === right\.seconds && left\.nanoseconds === right\.nanoseconds/);
   assert.match(personalBackup, /BACKUP_SOURCE_CHANGED_DURING_EXPORT/);
   assert.match(app, /バックアップ作成中に個人データが更新されたため、中止しました/);
 });
