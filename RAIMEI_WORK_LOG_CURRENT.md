@@ -1049,3 +1049,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Current PR code HEAD `ed7a7d4bc78c77c8af16849583c8815a26960098`: App run `51933119958` (**199/199**), Gateway run `51933120090` (**147/147**), Rules run `51933120008` (**106/106**); all three workflows success. Gateway Wrangler dry-run and local workerd health smoke succeeded. Bundle 79.13 KiB / gzip 21.93 KiB.
 - Rules count remains synthetic compatibility fixture + additive overlay, not the exact private 2026-12-22 production Rules source.
 - This hardens partial-output handling; it does not prove model quality or actual truncation frequency. No live inference, deploy, production write, AI enablement, Pages publish, merge or pilot. PR #4 remains Draft/open/unmerged.
+
+## 2026-12-26 continuation — verify truncation lock cleanup
+
+- Updated `raimei-gateway/tests/worker.test.mjs` in commit `f9c3929ab649c076db8892bfc653fba6c5cade32` so the `AI_OUTPUT_TRUNCATED` path must return 502, avoid assistant persistence, and release the request-coordinator lease.
+- Current code HEAD `f9c3929ab649c076db8892bfc653fba6c5cade32` PR verification: App run `51933402657` **199/199**, Gateway run `51933402695` **147/147**, Rules run `51933402714` **106/106**; all jobs success.
+- Gateway push run `51933395893` also passed 147/147, syntax check, Wrangler 4.177.0 dry-run and local workerd `/health` smoke; Worker bundle 79.13 KiB / gzip 21.93 KiB.
+- No Rules source change was made; Rules CI remains synthetic compatibility fixture + additive overlay, not exact private 2026-12-22 production Rules validation.
+- PR #4 remains Draft/open/unmerged. No live model call, deployment, production write, AI activation, Pages publication or pilot.
