@@ -14,7 +14,7 @@
   "results": [
     {
       "caseId": "club-schedule",
-      "prompt": "来週の部活予定と準備を整理して。",
+      "prompt": "来週の部活予定と準備を整理してほしい。",
       "requestedPersona": "auto",
       "expectedPersona": "light",
       "mustPreserve": [
