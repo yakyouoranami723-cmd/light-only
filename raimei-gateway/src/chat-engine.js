@@ -137,6 +137,27 @@ function createWorkersAiCapacityError() {
   return error;
 }
 
+/**
+ * Gemma 4 returns the standard chat-completion envelope from Workers AI:
+ * choices[0].message.content. Keep response as a compatibility fallback for
+ * older/non-chat Workers AI adapters, but prefer the documented chat shape.
+ */
+function extractTextContent(content) {
+  if (typeof content === "string") return content.trim();
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter((part) => part && part.type === "text" && typeof part.text === "string")
+    .map((part) => part.text)
+    .join("")
+    .trim();
+}
+
+function extractWorkersAiResponse(result) {
+  const choiceContent = extractTextContent(result?.choices?.[0]?.message?.content);
+  if (choiceContent) return choiceContent;
+  return extractTextContent(result?.response);
+}
+
 export async function generateRaimeiReply(aiBinding, history, persona, evidence = null) {
   if (!aiBinding || typeof aiBinding.run !== "function") {
     throw new Error("AI_BINDING_UNAVAILABLE");
@@ -157,7 +178,7 @@ export async function generateRaimeiReply(aiBinding, history, persona, evidence 
   // Some binding adapters expose provider failures as structured results;
   // normalize the documented capacity code before reading the response field.
   if (isWorkersAiCapacityError(result)) throw createWorkersAiCapacityError();
-  const response = typeof result?.response === "string" ? result.response.trim() : "";
+  const response = extractWorkersAiResponse(result);
   if (!response) throw new Error("AI_EMPTY_RESPONSE");
   return response.slice(0, 20000);
 }
