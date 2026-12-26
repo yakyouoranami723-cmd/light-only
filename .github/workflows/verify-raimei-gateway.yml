@@ -37,16 +37,16 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/raimei-wrangler-dev.log"
           body="$RUNNER_TEMP/raimei-worker-health.json"
-          npx --yes wrangler@4.177.0 dev --local --ip 127.0.0.1 --port 8799 --show-interactive-dev-session=false >"$log" 2>&1 &
+          setsid npx --yes wrangler@4.177.0 dev --local --ip 127.0.0.1 --port 8799 --show-interactive-dev-session=false >"$log" 2>&1 &
           worker_pid=$!
           cleanup() {
-            kill "$worker_pid" 2>/dev/null || true
+            kill -- "-$worker_pid" 2>/dev/null || true
             wait "$worker_pid" 2>/dev/null || true
           }
           trap cleanup EXIT
           ready=0
           for attempt in $(seq 1 30); do
-            if curl --silent --show-error --fail http://127.0.0.1:8799/health >"$body"; then
+            if curl --silent --fail http://127.0.0.1:8799/health >"$body" 2>/dev/null; then
               ready=1
               break
             fi
