@@ -78,3 +78,19 @@
 - This closes a compile/bundle-validation gap for the actual Worker entrypoint and binding declarations. It does not prove live Worker runtime behavior, configured account-side bindings/secrets, Firebase/Rules compatibility, model answer quality, or iPhone acceptance.
 - PR #4 remains Draft/open/unmerged. No Firebase production write, Cloudflare deployment, AI activation, Pages publication, or merge occurred.
 - The 16-case synthetic evaluation remains prepared but has no actual Gemma responses; do not fabricate outputs. Continue source-level reliability and reproducibility work until a separately approved synthetic model-run environment is available.
+## Later continuation — local workerd smoke test (2026-12-26)
+
+### Added verification
+- Added a local-only runtime smoke test after the Wrangler bundle check. CI starts Wrangler 4.177.0 with --local, calls GET /health, and asserts status=ok and aiEnabled=false.
+- The smoke-test process runs in its own process group and the workflow tears down that group on completion. Transient connection failures during startup polling are suppressed; on timeout, the Wrangler log is printed.
+- README now explains the boundary: startup/health only; no real Workers AI call, Firestore request, or Durable Object operation.
+
+### Verification on code HEAD 5dafe49711a9b53a35a2242a53d4c00c8ad7dd41
+- Gateway push run #1008: **143/143 tests passed**, 0 failures; npm run check, Wrangler dry-run bundle, and local workerd /health smoke test all passed.
+- PR Gateway, App and Rules workflows all completed successfully on the same HEAD: Gateway 143/143, App **198/198**, Rules **106/106**.
+- Wrangler output: 78.31 KiB (gzip 21.68 KiB), with CHAT_REQUEST_LOCKS recognized as a Durable Object binding and AI as a Workers AI binding.
+- The Rules 106/106 result is the existing synthetic compatibility fixture/additive overlay. It is not a run against the exact private 2026-12-22 production Rules source.
+
+### Current limits
+- Local workerd startup and /health are now verified. Actual Durable Object claim/complete operations inside workerd, actual Workers AI inference, Firebase production access, exact private Rules Emulator execution, installed-iPhone acceptance and model answer quality remain unverified.
+- No Cloudflare deployment, Firebase production write, AI activation, Pages publication, PR merge, or pilot occurred. PR #4 remains Draft/open/unmerged.
