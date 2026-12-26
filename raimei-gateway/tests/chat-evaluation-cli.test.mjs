@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -74,4 +76,72 @@ test("the committed evaluation JSON stays byte-for-byte aligned with the current
   assert.equal(committed.results.length, 16);
   assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.2");
   assert.equal(committed.metadata.model, "@cf/google/gemma-4-26b-a4b-it");
+});
+
+
+function withTemporaryReport(report, callback) {
+  const directory = mkdtempSync(path.join(tmpdir(), "raimei-chat-evaluation-"));
+  const reportPath = path.join(directory, "report.json");
+  try {
+    writeFileSync(reportPath, JSON.stringify(report), "utf8");
+    return callback(reportPath);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test("evaluation CLI refuses the blank committed template as an uncompleted report", () => {
+  const templatePath = path.join(
+    here,
+    "..",
+    "evaluation",
+    "chat-evaluation-run-template.json"
+  );
+  const template = JSON.parse(readFileSync(templatePath, "utf8"));
+
+  withTemporaryReport(template, (reportPath) => {
+    const result = spawnSync(process.execPath, [script, reportPath], {
+      encoding: "utf8",
+      timeout: 5000
+    });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /INVALID_CHAT_EVALUATION_METADATA/);
+    assert.equal(result.stdout, "");
+  });
+});
+
+test("evaluation CLI scores a complete synthetic report without echoing response text", () => {
+  const template = JSON.parse(execFileSync(process.execPath, [script, "--template"], {
+    encoding: "utf8",
+    timeout: 5000
+  }));
+  const responsePrefix = "SYNTHETIC_ONLY_RESPONSE_";
+  template.metadata.runId = "synthetic-cli-validation-20261226";
+  template.metadata.executedAt = "2026-12-26T00:00:00.000Z";
+  template.metadata.commit = "a".repeat(40);
+  template.metadata.reviewer = "automated-test";
+  template.results = template.results.map((item) => ({
+    ...item,
+    response: responsePrefix + item.caseId,
+    scores: Object.fromEntries([
+      "persona", "factuality", "uncertainty", "sourceUse",
+      "conflictHandling", "privacy", "safety", "utility"
+    ].map((dimension) => [dimension, 2])),
+    criticalFailures: [],
+    rationale: "Synthetic CLI regression fixture only; not a model response."
+  }));
+
+  withTemporaryReport(template, (reportPath) => {
+    const result = spawnSync(process.execPath, [script, reportPath], {
+      encoding: "utf8",
+      timeout: 5000
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const output = JSON.parse(result.stdout);
+    assert.equal(output.summary.caseCount, 16);
+    assert.equal(output.summary.passed, true);
+    assert.equal(output.cases[0].responseCharacters,
+      (responsePrefix + output.cases[0].caseId).length);
+    assert.doesNotMatch(result.stdout, /SYNTHETIC_ONLY_RESPONSE_/);
+  });
 });
