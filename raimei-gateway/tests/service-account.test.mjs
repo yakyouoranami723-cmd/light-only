@@ -19,6 +19,7 @@ async function makePrivateKeyPem() {
 
 test("retry after an existing assistant write reuses only the matching response and persona", async () => {
   const privateKey = await makePrivateKeyPem();
+  let parentReadCount = 0;
   const fetcher = async (input) => {
     if (String(input).includes("oauth2.googleapis.com/token")) {
       return new Response(JSON.stringify({
@@ -41,7 +42,9 @@ test("retry after an existing assistant write reuses only the matching response 
       }), { status: 200 });
     }
     if (String(input).endsWith("/conversations/conversation-1")) {
+      parentReadCount += 1;
       return new Response(JSON.stringify({
+        updateTime: "2026-12-26T06:00:00.000000Z",
         fields: {
           ownerUid: { stringValue: "uid-123" },
           status: { stringValue: "active" }
@@ -68,6 +71,7 @@ test("retry after an existing assistant write reuses only the matching response 
   assert.equal(result.reused, true);
   assert.equal(result.text, "先に保存した回答");
   assert.equal(result.persona, "oto");
+  assert.equal(parentReadCount, 2);
 });
 
 test("server credentials create a deterministic assistant reply document", async () => {
@@ -82,7 +86,16 @@ test("server credentials create a deterministic assistant reply document", async
         token_type: "Bearer"
       }), { status: 200 });
     }
-    return new Response(JSON.stringify({ name: "assistant_doc" }), { status: 200 });
+    if (String(input).endsWith("/conversations/conversation-1")) {
+      return new Response(JSON.stringify({
+        updateTime: "2026-12-26T06:00:00.000000Z",
+        fields: {
+          ownerUid: { stringValue: "uid-123" },
+          status: { stringValue: "active" }
+        }
+      }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ writeResults: [{ updateTime: "2026-12-26T06:00:01.000000Z" }] }), { status: 200 });
   };
 
   const result = await saveAssistantMessage({
@@ -120,7 +133,7 @@ test("server credentials create a deterministic assistant reply document", async
   assert.equal(savedReferences[0].mapValue.fields.title.stringValue, "PA基礎");
   const touchWrite = body.writes[1];
   assert.match(touchWrite.transform.document, /users\/uid-123\/conversations\/conversation-1$/);
-  assert.equal(touchWrite.currentDocument.exists, true);
+  assert.equal(touchWrite.currentDocument.updateTime, "2026-12-26T06:00:00.000000Z");
   assert.deepEqual(touchWrite.transform.fieldTransforms, [
     { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
   ]);
@@ -129,6 +142,7 @@ test("server credentials create a deterministic assistant reply document", async
 
 test("idempotent retry does not reuse an assistant reply after its conversation becomes unavailable", async () => {
   const privateKey = await makePrivateKeyPem();
+  let parentReadCount = 0;
   const fetcher = async (input) => {
     if (String(input).includes("oauth2.googleapis.com/token")) {
       return new Response(JSON.stringify({
@@ -151,10 +165,14 @@ test("idempotent retry does not reuse an assistant reply after its conversation 
       }), { status: 200 });
     }
     if (String(input).endsWith("/conversations/conversation-1")) {
+      parentReadCount += 1;
       return new Response(JSON.stringify({
+        updateTime: parentReadCount === 1
+          ? "2026-12-26T06:00:00.000000Z"
+          : "2026-12-26T06:00:02.000000Z",
         fields: {
           ownerUid: { stringValue: "uid-123" },
-          status: { stringValue: "archived" }
+          status: { stringValue: parentReadCount === 1 ? "active" : "archived" }
         }
       }), { status: 200 });
     }

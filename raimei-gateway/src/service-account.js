@@ -120,6 +120,17 @@ export async function saveAssistantMessage({
     "/databases/(default)/documents/" + encodeDocumentPath(parentPath);
   const commitUrl = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
     "/databases/(default)/documents:commit";
+  const parentRead = await fetcher(parentName, {
+    headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
+  });
+  if (!parentRead.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
+  const parentDocument = await parentRead.json();
+  const parentUpdateTime = parentDocument?.updateTime;
+  if (parentDocument?.fields?.ownerUid?.stringValue !== uid ||
+      parentDocument?.fields?.status?.stringValue !== "active" ||
+      typeof parentUpdateTime !== "string" || !parentUpdateTime) {
+    throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
+  }
 
   // Save the deterministic assistant message and touch the parent conversation
   // in one atomic commit. This keeps conversation recency accurate and lets
@@ -164,7 +175,7 @@ export async function saveAssistantMessage({
             document: parentName,
             fieldTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }]
           },
-          currentDocument: { exists: true }
+          currentDocument: { updateTime: parentUpdateTime }
         }
       ]
     })
@@ -187,6 +198,7 @@ export async function saveAssistantMessage({
       ]);
       if (!existingConversationResponse.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
       const existingConversation = await existingConversationResponse.json();
+      const conversationUnchanged = existingConversation?.updateTime === parentUpdateTime;
       const existingText = existing?.fields?.text?.stringValue;
       const existingPersona = existing?.fields?.persona?.stringValue;
       const existingReferences = (existing?.fields?.references?.arrayValue?.values || [])
@@ -201,7 +213,8 @@ export async function saveAssistantMessage({
           existing?.fields?.replyToMessageId?.stringValue === replyToMessageId &&
           typeof existingText === "string" && existingText.trim() &&
           existingConversation?.fields?.ownerUid?.stringValue === uid &&
-          existingConversation?.fields?.status?.stringValue === "active") {
+          existingConversation?.fields?.status?.stringValue === "active" &&
+          conversationUnchanged) {
         return {
           messageId,
           text: existingText,
