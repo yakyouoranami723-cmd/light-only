@@ -5,7 +5,12 @@ import {
   loadAuthorizedChatContext,
   searchClubKnowledgeRecords
 } from "./firestore-rest.js";
-import { choosePersona, generateRaimeiReply, RAIMEI_MODEL } from "./chat-engine.js";
+import {
+  choosePersona,
+  generateRaimeiReply,
+  isWorkersAiCapacityError,
+  RAIMEI_MODEL
+} from "./chat-engine.js";
 import { saveAssistantMessage } from "./service-account.js";
 import { maskConversationHistory, maskReferenceMetadata, maskAssistantText } from "./pii-mask.js";
 import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
@@ -443,7 +448,10 @@ export async function handleRequest(request, env, dependencies = {}) {
     // user-authored identifiers.
     const privacyCheckedReply = await maskAssistantText(maskedReply, protectedContext.maskText);
     replyText = protectedContext.restoreText(privacyCheckedReply);
-  } catch {
+  } catch (error) {
+    if (isWorkersAiCapacityError(error)) {
+      return json({ error: { code: "AI_CAPACITY_BUSY" } }, 503, cors);
+    }
     return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
   }
 

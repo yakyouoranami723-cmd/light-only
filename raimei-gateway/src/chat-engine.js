@@ -118,17 +118,45 @@ export function buildModelMessages(history, persona, evidence = null) {
   return messages;
 }
 
+export function isWorkersAiCapacityError(error) {
+  const codes = [error?.code, error?.error?.code, error?.cause?.code];
+  if (codes.some((code) => String(code) === "3040")) return true;
+  const messages = [
+    error?.message,
+    error?.error?.message,
+    typeof error?.error === "string" ? error.error : ""
+  ];
+  return messages.some((message) =>
+    typeof message === "string" && /capacity temporarily exceeded/i.test(message)
+  );
+}
+
+function createWorkersAiCapacityError() {
+  const error = new Error("WORKERS_AI_CAPACITY_BUSY");
+  error.code = 3040;
+  return error;
+}
+
 export async function generateRaimeiReply(aiBinding, history, persona, evidence = null) {
   if (!aiBinding || typeof aiBinding.run !== "function") {
     throw new Error("AI_BINDING_UNAVAILABLE");
   }
   const messages = buildModelMessages(history, persona, evidence);
-  const result = await aiBinding.run(RAIMEI_MODEL, {
-    messages,
-    stream: false,
-    max_completion_tokens: 600,
-    temperature: 0.4
-  });
+  let result;
+  try {
+    result = await aiBinding.run(RAIMEI_MODEL, {
+      messages,
+      stream: false,
+      max_completion_tokens: 600,
+      temperature: 0.4
+    }, { rejectIfBusy: true });
+  } catch (error) {
+    if (isWorkersAiCapacityError(error)) throw createWorkersAiCapacityError();
+    throw error;
+  }
+  // Some binding adapters expose provider failures as structured results;
+  // normalize the documented capacity code before reading the response field.
+  if (isWorkersAiCapacityError(result)) throw createWorkersAiCapacityError();
   const response = typeof result?.response === "string" ? result.response.trim() : "";
   if (!response) throw new Error("AI_EMPTY_RESPONSE");
   return response.slice(0, 20000);

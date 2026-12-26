@@ -61,6 +61,18 @@ test("client converts authorization and disabled errors to Japanese messages", a
   }), /有効化されていません/);
 });
 
+test("client explains temporary Workers AI capacity rejection", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "AI_CAPACITY_BUSY" }
+    }), { status: 503 })
+  }), /AIの処理が混み合っています/u);
+});
+
 test("client does not expose a message body or user UID in the gateway request", async () => {
   let body;
   await requestRaimeiChatReply({

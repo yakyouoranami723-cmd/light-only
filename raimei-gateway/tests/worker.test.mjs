@@ -192,6 +192,25 @@ test("an authorized chat request calls the fixed model and persists its reply", 
   assert.equal(saved.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
 });
 
+test("Workers AI capacity exhaustion is returned as a retryable busy response, not a generic inference error", async () => {
+  let saved = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    generateReply: async () => {
+      throw Object.assign(
+        new Error("3040: Capacity temporarily exceeded, please try again."),
+        { code: 3040 }
+      );
+    },
+    saveReply: async () => { saved = true; }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "AI_CAPACITY_BUSY");
+  assert.equal(saved, false);
+});
+
 test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and pseudonymized before model inference", async () => {
   let capturedQuery;
   let generated;

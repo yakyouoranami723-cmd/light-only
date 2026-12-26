@@ -5,7 +5,8 @@ import {
   RAIMEI_MODEL,
   choosePersona,
   buildModelMessages,
-  generateRaimeiReply
+  generateRaimeiReply,
+  isWorkersAiCapacityError
 } from "../src/chat-engine.js";
 
 test("the official Gemma 4 model is fixed in the server module", () => {
@@ -86,8 +87,8 @@ test("client history is appended after a fixed server-owned system prompt", () =
 test("Gemma 4 is called with fixed model settings and no client model override", async () => {
   let captured;
   const binding = {
-    async run(model, options) {
-      captured = { model, options };
+    async run(model, options, bindingOptions) {
+      captured = { model, options, bindingOptions };
       return { response: "  まず状況を整理しよう。  " };
     }
   };
@@ -99,6 +100,25 @@ test("Gemma 4 is called with fixed model settings and no client model override",
   assert.equal(Object.hasOwn(captured.options, "store"), false);
   assert.equal(captured.options.stream, false);
   assert.equal(captured.options.max_completion_tokens, 600);
+  assert.deepEqual(captured.bindingOptions, { rejectIfBusy: true });
+});
+
+test("Workers AI capacity code 3040 is recognized across thrown and structured failures", async () => {
+  const thrown = Object.assign(
+    new Error("3040: Capacity temporarily exceeded, please try again."),
+    { code: 3040 }
+  );
+  assert.equal(isWorkersAiCapacityError(thrown), true);
+  assert.equal(isWorkersAiCapacityError({
+    error: { code: "3040", message: "Capacity temporarily exceeded, please try again." }
+  }), true);
+  assert.equal(isWorkersAiCapacityError({
+    code: 3036,
+    message: "Daily free allocation has been exhausted."
+  }), false);
+  await assert.rejects(() => generateRaimeiReply({
+    run: async () => { throw thrown; }
+  }, [{ role: "user", content: "相談" }], "light"), (error) => error.code === 3040);
 });
 
 test("model message builder preserves complete long pseudonymized messages", () => {
