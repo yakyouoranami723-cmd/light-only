@@ -27,3 +27,6 @@ jobs:
         working-directory: raimei-gateway
       - run: npm run check
         working-directory: raimei-gateway
+      - name: Validate Cloudflare Worker bundle without deploying
+        run: npx --yes wrangler@4.177.0 deploy --dry-run --outdir "$RUNNER_TEMP/raimei-worker-bundle"
+        working-directory: raimei-gateway
