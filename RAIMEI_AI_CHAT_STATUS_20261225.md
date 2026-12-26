@@ -138,3 +138,11 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - This improves provider-capacity responsiveness. It is **not** a daily Neurons/quota cap, per-user concurrency lock, or fix for duplicate inference started by simultaneous same-message requests. Workers AI `AbortSignal` support is not claimed.
 - Regression CI on code HEAD `a9fc9b829322688886bf0f60b176f74915daa666`: Gateway **132/132** (#988), App **196/196** (#1396), Firestore Rules **106/106** (#1007); all three workflows succeeded. App/Gateway `npm run check` passed.
 - The tests use mocked Workers AI bindings. No live Gemma request was made; `AI_ENABLED` remains false and the Worker remains undeployed.
+
+## 2026-12-26 — Gemma 4 response contract
+
+- Cloudflare's Workers Bindings Gemma 4 example and model output schema document a synchronous chat-completion response with `choices[0].message.content`; the Gateway previously read only `.response`.
+- The Gateway now extracts the first choice's assistant text content (string or ordered text blocks) and keeps `.response` as a legacy-adapter fallback. Missing text still fails closed.
+- This client-side contract remains unchanged: PWA receives a validated JSON `{ text, persona, model, references }` payload and does not inspect the provider envelope.
+- Regression CI at HEAD `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0`: Gateway 145/145, App 198/198, Rules 106/106. Wrangler dry-run and local workerd `/health` smoke pass; no actual AI inference has run.
+- `chat_template_kwargs.enable_thinking` remains a pending controlled evaluation because official default and example differ. Do not choose based on unit tests alone.
