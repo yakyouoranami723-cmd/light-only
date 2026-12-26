@@ -132,6 +132,30 @@ test("membership and conversation authorization are checked before inference", a
   assert.equal(generated, false);
 });
 
+test("club knowledge retrieval never runs before membership and conversation authorization", async () => {
+  let queryCount = 0;
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL: "true"
+  }, dependencies({
+    fetcher: async (input) => {
+      if (String(input).endsWith(":runQuery")) queryCount += 1;
+      return new Response("not found", { status: 404 });
+    },
+    loadContext: async () => { throw new Error("NOT_ACTIVE_MEMBER"); },
+    generateReply: async () => { generated = true; return "must not run"; }
+  }));
+
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error.code, "NOT_AUTHORIZED_MEMBER");
+  assert.equal(queryCount, 0);
+  assert.equal(generated, false);
+});
+
 test("an authorized chat request calls the fixed model and persists its reply", async () => {
   let saved;
   let generated;
