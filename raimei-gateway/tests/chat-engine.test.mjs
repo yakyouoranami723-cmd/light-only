@@ -111,6 +111,17 @@ test("Gemma 4 is called with fixed model settings and no client model override",
   assert.equal(captured.options.max_completion_tokens, 600);
   assert.deepEqual(captured.bindingOptions, { rejectIfBusy: true });
 });
+test("Gemma completion stopped by the token limit is rejected even when partial text exists", async () => {
+  await assert.rejects(() => generateRaimeiReply({
+    run: async () => ({
+      choices: [{
+        message: { role: "assistant", content: "途中までの回答…" },
+        finish_reason: "length"
+      }]
+    })
+  }, [{ role: "user", content: "長い相談" }], "light"), /AI_OUTPUT_TRUNCATED/);
+});
+
 test("Gemma chat completion text blocks are joined in order", async () => {
   const reply = await generateRaimeiReply({
     run: async () => ({
