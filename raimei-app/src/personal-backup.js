@@ -2,6 +2,7 @@ import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
+import { sameBackupCollectionSnapshot } from "./backup-snapshot-integrity.js";
 import { restoreMemoryRecord, assertMemoryCapacity } from "./memory-schema.js";
 import {
   restoreMemorySuppressionRecord,
@@ -35,28 +36,6 @@ function toIso(value) {
   return null;
 }
 
-function sameBackupTimestamp(left, right) {
-  if (left?.isEqual instanceof Function) return left.isEqual(right);
-  if (right?.isEqual instanceof Function) return right.isEqual(left);
-  if (left && right &&
-      typeof left.seconds === "number" && typeof left.nanoseconds === "number" &&
-      typeof right.seconds === "number" && typeof right.nanoseconds === "number") {
-    return left.seconds === right.seconds && left.nanoseconds === right.nanoseconds;
-  }
-  return left === right;
-}
-
-function sameBackupCollectionSnapshot(before, after) {
-  if (!before || !after || before.size !== after.size) return false;
-  const afterById = new Map(after.docs.map((item) => [item.id, item]));
-  return before.docs.every((item) => {
-    const latest = afterById.get(item.id);
-    return latest && sameBackupTimestamp(
-      item.data().updatedAt,
-      latest.data().updatedAt
-    );
-  });
-}
 function dateOrNow(value) {
   const parsed = value ? new Date(value) : new Date();
   return Number.isFinite(parsed.getTime()) ? Timestamp.fromDate(parsed) : Timestamp.now();

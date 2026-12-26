@@ -1,0 +1,71 @@
+export function sameBackupTimestamp(left, right) {
+  if (left == null || right == null) return false;
+
+  if (typeof left.isEqual === "function") {
+    try {
+      return left.isEqual(right);
+    } catch {
+      return false;
+    }
+  }
+  if (typeof right.isEqual === "function") {
+    try {
+      return right.isEqual(left);
+    } catch {
+      return false;
+    }
+  }
+
+  if (left instanceof Date && right instanceof Date) {
+    return Number.isFinite(left.getTime()) && left.getTime() === right.getTime();
+  }
+
+  if (typeof left === "string" && typeof right === "string") {
+    return left.length > 0 && left === right;
+  }
+
+  if (typeof left.seconds === "number" && typeof left.nanoseconds === "number" &&
+      typeof right.seconds === "number" && typeof right.nanoseconds === "number") {
+    return left.seconds === right.seconds && left.nanoseconds === right.nanoseconds;
+  }
+
+  return false;
+}
+
+export function sameBackupCollectionSnapshot(before, after) {
+  try {
+    if (!before || !after ||
+        !Array.isArray(before.docs) || !Array.isArray(after.docs) ||
+        !Number.isInteger(before.size) || !Number.isInteger(after.size) ||
+        before.size !== after.size ||
+        before.docs.length !== before.size ||
+        after.docs.length !== after.size) {
+      return false;
+    }
+
+    const afterById = new Map();
+    for (const item of after.docs) {
+      if (!item || typeof item.id !== "string" || !item.id ||
+          typeof item.data !== "function" || afterById.has(item.id)) {
+        return false;
+      }
+      afterById.set(item.id, item);
+    }
+
+    if (afterById.size !== before.docs.length) return false;
+
+    for (const item of before.docs) {
+      if (!item || typeof item.id !== "string" || !item.id ||
+          typeof item.data !== "function") {
+        return false;
+      }
+      const latest = afterById.get(item.id);
+      if (!latest || !sameBackupTimestamp(item.data()?.updatedAt, latest.data()?.updatedAt)) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
