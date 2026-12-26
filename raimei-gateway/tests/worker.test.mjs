@@ -42,15 +42,13 @@ function createMemoryCoordinatorStorage() {
 }
 
 function createLockNamespace() {
-  const objects = new Map();
   return {
     idFromName(name) { return name; },
-    get(id) {
-      let object = objects.get(id);
-      if (!object) {
-        object = new ChatRequestCoordinator({ storage: createMemoryCoordinatorStorage() });
-        objects.set(id, object);
-      }
+    get(_id) {
+      // A fresh object per test invocation prevents unrelated test cases from
+      // sharing lease rows. Cross-request lease behavior is covered directly
+      // by the Durable Object unit tests below.
+      const object = new ChatRequestCoordinator({ storage: createMemoryCoordinatorStorage() });
       return { fetch: (input, init) => object.fetch(new Request(input, init)) };
     }
   };
