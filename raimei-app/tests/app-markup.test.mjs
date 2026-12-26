@@ -244,7 +244,7 @@ test("backup restore summarizes suppression outcomes through one shared helper i
   assert.match(app, /memorySuppressions\?\.length/);
 });
 
-test("backup restore plans memory and suppression invariants before the first write", () => {
+test("backup restore plans memories, suppressions and archives before the first write", () => {
   const orchestratorStart = personalBackup.indexOf("export async function restorePersonalBackupSnapshot");
   const orchestratorEnd = personalBackup.indexOf("export async function listRestoredConversationArchives", orchestratorStart);
   assert.ok(orchestratorStart >= 0 && orchestratorEnd > orchestratorStart);
@@ -252,22 +252,31 @@ test("backup restore plans memory and suppression invariants before the first wr
   const orphanCheck = orchestrator.indexOf("await preflightOrphanSuppressionTargets");
   const memoryPlan = orchestrator.indexOf("await planMemoryRestore");
   const suppressionPlan = orchestrator.indexOf("await planMemorySuppressions");
+  const archivePlan = orchestrator.indexOf("await planConversationArchives");
   const memoryCommit = orchestrator.indexOf("await commitMemoryRestore");
   const suppressionCommit = orchestrator.indexOf("await commitMemorySuppressions");
+  const archiveCommit = orchestrator.indexOf("await commitConversationArchives");
   assert.ok(orphanCheck >= 0 && memoryPlan > orphanCheck);
   assert.ok(suppressionPlan > memoryPlan);
-  assert.ok(memoryCommit > suppressionPlan);
+  assert.ok(archivePlan > suppressionPlan);
+  assert.ok(memoryCommit > archivePlan);
   assert.ok(suppressionCommit > memoryCommit);
+  assert.ok(archiveCommit > suppressionCommit);
 
   const planMemoryStart = personalBackup.indexOf("async function planMemoryRestore");
   const commitMemoryStart = personalBackup.indexOf("async function commitMemoryRestore");
   const planSuppressionStart = personalBackup.indexOf("async function planMemorySuppressions");
   const commitSuppressionStart = personalBackup.indexOf("async function commitMemorySuppressions");
+  const planArchiveStart = personalBackup.indexOf("async function planConversationArchives");
+  const commitArchiveStart = personalBackup.indexOf("async function commitConversationArchives");
   assert.ok(planMemoryStart >= 0 && commitMemoryStart > planMemoryStart);
   assert.ok(planSuppressionStart > commitMemoryStart);
   assert.ok(commitSuppressionStart > planSuppressionStart);
+  assert.ok(planArchiveStart > commitSuppressionStart);
+  assert.ok(commitArchiveStart > planArchiveStart);
   assert.doesNotMatch(personalBackup.slice(planMemoryStart, commitMemoryStart), /batch\.commit\(/);
   assert.doesNotMatch(personalBackup.slice(planSuppressionStart, commitSuppressionStart), /batch\.commit\(/);
+  assert.doesNotMatch(personalBackup.slice(planArchiveStart, commitArchiveStart), /batch\.commit\(/);
 });
 
 test("personal memory physical deletion is disabled until the audited deletion workflow is approved", () => {
