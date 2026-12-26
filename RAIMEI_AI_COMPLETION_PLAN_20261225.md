@@ -127,3 +127,10 @@ Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 18
 - Regression CI at HEAD `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0`: Gateway 145/145, App 198/198, Rules 106/106. Rules still use the synthetic compatibility fixture and additive overlay, not exact private production Rules.
 - The correction proves the source now parses the documented provider response contract under mocked tests and Wrangler bundle validation; it does not prove live inference. `AI_ENABLED` remains false.
 - `chat_template_kwargs.enable_thinking` is left unchanged pending controlled synthetic evaluation. Cloudflare's model schema defaults it to true; its current Workers Bindings Gemma example sets it to false. Compare answer quality, completion length, finish reason and usage before selecting a production setting.
+
+## 2026-12-26 — explicit output-length completion gate
+
+- The Gateway now checks the first Gemma chat-completion choice's `finish_reason`; a value of `length` is treated as an incomplete answer and rejected before assistant persistence.
+- The client receives a stable `AI_OUTPUT_TRUNCATED` error and tells the user to split/narrow the question. This avoids storing a partial completion as if the model had naturally finished.
+- Current PR HEAD `ed7a7d4bc78c77c8af16849583c8815a26960098` CI: Gateway 147/147, App 199/199, Rules 106/106; all green. Rules still use the synthetic compatibility fixture/overlay, not exact private production Rules.
+- This is a protocol/reliability safeguard, not a measured model-quality improvement. Overall AI completion estimate remains unchanged pending actual controlled synthetic Gemma responses and human scoring. `AI_ENABLED` remains false.
