@@ -563,6 +563,9 @@ export async function handleRequest(request, env, dependencies = {}) {
       if (isWorkersAiCapacityError(error)) {
         return json({ error: { code: "AI_CAPACITY_BUSY" } }, 503, cors);
       }
+      if (error?.message === "AI_OUTPUT_TRUNCATED") {
+        return json({ error: { code: "AI_OUTPUT_TRUNCATED" } }, 502, cors);
+      }
       return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
     }
   
