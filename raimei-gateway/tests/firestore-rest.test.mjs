@@ -14,10 +14,14 @@ const uid = "uid-123";
 const conversationId = "conversation-1";
 const clientMessageId = "message-2";
 
-function document(name, fields) {
-  return { name, fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [
-    key, { stringValue: value }
-  ])) };
+function document(name, fields, updateTime = "2026-12-26T06:00:00.000000Z") {
+  return {
+    name,
+    updateTime,
+    fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [
+      key, { stringValue: value }
+    ]))
+  };
 }
 
 function createFetcher({ memberStatus = "active", conversationStatus = "active", latestMessageId = clientMessageId, messageDocuments = null } = {}) {
@@ -73,6 +77,7 @@ test("only an active club member can load their active conversation context", as
   assert.equal(context.uid, uid);
   assert.equal(context.conversationId, conversationId);
   assert.equal(context.conversationMode, "auto");
+  assert.equal(context.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
   assert.equal(context.assistantMessageId, "assistant_" + clientMessageId);
   assert.deepEqual(context.history, [
     { role: "user", content: "前の質問" },

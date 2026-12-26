@@ -97,6 +97,7 @@ export async function saveAssistantMessage({
   conversationId,
   messageId,
   replyToMessageId,
+  conversationUpdateTime,
   text,
   model,
   persona = "light",
@@ -120,16 +121,8 @@ export async function saveAssistantMessage({
     "/databases/(default)/documents/" + encodeDocumentPath(parentPath);
   const commitUrl = FIRESTORE_ROOT + "/projects/" + encodeURIComponent(projectId) +
     "/databases/(default)/documents:commit";
-  const parentRead = await fetcher(parentName, {
-    headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
-  });
-  if (!parentRead.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
-  const parentDocument = await parentRead.json();
-  const parentUpdateTime = parentDocument?.updateTime;
-  if (parentDocument?.fields?.ownerUid?.stringValue !== uid ||
-      parentDocument?.fields?.status?.stringValue !== "active" ||
-      typeof parentUpdateTime !== "string" || !parentUpdateTime) {
-    throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
+  if (typeof conversationUpdateTime !== "string" || !conversationUpdateTime) {
+    throw new Error("CONVERSATION_VERSION_UNAVAILABLE");
   }
 
   // Save the deterministic assistant message and touch the parent conversation
@@ -175,7 +168,7 @@ export async function saveAssistantMessage({
             document: parentName,
             fieldTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }]
           },
-          currentDocument: { updateTime: parentUpdateTime }
+          currentDocument: { updateTime: conversationUpdateTime }
         }
       ]
     })
@@ -198,7 +191,6 @@ export async function saveAssistantMessage({
       ]);
       if (!existingConversationResponse.ok) throw new Error("ASSISTANT_MESSAGE_WRITE_FAILED");
       const existingConversation = await existingConversationResponse.json();
-      const conversationUnchanged = existingConversation?.updateTime === parentUpdateTime;
       const existingText = existing?.fields?.text?.stringValue;
       const existingPersona = existing?.fields?.persona?.stringValue;
       const existingReferences = (existing?.fields?.references?.arrayValue?.values || [])
@@ -213,8 +205,7 @@ export async function saveAssistantMessage({
           existing?.fields?.replyToMessageId?.stringValue === replyToMessageId &&
           typeof existingText === "string" && existingText.trim() &&
           existingConversation?.fields?.ownerUid?.stringValue === uid &&
-          existingConversation?.fields?.status?.stringValue === "active" &&
-          conversationUnchanged) {
+          existingConversation?.fields?.status?.stringValue === "active") {
         return {
           messageId,
           text: existingText,

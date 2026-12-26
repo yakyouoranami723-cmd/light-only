@@ -51,6 +51,7 @@ function dependencies(overrides = {}) {
       uid: "uid-123",
       conversationId: "conversation-1",
       conversationMode: "auto",
+      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
       assistantMessageId: "assistant_message-1",
       history: [{ role: "user", content: "ミキサーのゲインについて" }]
     }),
@@ -188,6 +189,7 @@ test("an authorized chat request calls the fixed model and persists its reply", 
   assert.equal(saved.uid, "uid-123");
   assert.equal(saved.replyToMessageId, "message-1");
   assert.equal(saved.messageId, "assistant_message-1");
+  assert.equal(saved.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
 });
 
 test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and pseudonymized before model inference", async () => {

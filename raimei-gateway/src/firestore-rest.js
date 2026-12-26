@@ -267,6 +267,7 @@ export async function loadAuthorizedChatContext({
     uid,
     conversationId,
     conversationMode: getStringField(conversation, "mode") || "auto",
+    conversationUpdateTime: conversation.updateTime,
     history: normalizeHistory(messageDocuments, clientMessageId),
     assistantMessageId: "assistant_" + clientMessageId
   };

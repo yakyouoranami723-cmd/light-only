@@ -59,6 +59,7 @@ test("retry after an existing assistant write reuses only the matching response 
     conversationId: "conversation-1",
     messageId: "assistant_message-1",
     replyToMessageId: "message-1",
+    conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
     text: "後から生成した回答",
     model: "@cf/google/gemma-4-26b-a4b-it",
     persona: "light",
@@ -71,7 +72,7 @@ test("retry after an existing assistant write reuses only the matching response 
   assert.equal(result.reused, true);
   assert.equal(result.text, "先に保存した回答");
   assert.equal(result.persona, "oto");
-  assert.equal(parentReadCount, 2);
+  assert.equal(parentReadCount, 1);
 });
 
 test("server credentials create a deterministic assistant reply document", async () => {
@@ -104,6 +105,7 @@ test("server credentials create a deterministic assistant reply document", async
     conversationId: "conversation-1",
     messageId: "assistant_message-1",
     replyToMessageId: "message-1",
+    conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
     text: "回答です。",
     model: "@cf/google/gemma-4-26b-a4b-it",
     references: [{ id: "k1", scope: "club", title: "PA基礎", source: "講習会", certainty: "confirmed", validity: "current" }],
@@ -167,9 +169,6 @@ test("idempotent retry does not reuse an assistant reply after its conversation 
     if (String(input).endsWith("/conversations/conversation-1")) {
       parentReadCount += 1;
       return new Response(JSON.stringify({
-        updateTime: parentReadCount === 1
-          ? "2026-12-26T06:00:00.000000Z"
-          : "2026-12-26T06:00:02.000000Z",
         fields: {
           ownerUid: { stringValue: "uid-123" },
           status: { stringValue: parentReadCount === 1 ? "active" : "archived" }
@@ -185,6 +184,7 @@ test("idempotent retry does not reuse an assistant reply after its conversation 
     conversationId: "conversation-1",
     messageId: "assistant_message-1",
     replyToMessageId: "message-1",
+    conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
     text: "新しい回答",
     model: "@cf/google/gemma-4-26b-a4b-it",
     persona: "light",

@@ -457,6 +457,7 @@ export async function handleRequest(request, env, dependencies = {}) {
 
   // Re-check membership, conversation ownership/state, and latest message
   // after inference so a revoked member or archived conversation is not saved.
+  let completionConversationUpdateTime = "";
   try {
     const refreshed = await loadContext({
       projectId: env.FIREBASE_PROJECT_ID,
@@ -470,6 +471,10 @@ export async function handleRequest(request, env, dependencies = {}) {
     if (refreshed.assistantMessageId !== context.assistantMessageId) {
       throw new Error("MESSAGE_NOT_LATEST");
     }
+    if (typeof refreshed.conversationUpdateTime !== "string" || !refreshed.conversationUpdateTime) {
+      throw new Error("CONVERSATION_VERSION_UNAVAILABLE");
+    }
+    completionConversationUpdateTime = refreshed.conversationUpdateTime;
   } catch (error) {
     return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
   }
@@ -482,6 +487,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       conversationId: context.conversationId,
       messageId: context.assistantMessageId,
       replyToMessageId: body.clientMessageId,
+      conversationUpdateTime: completionConversationUpdateTime,
       text: replyText,
       model: RAIMEI_MODEL,
       persona,
