@@ -379,3 +379,11 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - GitHub commits created on the existing Draft PR branch only: `dd6af53` (worker), `4ee94cf` (tests), `6e77ee5` (local-only Wrangler config), `7ab1b69` (syntax-check integration), `797c139` (operator instructions). No main merge, deployment, Firebase write, or Cloudflare AI request occurred.
 - Next verification: GitHub Actions must run against the new branch HEAD. If it passes, the only remaining user-side action for the model-only smoke test is an explicitly approved single request from an authenticated local Cloudflare development session after checking account quota/plan. Never ask for or accept API keys, service-account private keys, or Firebase ID tokens in chat.
 - Scope: this validates only the Workers AI binding/model availability. Firebase Auth + Firestore + production Gateway integration, real student membership, app chat, and iPhone acceptance remain unverified.
+
+
+### 2026-12-27 smoke harness verification checkpoint
+
+- Gateway CI on code-bearing commit `7ab1b6910b753160a197cf8f2a65443bfd382c25`: **151/151 tests passed**, `npm run check` passed, Wrangler 4.177.0 Worker bundle `deploy --dry-run` passed, and local `workerd` /health smoke passed with AI disabled. Run: https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52025969973
+- The successful run proves the new isolated smoke handler's mocked guard/response tests and that the production Worker bundle can be built. It does not prove a live Workers AI inference.
+- On the latest documentation HEAD before this note (`ff9096660462433d3c1405f17e53f65d3cf85a04`), App CI passed and Gateway CI passed. Firestore Rules CI was still running at checkpoint; do not report its result until the run completes.
+- The user-side live test remains intentionally unexecuted. It requires an authenticated local Cloudflare session and consumes one real Workers AI request. No secrets are requested in chat.
