@@ -235,8 +235,11 @@ test("personal memory suppression is owner-scoped, visibly distinct from deletio
   assert.match(html, /将来の検索機能向け/);
 });
 
-test("backup restore summarizes restored memory suppression events in both file and vault paths", () => {
-  assert.ok((app.match(/result\.memorySuppressions\.added/g) || []).length >= 2);
+test("backup restore summarizes suppression outcomes through one shared helper in both file and vault paths", () => {
+  assert.equal((app.match(/setStatus\(backupRestoreSummary\(result\)\)/g) || []).length, 2);
+  assert.match(app, /function backupRestoreSummary\(result\)/);
+  assert.match(app, /result\.memorySuppressions\.added/);
+  assert.match(app, /result\.memorySuppressions\.skipped/);
   assert.match(app, /参照抑制 .*件/);
   assert.match(app, /memorySuppressions\?\.length/);
 });
