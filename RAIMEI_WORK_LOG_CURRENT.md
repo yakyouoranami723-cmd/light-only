@@ -1013,3 +1013,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - This improves provider-capacity responsiveness. It is **not** a daily Neurons/quota cap, per-user concurrency lock, or fix for duplicate inference started by simultaneous same-message requests. Workers AI `AbortSignal` support is not claimed.
 - Regression CI on code HEAD `a9fc9b829322688886bf0f60b176f74915daa666`: Gateway **132/132** (#988), App **196/196** (#1396), Firestore Rules **106/106** (#1007); all three workflows succeeded. App/Gateway `npm run check` passed.
 - The tests use mocked Workers AI bindings. No live Gemma request was made; `AI_ENABLED` remains false and the Worker remains undeployed.
+## 2026-12-26 continuation — Wrangler Worker bundle validation
+
+- Identified that Gateway CI validated Node tests and syntax but did not compile the actual Wrangler Worker entrypoint/config after the Durable Object runtime adapter was added.
+- Added npx --yes wrangler@4.177.0 deploy --dry-run --outdir $RUNNER_TEMP/raimei-worker-bundle to .github/workflows/verify-raimei-gateway.yml (commit 3d108905a132149bdb63745faac75a680f4a1cdf).
+- Documented the local dry-run command and its limits in raimei-gateway/README.md (commit 924346cbfbb7fd721cbebb556ee3ec3578068a02).
+- Gateway CI #1003 and #1005 both succeeded. Each run: 143/143 tests pass, npm run check passes, Wrangler 4.177.0 dry-run succeeds. Bundle: 78.31 KiB (gzip 21.68 KiB); recognized the Durable Object CHAT_REQUEST_LOCKS and Workers AI AI bindings.
+- Dry-run confirms compile/bundle/config compatibility only. It is not deployment, live DO execution, live Firebase/Rules validation, real Gemma inference, or iPhone acceptance.
+- PR #4 remains Draft/open/unmerged. No production changes, Worker deploy, Pages publication, AI enablement, or merge.
