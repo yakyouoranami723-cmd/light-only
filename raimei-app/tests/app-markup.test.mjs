@@ -357,6 +357,8 @@ test("backup export and restore share one tab-local snapshot/write guard", () =>
   assert.match(restore, /blocked\.restorePhase = "blocked"/);
   assert.match(app, /error\?\.restorePhase === "blocked"/);
   assert.match(app, /別のバックアップ作成または復元がこのタブで進行中です/);
+  assert.match(app, /error\?\.message === "PERSONAL_BACKUP_OPERATION_ALREADY_RUNNING"/);
+  assert.match(app, /別のバックアップ作成または復元がこのタブで進行中です。完了してから再試行してください。/);
 });
 
 test("backup restore separates preflight rejection from commit-stage partial progress", () => {

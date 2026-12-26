@@ -48,7 +48,7 @@ export async function exportPersonalBackupSnapshot() {
   }
   personalBackupOperationInProgress = true;
   try {
-  
+
     const uid = currentUid();
     const [memorySnapshot, conversationSnapshot, suppressionSnapshot] = await Promise.all([
       getDocs(query(collection(db, "users", uid, "memories"), orderBy("updatedAt", "desc"), limit(BACKUP_MAX_MEMORIES + 1))),
@@ -58,7 +58,7 @@ export async function exportPersonalBackupSnapshot() {
     if (memorySnapshot.size > BACKUP_MAX_MEMORIES) throw new Error("個人記憶が500件を超えています。先に整理してください。");
     if (conversationSnapshot.size > BACKUP_MAX_CONVERSATIONS) throw new Error("会話履歴が50件を超えています。古い会話をアーカイブ/整理してください。");
     if (suppressionSnapshot.size > BACKUP_MAX_SUPPRESSIONS) throw new Error("参照抑制の記録が1000件を超えています。安全のためバックアップを停止しました。");
-  
+
     const memories = memorySnapshot.docs.map((item) => {
       const data = item.data();
       const version = data.schemaVersion === 2 ? 2 : 1;
@@ -77,7 +77,7 @@ export async function exportPersonalBackupSnapshot() {
         tags: Array.isArray(data.tags) ? data.tags : []
       };
     });
-  
+
     const memorySuppressions = suppressionSnapshot.docs.map((item) => {
       const data = item.data();
       return {
@@ -92,7 +92,7 @@ export async function exportPersonalBackupSnapshot() {
         restoredAt: toIso(data.restoredAt)
       };
     });
-  
+
     const conversations = [];
     for (const item of conversationSnapshot.docs) {
       const data = item.data();
