@@ -12,3 +12,11 @@ binding = "AI"
 # ALLOWED_ORIGINS
 # AI_ENABLED remains "false" until the deployment gate is approved.
 # RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL remains unset/off by default; do not set true before approving the club knowledge corpus and Rules.
+
+[[durable_objects.bindings]]
+name = "CHAT_REQUEST_LOCKS"
+class_name = "ChatRequestCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRequestCoordinator"]
