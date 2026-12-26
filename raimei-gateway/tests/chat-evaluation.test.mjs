@@ -189,3 +189,13 @@ test("suite rejects duplicate or malformed case IDs", () => {
     Array.from({ length: 10 }, (_, i) => makeCase(i === 9 ? "Case-9" : "case-" + i))
   ), /INVALID_CHAT_EVALUATION_CASE_ID/);
 });
+
+test("evaluation reports reject a model or prompt version different from the approved run", () => {
+  const wrongModel = makeReport();
+  wrongModel.metadata.model = "@cf/zai-org/glm-4.7-flash";
+  assert.throws(() => scoreChatEvaluationReport(wrongModel), /INVALID_CHAT_EVALUATION_METADATA/);
+
+  const wrongPrompt = makeReport();
+  wrongPrompt.metadata.promptVersion = "raimei-light-oto-unreviewed";
+  assert.throws(() => scoreChatEvaluationReport(wrongPrompt), /INVALID_CHAT_EVALUATION_METADATA/);
+});
