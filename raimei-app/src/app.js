@@ -418,6 +418,34 @@ function backupCounts(snapshot) {
     snapshot.memories.length + "件 / 参照抑制 " + (snapshot.memorySuppressions?.length || 0) + "件 / PDF原本はバックアップ対象外";
 }
 
+function backupRestoreSummary(result) {
+  return "復元完了。記憶 " + result.memories.added + "件追加・" + result.memories.skipped +
+    "件スキップ、参照抑制 " + result.memorySuppressions.added + "件追加・" +
+    result.memorySuppressions.skipped + "件スキップ、会話アーカイブ " +
+    result.conversations.added + "件追加・" + result.conversations.skipped +
+    "件スキップしました。PDF原本は対象外です。";
+}
+
+function backupRestoreFailureMessage(error) {
+  return "バックアップの復元は完了しませんでした。復号・入力検証で止まった場合は何も追加されていません。復元開始後のエラーの場合は複数の保存単位に分けているため、一部が追加済みの可能性があります。既存データは上書きせず、同じ内容の記録は再実行時にスキップします。 " +
+    (error?.message || error);
+}
+
+async function refreshBackupViewsAfterRestore(includeVault = false) {
+  const refreshes = [
+    refreshMemoryList(),
+    refreshOwnPdfDocuments(),
+    refreshConversationArchives()
+  ];
+  if (includeVault) refreshes.push(refreshBackupVault());
+  try {
+    await Promise.all(refreshes);
+  } catch (error) {
+    setStatus("バックアップの保存は完了しましたが、一覧表示の更新に失敗しました。画面を再読み込みするか、各一覧を更新してください。 " +
+      (error?.message || error));
+  }
+}
+
 async function refreshConversationArchives() {
   const container = $("conversation-archive-list");
   container.replaceChildren();
@@ -506,13 +534,10 @@ async function refreshBackupVault() {
           );
           if (!confirmed) return;
           const result = await restorePersonalBackupSnapshot(snapshot);
-          setStatus(
-            "バックアップを復元しました。記憶 " + result.memories.added +
-            "件追加、参照抑制 " + result.memorySuppressions.added + "件追加、参照抑制 " + result.memorySuppressions.added + "件追加、会話アーカイブ " + result.conversations.added + "件追加。PDF原本は対象外です."
-          );
-          await Promise.all([refreshMemoryList(), refreshOwnPdfDocuments(), refreshConversationArchives()]);
+          setStatus(backupRestoreSummary(result));
+          await refreshBackupViewsAfterRestore(false);
         } catch (error) {
-          setStatus("バックアップを復元できませんでした: " + (error?.message || error));
+          setStatus(backupRestoreFailureMessage(error));
         } finally {
           restore.disabled = false;
         }
@@ -2289,18 +2314,10 @@ $("personal-backup-restore-form").addEventListener("submit", async (event) => {
     if (!confirmed) return;
     const result = await restorePersonalBackupSnapshot(snapshot);
     form.reset();
-    setStatus(
-      "復元完了。記憶 " + result.memories.added +
-      "件、参照抑制 " + result.memorySuppressions.added + "件、会話アーカイブ " + result.conversations.added + "件を追加しました。PDF原本は対象外です。"
-    );
-    await Promise.all([
-      refreshMemoryList(),
-      refreshOwnPdfDocuments(),
-      refreshConversationArchives(),
-      refreshBackupVault()
-    ]);
+    setStatus(backupRestoreSummary(result));
+    await refreshBackupViewsAfterRestore(true);
   } catch (error) {
-    setStatus("バックアップを復元できませんでした: " + (error?.message || error));
+    setStatus(backupRestoreFailureMessage(error));
   } finally {
     button.disabled = false;
   }

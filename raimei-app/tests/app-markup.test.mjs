@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v31";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v32";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -261,4 +261,20 @@ test("chat retry identity survives a saved reply when client history refresh fai
     "retry IDs must remain available until the saved reply is read back and the list refresh completes");
   assert.match(retry, /catch \(error\) \{[\s\S]*retryButton\.hidden = appState\.activeConversationId !== conversationId/);
   assert.match(retry, /決定的ID|already-saved|same message ID/);
+});
+
+
+test("backup restore reports partial-commit risk separately from post-commit view refresh failure", () => {
+  assert.match(app, /function backupRestoreSummary\(result\)/);
+  assert.match(app, /result\.memorySuppressions\.added/);
+  assert.match(app, /result\.memorySuppressions\.skipped/);
+  assert.match(app, /復号・入力検証で止まった場合は何も追加されていません/);
+  assert.match(app, /復元開始後のエラーの場合は複数の保存単位に分けているため、一部が追加済みの可能性があります/);
+  assert.match(app, /バックアップの保存は完了しましたが、一覧表示の更新に失敗しました/);
+  const vaultStart = app.indexOf('const restore = makeElement("button", "", "復元")');
+  const vaultEnd = app.indexOf('const remove = makeElement("button", "", "削除")', vaultStart);
+  assert.ok(vaultStart >= 0 && vaultEnd > vaultStart);
+  const vaultRestore = app.slice(vaultStart, vaultEnd);
+  assert.match(vaultRestore, /setStatus\(backupRestoreSummary\(result\)\)/);
+  assert.doesNotMatch(vaultRestore, /参照抑制 .*result\.memorySuppressions\.added.*参照抑制 .*result\.memorySuppressions\.added/s);
 });
