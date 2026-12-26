@@ -147,3 +147,11 @@
 - This confirms deterministic handling of a provider response marked length-limited. It does not measure actual Gemma truncation frequency, change max completion tokens, or establish model quality.
 - `chat_template_kwargs.enable_thinking` remains unchanged; compare settings only in an authorized controlled synthetic evaluation.
 - `AI_ENABLED` remains false. No actual Workers AI inference, Cloudflare deployment, Firebase production write, Pages publication, PR merge or pilot occurred. PR #4 remains Draft/open/unmerged.
+
+## Final continuation — lock cleanup regression (2026-12-26)
+
+- Extended the truncation Gateway regression to assert the request-coordinator lease is released in `finally`, while the partial assistant response is not saved. Commit: `f9c3929ab649c076db8892bfc653fba6c5cade32`.
+- Verified current code HEAD `f9c3929ab649c076db8892bfc653fba6c5cade32`: App PR workflow run `51933402657` — **199/199 pass**; Gateway PR run `51933402695` — **147/147 pass**; Rules PR run `51933402714` — **106/106 pass**. All three jobs completed successfully.
+- Gateway push run `51933395893` also passed the 147-test suite, `npm run check`, Wrangler 4.177.0 dry-run bundle and local workerd `/health` smoke test. Bundle remained **79.13 KiB** (gzip **21.93 KiB**).
+- Rules still use the synthetic compatibility fixture plus additive overlay; this is not verification against the exact private 2026-12-22 production Rules file.
+- Latest PR #4 remains open / Draft / unmerged. No Workers AI inference, Cloudflare deploy, Firebase production write, AI enablement, Pages publish or pilot occurred.
