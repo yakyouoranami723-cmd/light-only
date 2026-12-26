@@ -481,8 +481,6 @@ export async function handleRequest(request, env, dependencies = {}) {
 
   let assistantSaved = false;
   try {
-    let assistantSaved = false;
-  try {
     let rateLimit;
     try {
       rateLimit = await env.RATE_LIMITER.limit({ key: "raimei-chat:" + identity.uid });

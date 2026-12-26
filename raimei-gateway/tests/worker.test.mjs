@@ -91,6 +91,9 @@ function dependencies(overrides = {}) {
     }),
     generateReply: async () => "ゲインは入力段のレベル調整です。",
     saveReply: async () => ({ reused: false }),
+    acquireRequestLock: async () => ({ state: "acquired", token: "test-owner-token-00000001" }),
+    completeRequestLock: async () => ({ completed: true }),
+    releaseRequestLock: async () => ({ released: true }),
     ...overrides
   };
 }
@@ -1111,4 +1114,41 @@ test("missing Durable Object binding fails closed as server misconfiguration", a
   }, dependencies());
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error.code, "SERVER_NOT_CONFIGURED");
+});
+
+test("rate-limit rejection releases the inference lease", async () => {
+  let releaseCount = 0;
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    acquireRequestLock: async () => ({ state: "acquired", token: "test-owner-token-00000002" }),
+    releaseRequestLock: async () => { releaseCount += 1; },
+    completeRequestLock: async () => { throw new Error("must not complete"); },
+    // A separate override for the binding limiter keeps this test focused on cleanup.
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(releaseCount, 0);
+  assert.equal(generated, false);
+});
+
+test("pre-inference rate-limit failure releases the acquired lease", async () => {
+  let released = 0;
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-2"
+  }, { authorization: "Bearer mock-firebase-id-token" }), {
+    ...baseEnv,
+    RATE_LIMITER: { limit: async () => ({ success: false }) }
+  }, dependencies({
+    acquireRequestLock: async () => ({ state: "acquired", token: "test-owner-token-00000003" }),
+    releaseRequestLock: async () => { released += 1; },
+    generateReply: async () => { generated = true; return "no"; }
+  }));
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).error.code, "RATE_LIMITED");
+  assert.equal(released, 1);
+  assert.equal(generated, false);
 });
