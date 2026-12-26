@@ -1030,3 +1030,13 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Same PR head: App **198/198 pass**, Rules **106/106 pass**. Rules use the synthetic compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
 - Local smoke verifies Worker boot/health only; it does not execute a DO request, real Workers AI, Firebase production, or model-quality evaluation.
 - PR #4 remains Draft/open/unmerged; no deploy, production write, AI activation, Pages publication, or pilot.
+
+## 2026-12-26 continuation — Gemma 4 chat-completion response contract
+
+- Official Cloudflare Workers Bindings guide for Gemma 4 shows the synchronous `env.AI.run(..., { messages })` result as a chat-completion object with `choices[0].message.content`; official model page lists `choices[]` output. The Gateway had read only `result.response`, a mismatch likely to reject real Gemma output as empty.
+- Fixed in commit `66df9cb53d66da0a37538cbeb12121f0ab77c102`: parse `choices[0].message.content` first; accept string and ordered text blocks; ignore non-text blocks; retain `.response` only as legacy adapter fallback.
+- Added regression coverage in `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0`: official-shaped choices response, ordered content blocks, legacy compatibility and empty chat-completion content.
+- Same PR head CI: Gateway **145/145 pass**, App **198/198 pass**, Firestore Rules **106/106 pass**; `npm run check`, Wrangler 4.177.0 dry-run and local workerd `/health` smoke pass. Bundle 78.88 KiB / gzip 21.86 KiB.
+- Rules tests remain synthetic compatibility/additive-overlay coverage, not exact private 2026-12-22 production Rules validation.
+- Cloudflare schema lists `chat_template_kwargs.enable_thinking` default true, while the Workers Bindings Getting Started Gemma sample sets false. Do not silently change it; compare under controlled synthetic evaluation once actual Gemma execution is separately authorized.
+- CI uses mock Workers AI binding; no live Gemma inference, deploy, production write, AI activation, Pages publication, merge or pilot. PR #4 remains Draft/open/unmerged.
