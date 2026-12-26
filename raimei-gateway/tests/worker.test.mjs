@@ -251,18 +251,21 @@ test("Workers AI capacity exhaustion is returned as a retryable busy response, n
   assert.equal(saved, false);
 });
 
-test("token-truncated model output is returned explicitly and never saved as a completed reply", async () => {
+test("token-truncated model output is returned explicitly, never saved, and releases its request lock", async () => {
   let saved = false;
+  let released = false;
   const response = await handleRequest(post({
     conversationId: "conversation-1",
     clientMessageId: "message-1"
   }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
     generateReply: async () => { throw new Error("AI_OUTPUT_TRUNCATED"); },
-    saveReply: async () => { saved = true; }
+    saveReply: async () => { saved = true; },
+    releaseRequestLock: async () => { released = true; return { released: true }; }
   }));
   assert.equal(response.status, 502);
   assert.equal((await response.json()).error.code, "AI_OUTPUT_TRUNCATED");
   assert.equal(saved, false);
+  assert.equal(released, true);
 });
 
 test("club knowledge retrieval is opt-in, owner-authorized by Firebase Rules and pseudonymized before model inference", async () => {
