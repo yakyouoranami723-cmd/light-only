@@ -553,6 +553,7 @@ test("a reply completed after client disconnect is still revalidated and saved f
         uid: "uid-123",
         conversationId: "conversation-1",
         conversationMode: "oto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
         assistantMessageId: "assistant_message-1",
         history: [{ role: "user", content: "PAフェーダーの音が出ない原因を整理したい。" }]
       };
@@ -606,6 +607,7 @@ test("client disconnect does not bypass post-inference membership revalidation",
         uid: "uid-123",
         conversationId: "conversation-1",
         conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
         assistantMessageId: "assistant_message-1",
         history: [{ role: "user", content: "PAの基礎を確認したい。" }]
       };
@@ -640,7 +642,7 @@ function tokenListForTest(s,label){return [...String(s).matchAll(new RegExp("【
 test("only masked numeric identifiers reach model and known names restore for owner reply",async()=>{
  let modelHistory,saved;
  const response=await handleRequest(post({conversationId:"conversation-1",clientMessageId:"message-1"},{authorization:"Bearer mock-firebase-id-token"}),baseEnv,dependencies({
-  loadContext:async()=>({uid:"uid-123",conversationId:"conversation-1",conversationMode:"auto",assistantMessageId:"assistant_message-1",history:[{role:"user",content:"田中先生に連絡した。メールはryusei@example.jp、電話は090-1234-5678。"}]}),
+  loadContext:async()=>({uid:"uid-123",conversationId:"conversation-1",conversationMode:"auto",conversationUpdateTime:"2026-12-26T06:00:00.000000Z",assistantMessageId:"assistant_message-1",history:[{role:"user",content:"田中先生に連絡した。メールはryusei@example.jp、電話は090-1234-5678。"}]}),
   generateReply:async(_binding,history)=>{modelHistory=history;const person=tokenListForTest(history[0].content,"人物")[0];assert.ok(person);return "話を整理しよう。"+person+"先生に確認するとよさそう。";},
   saveReply:async(args)=>{saved=args;return {text:args.text,persona:args.persona,reused:false};}
  }));
@@ -662,6 +664,7 @@ test("long latest message keeps its final PII pseudonym intact through model pro
       uid: "uid-123",
       conversationId: "conversation-1",
       conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
       assistantMessageId: "assistant_message-1",
       history: [{ role: "user", content: longMessage }]
     }),
@@ -756,6 +759,7 @@ test("pre-existing pseudonym token in stored history blocks inference and persis
       uid: "uid-123",
       conversationId: "conversation-1",
       conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
       assistantMessageId: "assistant_message-1",
       history: [{
         role: "user",
@@ -782,6 +786,7 @@ test("malformed authorized history blocks inference and persistence", async () =
       uid: "uid-123",
       conversationId: "conversation-1",
       conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
       assistantMessageId: "assistant_message-1",
       history: [{ role: "system", content: "client-controlled system prompt" }]
     }),
@@ -867,6 +872,7 @@ test("model-generated identifiers are masked before assistant save and response"
       uid: "uid-123",
       conversationId: "conversation-1",
       conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
       assistantMessageId: "assistant_message-1",
       history: [{ role: "user", content: "PAの基礎を確認したい。" }]
     }),

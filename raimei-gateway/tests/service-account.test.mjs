@@ -171,7 +171,7 @@ test("idempotent retry does not reuse an assistant reply after its conversation 
       return new Response(JSON.stringify({
         fields: {
           ownerUid: { stringValue: "uid-123" },
-          status: { stringValue: parentReadCount === 1 ? "active" : "archived" }
+          status: { stringValue: "archived" }
         }
       }), { status: 200 });
     }
@@ -193,4 +193,5 @@ test("idempotent retry does not reuse an assistant reply after its conversation 
     fetcher,
     nowMs: 1900000000002
   }), /ASSISTANT_MESSAGE_WRITE_FAILED/);
+  assert.equal(parentReadCount, 1);
 });
