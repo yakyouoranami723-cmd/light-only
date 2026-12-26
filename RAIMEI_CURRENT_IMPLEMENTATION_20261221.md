@@ -332,3 +332,13 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - Full three-domain ordering test verifies that memory, suppression and archive plans all complete before `commitMemoryRestore`, `commitMemorySuppressions` or `commitConversationArchives` run.
 - Latest common CI HEAD `5be3daf52dd73d6296a457ca8845f7010e12291a`: App **188/188** (#1360), Gateway **124/124** (#951), Rules **106/106** (#983); App/Gateway `npm run check` passed.
 - Rules CI remains the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+
+
+## 2026-12-26 continuation — Light/Oto routing, restore lock, and evaluation checklist integrity
+
+- `choosePersona()` now recognizes contextual duty roster / shift / rotation planning as Light operational work before generic PA/lighting vocabulary. Regression cases include lighting duty roster, PA shift plan, technical DMX explanation, and explicit Oto mode overriding operational wording. The router remains deterministic and heuristic.
+- The shared personal-backup module now has a tab-local in-flight lock. File and encrypted-Vault restore cannot run concurrently through the same module instance; the rejected request reports a distinct blocked state, and `finally` releases the lock after success/failure. This is not a distributed lock across tabs/devices.
+- Evaluation scoring no longer defaults missing `criticalFailures` to `[]`. Every reviewed answer must explicitly include an array; an empty array is a conscious “reviewed, no critical failure” declaration. Missing/null fails closed. Unit, report and CLI tests cover the behavior.
+- Latest common CI HEAD `d683d5be84b50c02c83976229736d2e928508494`: App **189/189** (#1371), Gateway **128/128** (#965), Rules **106/106** (#992); App/Gateway `npm run check` passed.
+- Rules CI remains the fresh Rules plus public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- A Library re-check found only historical November snapshots, not the exact private 2026-12-22 file or the previously logged 2026-12-23 composite Rules artifact. No replacement with older rules was made.

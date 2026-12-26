@@ -172,3 +172,11 @@ npm run check
 ## 2026-12-26 — Retrieval authorization-order guard
 
 Gateway regression coverage now explicitly rejects knowledge retrieval before authorization and freshness checks. With club retrieval enabled, an inactive member, unavailable/archived conversation, or stale client message ID must each produce the appropriate error with zero Firestore knowledge `:runQuery` requests and zero model calls. Latest verification: Gateway 124/124 (#936), App 184/184 (#1333), Rules 106/106 (#969), all on common HEAD `237e28e0bc572f3e05f5d0570397aee944271f31`. The Rules suite is still the public synthetic compatibility fixture/additive overlay, not the exact private production Rules source.
+
+
+## 2026-12-26 — router and evaluator hardening
+
+- Light auto-routing recognizes contextual duty roster / shift / rotation planning before generic `PA` / `照明` terms. Technical explanations and troubleshooting remain Oto. Explicit Oto mode still wins. This is keyword/task-pattern routing only.
+- Evaluation reports now require every result to carry an explicit `criticalFailures` array. An empty array means a reviewer checked the item and found no critical failure; omitted/null values fail closed. The same rule is enforced by the report scorer and CLI.
+- Exact common CI HEAD `d683d5be84b50c02c83976229736d2e928508494`: Gateway **128/128** (#965), App **189/189** (#1371), Firestore Rules **106/106** (#992). Gateway `npm run check` passed.
+- Gateway tests are synthetic/mocked; the scorer has not been used to grade live Gemma outputs. No Worker deployment or live inference occurred.

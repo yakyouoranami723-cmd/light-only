@@ -958,3 +958,33 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
   - Firestore Rules workflow #983: **106/106 passed**, 0 failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51902522852
 - The Rules run remains fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules source.
 - All test runs use synthetic/mock data. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live Gemma response, or iPhone acceptance occurred.
+
+
+## 2026-12-26 — Router, restore-concurrency and evaluation-integrity hardening
+
+### Light/Oto routing boundary
+- Audit found an ambiguous operational wording gap: generic `照明` / `PA` terms routed to Oto when the task was actually a duty roster or shift plan (for example, `照明当番表`).
+- Added contextual Japanese duty-roster / shift / rotation cues to `LIGHT_OPERATIONAL_TERMS`. Operational assignment planning now takes precedence over generic technical-domain nouns; technical explanations and fault analysis still route to Oto.
+- Added regression cases for lighting duty rosters, PA shift planning, DMX technical explanation, and explicit persisted Oto mode overriding operational wording.
+- This remains deterministic keyword/task-intent routing, not a learned classifier or proof of semantic understanding.
+
+### Backup restore concurrency
+- File and encrypted-Vault restore controls share the same imported `personal-backup.js` module. Previously each button could be active while the other restore route was already preparing/committing.
+- Added a module-level tab-local mutual-exclusion guard. The second restore attempt is rejected with a distinct `blocked` phase and user-facing message; `finally` releases the lock after success or failure.
+- The guard only coordinates the same JavaScript module instance in one tab. It is **not** a lock across tabs, devices or separate Firestore clients; it does not claim distributed concurrency safety.
+- Service Worker shell cache advanced from v34 to **v35**.
+
+### Evaluation integrity
+- Audit found that a missing `criticalFailures` field defaulted to an empty array, allowing an unreviewed failure checklist to be treated as “no critical failures.”
+- The scorer now requires an explicit array. `[]` is a deliberate reviewer declaration that no critical failure was found; missing or `null` is rejected.
+- Added direct scorecard and complete-report regression tests, plus a real CLI invocation test proving a completed-looking report with the field omitted exits 2 and emits no score output.
+- Existing controls still pin the approved model ID and prompt version, validate full canonical case coverage/question/expected persona/review criteria, require all eight score dimensions and reviewer metadata, and never echo response text.
+
+### Latest verification on exact common CI HEAD `d683d5be84b50c02c83976229736d2e928508494`
+- App workflow #1371: **189/189 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51910244024
+- Gateway workflow #965: **128/128 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51910244018
+- Firestore Rules workflow #992: **106/106 passed**, 0 failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51910244016
+- All three workflows validated the same exact HEAD. Rules coverage remains fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules.
+- A new Library search and listing found historical November Rules snapshots but not the exact 2026-12-22 private Rules file or the previously recorded 2026-12-23 composite artifact. The earlier work-log entry describes a local composite/static audit, not a currently retrievable Library artifact. Do not treat that historical static audit as a current Emulator PASS.
+- No live Gemma inference/evaluation, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, or iPhone acceptance occurred.
+- Planning-only readiness estimates remain approximately **53% overall**, **50% text-first AI**, **35% avatar integration foundation**. Model output quality remains unmeasured.

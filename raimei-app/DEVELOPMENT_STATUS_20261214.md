@@ -383,3 +383,11 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - The backup preflight test now verifies the final 500-conversation-archive cap and duplicate source-ID handling within the archive planning phase; it also verifies all memory/suppression/archive planning completes before the first commit.
 - Latest verified common CI HEAD `5be3daf52dd73d6296a457ca8845f7010e12291a`: App **188/188** (#1360), Gateway **124/124** (#951), Rules **106/106** (#983). App/Gateway syntax checks passed.
 - Installed PWA Service Worker cache: `raimei-shell-v34`.
+
+
+## 2026-12-26 update — tab-local restore concurrency
+
+- The file-restore and encrypted-Vault restore paths now share a module-level in-flight guard. A second attempt in the same PWA tab is rejected while the first is planning/committing. The lock is released in `finally` and the UI gives a distinct message.
+- This is not cross-tab/device Firestore locking; separate clients could still race. The existing three-domain preflight still runs before writes.
+- Service Worker shell cache: `raimei-shell-v35`.
+- Latest common CI HEAD `d683d5be84b50c02c83976229736d2e928508494`: App **189/189** (#1371), Gateway **128/128** (#965), Rules **106/106** (#992). App/Gateway syntax checks passed.
