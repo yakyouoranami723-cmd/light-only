@@ -153,7 +153,11 @@ function extractTextContent(content) {
 }
 
 function extractWorkersAiResponse(result) {
-  const choiceContent = extractTextContent(result?.choices?.[0]?.message?.content);
+  const choice = result?.choices?.[0];
+  if (choice?.finish_reason === "length") {
+    throw new Error("AI_OUTPUT_TRUNCATED");
+  }
+  const choiceContent = extractTextContent(choice?.message?.content);
   if (choiceContent) return choiceContent;
   return extractTextContent(result?.response);
 }
