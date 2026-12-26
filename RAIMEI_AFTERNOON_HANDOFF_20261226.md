@@ -94,3 +94,31 @@
 ### Current limits
 - Local workerd startup and /health are now verified. Actual Durable Object claim/complete operations inside workerd, actual Workers AI inference, Firebase production access, exact private Rules Emulator execution, installed-iPhone acceptance and model answer quality remain unverified.
 - No Cloudflare deployment, Firebase production write, AI activation, Pages publication, PR merge, or pilot occurred. PR #4 remains Draft/open/unmerged.
+
+## Later continuation — Gemma 4 chat-completion response contract (2026-12-26)
+
+### Root cause confirmed from official Cloudflare documentation
+- `raimei-gateway/src/chat-engine.js` previously extracted only `result.response`. That is not the documented synchronous chat-completion envelope for `@cf/google/gemma-4-26b-a4b-it` when invoked with `messages`.
+- Cloudflare's Workers Bindings Getting Started sample invokes `env.AI.run('@cf/google/gemma-4-26b-a4b-it', { messages, chat_template_kwargs: { enable_thinking: false } })`; its response example contains `choices[0].message.content` and `finish_reason`.
+- Official model docs list synchronous output fields including `choices[]`. This confirms the integration mismatch. A live model request is still required to verify the exact runtime version's returned payload.
+
+### Fix committed
+1. `66df9cb53d66da0a37538cbeb12121f0ab77c102` — `fix(gateway): parse Gemma chat completion response envelope`.
+   - Extracts text from `choices[0].message.content` as the primary path.
+   - Supports string content and ordered `type: text` blocks. Non-text/refusal segments are not rendered as assistant answer text.
+   - Retains `.response` only as a compatibility fallback for legacy/non-chat adapters.
+   - Empty or missing text continues to fail closed with `AI_EMPTY_RESPONSE`.
+2. `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0` — `test(gateway): cover Gemma chat completion content formats`.
+   - Primary generation fixture now mirrors the official `chat.completion` choices envelope.
+   - Added content-block ordering and legacy fallback tests; empty `choices` content is rejected.
+
+### CI verification on HEAD `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0`
+- Gateway PR run `51932509642`: **145/145 pass**, 0 failures; `npm run check`, Wrangler 4.177.0 dry-run, and local workerd `/health` smoke test all pass.
+- App PR run `51932509639`: **198/198 pass**, 0 failures.
+- Rules PR run `51932509655`: **106/106 pass**, 0 failures. These use the synthetic compatibility fixture/additive overlay; they are not a run against the exact private 2026-12-22 production Rules source.
+- Wrangler Worker bundle: **78.88 KiB** (gzip **21.86 KiB**); local health response still confirms `status=ok` and `aiEnabled=false`.
+
+### Deliberately not changed / remaining proof
+- `chat_template_kwargs.enable_thinking` remains unset. Cloudflare's current model schema marks it default `true`; the Workers Bindings Getting Started Gemma example sets it to `false`. Keep this as a controlled synthetic A/B evaluation item because it changes the reasoning/output trade-off and no actual Gemma answers have been scored yet.
+- The response-envelope fix is verified against official docs and mocked tests, not live Gemma inference. Do not advance model-quality or release-readiness percentages solely because CI is green.
+- `AI_ENABLED` remains false. No Workers AI inference, Cloudflare deployment, Firebase production write, Pages publication, PR merge or pilot occurred. PR #4 remains Draft/open/unmerged.
