@@ -233,3 +233,22 @@ Gateway regression coverage now explicitly rejects knowledge retrieval before au
 - The Gateway maps this to HTTP 502 with a stable public error code. The PWA explains that the output hit its length limit and asks the user to split or narrow the question before retrying.
 - This uses the Chat Completions `finish_reason` contract: `length` means the configured maximum output-token limit was reached, rather than a normal stop. See https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create and https://learn.microsoft.com/azure/ai-services/openai/how-to/chatgpt . Cloudflare's current Gemma 4 synchronous output schema exposes `choices[]` / `finish_reason`; the Workers AI sample shows a normal `stop` completion.
 - The regression verifies parser rejection, Gateway non-persistence/error mapping, release of the request lease on the failure path, the Japanese PWA message, and the shell cache v39 refresh. It does not measure how often actual Gemma runs reach the limit; `max_completion_tokens` and thinking mode remain unchanged until controlled model evaluation.
+
+
+## Isolated live Gemma smoke test (manual opt-in; not part of CI)
+
+A separate local-only Worker is available to verify that the fixed Gemma model can be reached through a real Workers AI binding. It does not use Firebase, student accounts, conversation data, or the production Gateway.
+
+1. From `raimei-gateway/`, start the local Worker:
+   `npx --yes wrangler@4.177.0 dev --config wrangler.gemma-smoke.toml --ip 127.0.0.1 --port 8798`
+2. In a second terminal, send exactly one fixed synthetic request:
+   `curl -X POST http://127.0.0.1:8798/__local_gemma_smoke -H "x-raimei-smoke-confirm: local-only-one-request"`
+3. A successful response reports the fixed model ID, non-empty Japanese answer, and elapsed milliseconds.
+
+**Important boundaries**
+- This command requires an authenticated Cloudflare CLI session. The AI binding is remote even though the Worker runs locally. Cloudflare states that Workers AI has no local simulator and local inference uses the real service and consumes Neurons.
+- Run only after the account owner has checked the applicable plan/quota and explicitly approved one test request. Stop the local process after the response.
+- Do not use `wrangler.gemma-smoke.toml` with `deploy`. It has no public Workers.dev route and is intended only for loopback local development.
+- The route accepts only POST on `127.0.0.1`/ `localhost`, requires the explicit confirmation header, ignores caller-supplied prompts, and sends one fixed synthetic prompt with a 128-token output ceiling and `rejectIfBusy: true`.
+- This proves model-binding availability and response shape only. It does not test Firebase Auth, Firestore authorization, the production Gateway, app chat, or iPhone behavior.
+- Automated tests mock the AI binding and do not consume Neurons. This smoke test is deliberately excluded from CI.
