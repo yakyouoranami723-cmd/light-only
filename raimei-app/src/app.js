@@ -428,6 +428,10 @@ function backupRestoreSummary(result) {
 
 function backupRestoreFailureMessage(error) {
   const detail = error?.message || error;
+  if (error?.restorePhase === "blocked" ||
+      detail === "PERSONAL_BACKUP_RESTORE_ALREADY_RUNNING") {
+    return "別のバックアップ復元がこのタブで進行中です。完了してから、もう一方の復元操作を実行してください。";
+  }
   if (error?.restorePhase === "preflight") {
     return "バックアップの事前検査で停止しました。Firestoreへの復元書き込みは開始していません。既存データは変更されていません。 " + detail;
   }

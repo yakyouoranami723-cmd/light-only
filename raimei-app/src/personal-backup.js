@@ -17,6 +17,11 @@ import {
   BACKUP_MAX_CONVERSATIONS, BACKUP_MAX_MEMORIES, BACKUP_MAX_SUPPRESSIONS
 } from "./backup-schema.js";
 
+// Prevent file and encrypted-Vault restore controls in this tab from planning
+// and committing against the same account concurrently. This is deliberately
+// a tab-local guard, not a cross-tab/device distributed lock.
+let personalBackupRestoreInProgress = false;
+
 function currentUid() {
   requireFirebase();
   const uid = auth.currentUser?.uid;
@@ -482,6 +487,12 @@ async function commitConversationArchives(plan) {
 }
 
 export async function restorePersonalBackupSnapshot(snapshot) {
+  if (personalBackupRestoreInProgress) {
+    const blocked = new Error("PERSONAL_BACKUP_RESTORE_ALREADY_RUNNING");
+    blocked.restorePhase = "blocked";
+    throw blocked;
+  }
+  personalBackupRestoreInProgress = true;
   let restorePhase = "preflight";
   try {
     const uid = currentUid();
@@ -513,6 +524,8 @@ export async function restorePersonalBackupSnapshot(snapshot) {
     const wrapped = new Error(error?.message || String(error));
     wrapped.restorePhase = restorePhase;
     throw wrapped;
+  } finally {
+    personalBackupRestoreInProgress = false;
   }
 }
 

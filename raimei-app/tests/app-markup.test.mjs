@@ -61,7 +61,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v34";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v35";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -332,6 +332,23 @@ test("backup restore confirmation does not imply PDF originals are included", ()
   assert.doesNotMatch(app, /重複する記憶\/参照抑制\/PDF\/会話はスキップ/);
 });
 
+
+test("file and Vault restore calls share a tab-local concurrency guard that always releases", () => {
+  assert.match(personalBackup, /let personalBackupRestoreInProgress = false/);
+  const start = personalBackup.indexOf("export async function restorePersonalBackupSnapshot");
+  const end = personalBackup.indexOf("export async function listRestoredConversationArchives", start);
+  assert.ok(start >= 0 && end > start);
+  const restore = personalBackup.slice(start, end);
+  const guard = restore.indexOf("if (personalBackupRestoreInProgress)");
+  const acquire = restore.indexOf("personalBackupRestoreInProgress = true");
+  const release = restore.indexOf("personalBackupRestoreInProgress = false");
+  assert.ok(guard >= 0 && acquire > guard);
+  assert.ok(restore.indexOf("try {", acquire) > acquire);
+  assert.ok(release > restore.indexOf("} finally {"));
+  assert.match(restore, /blocked\.restorePhase = "blocked"/);
+  assert.match(app, /error\?\.restorePhase === "blocked"/);
+  assert.match(app, /別のバックアップ復元がこのタブで進行中です/);
+});
 
 test("backup restore separates preflight rejection from commit-stage partial progress", () => {
   assert.match(app, /function backupRestoreFailureMessage\(error\)/);
