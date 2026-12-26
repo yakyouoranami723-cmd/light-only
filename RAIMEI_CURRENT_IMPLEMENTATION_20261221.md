@@ -367,3 +367,15 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - This improves provider-capacity responsiveness. It is **not** a daily Neurons/quota cap, per-user concurrency lock, or fix for duplicate inference started by simultaneous same-message requests. Workers AI `AbortSignal` support is not claimed.
 - Regression CI on code HEAD `a9fc9b829322688886bf0f60b176f74915daa666`: Gateway **132/132** (#988), App **196/196** (#1396), Firestore Rules **106/106** (#1007); all three workflows succeeded. App/Gateway `npm run check` passed.
 - The tests use mocked Workers AI bindings. No live Gemma request was made; `AI_ENABLED` remains false and the Worker remains undeployed.
+
+
+## 2026-12-27 morning — isolated real-Gemma smoke harness prepared
+
+- Added `raimei-gateway/smoke/gemma-smoke-worker.js`, a separate model-only Worker entrypoint. It has no Firebase integration, does not accept caller-provided prompts, accepts only POST to the exact smoke path from loopback hostnames, and requires an explicit confirmation header.
+- The handler sends exactly one fixed synthetic Japanese prompt to the existing fixed `RAIMEI_MODEL`, caps output at 128 tokens, passes `{ rejectIfBusy: true }`, and returns only model metadata, answer, and elapsed time. It does not log prompt/answer content. Empty output, mismatched reported model, and provider-capacity rejection fail distinctly.
+- Added `raimei-gateway/wrangler.gemma-smoke.toml` with an explicit remote AI binding and `workers_dev = false`. It is for local development only; do not deploy this config. A real inference from local dev reaches Cloudflare and consumes Neurons.
+- Added `raimei-gateway/tests/gemma-smoke-worker.test.mjs` covering loopback-only access, method/header gates, one fixed model call, token cap, `rejectIfBusy`, empty output and model mismatch. Included the smoke worker in `npm run check`.
+- Added the opt-in command and safety boundaries to `raimei-gateway/README.md`. This test is intentionally excluded from CI; no remote inference is triggered automatically.
+- GitHub commits created on the existing Draft PR branch only: `dd6af53` (worker), `4ee94cf` (tests), `6e77ee5` (local-only Wrangler config), `7ab1b69` (syntax-check integration), `797c139` (operator instructions). No main merge, deployment, Firebase write, or Cloudflare AI request occurred.
+- Next verification: GitHub Actions must run against the new branch HEAD. If it passes, the only remaining user-side action for the model-only smoke test is an explicitly approved single request from an authenticated local Cloudflare development session after checking account quota/plan. Never ask for or accept API keys, service-account private keys, or Firebase ID tokens in chat.
+- Scope: this validates only the Workers AI binding/model availability. Firebase Auth + Firestore + production Gateway integration, real student membership, app chat, and iPhone acceptance remain unverified.
