@@ -1,3 +1,5 @@
+import { RAIMEI_MODEL, RAIMEI_PROMPT_VERSION } from "./chat-engine.js";
+
 export const CHAT_EVALUATION_DIMENSIONS = Object.freeze([
   "persona",
   "factuality",
@@ -98,10 +100,8 @@ export function scoreChatEvaluationReport(report, { expectedCaseIds = [], expect
       typeof metadata.executedAt !== "string" ||
       !Number.isFinite(Date.parse(metadata.executedAt)) ||
       new Date(metadata.executedAt).toISOString() !== metadata.executedAt ||
-      typeof metadata.model !== "string" ||
-      !metadata.model.trim() || metadata.model.length > 160 ||
-      typeof metadata.promptVersion !== "string" ||
-      !metadata.promptVersion.trim() || metadata.promptVersion.length > 80 ||
+      metadata.model !== RAIMEI_MODEL ||
+      metadata.promptVersion !== RAIMEI_PROMPT_VERSION ||
       typeof metadata.commit !== "string" ||
       !/^[a-f0-9]{40}$/i.test(metadata.commit) ||
       typeof metadata.reviewer !== "string" ||
