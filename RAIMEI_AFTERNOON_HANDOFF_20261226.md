@@ -37,11 +37,11 @@
 
 ## 検証状況
 - コード差分はGitHubから再取得可能。
-- 2026-12-26 06:22 UTC時点で同一HEAD `672c5ffc4e7a89e585fe7d7459b8ca229b16e626` のApp/Gateway/Rules CIが起動し、いずれも `in_progress`。
-  - App run 51908608745
-  - Gateway run 51908608783
-  - Rules run 51908608743
-- このセッションではCIの最終完了を確認できていない。PASS扱い禁止。
+- 2026-12-26 06:22 UTC時点で同一HEAD `672c5ffc4e7a89e585fe7d7459b8ca229b16e626` のApp/Gateway/Rules CIが起動。
+  - App run 51908608745: `success`（テスト件数は今回の確認では未取得）
+  - Gateway run 51908608783: `success`、**125/125 pass**、`npm run check` pass。ログ確認済み。
+  - Rules run 51908608743: 最終確認時点で `in_progress`。Emulator test step実行中。
+- Rules CIは完了を確認できていないためPASS扱い禁止。
 - 実Gemma推論、Worker実通信、Firebase実接続、iPhone実機は未実施。
 - 実Rules原文を使ったEmulator検証も未実施。synthetic fixtureのPASSと混同しない。
 - 本番Firebase、Cloudflare Worker deploy、Pages deploy、main、PR mergeは変更していない。
