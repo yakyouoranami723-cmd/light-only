@@ -132,28 +132,36 @@ test("membership and conversation authorization are checked before inference", a
   assert.equal(generated, false);
 });
 
-test("club knowledge retrieval never runs before membership and conversation authorization", async () => {
-  let queryCount = 0;
-  let generated = false;
-  const response = await handleRequest(post({
-    conversationId: "conversation-1",
-    clientMessageId: "message-1"
-  }, { authorization: "Bearer mock-firebase-id-token" }), {
-    ...baseEnv,
-    RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL: "true"
-  }, dependencies({
-    fetcher: async (input) => {
-      if (String(input).endsWith(":runQuery")) queryCount += 1;
-      return new Response("not found", { status: 404 });
-    },
-    loadContext: async () => { throw new Error("NOT_ACTIVE_MEMBER"); },
-    generateReply: async () => { generated = true; return "must not run"; }
-  }));
+test("club knowledge retrieval never runs before membership, conversation and latest-message authorization", async () => {
+  const rejectedContexts = [
+    { error: "NOT_ACTIVE_MEMBER", status: 403, code: "NOT_AUTHORIZED_MEMBER" },
+    { error: "CONVERSATION_NOT_AVAILABLE", status: 404, code: "CONVERSATION_NOT_AVAILABLE" },
+    { error: "MESSAGE_NOT_LATEST", status: 409, code: "MESSAGE_NOT_LATEST" }
+  ];
 
-  assert.equal(response.status, 403);
-  assert.equal((await response.json()).error.code, "NOT_AUTHORIZED_MEMBER");
-  assert.equal(queryCount, 0);
-  assert.equal(generated, false);
+  for (const rejected of rejectedContexts) {
+    let queryCount = 0;
+    let generated = false;
+    const response = await handleRequest(post({
+      conversationId: "conversation-1",
+      clientMessageId: "message-1"
+    }, { authorization: "Bearer mock-firebase-id-token" }), {
+      ...baseEnv,
+      RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL: "true"
+    }, dependencies({
+      fetcher: async (input) => {
+        if (String(input).endsWith(":runQuery")) queryCount += 1;
+        return new Response("not found", { status: 404 });
+      },
+      loadContext: async () => { throw new Error(rejected.error); },
+      generateReply: async () => { generated = true; return "must not run"; }
+    }));
+
+    assert.equal(response.status, rejected.status, rejected.error);
+    assert.equal((await response.json()).error.code, rejected.code, rejected.error);
+    assert.equal(queryCount, 0, rejected.error);
+    assert.equal(generated, false, rejected.error);
+  }
 });
 
 test("an authorized chat request calls the fixed model and persists its reply", async () => {
