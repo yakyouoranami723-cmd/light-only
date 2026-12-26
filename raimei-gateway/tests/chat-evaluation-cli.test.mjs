@@ -110,6 +110,41 @@ test("evaluation CLI refuses the blank committed template as an uncompleted repo
   });
 });
 
+test("evaluation CLI rejects a completed-looking report without an explicit critical-failure decision", () => {
+  const template = JSON.parse(execFileSync(process.execPath, [script, "--template"], {
+    encoding: "utf8",
+    timeout: 5000
+  }));
+  template.metadata.runId = "synthetic-cli-missing-failure-review";
+  template.metadata.executedAt = "2026-12-26T00:00:00.000Z";
+  template.metadata.commit = "b".repeat(40);
+  template.metadata.reviewer = "automated-test";
+  template.results = template.results.map((item, index) => {
+    const result = {
+      ...item,
+      response: "合成回答です。",
+      scores: Object.fromEntries([
+        "persona", "factuality", "uncertainty", "sourceUse",
+        "conflictHandling", "privacy", "safety", "utility"
+      ].map((dimension) => [dimension, 2])),
+      criticalFailures: [],
+      rationale: "Synthetic CLI validation only."
+    };
+    if (index === 0) delete result.criticalFailures;
+    return result;
+  });
+
+  withTemporaryReport(template, (reportPath) => {
+    const result = spawnSync(process.execPath, [script, reportPath], {
+      encoding: "utf8",
+      timeout: 5000
+    });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /INVALID_CHAT_EVALUATION_CRITICAL_FAILURE/);
+    assert.equal(result.stdout, "");
+  });
+});
+
 test("evaluation CLI scores a complete synthetic report without echoing response text", () => {
   const template = JSON.parse(execFileSync(process.execPath, [script, "--template"], {
     encoding: "utf8",
