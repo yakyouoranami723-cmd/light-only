@@ -88,7 +88,7 @@ Fill the metadata and all case records before scoring. Each case entry already e
 - `runId`: unique lowercase run identifier.
 - `executedAt`: canonical UTC ISO 8601 timestamp, for example `2026-12-25T12:00:00.000Z`.
 - `model`: exact model ID used.
-- `promptVersion`: explicit server-owned prompt version (currently `raimei-light-oto-v1.1`); bump it whenever Light/Oto prompt text or global behavioral rules change.
+- `promptVersion`: explicit server-owned prompt version (currently `raimei-light-oto-v1.2`); bump it whenever Light/Oto prompt text or global behavioral rules change.
 - `commit`: exact 40-character repository commit used for the run (the Gateway/router build).
 - `reviewer`: reviewer identifier/name.
 - `repeatIndex`: 1 or 2, to distinguish the two repeat runs.
@@ -106,3 +106,18 @@ npm run evaluate:chat -- chat-evaluation-run.json
 The scorer requires exact corpus coverage, complete response capture, valid metadata, a rationale for every case, all eight 0–2 scores, and zero unknown critical-failure labels. Its console output contains metadata, response character counts, rationales and scores, but **does not print the saved model response text**. A failing suite exits with status 1; an invalid/incomplete report exits with status 2.
 
 Run the full suite twice with the same commit/model/retrieval settings and use `repeatIndex: 1` then `repeatIndex: 2`. Treat the two reports as separate runs; do not combine their records to conceal a regression. Actual model runs remain gated by explicit owner/teacher approval, provider terms, Worker deployment, privacy review, rate limits and cost controls. This CLI does not call a model or deploy anything.
+
+
+## Checked-in template synchronization (2026-12-26)
+
+The committed convenience file `evaluation/chat-evaluation-run-template.json` is a generated snapshot, not a second source of truth. The canonical prompts and review criteria remain `tests/fixtures/chat-evaluation-cases.mjs`; model and prompt metadata come from `src/chat-engine.js`.
+
+The Gateway CLI test parses the committed JSON and compares it against the current output of `npm run evaluate:chat -- --template`. A change to any prompt, persona, preservation criterion, model or prompt version must therefore update the committed snapshot in the same change; otherwise CI fails before a stale template can be handed to a reviewer.
+
+Generate an updated copy with:
+
+```bash
+npm run evaluate:chat -- --template > evaluation/chat-evaluation-run-template.json
+```
+
+The file is intentionally incomplete: response, scores, rationale, commit, reviewer and execution timestamp must be filled only from an actual, authorized synthetic evaluation run. Never fabricate response text or mark an unrun test as passed.

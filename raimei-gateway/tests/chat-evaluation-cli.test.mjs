@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -52,4 +53,25 @@ test("evaluation CLI help is available without contacting a model", () => {
   assert.match(output, /synthetic chat evaluation scorer/);
   assert.match(output, /--template/);
   assert.match(output, /score a completed human-reviewed report/i);
+});
+
+
+test("the committed evaluation JSON stays byte-for-byte aligned with the current CLI template", () => {
+  const output = execFileSync(process.execPath, [script, "--template"], {
+    encoding: "utf8",
+    timeout: 5000
+  });
+  const committedPath = path.join(
+    here,
+    "..",
+    "evaluation",
+    "chat-evaluation-run-template.json"
+  );
+  const committed = JSON.parse(readFileSync(committedPath, "utf8"));
+  const generated = JSON.parse(output);
+
+  assert.deepEqual(committed, generated);
+  assert.equal(committed.results.length, 16);
+  assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.2");
+  assert.equal(committed.metadata.model, "@cf/google/gemma-4-26b-a4b-it");
 });
