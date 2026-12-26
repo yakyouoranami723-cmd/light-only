@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c10">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RAIMEI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>RAIMEI | セットアップ</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <p class="eyebrow">LIGHT MUSIC SYSTEM</p>
+      <h1>RAIMEI</h1>
+      <p class="subtitle">軽音楽部 AIサポートシステム</p>
+    </header>
+
+    <section class="panel">
+      <div id="system-status" class="status" role="status" aria-live="polite">起動確認中...</div>
+      <p id="connection-state" class="connection-state" role="status" aria-live="polite"></p>
+      <script>
+        (() => {
+          const element = document.getElementById("connection-state");
+          const update = () => {
+            const online = navigator.onLine;
+            element.textContent = online
+              ? "オンライン：Firebaseの保存機能を利用できます。"
+              : "オフライン：画面シェルは表示できる場合がありますが、ログイン・保存・読み込みは利用できません。";
+            element.dataset.online = String(online);
+          };
+          window.addEventListener("online", update);
+          window.addEventListener("offline", update);
+          update();
+        })();
+      </script>
+      <div id="config-warning" class="warning" hidden>
+        Firebase Webアプリの設定がまだありません。既存の <code>light-65413</code> を含め、接続先を確認したうえで <code>raimei-app/firebase-config.js</code> を設定してください。
+      </div>
+
+      <div id="auth-area" hidden>
+        <nav class="tabs" aria-label="アカウント操作">
+          <button type="button" class="tab active" data-panel="login-panel">ログイン</button>
+          <button type="button" class="tab" data-panel="legacy-login-panel">旧版アカウント</button>
+          <button type="button" class="tab" data-panel="register-panel">新規登録</button>
+          <button type="button" class="tab" data-panel="reset-panel">パスワード再設定</button>
+        </nav>
+
+        <form id="login-panel" class="form-panel">
+          <label>メールアドレス<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label>パスワード<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+          <button class="primary" type="submit">ログイン</button>
+        </form>
+
+        <form id="legacy-login-panel" class="form-panel" hidden>
+          <label>旧版の合言葉<input name="passphrase" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+          <label>新しいプロフィールの表示名<input name="displayName" autocomplete="name" maxlength="80" required></label>
+          <p class="hint">旧版と同じFirebase Authアカウントへのログインを試みます。合言葉はFirestoreの文書IDとして再利用しません。新しい表示名だけを本人プロフィールへ登録します。記憶・バンド所属・共有データは自動移行しません。</p>
+          <button class="primary" type="submit">旧アカウントでログイン</button>
+        </form>
+
+        <form id="register-panel" class="form-panel" hidden>
+          <label>表示名<input name="displayName" autocomplete="name" maxlength="80" required></label>
+          <label>メールアドレス<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label>パスワード<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+          <p class="hint">パスワードはFirebase Authenticationで管理します。アプリのプロフィールやブラウザ保存領域には保存しません。</p>
+          <button class="primary" type="submit">アカウントを作成</button>
+        </form>
+
+        <form id="reset-panel" class="form-panel" hidden>
+          <label>登録メールアドレス<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <button class="primary" type="submit">再設定メールを送信</button>
+        </form>
+      </div>
+
+      <section id="account-area" hidden>
+        <h2>アカウント</h2>
+        <p id="account-summary"></p>
+        <form id="profile-form" hidden>
+          <label>表示名<input name="displayName" autocomplete="name" maxlength="80" required></label>
+          <button class="primary" type="submit">プロフィールを保存</button>
+        </form>
+        <div id="membership-state" class="status"></div>
+        <section id="workspace" hidden aria-label="RAIMEIメインメニュー">
+          <div class="workspace-heading"><p class="eyebrow">YOUR LIGHT MUSIC WORKSPACE</p><h2>ホーム</h2><p class="hint">軽音活動を支える機能を、役割ごとに分けて管理します。</p></div>
+          <nav class="workspace-nav" aria-label="メインメニュー">
+            <button type="button" class="workspace-tab active" data-view="home-view" aria-selected="true">ホーム</button>
+            <button type="button" class="workspace-tab" data-view="chat-view" aria-selected="false">AI</button>
+            <button type="button" class="workspace-tab" data-view="records-view" aria-selected="false">記録</button>
+            <button type="button" class="workspace-tab" data-view="club-view" aria-selected="false">部活</button>
+          </nav>
+          <section id="home-view" class="workspace-view">
+            <div class="welcome-card"><span class="welcome-mark">R</span><div><strong id="workspace-welcome">RAIMEI</strong><p>部活の知識と経験を、次の活動につなぐ。</p></div></div>
+            <section class="personal-notifications">
+              <div class="memory-heading"><h3>通知</h3><button id="refresh-notifications" class="secondary" type="button">更新</button></div>
+              <div id="notification-list" class="memory-list" aria-live="polite"></div>
+            </section>
+            <div class="module-grid">
+              <article class="module-card"><span>01 / ASSISTANT</span><h3>Light / Oto</h3><p>質問、準備、判断、機材トラブルの相談。</p><small>会話画面・履歴を実装済み／AI Gateway未接続</small></article>
+              <article class="module-card"><span>02 / KNOWLEDGE</span><h3>記憶・資料館</h3><p>個人記憶、部活・バンド共有知識、個人PDFを分けて管理。</p><small>基本機能を実装済み／自動記憶候補・検索強化は未実装</small></article>
+              <article class="module-card"><span>03 / EQUIPMENT</span><h3>機材カルテ</h3><p>機材情報と使用状態を記録。</p><small>登録・状態更新・修正提案と審査を実装済み</small></article>
+              <article class="module-card"><span>04 / TROUBLE</span><h3>トラブル記録</h3><p>発生状況、原因調査、現場復旧を記録。</p><small>復旧・調査の独立状態と変更履歴を実装済み</small></article>
+              <article class="module-card"><span>05 / BAND</span><h3>バンド管理</h3><p>結成申請、審査、名簿、加入申請を管理。</p><small>基本機能を実装済み／初代バンマス決定と新規加入は方針待ち</small></article>
+              <article class="module-card"><span>06 / ARCHIVE</span><h3>部史・ライブ記録</h3><p>部活全体の出来事とバンド単位のライブ記録。</p><small>部史の追記・閲覧を実装済み／自動抽出・照合は未実装</small></article>
+            </div>
+          </section>
+          <section id="chat-view" class="workspace-view" hidden>
+            <h3>AIアシスタント</h3>
+            <p>会話履歴はログイン中のアカウント内だけに保存されます。AI接続は安全なGateway完成まで無効です。</p>
+            <p id="chat-access-notice" class="hint" role="status">AI会話は軽音楽部への参加承認後に利用できます。承認前も個人PDF・記憶・バックアップ等は利用できます。既存の会話履歴は閲覧できます。先生の承認後はアプリを再読み込みするとAI会話を利用できます。</p>
+            <div class="chat-toolbar"><p id="chat-mode-status" class="chat-mode-status">通常モード：Light / Otoを自動判断</p><button id="retry-ai" class="secondary" type="button" hidden>AI返信を再試行</button><button id="new-conversation" class="secondary" type="button" disabled>＋ 新しい会話</button></div>
+            <div class="conversation-layout">
+              <aside>
+                <h4>会話履歴</h4>
+                <div id="conversation-list" class="conversation-list" aria-live="polite"></div>
+                <h4>バックアップから復元した会話</h4>
+                <p class="hint">復元した会話は読み取り専用アーカイブです。新しいAI会話としては再開しません。</p>
+                <div id="conversation-archive-list" class="conversation-list" aria-live="polite"></div>
+              </aside>
+              <section class="chat-panel" aria-label="会話">
+                <div id="chat-title" class="chat-title">会話を選択してください</div>
+                <div id="message-list" class="message-list" aria-live="polite"><p class="empty-state">新しい会話を作成してください。</p></div>
+                <form id="message-form" class="message-form">
+                  <label class="sr-only" for="message-input">メッセージ</label>
+                  <textarea id="message-input" name="text" rows="2" maxlength="20000" placeholder="メッセージを入力..." required disabled></textarea>
+                  <button class="primary" type="submit" disabled>送信</button>
+                </form>
+                <p class="hint">会話は本人の履歴に保存されます。AI Gatewayが設定されると、認証済みのメッセージをLight/Otoへ送信できます。</p>
+              </section>
+            </div>
+            <section class="local-ai-lab" aria-labelledby="local-ai-heading">
+              <h4 id="local-ai-heading">端末内AIの動作確認（実験）</h4>
+              <p class="hint">会話履歴とは接続していない独立テストです。WebGPU対応を確認し、モデルを読み込んだ後、固定の安全な試験文だけで動作を確認します。入力した個人情報や会話内容はこのテストでは使いません。</p>
+              <p class="hint">候補モデル: Qwen2.5 1.5B Instruct / 4bit。GPUメモリの推定目安は約1.6〜1.8GBです。初回はモデル関連ファイルのダウンロードが必要で、実際に動くかは端末ごとに異なります。モデルの品質確認と安全対策が終わるまで通常チャットには接続しません。</p>
+              <div class="local-ai-actions">
+                <button id="local-ai-probe" class="secondary" type="button">この端末の対応状況を調べる</button>
+                <button id="local-ai-load" class="primary" type="button" disabled>端末内モデルを読み込む</button>
+                <button id="local-ai-test" class="secondary" type="button" disabled>固定の試験文で応答を確認</button>
+                <button id="local-ai-unload" class="secondary" type="button" disabled>モデルを解放してメモリを戻す</button>
+              </div>
+              <div id="local-ai-status" class="local-ai-status" role="status" aria-live="polite">未確認。モデルはまだダウンロードされていません。</div>
+              <progress id="local-ai-progress" max="100" value="0" hidden></progress>
+              <pre id="local-ai-output" class="local-ai-output" aria-live="polite">ここに試験結果が表示されます。通常の会話履歴には保存されません。</pre>
+            </section>
+          </section>
+          <section id="records-view" class="workspace-view" hidden>
+            <h3>個人記憶</h3>
+            <p>ここに登録した内容は本人のアカウントだけで閲覧できます。部活やバンドの共有知識とは別領域です。</p>
+            <form id="memory-form" class="memory-form">
+              <label>分類<select name="category"><option value="profile">プロフィール</option><option value="preference">好み・方針</option><option value="experience">経験</option><option value="goal">目標</option><option value="learning">学習</option><option value="note">メモ</option></select></label>
+              <label>内容<textarea name="details" rows="3" maxlength="4000" required placeholder="後から参照したい内容を記録..."></textarea></label>
+              <label>出典・登録理由<input name="source" maxlength="500" placeholder="例：本人の発言 / 公式資料名 / 手動登録"></label>
+              <div class="memory-selects">
+                <label>出典の種類<select name="sourceType"><option value="manual_entry">本人が手動登録</option><option value="user_statement">本人の発言</option><option value="official_document">公式資料</option><option value="third_party_report">第三者の報告</option><option value="observation">観察記録</option><option value="admin_input">管理者入力</option></select></label>
+                <label>主張の種類<select name="assertionType"><option value="user_statement">本人の申告</option><option value="verified_fact">確認できた事実</option><option value="human_observation">人による観察</option><option value="third_party_report">第三者の報告</option><option value="inference">推論</option><option value="hypothesis">仮説</option></select></label>
+              </div>
+              <div class="memory-selects">
+                <label>確度<select name="certainty"><option value="user_stated">本人の発言・申告</option><option value="confirmed">確認済み</option><option value="reported">報告</option><option value="observed">観察</option><option value="inferred">推定</option><option value="hypothesis">仮説</option><option value="unverified">未確認</option></select></label>
+                <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去時点</option><option value="past">過去の出来事</option><option value="superseded">後続記録に置換済み</option></select></label>
+              </div>
+              <div class="memory-selects">
+                <label>記憶の種類<select name="memoryType"><option value="fact">事実</option><option value="judgment">本人の判断・見解</option></select></label>
+                <label>重要度<select name="memoryPriority"><option value="1">1 / 低</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5 / 標準</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10 / 長期保持目安</option></select></label>
+              </div>
+              <label class="checkbox-label"><input type="checkbox" name="temporary"> 一時的な記録（自動削除せず、後で見直す）</label>
+              <p class="hint">重要度は確度や閲覧権限とは別です。1〜3は約1年、4〜5は約2年、6〜7は約5年で見直す目安、8〜10は長期保持の目安です。期限による自動削除や通知はまだ行いません。</p>
+              <button class="primary" type="submit">個人記憶を保存</button>
+            </form>
+            <div class="memory-heading"><h4>保存済みの個人記憶</h4><button id="refresh-memories" class="secondary" type="button">更新</button></div>
+            <p class="hint">個人記憶の保存上限は500件です。保存・一覧・暗号化バックアップ・復元で同じ上限を使います。</p>
+            <p class="hint">「記憶検索から除外」は本人の将来の参照だけを止め、記憶本体は削除しません。解除は対象を特定して行います。物理削除は初期方針で原則禁止され、この画面からは実行できません。実削除には管理権限・対象確認・監査履歴を伴う別手続きが必要です。現時点ではAI Gatewayが個人長期記憶を検索していないため、抑制は将来の検索機能向けの保存状態であり、現在のAI応答を変えるものではありません。</p>
+            <div id="memory-list" class="memory-list" aria-live="polite"></div>
+            <section class="personal-pdf-section">
+              <h4>個人用PDF資料</h4>
+              <p class="hint">PDF原本そのものをこの端末のブラウザ内へ保存し、ページ単位で画像として表示します。図・表・配線図・写真・レイアウトを落としません。文字だけの抽出結果を資料本体として保存する方式は使いません。</p>
+              <p class="hint">ここに保存した原本はこの端末のこのブラウザ専用です。Firebaseや外部AIへの送信、別端末への同期は行いません。現時点でAIによる図表の自動解釈と端末間共有は未実装です。サイトデータ削除やブラウザの容量整理で消える可能性があります。</p>
+              <form id="personal-pdf-form" class="memory-form">
+                <label>PDFファイル<input name="file" type="file" accept="application/pdf,.pdf" required></label>
+                <label>資料名<input name="title" maxlength="120" placeholder="ファイル名をそのまま使う場合は空欄"></label>
+                <label>出典・登録理由<input name="source" maxlength="500" placeholder="例：自分の授業資料 / メーカー説明書" required></label>
+                <div class="memory-selects">
+                  <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
+                  <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去</option></select></label>
+                </div>
+                <button class="primary" type="submit">原本を端末内に保存</button>
+              </form>
+              <div class="memory-heading"><h4>保存済みPDF</h4><button id="refresh-personal-pdfs" class="secondary" type="button">更新</button></div>
+              <div id="personal-pdf-list" class="memory-list" aria-live="polite"></div>
+              <p id="personal-pdf-storage-status" class="hint" aria-live="polite"></p>
+            </section>
+            <section class="local-vision-lab" aria-labelledby="local-vision-heading">
+              <h4 id="local-vision-heading">PDFページの視覚理解（端末内実験）</h4>
+              <p class="hint">ページ画像を端末内の視覚モデルへ渡し、図・表・矢印・レイアウトの説明を試します。PDF原本・ページ画像・解析結果は端末外へ送信せず、Firestoreや通常の会話履歴にも保存しません。</p>
+              <p class="hint">初回にモデルデータ約770MB（モデルの設定ファイル・実行環境の追加通信は別途）をダウンロードします。モデルは一般的な図の説明向けで、細かい文字・数値の読み取り、専門知識を要する判断は苦手です。結果は必ず原本と照合してください。修理・配線などの作業指示には使いません。</p>
+              <div class="local-vision-actions">
+                <button id="local-vision-probe" class="secondary" type="button">この端末の対応状況を調べる</button>
+                <button id="local-vision-load" class="primary" type="button" disabled>視覚モデルをダウンロード</button>
+                <button id="local-vision-unload" class="secondary" type="button" disabled>モデルを解放</button>
+              </div>
+              <div id="local-vision-status" class="local-vision-status" role="status" aria-live="polite">未確認。モデルはまだダウンロードされていません。</div>
+              <progress id="local-vision-progress" max="100" value="0" hidden></progress>
+              <pre id="local-vision-output" class="local-vision-output" aria-live="polite">モデルを読み込んだ後、各PDFページ内の「このページを視覚確認」から実行できます。</pre>
+            </section>
+            <section class="personal-backup-section">
+              <h4>暗号化バックアップ</h4>
+              <p class="hint">会話履歴・個人記憶・記憶の参照抑制記録をAES-256-GCMで暗号化します。端末内PDF原本は現在このバックアップには含まれません。ファイル保存とFirestore保管のどちらも暗号化後のデータのみを扱います。パスフレーズはアプリに保存されず、忘れると復号できません。</p>
+              <p class="hint">復元は既存データへの追加方式です。途中で失敗した場合、一部だけ追加済みのことがあります。同じバックアップを再試行すると同一IDの記録は上書きせずスキップします。内容が異なる同一IDなどの競合は、自動で上書きせず停止します。</p>
+              <form id="personal-backup-create-form" class="memory-form">
+                <label>バックアップ用パスフレーズ（16〜128文字）<input name="passphrase" type="password" autocomplete="new-password" minlength="16" maxlength="128" required></label>
+                <label>パスフレーズの確認<input name="passphraseConfirm" type="password" autocomplete="new-password" minlength="16" maxlength="128" required></label>
+                <div class="backup-actions">
+                  <button class="primary" type="submit" name="destination" value="file">暗号化ファイルを書き出す</button>
+                  <button class="secondary" type="submit" name="destination" value="vault">Firestoreへ暗号化保存（9MB以下）</button>
+                </div>
+              </form>
+              <form id="personal-backup-restore-form" class="memory-form">
+                <h4>バックアップから復元</h4>
+                <label>バックアップファイル<input name="backupFile" type="file" accept="application/json,.json" required></label>
+                <label>パスフレーズ<input name="passphrase" type="password" autocomplete="current-password" minlength="16" maxlength="128" required></label>
+                <button class="primary" type="submit">復号して復元</button>
+              </form>
+              <div class="memory-heading"><h4>Firestoreに保管した暗号化バックアップ</h4><button id="refresh-backup-vault" class="secondary" type="button">更新</button></div>
+              <div id="backup-vault-list" class="memory-list" aria-live="polite"></div>
+            </section>
+            <p class="hint">写真・カメラ機能は未実装です。</p>
+          </section>
+          <section id="club-view" class="workspace-view" hidden>
+            <section class="band-management">
+              <h3>バンド</h3>
+              <p>バンド結成申請と先生による審査を実装しています（申請できる人の最終ルールは未確定）。初代バンマスの決定方法は未確定のため、新しいバンドのバンマス決定と、そのバンドへの新規加入は停止中です。すでにバンマスがいるバンドの加入申請は通常どおり審査できます。</p>
+              <form id="band-request-form" class="memory-form">
+                <h4>バンド結成申請</h4>
+                <label>バンド名<input name="name" maxlength="80" required></label>
+                <label>説明<textarea name="description" rows="2" maxlength="1000"></textarea></label>
+                <fieldset class="founding-members"><legend>結成メンバー（申請者を含む）</legend><div id="founding-member-options"></div></fieldset>
+                <button class="primary" type="submit">先生へ結成申請</button>
+              </form>
+              <div class="memory-heading"><h4>自分の結成申請</h4><button id="refresh-bands" class="secondary" type="button">更新</button></div>
+              <div id="my-band-requests" class="memory-list" aria-live="polite"></div>
+              <h4>登録済みバンド</h4>
+              <div id="band-list" class="memory-list" aria-live="polite"></div>
+              <section id="band-request-admin" hidden>
+                <h4>結成申請の審査（先生・部活管理者）</h4>
+                <div id="pending-band-requests" class="memory-list" aria-live="polite"></div>
+              </section>
+            </section>
+            <h3>部活共有知識</h3>
+            <p>部員が閲覧できる共有知識です。出典・確度・有効期間を記録し、既存記録は上書きせず追記で残します。</p>
+            <form id="club-knowledge-form" class="memory-form" hidden>
+              <h4>共有知識を追加（先生・部活管理者）</h4>
+              <label>タイトル<input name="title" maxlength="120" required></label>
+              <label>内容<textarea name="details" rows="3" maxlength="4000" required></textarea></label>
+              <label>タグ（カンマ区切り）<input name="tags" maxlength="320" placeholder="PA, 機材, 基礎"></label>
+              <label>出典<input name="source" maxlength="500" required></label>
+              <div class="memory-selects">
+                <label>確度<select name="certainty"><option value="confirmed">確認済み</option><option value="historical">過去の情報</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></label>
+                <label>有効期間<select name="validity"><option value="current">現在有効</option><option value="historical">過去のみ</option><option value="both">現在・過去</option></select></label>
+              </div>
+              <button class="primary" type="submit">共有知識を追記</button>
+            </form>
+            <div class="memory-heading"><h4>共有知識一覧</h4><button id="refresh-club-knowledge" class="secondary" type="button">更新</button></div>
+            <div id="club-knowledge-list" class="memory-list" aria-live="polite"></div>
+            <section class="club-history">
+              <h3>部史・タイムライン</h3>
+              <p class="hint">部活で実際に起きた出来事の記録です。出典と確度を表示します。個人会話や個人写真が自動で共有されることはありません。</p>
+              <div class="memory-heading"><h4>部活全体の記録（読み取り専用）</h4><button id="refresh-club-history" class="secondary" type="button">更新</button></div>
+              <div id="club-history-list" class="memory-list" aria-live="polite"></div>
+            </section>
+            <section class="club-timetable">
+              <h3>部活予定・時間割</h3>
+              <p class="hint">先生管理のGoogle Sheetsを正本として扱います。このアプリから予定の追加・変更は行いません。アプリはFirestoreの読み取り専用ミラーを表示しますが、Google Sheetsとの自動同期は未実装です。連携済みデータがない場合、予定一覧は空になります。</p>
+              <div class="memory-heading"><h4>連携済みの予定（読み取り専用）</h4><button id="refresh-timetable" class="secondary" type="button">更新</button></div>
+              <div id="timetable-list" class="memory-list" aria-live="polite"></div>
+            </section>
+            <section class="club-announcements">
+              <h3>部活からのお知らせ</h3>
+              <form id="announcement-form" class="memory-form" hidden>
+                <h4>お知らせを追加（先生・部活管理者）</h4>
+                <label>タイトル<input name="title" maxlength="120" required></label>
+                <label>本文<textarea name="body" rows="3" maxlength="4000" required></textarea></label>
+                <label>重要度<select name="priority"><option value="P3">P3 / 通常</option><option value="P2">P2 / 注意</option><option value="P1">P1 / 重要</option><option value="P0">P0 / 緊急</option></select></label>
+                <button class="primary" type="submit">お知らせを投稿</button>
+              </form>
+              <div class="memory-heading"><h4>お知らせ一覧</h4><button id="refresh-announcements" class="secondary" type="button">更新</button></div>
+              <div id="announcement-list" class="memory-list" aria-live="polite"></div>
+            </section>
+            <p class="hint">未実装：写真・カメラ、Google Sheetsとの自動同期、音声入出力、3Dアバター。</p>
+          </section>
+        </section>
+        <form id="join-form">
+          <label>軽音楽部への参加申請メッセージ（任意）<textarea name="message" maxlength="1000" rows="3"></textarea></label>
+          <button class="primary" type="submit">参加を申請</button>
+        </form>
+        <p id="role-state" class="hint"></p>
+        <section id="admin-area" hidden>
+          <h2>部員参加申請の管理</h2>
+          <p class="hint">先生・部活管理者のみ表示されます。承認すると部員として登録されます。</p>
+          <button id="refresh-requests" class="secondary" type="button">申請一覧を更新</button>
+          <div id="pending-requests" class="request-list" aria-live="polite"></div>
+        </section>
+        <button id="logout-button" class="secondary" type="button">ログアウト</button>
+      </section>
+    </section>
+    <footer>個人会話・個人記憶は本人のアカウントに分離して管理します。</footer>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((error) => {
+          console.warn("RAIMEI shell cache registration failed", error);
+        });
+      }, { once: true });
+    }
+  </script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
