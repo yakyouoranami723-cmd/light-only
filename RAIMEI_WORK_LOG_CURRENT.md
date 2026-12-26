@@ -988,3 +988,21 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - A new Library search and listing found historical November Rules snapshots but not the exact 2026-12-22 private Rules file or the previously recorded 2026-12-23 composite artifact. The earlier work-log entry describes a local composite/static audit, not a currently retrievable Library artifact. Do not treat that historical static audit as a current Emulator PASS.
 - No live Gemma inference/evaluation, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, or iPhone acceptance occurred.
 - Planning-only readiness estimates remain approximately **53% overall**, **50% text-first AI**, **35% avatar integration foundation**. Model output quality remains unmeasured.
+
+
+## 2026-12-26 follow-up — conversation-version CAS and backup snapshot consistency
+
+### Gateway reply persistence
+- The post-inference authorization/context reload now returns the Firestore conversation document's exact `updateTime`. Missing version data fails closed as `AUTHORIZATION_UNAVAILABLE`; it cannot fall through to an unconditional assistant save.
+- The refreshed version is passed to `saveAssistantMessage`. Firestore REST `documents:commit` atomically (a) creates the deterministic assistant message with `currentDocument.exists=false`, and (b) updates the parent conversation's `updatedAt` to server request time, conditioned on the exact refreshed parent `updateTime`.
+- A message append, archive/mode update or other parent-document change after revalidation makes the version precondition fail instead of writing a response against a stale conversation version.
+- A deterministic create conflict still reads the existing response and reuses it only when the response identity matches and the parent conversation remains owned by the same UID and active. It does not run a second inference for an already-saved identical message.
+- This is a Firestore optimistic concurrency check at assistant persistence, not a global lock for all PWA clients. Duplicate model inference may still start before the deterministic create-only save arbitrates; concurrent clients and account-wide rate/Neurons caps remain separate concerns.
+
+### Personal backup capture consistency
+- File export and encrypted-Vault restore/export use the same tab-local operation lock. A second backup operation in the same tab is rejected; `finally` always releases the lock. This does not coordinate a second tab/device.
+- Export reads the owner memories, conversations and suppression collection, captures child messages, then re-reads the three parent collections. It aborts if any top-level document ID/size or `updatedAt` timestamp changed during capture. Normal PWA chat appends update the parent conversation in the same write batch; Gateway assistant persistence now also touches the parent `updatedAt` atomically.
+- Timestamp/snapshot comparison is isolated in `raimei-app/src/backup-snapshot-integrity.js`. It checks Firestore Timestamp equality, valid ISO instants and seconds/nanoseconds; missing, malformed, duplicate IDs, collection size/ID changes or timestamp changes fail closed. Pure-function tests cover equal/changed instants, nanosecond precision, missing timestamps, additions/deletions and duplicate IDs on either side.
+- Service Worker shell cache: **v38**; the new module is in the precache list and app syntax check.
+- Important boundary: export performs a before/after consistency check; it is **not** a Firestore multi-collection read transaction or a universal point-in-time snapshot. A different client can still write outside the tab-local lock, and any future nested-message mutation path must continue to touch the parent conversation or be added to explicit integrity checks. No absolute snapshot isolation is claimed.
+- No live Firebase or iPhone acceptance has been performed.
