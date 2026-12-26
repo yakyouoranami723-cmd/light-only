@@ -1,0 +1,10 @@
+name = "raimei-gemma-smoke-local-only"
+main = "smoke/gemma-smoke-worker.js"
+compatibility_date = "2026-12-14"
+workers_dev = false
+
+# LOCAL DEVELOPMENT ONLY. Never deploy this configuration.
+# Workers AI remote binding calls the real service and consumes Neurons.
+[ai]
+binding = "AI"
+remote = true
