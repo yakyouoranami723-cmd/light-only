@@ -310,3 +310,17 @@ This section supersedes the 2026-12-24 statement that the Gateway did not retrie
 - Latest common CI HEAD `237e28e0bc572f3e05f5d0570397aee944271f31`: App **184/184** (#1333), Gateway **124/124** (#936), Rules **106/106** (#969). App/Gateway `npm run check` passed.
 - Rules suite remains a fresh Rules + public synthetic existing-project compatibility overlay, not the exact private 2026-12-22 production Rules source.
 - No live Firebase, Worker, Gemma inference, production write, deployment, AI activation, PR merge, or iPhone acceptance occurred.
+
+
+## 2026-12-26 continuation — two-phase personal backup restore
+
+- Personal backup restore now prepares three plans before writing: memory restore, suppression event/state restore, and read-only conversation archive restore.
+- Memory plan resolves identity/signature deduplication, active suppression identity preservation and the 500-memory limit.
+- Suppression plan resolves source target IDs through the memory plan and prevalidates event collisions, active target uniqueness, current pointer integrity, and Firestore Rules-aware pair partitions.
+- Archive plan checks existing source IDs and the final 500-archive limit before any write; it prepares the archive parent and child message references/data.
+- Only after all three plans complete are bounded commits started. Event+pointer suppression pairs remain in the same atomic batch.
+- This prevents known validation errors from being discovered after an earlier collection has already been written. It does not make the entire restore a global Firestore transaction; a network/runtime interruption during bounded commits can still leave partial progress.
+- The app labels the stage: preflight failures mean no writes were started; commit-stage failures warn that partial progress may exist. A list-refresh failure after successful commits is reported separately. PDF originals remain excluded. Service Worker cache is v34.
+- Latest common CI HEAD `5b35bfcffd2dc0cfd87d8ec98f15288e0228f015`: App **188/188** (#1356), Gateway **124/124** (#949), Rules **106/106** (#981). App/Gateway `npm run check` passed.
+- Rules CI remains the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules source.
+- No live Firebase, Worker, Gemma inference, production write, Rules publication, deployment, AI activation, PR merge, or iPhone acceptance occurred.

@@ -365,3 +365,14 @@ Project IDが確定するまでは、実Firebase接続テストや本番Rulesデ
 - iPhone SafariでのPBKDF2 600,000回処理時間/メモリ負荷・ファイル保存/読込、IndexedDBの実容量/永続化挙動は実機未確認。PDF原本は現行バックアップに含まれず、端末内で別途保持。
 - Firestore Vaultは暗号文のみだが、保存時刻/暗号方式/暗号化後サイズ/チャンク数といったメタデータは見える。
 - ファイル/Firestoreサイズ上限を超える場合は中断し、データを勝手に切り捨てない。
+
+
+## 2026-12-26 update — personal backup restore reliability
+
+- Personal backup includes owner-owned memories, read-only conversation history archives and content-free suppression metadata; PDF originals are excluded.
+- Restore now preflights memory IDs/deduplication/capacity, suppression event/state/pointer consistency, and conversation archive IDs/capacity before the first Firestore write.
+- After preflight, commits remain bounded and separate; this is not a global transaction. Network/runtime failure during commit can leave partial progress. Retry skips identical existing records and does not overwrite user data.
+- UI reports preflight rejection (no restore writes), commit-stage failure (partial progress possible), and post-save list-refresh failure separately. Added/skipped counts appear once for both file and encrypted Vault restore.
+- Service Worker cache: `raimei-shell-v34`.
+- Latest App CI #1356: **188/188 passed**, zero failures; `npm run check` passed. The common PR CI HEAD also passed Gateway #949 (124/124) and Rules #981 (106/106).
+- The Rules suite remains synthetic compatibility coverage; exact private production Rules verification and owner-led iPhone acceptance are still outstanding.

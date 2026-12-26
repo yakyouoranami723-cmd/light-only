@@ -913,3 +913,35 @@ This entry supersedes earlier statements in this file that treated every enabled
   - Firestore Rules workflow #969: **106/106 passed**, zero failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51899071501
 - All three PR workflows validated the same commit. Rules coverage remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
 - No live Gemma inference, production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, real member data use, or iPhone acceptance test occurred.
+
+
+## 2026-12-26 — Backup restore two-phase preflight and truthful recovery status
+
+### Audit findings
+- Encrypted Vault restore displayed the suppression-event added count twice.
+- File-restore confirmation implied PDF originals were duplicate-skipped, although PDFs are not included in personal backups.
+- If Firestore writes succeeded but PWA list refresh failed, the UI catch path could misleadingly report that restore itself had failed.
+- Suppression consistency and conversation-archive capacity were checked after earlier memory writes. A known event/pointer conflict or archive-capacity overflow could therefore leave deterministic partial restore even without a network interruption.
+
+### UI and recovery changes
+- Added one shared `backupRestoreSummary(result)` for both file and Vault paths; it reports added and skipped counts for memories, suppression events and conversation archives without duplicate text.
+- Separated saved-data completion from UI refresh. If data commits succeed but list refresh fails, the user is told the backup was saved and only display refresh failed.
+- Added explicit restore phase tagging (`preflight` / `commit`). Preflight rejection reports that no restore writes were started. Commit-stage failure warns that partial progress may exist because data is committed in bounded batches.
+- Corrected file-restore confirmation: duplicate memories, suppressions and conversation archives are skipped; PDF originals are excluded from backup entirely.
+- Service Worker shell cache advanced from v33 to **v34** so installed PWA clients receive the updated cache-first `app.js`.
+
+### Restore pipeline — now prepare all three plans before the first write
+1. **Memory plan:** reads current records, checks the memory limit, resolves source IDs/signature duplicates, preserves IDs referenced by active/backup suppression records, and prepares destination writes.
+2. **Suppression plan:** resolves target-memory IDs through the memory plan, checks event-ID collisions and ownership/content equality, active-event uniqueness, existing event conflicts, state-pointer integrity and Firestore Rules-aware write partitions.
+3. **Conversation archive plan:** reads existing source IDs, skips known duplicates, checks the final 500-archive limit, and prepares archive/message references and data.
+4. Only after all three plans succeed does the commit phase begin: memory writes, paired suppression event/pointer batches, then read-only conversation archive batches.
+
+This prevents known deterministic validation failures (ID collisions, inconsistent active pointers, count limits, malformed records) from being discovered only after earlier collection writes. It is **not a global Firestore transaction**: network/runtime interruption during multi-batch commit can still leave partial progress. The UI says so, and repeated restore skips existing identical records without overwriting their content.
+
+### Latest verification on exact common CI HEAD `5b35bfcffd2dc0cfd87d8ec98f15288e0228f015`
+- App workflow #1356: **188/188 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51901999804
+- Gateway workflow #949: **124/124 passed**, 0 failures; `npm run check` passed. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51901999695
+- Firestore Rules workflow #981: **106/106 passed**, 0 failures. https://github.com/yakyouoranami-cmd/light-only/actions/runs/51901999718
+- All three PR workflows validated the same exact common HEAD. The Rules suite remains fresh Rules plus the public synthetic existing-project compatibility fixture/additive overlay, not the exact private 2026-12-22 production Rules export.
+- No live Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live Gemma inference/evaluation, or iPhone acceptance occurred.
+- Planning estimates remain approximate: **~53% overall first-cohort readiness**, **~50% text-first AI program**, **~35% avatar integration foundation**. These are milestone estimates, not model-accuracy measures.
