@@ -244,6 +244,30 @@ test("backup restore summarizes suppression outcomes through one shared helper i
   assert.match(app, /memorySuppressions\?\.length/);
 });
 
+test("backup restore plans memory and suppression invariants before the first write", () => {
+  const orchestratorStart = personalBackup.indexOf("export async function restorePersonalBackupSnapshot");
+  const orchestratorEnd = personalBackup.indexOf("export async function listRestoredConversationArchives", orchestratorStart);
+  assert.ok(orchestratorStart >= 0 && orchestratorEnd > orchestratorStart);
+  const orchestrator = personalBackup.slice(orchestratorStart, orchestratorEnd);
+  const orphanCheck = orchestrator.indexOf("await preflightOrphanSuppressionTargets");
+  const memoryPlan = orchestrator.indexOf("await planMemoryRestore");
+  const suppressionPlan = orchestrator.indexOf("await planMemorySuppressions");
+  const memoryCommit = orchestrator.indexOf("await commitMemoryRestore");
+  const suppressionCommit = orchestrator.indexOf("await commitMemorySuppressions");
+  assert.ok(orphanCheck >= 0 && memoryPlan > orphanCheck);
+  assert.ok(suppressionPlan > memoryPlan);
+  assert.ok(memoryCommit > suppressionPlan);
+  assert.ok(suppressionCommit > memoryCommit);
+
+  const planMemoryStart = personalBackup.indexOf("async function planMemoryRestore");
+  const planSuppressionStart = personalBackup.indexOf("async function planMemorySuppressions");
+  const commitSuppressionStart = personalBackup.indexOf("async function commitMemorySuppressions");
+  assert.ok(planMemoryStart >= 0 && planSuppressionStart > planMemoryStart);
+  assert.ok(commitSuppressionStart > planSuppressionStart);
+  assert.doesNotMatch(personalBackup.slice(planMemoryStart, planSuppressionStart), /batch\.commit\(/);
+  assert.doesNotMatch(personalBackup.slice(planSuppressionStart, commitSuppressionStart), /batch\.commit\(/);
+});
+
 test("personal memory physical deletion is disabled until the audited deletion workflow is approved", () => {
   assert.doesNotMatch(app, /deleteOwnMemory/);
   assert.doesNotMatch(app, /この記憶を物理削除/);
