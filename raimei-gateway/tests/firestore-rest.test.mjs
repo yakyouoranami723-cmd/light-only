@@ -79,6 +79,7 @@ test("only an active club member can load their active conversation context", as
   assert.equal(context.conversationMode, "auto");
   assert.equal(context.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
   assert.equal(context.assistantMessageId, "assistant_" + clientMessageId);
+  assert.equal(context.completedAssistantMessage, null);
   assert.deepEqual(context.history, [
     { role: "user", content: "前の質問" },
     { role: "user", content: "今の質問" }
@@ -112,6 +113,8 @@ test("retry after a deterministic assistant reply reloads the original user turn
     fetcher: createFetcher({ messageDocuments })
   });
   assert.equal(context.assistantMessageId, "assistant_" + clientMessageId);
+  assert.equal(context.completedAssistantMessage?.name, path + "assistant_" + clientMessageId);
+  assert.equal(context.completedAssistantMessage?.fields?.text?.stringValue, "保存済みの返答です。");
   assert.deepEqual(context.history, [
     { role: "user", content: "前の質問" },
     { role: "assistant", content: "前の返答です。" },
