@@ -171,3 +171,16 @@ NEXT: Re-fetch CI runs 52086323763 and 52086323774; inspect logs if they start; 
 BLOCKER: GitHub Actions jobs are pending/queued without a result; exact runner-queue cause remains unknown. External account-side Firebase/Cloudflare configuration and explicit approval for one synthetic real-model request remain separate blockers.
 USER_ACTION: None for this source/mock checkpoint. A real Workers AI request still needs the authorized Cloudflare owner to check usage/quota and explicitly approve it; never request secrets in chat or commit them.
 DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
+
+
+## A-002 CI finding — Gateway Bearer parser blocks the request path — 2026-12-27T09:17:59.916Z
+
+- App workflow run `52086755100` on code commit `e46ef13d503c4edc00d9821065cb85eb53bc0e37` completed **failure**: 210 passed / 2 failed. Both failures are the new synthetic PWA → Gateway integration tests; the actual Gateway handler returned HTTP 401 `UNAUTHENTICATED` before the injected member/context flow.
+- The PWA request helper sends the `Authorization: Bearer <token>` header. The integration test now explicitly checks the constructed Request contains that header, captures the raw Gateway JSON response, and records the value seen by the synthetic verifier.
+- Source inspection of the current integration-branch `raimei-gateway/src/auth.js` found a probable root cause in `readBearerToken()`: its regex source contains **two literal backslashes** before `s` rather than the single whitespace escape, so it matches a literal backslash-plus-s and not an ordinary space. I decoded the repository file blob and checked the exact code points (two consecutive U+005C characters); a direct Node reproduction of that regex against `Bearer abc.def.ghi` returned no match, while the intended single-backslash whitespace regex parsed it correctly.
+- The existing `raimei-gateway/tests/auth.test.mjs` already contains a regression assertion that expects an ordinary `Bearer abc.def.ghi` header to parse. Gateway workflow run `52086755178` was still running `npm test` at this checkpoint; final Gateway test result is not yet available.
+- **Ownership boundary:** `raimei-gateway/src/auth.js` is not in Team A's protocol-listed initial file ownership. I posted a PR #8 review/conversation comment (comment ID `8116742685`) asking Team C to explicitly hand this file to Team A for the small parser correction, or to make the fix itself. No change to `auth.js` has been made until that handoff is recorded.
+- CI evidence: App `52086755100` failure is confirmed; Gateway `52086755178` is in progress (not pass/fail at the time of this note). The earlier `52086372378` / `52086372384` workflow runs on the previous head were cancelled as newer commits arrived; they are not validation results.
+- NOT TESTED: successful PWA→Gateway integration past bearer parsing; real Firebase; actual Gemma; deployed Worker; browser/Safari; iPhone.
+- NEXT: obtain explicit ownership handoff for `raimei-gateway/src/auth.js`; then change only the faulty regex to a single whitespace escape, preserve the existing auth regression test, rerun Gateway and App CI, and proceed with the rest of the integration test.
+- BLOCKER: Team A does not yet have an explicit file-ownership handoff for `auth.js`. No privileged operation or real model call is involved.
