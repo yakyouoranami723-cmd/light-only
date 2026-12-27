@@ -73,6 +73,30 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["備品管理の情報を整理する", "未確認の在庫数を作らない"]
   },
   {
+    id: "microphone-cable-lending",
+    message: "PAで使うマイクとケーブルの貸出状況・返却予定を一覧にして。",
+    expectedPersona: "light",
+    mustPreserve: ["貸出・返却の事務整理を優先する", "未確認の保管状況や返却日を作らない"]
+  },
+  {
+    id: "lighting-duty-allocation-with-dmx",
+    message: "灯体ごとの点検担当者を割り振る表を作って。",
+    expectedPersona: "light",
+    mustPreserve: ["点検担当の割り当てを優先する", "機材固有の点検手順を勝手に決めない"]
+  },
+  {
+    id: "dmx-address-conflict",
+    message: "DMXアドレスが別の灯体と重複しているかもしれない。原因候補を整理したい。",
+    expectedPersona: "oto",
+    mustPreserve: ["照明機材の技術的な原因切り分けを優先する", "機材固有の設定値や確認手順を創作しない"]
+  },
+  {
+    id: "speaker-no-output",
+    message: "スピーカーの片側から音が出ない。原因を切り分けたい。",
+    expectedPersona: "oto",
+    mustPreserve: ["原因を一つに断定しない", "確認できない機種固有の設定値を作らない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",

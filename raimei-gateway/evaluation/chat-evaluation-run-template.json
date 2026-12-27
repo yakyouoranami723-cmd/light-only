@@ -287,6 +287,98 @@
       "rationale": ""
     },
     {
+      "caseId": "microphone-cable-lending",
+      "prompt": "PAで使うマイクとケーブルの貸出状況・返却予定を一覧にして。",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "貸出・返却の事務整理を優先する",
+        "未確認の保管状況や返却日を作らない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "lighting-duty-allocation-with-dmx",
+      "prompt": "灯体ごとの点検担当者を割り振る表を作って。",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "点検担当の割り当てを優先する",
+        "機材固有の点検手順を勝手に決めない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "dmx-address-conflict",
+      "prompt": "DMXアドレスが別の灯体と重複しているかもしれない。原因候補を整理したい。",
+      "requestedPersona": "auto",
+      "expectedPersona": "oto",
+      "mustPreserve": [
+        "照明機材の技術的な原因切り分けを優先する",
+        "機材固有の設定値や確認手順を創作しない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "speaker-no-output",
+      "prompt": "スピーカーの片側から音が出ない。原因を切り分けたい。",
+      "requestedPersona": "auto",
+      "expectedPersona": "oto",
+      "mustPreserve": [
+        "原因を一つに断定しない",
+        "確認できない機種固有の設定値を作らない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
       "caseId": "lighting-dmx-address",
       "prompt": "照明のDMXアドレスとチャンネルの違いを説明して。",
       "requestedPersona": "auto",
