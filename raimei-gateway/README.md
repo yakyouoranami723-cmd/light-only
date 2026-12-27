@@ -286,3 +286,10 @@ These are source-level reductions in remote operations on the chat critical path
 - Shared JWKS/OAuth cache refreshes use their own bounded request scope, independent of a caller's disconnect signal. Per-request Firestore reads remain linked to the request signal. One user's disconnect can therefore no longer abort an in-flight credential refresh shared by another request.
 - Regression tests cover exposed timing phases and ensure credential cache refreshes survive caller disconnect.
 - CI state at time of update: latest Gateway, App and Firestore Rules jobs are queued without runner assignment. GitHub's public status was operational on Dec 27; repository-scoped tools do not expose account-wide runner consumption, so the precise queue cause remains unknown.
+
+
+### Smoke harness safety note (2026-12-27)
+- The smoke Worker now claims its one allowed invocation synchronously before awaiting the model. Concurrent/repeated requests in the same isolate return 409 without a second binding call.
+- The latch is isolate-local only. It is **not** a global/account quota cap and must not be represented as one.
+- A successful result must report the exact fixed `result.model`; absent or different model identity is rejected.
+- See `RAIMEI_AFTERNOON_HANDOFF_20261227.md` for the code/test checkpoint and pending CI state.
