@@ -1216,3 +1216,31 @@ test("post-inference revalidation uses the latest-only snapshot loader", async (
   assert.equal(fullContextLoads, 1);
   assert.equal(snapshotLoads, 1);
 });
+
+test("service-account token warmup starts before inference and does not block a successful reply", async () => {
+  const events = [];
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    warmServiceAccountToken: async ({ clientEmail, privateKey, fetcher }) => {
+      events.push("warm");
+      assert.equal(clientEmail, baseEnv.FIREBASE_SERVICE_ACCOUNT_EMAIL);
+      assert.equal(privateKey, baseEnv.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY);
+      assert.equal(typeof fetcher, "function");
+      throw new Error("warmup failure is non-fatal");
+    },
+    generateReply: async () => {
+      events.push("generate");
+      return "回答です。";
+    },
+    saveReply: async () => {
+      events.push("save");
+      return { reused: false };
+    }
+  }));
+  assert.equal(response.status, 200);
+  assert.ok(events.indexOf("warm") >= 0);
+  assert.ok(events.indexOf("warm") < events.indexOf("generate"));
+  assert.ok(events.indexOf("generate") < events.indexOf("save"));
+});
