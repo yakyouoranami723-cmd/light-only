@@ -1317,3 +1317,60 @@ test("successful chat exposes privacy-safe Server-Timing phases to the PWA", asy
   assert.equal(response.headers.get("access-control-expose-headers"), "server-timing");
   assert.doesNotMatch(timing, /uid-123|conversation-1|message-1|ゲイン/);
 });
+
+test("persisted Nightfall/Oto conversation mode reaches the next Gateway persona selection", async () => {
+  let generated;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-oto-mode",
+    persona: "auto"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "oto",
+      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
+      assistantMessageId: "assistant_message-oto-mode",
+      history: [{ role: "user", content: "来週の部活予定を整理したい" }]
+    }),
+    generateReply: async (_binding, history, persona) => {
+      generated = { history, persona };
+      return "Otoの応答です。";
+    },
+    saveReply: async () => ({ reused: false })
+  }));
+
+  assert.equal(response.status, 200);
+  assert.equal(generated.persona, "oto");
+  assert.equal(generated.history.at(-1).content, "来週の部活予定を整理したい");
+  assert.equal((await response.json()).persona, "oto");
+});
+
+test("persisted Daybreak/automatic mode clears the previous Oto override and resumes auto-routing", async () => {
+  let generated;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-auto-mode",
+    persona: "auto"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
+      assistantMessageId: "assistant_message-auto-mode",
+      history: [{ role: "user", content: "PA担当の当番表を作って" }]
+    }),
+    generateReply: async (_binding, history, persona) => {
+      generated = { history, persona };
+      return "Lightの応答です。";
+    },
+    saveReply: async () => ({ reused: false })
+  }));
+
+  assert.equal(response.status, 200);
+  assert.equal(generated.persona, "light");
+  assert.equal(generated.history.at(-1).content, "PA担当の当番表を作って");
+  assert.equal((await response.json()).persona, "light");
+});
+
