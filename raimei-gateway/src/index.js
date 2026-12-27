@@ -12,7 +12,7 @@ import {
   isWorkersAiCapacityError,
   RAIMEI_MODEL
 } from "./chat-engine.js";
-import { saveAssistantMessage } from "./service-account.js";
+import { getServiceAccountAccessToken, saveAssistantMessage } from "./service-account.js";
 import { maskConversationHistory, maskReferenceMetadata, maskAssistantText } from "./pii-mask.js";
 import { selectContextRecords, formatRetrievedEvidence } from "./context-retrieval.js";
 
@@ -310,6 +310,7 @@ export async function handleRequest(request, env, dependencies = {}) {
     (dependencies.loadContext ? loadContext : loadAuthorizedChatSnapshot);
   const generateReply = dependencies.generateReply || generateRaimeiReply;
   const saveReply = dependencies.saveReply || saveAssistantMessage;
+  const warmServiceAccountToken = dependencies.warmServiceAccountToken || getServiceAccountAccessToken;
   const url = new URL(request.url);
   const origin = request.headers.get("origin") || "";
 
@@ -562,7 +563,18 @@ export async function handleRequest(request, env, dependencies = {}) {
       return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
     }
     const maskedHistory = protectedContext.history;
-  
+
+    // Start the service-account token request before model inference. The
+    // save path uses the same isolate cache and in-flight promise, so a cold
+    // Worker can overlap OAuth latency with generation without delaying it.
+    // A failed warmup is intentionally non-fatal; saveAssistantMessage retries
+    // through its normal error path if the credential endpoint is unavailable.
+    void Promise.resolve().then(() => warmServiceAccountToken({
+      clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
+      privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
+      fetcher
+    })).catch(() => null);
+
     let replyText;
     try {
       const maskedReply = await generateReply(env.AI, maskedHistory, persona, maskedEvidence);
