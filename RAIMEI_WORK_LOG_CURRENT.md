@@ -1112,3 +1112,36 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - PWA shell cache advanced from v40 to **v41**. Added App regression checks for background avatar loading, no all-workspace login prefetch, lazy club history, and no redundant conversation-list read.
 - Source-level request reductions are confirmed by code inspection; wall-clock startup, bytes transferred and installed-iPhone chat latency remain **unmeasured**. No claim of a specific milliseconds improvement is made.
 - Current code HEAD: `71f54d9b7345c2459ec65eb6070a452c23f6f973`. App run `52066604900`, Gateway run `52066604915`, Rules run `52066604925` are all queued; their latest jobs have no start time/runner assignment or logs yet. Public GitHub status on Dec 27 reports Actions operational and no incident; the exact cause of this repository's queue delay is not exposed, so do not attribute it to a code failure or a specific account quota.
+
+
+## 2026-12-27 06:47 UTC — Team C initial coordination checkpoint (C-001)
+
+### Current GitHub state verified
+- PR #4 is Draft/open/unmerged. Its head is `raimei/app-rebuild-2026-12-14` at `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`; its base is `main`. The integration branch is the PR #4 head branch. Do not confuse PR #4's base with the task-PR target.
+- Open PRs are #3 (fresh Firebase foundation), #4 (Raimei parent integration PR) and #5 (Avatar Egg Forge prototype). No Team A or Team B task PR is present.
+- Current branch inventory contains no A/B `work/team-...` branch. TEAM_A.md and TEAM_B.md both say READY, not yet claimed, no commit.
+- A/B file boundaries are non-overlapping: A owns the PWA/config/Worker request path and smoke files; B owns `raimei-gateway/src/chat-engine.js`, its focused tests and optional persona map. Both source areas have a narrow seam at Gateway imports of `generateRaimeiReply`, `choosePersona` and `RAIMEI_MODEL`.
+
+### Current CI evidence
+- Latest PR #4 head: `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`, a documentation timestamp commit after code head `71f54d9b7345c2459ec65eb6070a452c23f6f973`.
+- App run `52069890995`, Gateway run `52069891029`, Rules run `52069891004`: all QUEUED at inspection; latest jobs had no runner result yet.
+- Runs on previous code head `71f54d9...` and smoke commit `8482f0a...` were cancelled. Treat cancellation as no result, not pass or failure.
+- No actual Gemma inference, deployed Worker, live Firebase operation or iPhone PWA acceptance is evidenced.
+
+### Contract and environment review
+- PWA request: POST `/v1/chat`, Bearer Firebase ID token, JSON fields `conversationId`, `clientMessageId`, `persona` (`auto` or `oto`).
+- Gateway model constant: `@cf/google/gemma-4-26b-a4b-it`. Team A's Gateway `index.js` imports Team B's `generateRaimeiReply(aiBinding, history, persona, evidence)` / `choosePersona` / `RAIMEI_MODEL` seam from `chat-engine.js`.
+- Success response fields: `text`, `persona`, `model`, `cached`, `references`. Known errors carry `error.code` and are mapped to Japanese PWA messages.
+- Firebase Web config and Gateway URL are blank; `AI_ENABLED` is not enabled in Worker config. Code inspection confirms a configured/active remote conversation cannot be presumed.
+- No live config, deployment, production write, Rules publication, AI activation, Pages publication or merge performed.
+
+### Team C action
+- Created isolated branch `work/team-c-C-001-coordination` from PR #4 head SHA `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`.
+- Claimed C-001 in TEAM_C.md and opened Draft PR #7 targeting `raimei/app-rebuild-2026-12-14`.
+- Updated the coordination board with the actual PR base/head topology, A/B claim state, CI status, interface contract, environment gates, integrated validation sequence and DONE criteria.
+- This checkpoint is documentation/coordination only; no app/Gateway code or tests were modified.
+
+### Next
+- Team A and B should independently claim their task IDs and open Draft PRs on separate work branches before implementation; do not wait for Team C to modify their files.
+- Team C will review each saved handoff/PR and refresh the board after evidence changes. C-002 is READY and depends on A-002 and B-002.
+- Remote model smoke and iPhone acceptance require authorized owner setup and explicit permission.
