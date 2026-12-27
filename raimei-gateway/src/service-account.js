@@ -59,7 +59,7 @@ function tokenCacheIdentity(fetcher) {
 }
 
 async function credentialFingerprint(clientEmail, privateKey) {
-  const input = new TextEncoder().encode(clientEmail + "\\u0000" + privateKey);
+  const input = new TextEncoder().encode(JSON.stringify([clientEmail, privateKey]));
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
   return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
