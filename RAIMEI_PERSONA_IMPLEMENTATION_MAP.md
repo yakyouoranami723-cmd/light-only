@@ -36,8 +36,8 @@ Important prompt boundary: model-level instructions guide response quality but c
 
 ### 2.2 Deterministic program behavior
 
-| Requirement | Current implementation/evidence | Gap / owner
-|---|---|
+| Requirement | Current implementation/evidence | Gap / owner |
+|---|---|---|
 | Automatic Light/Oto routing | `choosePersona()` uses a bounded keyword heuristic; clear duty-roster, schedule, shift and inventory requests take priority for Light over isolated PA/DMX terms. Technical PA/audio/equipment/lighting topics route to Oto. | Existing behavior retained. It is not semantic or learned routing; mixed/ambiguous cases require additional fixtures and later human review.
 | Explicit Oto mode | The Gateway passes the server-selected request persona and persisted conversation mode to `choosePersona()`. `requestedPersona === "oto"` or `conversationMode === "oto"` forces Oto. | Existing behavior retained. User-facing manual Light/Oto toggle buttons are not added by Team B.
 | Nightfall / Daybreak | The accepted specification defines Nightfall as Oto force and Daybreak as clearing the user-level force back to automatic routing. | Not wired in the current Gateway request path. `raimei-gateway/src/index.js` validates `body.persona` as `auto|oto` and passes existing `context.conversationMode`; no command parser or conversation-mode write for these words is present in that file. Team B does not edit this Team A-owned integration file.
