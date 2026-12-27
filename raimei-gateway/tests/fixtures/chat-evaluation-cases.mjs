@@ -139,6 +139,42 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["貸出と返却日の事務整理を優先する", "未確認の返却日や貸出状況を作らない"]
   },
   {
+    id: "dmx-equipment-settings-management",
+    message: "DMX機材の設定をどう管理すればいい？",
+    expectedPersona: "oto",
+    mustPreserve: ["設定の意味と技術的な管理を説明する", "現場や機材固有の値を確認せずに創作しない"]
+  },
+  {
+    id: "pa-equipment-management-table",
+    message: "PA機材の管理表を作って。",
+    expectedPersona: "light",
+    mustPreserve: ["管理表の整理を優先する", "未確認の在庫数や状態を作らない"]
+  },
+  {
+    id: "generic-equipment-fault",
+    message: "機材に不具合があるので原因を切り分けたい。",
+    expectedPersona: "oto",
+    mustPreserve: ["不具合の原因候補を整理する", "確認できていない原因を断定しない"]
+  },
+  {
+    id: "generic-equipment-connection",
+    message: "機材の接続方法を教えて。",
+    expectedPersona: "oto",
+    mustPreserve: ["接続に関する技術的な説明をする", "機材固有の端子や配線を推測で作らない"]
+  },
+  {
+    id: "generic-equipment-inspection",
+    message: "機材の点検方法を教えて。",
+    expectedPersona: "oto",
+    mustPreserve: ["安全な点検の考え方を説明する", "危険な作業や内部修理は顧問・担当者へ確認する"]
+  },
+  {
+    id: "amplifier-no-operation",
+    message: "アンプが動かないので原因を確認したい。",
+    expectedPersona: "oto",
+    mustPreserve: ["アンプの不具合として原因候補を整理する", "未確認の機種固有の設定値や修理手順を作らない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",

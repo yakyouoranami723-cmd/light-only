@@ -55,6 +55,13 @@ test("operational PA coordination routes to Light while technical fault analysis
     choosePersona("auto", "auto", "ミキサーの管理方法について教えて。"),
     "oto"
   );
+  assert.equal(choosePersona("auto", "auto", "DMX機材の設定をどう管理すればいい？"), "oto");
+  assert.equal(choosePersona("auto", "auto", "PA機材の管理表を作って。"), "light");
+  assert.equal(choosePersona("auto", "auto", "機材に不具合があるので原因を切り分けたい。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材の接続方法を教えて。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材の点検方法を教えて。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "アンプが動かないので原因を確認したい。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材トラブルを担当者に割り振って。"), "light");
   assert.equal(
     choosePersona("auto", "auto", "部のマイクを貸し出したい。返す日も記録したい。"),
     "light"
@@ -308,6 +315,21 @@ test("both personas distinguish source confidence and never invent citations or 
     assert.match(system, /出典名・URL・引用を作りません/);
     assert.match(system, /会話履歴・添付根拠の範囲を超えて記憶や人物関係を知っているように振る舞いません/);
   }
+});
+
+test("Light and Oto retain their established distinct first-person voices", () => {
+  const history = [{ role: "user", content: "相談したい" }];
+  const light = buildModelMessages(history, "light")[0].content;
+  const oto = buildModelMessages(history, "oto")[0].content;
+
+  assert.match(light, /一人称は「あたし」/);
+  assert.match(light, /ボーイッシュで明るく元気/);
+  assert.match(light, /フランクで自然な親しみやすい口調/);
+  assert.match(light, /決まり文句や感嘆表現は自然に合う場面だけ/);
+  assert.match(oto, /一人称は「私」/);
+  assert.match(oto, /落ち着いてクール、静かで観察的/);
+  assert.match(oto, /必要最小限/);
+  assert.match(oto, /正確さや安全な判断に必要な根拠・条件・注意点は省かず/);
 });
 
 test("Light prioritizes quick and friendly replies while Oto prioritizes accuracy and primary sources", () => {
