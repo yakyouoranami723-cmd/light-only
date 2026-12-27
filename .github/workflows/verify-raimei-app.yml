@@ -1,12 +1,6 @@
 name: Verify Raimei app foundation
 
 on:
-  push:
-    branches:
-      - raimei/app-rebuild-2026-12-14
-    paths:
-      - "raimei-app/**"
-      - ".github/workflows/verify-raimei-app.yml"
   pull_request:
     paths:
       - "raimei-app/**"
