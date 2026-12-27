@@ -135,6 +135,17 @@ function json(body, status, extraHeaders = {}) {
   });
 }
 
+function buildServerTimingHeaders(phaseTimings, requestStartedAt) {
+  const metrics = Object.entries(phaseTimings)
+    .filter(([, duration]) => Number.isFinite(duration) && duration >= 0)
+    .map(([name, duration]) => name + ";dur=" + duration.toFixed(1));
+  metrics.push("total;dur=" + Math.max(0, performance.now() - requestStartedAt).toFixed(1));
+  return {
+    "server-timing": metrics.join(", "),
+    "access-control-expose-headers": "server-timing"
+  };
+}
+
 function allowedOrigin(origin, env) {
   const allowed = String(env.ALLOWED_ORIGINS || "")
     .split(",")
@@ -148,6 +159,7 @@ function corsHeaders(origin) {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "POST, GET, OPTIONS",
     "access-control-allow-headers": "authorization, content-type",
+    "access-control-expose-headers": "server-timing",
     "vary": "Origin"
   };
 }
@@ -303,6 +315,8 @@ async function getPreviouslySavedReply({
 }
 
 export async function handleRequest(request, env, dependencies = {}) {
+  const requestStartedAt = performance.now();
+  const phaseTimings = {};
   const fetchImpl = dependencies.fetcher || fetch;
   const fetcher = createRequestScopedFetcher(fetchImpl, request.signal);
   // Long-lived credential-cache work must not inherit an individual browser
@@ -382,6 +396,7 @@ export async function handleRequest(request, env, dependencies = {}) {
   const idToken = readBearerToken(request);
   if (!idToken) return json({ error: { code: "UNAUTHENTICATED" } }, 401, cors);
 
+  const authStartedAt = performance.now();
   let identity;
   try {
     identity = await verifyToken(idToken, env.FIREBASE_PROJECT_ID, cacheFetcher);
@@ -392,6 +407,8 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code } }, code === "AUTH_UNAVAILABLE" ? 503 : 401, cors);
   }
 
+  phaseTimings.auth = performance.now() - authStartedAt;
+  const contextStartedAt = performance.now();
   let context;
   try {
     context = await loadContext({
@@ -406,6 +423,8 @@ export async function handleRequest(request, env, dependencies = {}) {
   } catch (error) {
     return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
   }
+
+  phaseTimings.context = performance.now() - contextStartedAt;
 
   // The latest-message query already contains the exact assistant document
   // on a completed retry. Reuse it directly; ordinary new turns avoid an
@@ -431,7 +450,7 @@ export async function handleRequest(request, env, dependencies = {}) {
           model: RAIMEI_MODEL,
           cached: true,
           references: previousReply.references
-        }, 200, cors);
+        }, 200, { ...cors, ...buildServerTimingHeaders(phaseTimings, requestStartedAt) });
       }
     } catch {
       return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
@@ -479,7 +498,7 @@ export async function handleRequest(request, env, dependencies = {}) {
           model: RAIMEI_MODEL,
           cached: true,
           references: completedReply.references
-        }, 200, cors);
+        }, 200, { ...cors, ...buildServerTimingHeaders(phaseTimings, requestStartedAt) });
       }
     } catch {
       return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
@@ -516,6 +535,7 @@ export async function handleRequest(request, env, dependencies = {}) {
   
     // Persistent knowledge is read only when this independent server flag is
     // explicitly enabled. Personal and band scopes are never requested here.
+    const knowledgeStartedAt = performance.now();
     let retrievedEvidence = { text: "", references: [], includedCount: 0, omittedCount: 0 };
     if (env.RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL === "true") {
       try {
@@ -546,8 +566,11 @@ export async function handleRequest(request, env, dependencies = {}) {
       }
     }
   
+    phaseTimings.knowledge = performance.now() - knowledgeStartedAt;
+
     // Pseudonymize the transcript and retrieved source text in one request scope
     // so matching people receive the same token in both places.
+    const privacyStartedAt = performance.now();
     let protectedContext;
     let maskedEvidence = null;
     let safeReferences = [];
@@ -567,6 +590,7 @@ export async function handleRequest(request, env, dependencies = {}) {
     } catch {
       return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
     }
+    phaseTimings.privacy = performance.now() - privacyStartedAt;
     const maskedHistory = protectedContext.history;
 
     // Start the service-account token request before model inference. The
@@ -585,6 +609,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       // Synchronous test adapters or unexpected wrappers are non-fatal too.
     }
 
+    const inferenceStartedAt = performance.now();
     let replyText;
     try {
       const maskedReply = await generateReply(env.AI, maskedHistory, persona, maskedEvidence);
@@ -603,6 +628,8 @@ export async function handleRequest(request, env, dependencies = {}) {
       return json({ error: { code: "AI_INFERENCE_FAILED" } }, 503, cors);
     }
   
+    phaseTimings.inference = performance.now() - inferenceStartedAt;
+
     // Workers AI binding inference does not expose a documented AbortSignal
     // option. If the client disconnects while inference is running, the model
     // work may still finish. Use a fresh bounded fetch scope for the final
@@ -613,6 +640,7 @@ export async function handleRequest(request, env, dependencies = {}) {
   
     // Re-check membership, conversation ownership/state, and latest message
     // after inference so a revoked member or archived conversation is not saved.
+    const revalidationStartedAt = performance.now();
     let completionConversationUpdateTime = "";
     try {
       const refreshed = await loadCompletionContext({
@@ -635,6 +663,8 @@ export async function handleRequest(request, env, dependencies = {}) {
       return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
     }
   
+    phaseTimings.revalidate = performance.now() - revalidationStartedAt;
+    const persistenceStartedAt = performance.now();
     let saved;
     try {
       saved = await saveReply({
@@ -667,6 +697,8 @@ export async function handleRequest(request, env, dependencies = {}) {
       // until expiry rather than opening an immediate duplicate-inference gap.
     }
   
+    phaseTimings.persist = performance.now() - persistenceStartedAt;
+    const outputStartedAt = performance.now();
     let responseText = replyText;
     let responseReferences = safeReferences;
     try {
@@ -687,13 +719,14 @@ export async function handleRequest(request, env, dependencies = {}) {
       return json({ error: { code: "PRIVACY_PROCESSING_UNAVAILABLE" } }, 503, cors);
     }
   
+    phaseTimings.output = performance.now() - outputStartedAt;
     return json({
       text: responseText,
       persona: ["light", "oto"].includes(saved?.persona) ? saved.persona : persona,
       model: RAIMEI_MODEL,
       cached: saved?.reused === true,
       references: responseReferences
-    }, 200, cors);
+    }, 200, { ...cors, ...buildServerTimingHeaders(phaseTimings, requestStartedAt) });
   } finally {
     if (!assistantSaved) {
       try {
