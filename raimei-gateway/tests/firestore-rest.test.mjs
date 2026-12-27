@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getStringField,
   loadAuthorizedChatContext,
+  loadAuthorizedChatSnapshot,
   searchClubKnowledgeRecords
 } from "../src/firestore-rest.js";
 import { selectFirestoreSearchTokens } from "../src/context-retrieval.js";
@@ -290,7 +291,7 @@ test("member and owner-only conversation checks start concurrently before messag
     }
     if (url.includes("/messages?")) {
       return new Response(JSON.stringify({
-        documents: [document("message-1", { role: "user", text: "今の質問" })]
+        documents: [document("projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/" + clientMessageId, { role: "user", text: "今の質問" })]
       }), { status: 200 });
     }
     return new Response("not found", { status: 404 });
