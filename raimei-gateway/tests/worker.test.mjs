@@ -491,21 +491,26 @@ test("missing rate-limit binding fails closed before inference", async () => {
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error.code, "SERVER_NOT_CONFIGURED");
 });
-test("inference is not repeated when a deterministic assistant reply already exists", async () => {
+test("inference is not repeated when the authorized latest-message query contains a saved assistant reply", async () => {
   let generated = false;
-  const fetcher = async () => new Response(JSON.stringify({
+  const defaultLoadContext = dependencies().loadContext;
+  const completedAssistantMessage = {
     fields: {
       role: { stringValue: "assistant" },
       text: { stringValue: "保存済みの返答です。" },
       replyToMessageId: { stringValue: "message-1" },
       persona: { stringValue: "oto" }
     }
-  }), { status: 200 });
+  };
   const response = await handleRequest(post({
     conversationId: "conversation-1",
     clientMessageId: "message-1"
   }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
-    fetcher,
+    loadContext: async (input) => ({
+      ...(await defaultLoadContext(input)),
+      completedAssistantMessage
+    }),
+    fetcher: async () => { throw new Error("saved reply should come from the authorized latest-message query"); },
     generateReply: async () => { generated = true; return "重複"; }
   }));
   assert.equal(response.status, 200);
@@ -676,7 +681,9 @@ test("a reply completed after client disconnect is still revalidated and saved f
   assert.equal(body.persona, "oto");
   assert.equal(saved, true);
   assert.equal(contextReads, 2);
-  assert.equal(postInferenceSignals.length, 3);
+  // Current flow uses one bounded request for post-inference revalidation
+  // and one for assistant persistence; it intentionally performs no extra GET.
+  assert.equal(postInferenceSignals.length, 2);
   assert.ok(postInferenceSignals.every((signal) => !signal.aborted));
 });
 
@@ -1124,7 +1131,6 @@ test("completed coordinator request re-reads persisted reply rather than running
     generateReply: async () => { inferenceCount += 1; return "should not run"; },
     fetcher: async () => {
       previousReplyReads += 1;
-      if (previousReplyReads === 1) return new Response("not found", { status: 404 });
       return new Response(JSON.stringify({
         fields: {
           role: { stringValue: "assistant" },
