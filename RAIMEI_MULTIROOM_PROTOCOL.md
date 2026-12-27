@@ -86,6 +86,8 @@ Every task has a unique ID (A-001, B-001, C-001, etc.) and exactly one owner. Us
 
 A room claims work by updating only its own handoff file with task ID, owner/team, branch, allowed file paths, base SHA, status, and next checkpoint. It must then update the board through Team C or leave the handoff as the canonical claim until Team C refreshes the board.
 
+After the first claim checkpoint, open a **Draft PR immediately** against the integration branch; do not wait until the task is finished. The PR is the discoverable work card for other rooms. Keep its description and the room's handoff file current at each checkpoint. Other rooms discover active work by listing open PRs and reading each PR branch's handoff file. Team C updates the central board after reviewing that evidence.
+
 No two teams may claim overlapping file paths at the same time. Shared interfaces are changed only by the named owner or after the current owner explicitly releases the file.
 
 ## 5. Branch and change isolation
@@ -136,6 +138,8 @@ NOT_TESTED: real Gemma / live Firebase / deploy / iPhone (state each)
 NEXT: one concrete next action
 BLOCKER: none | exact blocker
 USER_ACTION: none | exact required action
+NEXT_READER: Team A | Team B | Team C | any
+DISCOVERABILITY: Draft PR URL once opened; until then, branch URL
 ```
 
 The per-team handoff file is each team's durable checkpoint. The central work log is maintained by Team C to avoid simultaneous edits to one large file.
