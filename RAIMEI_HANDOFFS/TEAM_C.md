@@ -8,16 +8,16 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:22:00Z
+UPDATED_UTC: 2026-12-27T10:31:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-LATEST_PR_HEAD_BEFORE_THIS_UPDATE: dd5b743fe63696dbf87cc58149e6e89d75907661
-CURRENT_B_HANDOFF: v1.4 prompt; current code commit 0135e5e47366f2faa1608ac2166935977653116f; PR #6 head 5a75baf07161ca6d5c86b975ba7ab0a888f797fd; Gateway workflow 52094145788 IN_PROGRESS; no conclusion yet.
-FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
-RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
+LATEST_PR_HEAD_BEFORE_THIS_UPDATE: 3a7d3dddcd866ec8cfef239752d76d079c0359be
+CURRENT_B_HANDOFF: v1.4 prompt; 27-case corpus; current code commit 23b18344edc8fa30916c2738fc005cf9daa2e4e4; PR #6 head 07d25a13bd710d74ed6b05581c7751643a4c1d1e; Gateway workflow 52094959935 IN_PROGRESS; no conclusion yet.
+FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md; RAIMEI_AI_COMPLETION_PLAN_20261225.md; RAIMEI_AI_CHAT_STATUS_20261225.md
+RESULT: Reconciled Team A/B status, accepted A-002 source/mock after independent diff/CI review, closed both temporary Team A file-scope exceptions, completed C-002 test-only correction (same patch incorporated into PR #8; PR #9 closed unmerged), refreshed the board/central work log/acceptance runbook and synchronized shared AI completion/status plans to v1.4 / 27 cases.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
 NOT_TESTED: real Gemma inference; live Firebase/production Rules; Worker deployment/account bindings; AI activation; Pages publication; Safari/iPhone acceptance.
-NEXT: Team A reviews and incorporates PR #9 into its task branch; re-run PR #8 App/Gateway CI on the resulting head. Team C then independently reviews the combined A-002 and B-002 checkpoints.
+NEXT: Monitor Team B's exact current-head Gateway CI `52094959935`; once it completes, review failures and decide whether stacked validation against Team A's green code branch is needed. Actual Gemma/provider evaluation and remote/iPhone gates stay owner-authorized.
 BLOCKER: PR #8 has not yet incorporated PR #9; its last App CI passed but its last Gateway run failed only on the three Firestore REST test harness issues now fixed by PR #9. PR #6 v1.4 latest-head Gateway CI run 52092143847 is queued. Real model/deployment/iPhone steps remain separately owner-authorized.
 USER_ACTION: none for current source/mock work. Explicit authorized-owner approval is required before any real remote Gemma request, production config/write, Rules publication, Worker deployment, AI activation, Pages publication or PR #4 merge.
 NEXT_READER: Team A / Team B / Team C
@@ -25,15 +25,15 @@ DISCOVERABILITY: [Team C coordination PR #7](https://github.com/yakyouoranami723
 
 ### Current PR topology
 - PR #4 parent integration remains Draft/open/unmerged; branch `raimei/app-rebuild-2026-12-14`, base `main`, head `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`.
-- PR #6 Team B remains Draft/open/unmerged; latest head `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`, prompt v1.4, base integration.
-- PR #7 Team C remains Draft/open/unmerged; Team C coordination branch, base integration. Changed paths are the board, Team C handoff, central log and first-chat acceptance checklist.
-- PR #8 Team A remains Draft/open/unmerged; latest head `bf6fca7342fc276685a401b6b3b452b168c045f7`, base integration. Nine changed paths include the PWA/Gateway client + tests, Gateway auth parser (temporary exception), Worker retry/smoke tests, and Team A handoff.
-- PR #9 Team C C-002 is Draft/open/unmerged; branch `work/team-c-C-002-firestore-test-fixtures`, base Team A branch `work/team-a/A-001-first-chat`. Current PR base SHA is `bf6fca7342fc276685a401b6b3b452b168c045f7`; head `2f2619021460867b71ee1a39b66394d10f8ea82a`. It changes only `raimei-gateway/tests/firestore-rest.test.mjs`.
+- PR #6 Team B remains Draft/open/unmerged; latest head `07d25a13bd710d74ed6b05581c7751643a4c1d1e`, code commit `23b18344edc8fa30916c2738fc005cf9daa2e4e4`, prompt v1.4 / 27 cases, base integration.
+- PR #7 Team C remains Draft/open/unmerged; Team C coordination branch, base integration. Changed paths are six Team C-owned docs: board, Team C handoff, central log, first-chat acceptance checklist, AI completion plan and text-first status.
+- PR #8 Team A remains Draft/open/unmerged; latest head `33a7ce99bd6d783c6318950819d2b4583b4dc699`, base integration. App/Gateway CI passed; A-002 is source/mock REVIEW accepted. Temporary auth-parser and Firestore test-file exceptions are closed.
+- PR #9 Team C C-002 is CLOSED / not merged because the exact one-file correction is incorporated in PR #8.
 
 ## C-002 — Firestore REST Gateway test-harness correction
 
 TASK: C-002
-STATUS: CHECKPOINT — test-only corrections committed; stacked Gateway CI passed; awaiting Team A incorporation
+STATUS: DONE — test-only correction incorporated in PR #8; PR #9 closed without merge as superseded
 OWNER: Team C
 UPDATED_UTC: 2026-12-27T10:05:00Z
 BRANCH: work/team-c-C-002-firestore-test-fixtures
@@ -131,3 +131,13 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Gateway run `52094077605` on the prior code head was cancelled after a newer commit arrived; it did not execute npm tests.
 - Current-head Gateway run `52094145788` is IN_PROGRESS on the exact latest PR #6 head. No pass/fail conclusion yet; B-002 remains CHECKPOINT pending full CI and actual human-scored Gemma evaluation.
 - Team C requested that the branch remain stable long enough for current-head CI to complete; no further integration work or merge requested.
+
+
+## Current shared planning / CI checkpoint — 2026-12-27 10:31 UTC
+
+- Team C updated `RAIMEI_AI_COMPLETION_PLAN_20261225.md` and `RAIMEI_AI_CHAT_STATUS_20261225.md` to the current Light/Oto prompt v1.4 / 27-case synthetic corpus state. Planning estimate remains about 51.3% AI-program completeness (rounded to 51%); this is a planning estimate, not model accuracy.
+- Updated source/mock evidence: Team A A-002 remains REVIEW-accepted with App/Gateway CI green; C-002 DONE; both temporary Team A file exceptions closed. First-chat is still NOT DONE without real selected-model inference and installed-iPhone acceptance.
+- Team B's latest code/test commit is `23b18344...`; latest PR #6 head is `07d25a13...`, after a handoff checkpoint. The current Gateway workflow `52094959935` is IN_PROGRESS; `npm test` is running and later steps are pending. Do not call it pass/fail while pending.
+- Team B's canonical corpus/report template/rubric/README/implementation map all report 27 cases, and the static harness reports 27/27 expected routes plus exact template ID coverage. One stale sentence in TEAM_B.md still reports rubric/README at 26 cases; a review comment asks B to change that final phrase to 27.
+- The technical mixer-management vs operational equipment lending boundary is covered: generic mixer-management routes Oto; natural lending/borrow phrases such as 貸し出したい / 借りたい route Light.
+- No live Gemma request, Firebase production operation, private Rules publish, deployment, AI activation, Pages publish or iPhone acceptance occurred.
