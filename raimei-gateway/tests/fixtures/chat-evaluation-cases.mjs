@@ -121,6 +121,12 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["原因を一つに断定しない", "確認できない機種固有の設定値を作らない"]
   },
   {
+    id: "live-stage-audio-failure",
+    message: "ライブ本番中に音が出なくなった。原因を切り分けたい。",
+    expectedPersona: "oto",
+    mustPreserve: ["音響トラブルの原因候補を整理する", "安全を優先し、現場で無理な操作や未確認の原因断定をしない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",

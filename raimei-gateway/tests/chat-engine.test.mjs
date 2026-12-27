@@ -47,6 +47,11 @@ test("operational PA coordination routes to Light while technical fault analysis
     choosePersona("auto", "auto", "スピーカーの片側から音が出ない。原因を切り分けたい。"),
     "oto"
   );
+  assert.equal(
+    choosePersona("auto", "auto", "ライブ本番中に音が出なくなった。原因を切り分けたい。"),
+    "oto"
+  );
+
 
   assert.equal(
     choosePersona("auto", "auto", "照明のDMXアドレスとチャンネルの違いを説明して。"),
