@@ -232,6 +232,27 @@ test("an authorized chat request calls the fixed model and persists its reply", 
   assert.equal(saved.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
 });
 
+
+test("ordinary new chat turns skip the redundant deterministic assistant GET", async () => {
+  let assistantDocumentGets = 0;
+  let generated = false;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    fetcher: async (input) => {
+      if (String(input).endsWith("/messages/assistant_message-1")) assistantDocumentGets += 1;
+      return new Response("not found", { status: 404 });
+    },
+    generateReply: async () => { generated = true; return "通常の応答です。"; },
+    saveReply: async () => ({ reused: false })
+  }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).text, "通常の応答です。");
+  assert.equal(generated, true);
+  assert.equal(assistantDocumentGets, 0);
+});
+
 test("Workers AI capacity exhaustion is returned as a retryable busy response, not a generic inference error", async () => {
   let saved = false;
   const response = await handleRequest(post({
@@ -516,6 +537,7 @@ test("a retry after Firestore saved the assistant message returns it before rate
       text: { stringValue: "ミキサーのゲインについて" }
     }
   };
+  let directAssistantReads = 0;
   const fetcher = async (input, init = {}) => {
     assert.ok(init.signal instanceof AbortSignal);
     assert.equal(init.signal.aborted, false);
@@ -542,6 +564,7 @@ test("a retry after Firestore saved the assistant message returns it before rate
       }), { status: 200 });
     }
     if (url.endsWith("/messages/assistant_message-1")) {
+      directAssistantReads += 1;
       return new Response(JSON.stringify(assistantDocument), { status: 200 });
     }
     return new Response("not found", { status: 404 });
@@ -568,6 +591,7 @@ test("a retry after Firestore saved the assistant message returns it before rate
   assert.equal(rateLimited, false);
   assert.equal(generated, false);
   assert.equal(saved, false);
+  assert.equal(directAssistantReads, 0);
 });
 
 test("concurrent create conflict returns the text and persona actually saved", async () => {
@@ -958,7 +982,14 @@ test("legacy cached replies and references are privacy-filtered before an idempo
     conversationId: "conversation-1",
     clientMessageId: "message-1"
   }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
-    fetcher: async () => new Response(JSON.stringify(cached), { status: 200 })
+    loadContext: async () => ({
+      uid: "uid-123", conversationId: "conversation-1", conversationMode: "auto",
+      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
+      assistantMessageId: "assistant_message-1",
+      history: [{ role: "user", content: "ゲインについて" }],
+      completedAssistantMessage: cached
+    }),
+    fetcher: async () => { throw new Error("completed reply must come from the latest-message query"); }
   }));
   assert.equal(response.status, 200);
   const body = await response.json();
@@ -1106,7 +1137,7 @@ test("completed coordinator request re-reads persisted reply rather than running
   }));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).text, "保存済みの返信");
-  assert.equal(previousReplyReads, 2);
+  assert.equal(previousReplyReads, 1);
   assert.equal(inferenceCount, 0);
 });
 
