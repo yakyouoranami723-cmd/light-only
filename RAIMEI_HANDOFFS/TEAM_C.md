@@ -8,11 +8,11 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:11:00Z
+UPDATED_UTC: 2026-12-27T10:17:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-LATEST_PR_HEAD_BEFORE_THIS_UPDATE: a148ab6e8204c20135077f00cc977446f3793903
-CURRENT_B_HANDOFF: v1.4 prompt; PR #6 code head 39005c3108cda1a7aaba8debed6d9eb991d2dbf7; latest Gateway workflow attempt 3 IN_PROGRESS (npm test step); no conclusion yet.
+LATEST_PR_HEAD_BEFORE_THIS_UPDATE: ba15b12f68bc3010e6d96602cd0ccdb1ff688dc9
+CURRENT_B_HANDOFF: v1.4 prompt; current code commit b67d07e26c746f0e7844a9bf723e5de01918f754; PR #6 head d6def0c41f83afd5b1453cf0a26ddecf84cf146a; Gateway workflow 52093443475 IN_PROGRESS (npm test); no conclusion yet.
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
 RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
@@ -103,3 +103,14 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Team B run `52092143847` attempt 3 remains at `npm test`, no conclusion; do not mark B-002 REVIEW/DONE until it completes on current v1.4 code head.
 - Team A PR #8 still has no new head; Team C's PR #9 remains a one-file test-only stacked PR, Gateway run `52092034995` SUCCESS. Team A incorporation and fresh PR #8 CI remain the next required checkpoints.
 - No user action is needed for this local/mock coordination stage. Real model/config/deployment/iPhone steps remain owner-authorized gates.
+
+
+## Current checkpoint — 2026-12-27 10:17 UTC
+
+- Team A PR #8 is current-head green: App `52093397487` SUCCESS; Gateway `52093397482` SUCCESS. Team C independently accepted A-002 source/mock scope in PR #8 comment `8117755894`. The PR stays Draft/open and first-chat remains NOT DONE pending remote/provider/iPhone acceptance.
+- Both temporary Team A file-scope exceptions are closed; normal ownership resumes. The auth exception was only `readBearerToken()` whitespace parsing, and the Firestore test exception only the fixture ID plus snapshot-loader import.
+- Team C C-002 is DONE. PR #9 was closed unmerged after the identical Firestore REST correction was incorporated in PR #8.
+- Team B current v1.4 code commit is `b67d07e26c746f0e7844a9bf723e5de01918f754`; latest PR #6 head is `d6def0c41f83afd5b1453cf0a26ddecf84cf146a` with a handoff-only commit after the code. Corpus contains 25 Japanese synthetic cases.
+- Gateway run `52093443475` on current PR #6 HEAD is IN_PROGRESS; `npm test` was still running at last fetch, later steps pending. No pass/fail conclusion. Prior-head run `52093207507` was cancelled during branch updates.
+- Team C static v1.4 review is recorded on PR #6 comment `8117706023`; the 25-case static routing matrix check reported 25/25, but that is not repository CI or actual Gemma quality evaluation.
+- No real model call, live Firebase, production Rules, Worker deploy, AI activation, Pages publication or iPhone acceptance occurred.
