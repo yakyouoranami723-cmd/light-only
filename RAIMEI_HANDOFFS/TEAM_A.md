@@ -43,10 +43,14 @@ USER_ACTION: No action is needed for source-only work. Before any real model req
 NEXT_READER: Team A / Team B / Team C
 DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
 
-## Nightfall / Daybreak source verification
-- Current PWA module `raimei-app/src/mode-commands.js` recognizes standalone `Nightfall` / `ナイトフォール` → `oto`, and `Daybreak` / `デイブレイク` → `automatic`, including the currently accepted trailing punctuation.
-- In `raimei-app/src/app.js`, the message form intercepts these commands before appending a chat message; maps them to persisted conversation mode `oto` / `auto`; calls `updateConversationMode()`; updates in-memory `operationalOverride`; clears the input; and returns without a Gateway inference call. This is intentional command handling, not a lost message.
-- `raimei-app/src/conversations.js` writes `mode` and `updatedAt` under the authenticated user's conversation document. Current fresh Rules permit owner updates only to approved conversation fields and allow only `auto|oto` modes. Rules Emulator tests reject unsupported modes. This is source/synthetic Rules evidence, not verification against the exact private deployed Rules.
-- Gateway `loadAuthorizedChatContext()` reads the stored conversation `mode`; Gateway `index.js` passes `context.conversationMode` into `choosePersona(body.persona || "auto", context.conversationMode, latestText)`. Hence subsequent normal turns already observe the persisted Oto/auto mode.
-- Team B PR #6 adds another pure `parsePersonaCommand()` helper to `chat-engine.js`; current `index.js` does not call it. Its accepted command spellings are narrower than the existing PWA parser. Team A left a review comment on PR #6 explaining the existing path and requested clarification before adding a second write/parser path.
-- Admin Oto lock still has no verified source. Current old Admin `liveDayEnabled` flag is only a legacy avatar/live-day switch, not the accepted chat-mode override. Team A recorded this on PR #7 for Team C coordination as well as PR #6 for Team B.
+## A-002 local/mock verification checkpoint — 2026-12-27T08:37:08.115Z
+
+- Confirmed Team C's latest correction: no second Gateway parser or mode-write path is needed for the current iPhone PWA. The existing PWA parser accepts English/Japanese Nightfall/Daybreak commands, and the submit handler persists `auto|oto` before any next normal chat request.
+- Added two focused Worker-boundary regression tests in `raimei-gateway/tests/worker.test.mjs`:
+  1. a persisted `conversationMode: "oto"` reaches persona selection and overrides otherwise-Light scheduling text;
+  2. persisted `conversationMode: "auto"` clears an otherwise-Oto user override and allows the existing auto-router to select Light for operational PA scheduling text.
+- The evidence is intentionally layered: PWA parser tests prove recognized command semantics; `conversations.js` persists the mode; Firestore REST tests prove the authorized context loader returns the stored mode; the new Worker tests prove the Gateway uses that mode in persona selection. This is not claimed as one browser-to-Firestore-to-Worker end-to-end test.
+- No edits were made to Team B's `chat-engine.js` or to Team C files. Team B's PR #6 remains separate and contains an unused `parsePersonaCommand()` plus optional administrator-lock hook; Team C has asked Team B to defer/remove these until justified. Team A does not wire them.
+- Code commit: `220631f8ffc57de24db6ab1b0b576685286df3b7`.
+- CI for the new commit has been triggered by the Gateway test path and must be re-fetched before marking this checkpoint validated. Local tests were not run in this environment; repo requires Node >=24.12.0 and previously available local Node was v22.16.0.
+- Actual Gemma inference, live Firebase, Cloudflare deployment, AI activation, Pages publication, and iPhone acceptance remain NOT TESTED / separately gated.
