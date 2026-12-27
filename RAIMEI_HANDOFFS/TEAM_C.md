@@ -8,16 +8,16 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:31:00Z
+UPDATED_UTC: 2026-12-27T10:32:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-LATEST_PR_HEAD_BEFORE_THIS_UPDATE: 3a7d3dddcd866ec8cfef239752d76d079c0359be
-CURRENT_B_HANDOFF: v1.4 prompt; 27-case corpus; current code commit 23b18344edc8fa30916c2738fc005cf9daa2e4e4; PR #6 head 07d25a13bd710d74ed6b05581c7751643a4c1d1e; Gateway workflow 52094959935 IN_PROGRESS; no conclusion yet.
+LATEST_PR_HEAD_BEFORE_THIS_UPDATE: 82464bfc5439f8a8ab0d7e2e28be3991a7727f20
+CURRENT_B_HANDOFF: v1.4 prompt; 27-case corpus; current code commit 23b18344edc8fa30916c2738fc005cf9daa2e4e4; PR #6 head a38a0280f0c4a86cb368d8af247a2290ecd9a6ac; Gateway workflow 52095164157 IN_PROGRESS (npm test); no conclusion yet.
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md; RAIMEI_AI_COMPLETION_PLAN_20261225.md; RAIMEI_AI_CHAT_STATUS_20261225.md
 RESULT: Reconciled Team A/B status, accepted A-002 source/mock after independent diff/CI review, closed both temporary Team A file-scope exceptions, completed C-002 test-only correction (same patch incorporated into PR #8; PR #9 closed unmerged), refreshed the board/central work log/acceptance runbook and synchronized shared AI completion/status plans to v1.4 / 27 cases.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
 NOT_TESTED: real Gemma inference; live Firebase/production Rules; Worker deployment/account bindings; AI activation; Pages publication; Safari/iPhone acceptance.
-NEXT: Monitor Team B's exact current-head Gateway CI `52094959935`; once it completes, review failures and decide whether stacked validation against Team A's green code branch is needed. Actual Gemma/provider evaluation and remote/iPhone gates stay owner-authorized.
+NEXT: Monitor Team B's exact current-head Gateway CI `52095164157`; once it completes, review failures and decide whether stacked validation against Team A's green code branch is needed. Actual Gemma/provider evaluation and remote/iPhone gates stay owner-authorized.
 BLOCKER: PR #8 has not yet incorporated PR #9; its last App CI passed but its last Gateway run failed only on the three Firestore REST test harness issues now fixed by PR #9. PR #6 v1.4 latest-head Gateway CI run 52092143847 is queued. Real model/deployment/iPhone steps remain separately owner-authorized.
 USER_ACTION: none for current source/mock work. Explicit authorized-owner approval is required before any real remote Gemma request, production config/write, Rules publication, Worker deployment, AI activation, Pages publication or PR #4 merge.
 NEXT_READER: Team A / Team B / Team C
@@ -25,7 +25,7 @@ DISCOVERABILITY: [Team C coordination PR #7](https://github.com/yakyouoranami723
 
 ### Current PR topology
 - PR #4 parent integration remains Draft/open/unmerged; branch `raimei/app-rebuild-2026-12-14`, base `main`, head `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`.
-- PR #6 Team B remains Draft/open/unmerged; latest head `07d25a13bd710d74ed6b05581c7751643a4c1d1e`, code commit `23b18344edc8fa30916c2738fc005cf9daa2e4e4`, prompt v1.4 / 27 cases, base integration.
+- PR #6 Team B remains Draft/open/unmerged; latest head `a38a0280f0c4a86cb368d8af247a2290ecd9a6ac`, code commit `23b18344edc8fa30916c2738fc005cf9daa2e4e4`, prompt v1.4 / 27 cases, base integration.
 - PR #7 Team C remains Draft/open/unmerged; Team C coordination branch, base integration. Changed paths are six Team C-owned docs: board, Team C handoff, central log, first-chat acceptance checklist, AI completion plan and text-first status.
 - PR #8 Team A remains Draft/open/unmerged; latest head `33a7ce99bd6d783c6318950819d2b4583b4dc699`, base integration. App/Gateway CI passed; A-002 is source/mock REVIEW accepted. Temporary auth-parser and Firestore test-file exceptions are closed.
 - PR #9 Team C C-002 is CLOSED / not merged because the exact one-file correction is incorporated in PR #8.
@@ -141,3 +141,12 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Team B's canonical corpus/report template/rubric/README/implementation map all report 27 cases, and the static harness reports 27/27 expected routes plus exact template ID coverage. One stale sentence in TEAM_B.md still reports rubric/README at 26 cases; a review comment asks B to change that final phrase to 27.
 - The technical mixer-management vs operational equipment lending boundary is covered: generic mixer-management routes Oto; natural lending/borrow phrases such as 貸し出したい / 借りたい route Light.
 - No live Gemma request, Firebase production operation, private Rules publish, deployment, AI activation, Pages publish or iPhone acceptance occurred.
+
+## 2026-12-27 10:32 UTC — latest 27-case / current-head CI checkpoint
+
+- Team B corrected the stale TEAM_B.md statement: current code/rubric/README/report-template are all v1.4 / 27 cases. The latest PR #6 head is `a38a0280f0c4a86cb368d8af247a2290ecd9a6ac`; executable router/corpus commit is `23b18344edc8fa30916c2738fc005cf9daa2e4e4`.
+- Current Gateway run `52095164157` is IN_PROGRESS on exact latest PR #6 head `a38a028...`. Its job is currently on `npm test`; `npm run check`, bundle dry-run and local AI-disabled smoke remain pending. No pass/fail conclusion is recorded.
+- The previous run `52094959935` for the immediately preceding handoff checkpoint was cancelled as the final handoff commit arrived; cancellation is not a test result.
+- The shared AI completion plan and text-first status docs are now synchronized to 27 cases and prompt v1.4; weighted planning estimate is 51.3% (rounded 51%). The estimate does not represent actual model accuracy or a deployed chat.
+- A-002 remains REVIEW accepted for source/mock only; App/Gateway CI green. C-002 DONE; PR #9 closed unmerged. Both Team A temporary file-scope exceptions closed.
+- No live model/Firebase/deployment/iPhone acceptance has been run. No user action is required for the remaining local/mock work.
