@@ -153,3 +153,16 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - PWA maps the code to a clear Japanese message suggesting the user split or narrow the prompt. `sw.js` cache is v39; app markup regression test now tracks it.
 - CI on code HEAD `f9c3929ab649c076db8892bfc653fba6c5cade32`: App 199/199, Gateway 147/147, Rules 106/106. Gateway bundle dry-run and local workerd health smoke passed. The truncation path is tested for no assistant save and request-lease release. Rules still synthetic fixture/overlay only.
 - This does not change the 600 completion-token cap or `enable_thinking` setting. Their effects need an actual authorized synthetic evaluation before changing.
+
+
+## 2026-12-27 — Chat-path latency optimization (source-level)
+
+- Request-local abort/timeout handling remains independent, while the scoped fetch wrapper now exposes its underlying transport identity for isolate-local JWKS and service-account OAuth caching.
+- Firebase signing-key material and imported CryptoKey objects are reused while the provider keyset is fresh. Unknown kid triggers an actual refresh, rate-limited to avoid repeated fetches; invalid/missing keys still fail closed.
+- The service-account OAuth token is reused in a warm Worker isolate until 60 seconds before expiry. Its cache key is a SHA-256 fingerprint of the email/private-key pair, so a rotated secret selects a new token entry without storing plaintext credentials as keys. In-flight OAuth refreshes are deduplicated.
+- On a completed retry, the latest-message Firestore query already returns the deterministic assistant document. The Gateway now reuses that document for idempotent response handling instead of issuing another GET. A normal new turn no longer does a guaranteed-missing assistant GET. Existing race fallback remains.
+- PWA send now immediately displays the already-saved user message from the write result, and a successful Gateway response is rendered from the saved assistant payload. Redundant message-list, conversation-document and conversation-list reads were removed from both sides of the send/response critical path.
+- The active in-memory window remains capped to the most recent 200 messages and is cleared on account switch/sign-out/membership loss/archive; cached chat text is not shared between user scopes.
+- Service Worker shell cache v40.
+- The source changes reduce remote operations structurally, but no live timing measurement exists yet. Warm-isolate cache misses, cold starts, actual model inference and installed-iPhone network timing remain unmeasured. Do not convert these code reductions into a millisecond promise.
+- No streaming or enable_thinking change is included: streaming before chunk-safe PII redaction would bypass the current full-answer output masking boundary, and thinking-mode changes require actual synthetic answer-quality review.
