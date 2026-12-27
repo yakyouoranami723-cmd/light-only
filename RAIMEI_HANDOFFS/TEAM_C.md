@@ -5,10 +5,10 @@ Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T08:31:00Z
+UPDATED_UTC: 2026-12-27T08:34:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-COMMIT_SHA: cc99d03f942a245aae78b6d23e4c3366e9054b33
+COMMIT_SHA: ba666f26bbf9d27f2d02a061f262c2a07c7b4dbd
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md
 RESULT: Reconciled Team A/B Draft PRs and branches; reviewed changed paths, task handoffs, latest CI, the existing PWA mode-command path, and the admin-lock source boundary. Confirmed no A/B changed-path overlap. Updated the central board/log and posted coordinated review comments on PR #6/#8.
 TESTS: GitHub PR/branch/CI inspection and source-level review. No application test was run by Team C.
@@ -22,7 +22,7 @@ DISCOVERABILITY: [Team C Draft PR #7](https://github.com/yakyouoranami723-cmd/li
 ## Current GitHub topology
 
 - Parent PR #4 remains Draft/open/unmerged; head `raimei/app-rebuild-2026-12-14` at `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`; base `main`.
-- Team A PR #8: Draft/open/unmerged; branch `work/team-a/A-001-first-chat`; latest head `257f9f47d06116e0ab5765d9186357b2a614eb32`; base is the integration branch. Changed path: `RAIMEI_HANDOFFS/TEAM_A.md` only.
+- Team A PR #8: Draft/open/unmerged; branch `work/team-a/A-001-first-chat`; latest head `a6065fccae550c9984e42cb57930c9e918a9d0c5`; base is the integration branch. Changed path: `RAIMEI_HANDOFFS/TEAM_A.md` only. Latest Team A handoff classifies A-002 as CHECKPOINT (source review); real remote operation remains blocked by blank config/owner authorization.
 - Team B PR #6: Draft/open/unmerged; branch `work/team-b/B-001-persona`; latest fetched head `24323158535b145da0c5f38a4db18d4f8f654f1c`; base is the integration branch. Changed paths remain Team B's handoff, implementation map, chat-engine, focused tests and evaluation fixture/template.
 - Team C PR #7: Draft/open/unmerged; branch `work/team-c-C-001-coordination`; target is the integration branch. Team C changes only its board, handoff and central work log.
 - All three task branches are separate; no changed-path overlap was found at the inspected heads.
@@ -50,9 +50,17 @@ DISCOVERABILITY: [Team C Draft PR #7](https://github.com/yakyouoranami723-cmd/li
 
 ## Status and next actions
 
-- A-001 source/environment investigation is DONE; A-002 live path is BLOCKED by configuration/owner authorization. Local/mock work can still proceed.
+- A-001 source/environment investigation is DONE; A-002 is a source-review CHECKPOINT with live operation blocked by configuration/owner authorization. Local/mock work can still proceed.
 - B-001 requirement map is complete; B-002 prompt v1.3/tests are at CHECKPOINT pending current Gateway CI. No actual Gemma quality evaluation exists.
 - Latest PR #4 App/Gateway/Rules runs are queued: `52069890995`, `52069891029`, `52069891004`.
 - Latest PR #6 Gateway run is queued: `52081396795`. Earlier PR #6 runs `52081228422` and `52081317969` were cancelled, not passed.
 - Team C updated the board and central log, and posted review comments on PR #6 and #8 to clarify local/mock work vs remote gates and avoid duplicate mode handling.
 - C-002 stays READY until the A/B implementation checkpoints and current CI evidence are reviewable. No merge/deployment/production operation is performed.
+
+
+## Team A follow-up — 2026-12-27 08:33 UTC
+
+- Re-fetched PR #8 at head `a6065fccae550c9984e42cb57930c9e918a9d0c5`. It remains documentation-only; Team A's updated TEAM_A.md changes the A-002 handoff status to CHECKPOINT and adds source-review detail. No app or configuration code has changed on PR #8.
+- The board now marks A-002 as CHECKPOINT (source review) with a separate remote-operation gate. The local/mock PWA and Gateway contract checks remain actionable; the external configuration, actual model request and iPhone acceptance are not yet authorized/available.
+- The latest PR #4 CI remains queued (App 52069890995, Gateway 52069891029, Rules 52069891004). The latest PR #6 Gateway CI remains queued (52081396795). Do not infer a pass from queued or cancelled runs.
+- Team C changed only the three Team C-owned documentation files. PR #4 remains untouched and unmerged.
