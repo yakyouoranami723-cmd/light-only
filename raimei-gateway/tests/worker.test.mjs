@@ -1318,59 +1318,97 @@ test("successful chat exposes privacy-safe Server-Timing phases to the PWA", asy
   assert.doesNotMatch(timing, /uid-123|conversation-1|message-1|ゲイン/);
 });
 
-test("persisted Nightfall/Oto conversation mode reaches the next Gateway persona selection", async () => {
+
+function createPersistedModeFirestoreFetcher({ mode, latestText, messageId }) {
+  const updateTime = "2026-12-26T06:00:00.000000Z";
+  const asDocument = (path, fields) => ({
+    name: "projects/raimei-test/databases/(default)/documents/" + path,
+    updateTime,
+    fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [
+      key, { stringValue: value }
+    ]))
+  });
+
+  const member = asDocument("clubs/light-music-club/members/uid-123", {
+    status: "active",
+    role: "member"
+  });
+  const conversation = asDocument("users/uid-123/conversations/conversation-1", {
+    ownerUid: "uid-123",
+    status: "active",
+    mode
+  });
+  const latestMessage = asDocument(
+    "users/uid-123/conversations/conversation-1/messages/" + messageId,
+    { role: "user", text: latestText }
+  );
+
+  return async (input) => {
+    const url = String(input);
+    if (url.includes("/documents/clubs/light-music-club/members/uid-123")) {
+      return new Response(JSON.stringify(member), { status: 200 });
+    }
+    if (url.includes("/documents/users/uid-123/conversations/conversation-1/messages?")) {
+      return new Response(JSON.stringify({ documents: [latestMessage] }), { status: 200 });
+    }
+    if (url.includes("/documents/users/uid-123/conversations/conversation-1")) {
+      return new Response(JSON.stringify(conversation), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+}
+
+async function runChatUsingPersistedMode({ mode, latestText, messageId }) {
   let generated;
   const response = await handleRequest(post({
     conversationId: "conversation-1",
-    clientMessageId: "message-oto-mode",
+    clientMessageId: messageId,
     persona: "auto"
   }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
-    loadContext: async () => ({
-      uid: "uid-123",
-      conversationId: "conversation-1",
-      conversationMode: "oto",
-      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
-      assistantMessageId: "assistant_message-oto-mode",
-      history: [{ role: "user", content: "来週の部活予定を整理したい" }]
-    }),
+    // Exercise the real Firestore context/snapshot readers with synthetic
+    // REST documents, rather than injecting a pre-built context object.
+    loadContext: undefined,
+    loadCompletionContext: undefined,
+    fetcher: createPersistedModeFirestoreFetcher({ mode, latestText, messageId }),
+    warmServiceAccountToken: async () => {},
     generateReply: async (_binding, history, persona) => {
       generated = { history, persona };
-      return "Otoの応答です。";
+      return persona === "oto" ? "Otoの応答です。" : "Lightの応答です。";
     },
     saveReply: async () => ({ reused: false })
   }));
+
+  return { response, generated };
+}
+
+test("a Firestore-persisted Nightfall mode reaches Gateway persona selection before inference", async () => {
+  const latestText = "来週の部活予定を整理したい";
+  const { response, generated } = await runChatUsingPersistedMode({
+    mode: "oto",
+    latestText,
+    messageId: "message-oto-mode"
+  });
 
   assert.equal(response.status, 200);
   assert.equal(generated.persona, "oto");
-  assert.equal(generated.history.at(-1).content, "来週の部活予定を整理したい");
-  assert.equal((await response.json()).persona, "oto");
+  assert.deepEqual(generated.history, [{ role: "user", content: latestText }]);
+  const body = await response.json();
+  assert.equal(body.persona, "oto");
+  assert.equal(body.text, "Otoの応答です。");
 });
 
-test("persisted Daybreak/automatic mode clears the previous Oto override and resumes auto-routing", async () => {
-  let generated;
-  const response = await handleRequest(post({
-    conversationId: "conversation-1",
-    clientMessageId: "message-auto-mode",
-    persona: "auto"
-  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
-    loadContext: async () => ({
-      uid: "uid-123",
-      conversationId: "conversation-1",
-      conversationMode: "auto",
-      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
-      assistantMessageId: "assistant_message-auto-mode",
-      history: [{ role: "user", content: "PA担当の当番表を作って" }]
-    }),
-    generateReply: async (_binding, history, persona) => {
-      generated = { history, persona };
-      return "Lightの応答です。";
-    },
-    saveReply: async () => ({ reused: false })
-  }));
+test("a Firestore-persisted Daybreak mode clears the Oto override and resumes auto-routing", async () => {
+  const latestText = "PA担当の当番表を作って";
+  const { response, generated } = await runChatUsingPersistedMode({
+    mode: "auto",
+    latestText,
+    messageId: "message-auto-mode"
+  });
 
   assert.equal(response.status, 200);
   assert.equal(generated.persona, "light");
-  assert.equal(generated.history.at(-1).content, "PA担当の当番表を作って");
-  assert.equal((await response.json()).persona, "light");
+  assert.deepEqual(generated.history, [{ role: "user", content: latestText }]);
+  const body = await response.json();
+  assert.equal(body.persona, "light");
+  assert.equal(body.text, "Lightの応答です。");
 });
-
