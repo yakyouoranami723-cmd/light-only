@@ -1057,3 +1057,30 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Gateway push run `51933395893` also passed 147/147, syntax check, Wrangler 4.177.0 dry-run and local workerd `/health` smoke; Worker bundle 79.13 KiB / gzip 21.93 KiB.
 - No Rules source change was made; Rules CI remains synthetic compatibility fixture + additive overlay, not exact private 2026-12-22 production Rules validation.
 - PR #4 remains Draft/open/unmerged. No live model call, deployment, production write, AI activation, Pages publication or pilot.
+
+
+## 2026-12-27 — Chat latency and redundant-read reduction
+
+### Gateway warm-isolate caching
+- createRequestScopedFetcher still creates a separate AbortController and timeout scope for every request, but now exposes its stable underlying transport as cacheKey. This allows the Firebase JWKS and service-account OAuth caches to survive across those request wrappers without sharing cancellation signals.
+- Firebase JWKS is cached by transport identity for the provider's Cache-Control max-age; imported CryptoKey objects are reused by kid. Concurrent JWKS refreshes share one in-flight promise. A not-yet-seen kid can trigger a refresh, with a five-second throttle to avoid repeated key-fetch storms. Verification remains fail-closed when the key cannot be obtained or the signature/claims are invalid.
+- Service-account OAuth access tokens are cached only in Worker isolate memory, keyed by a SHA-256 fingerprint of the email/private-key pair. Tokens refresh 60 seconds before provider expiry; concurrent requests for the same credentials share an in-flight refresh. Plaintext credentials are not used as cache keys or persisted. A changed key produces a different fingerprint and is observed immediately.
+- These caches help only while the same Worker isolate remains warm. Cold starts still fetch/import the keys and mint a token; there is no cross-isolate or durable cache.
+
+### Normal chat request roundtrips
+- The Gateway's authorized latest-message query already contains the deterministic assistant document when a prior answer is complete. normalizeHistory now retains that document for the idempotency response path instead of performing a separate document GET.
+- Ordinary new turns no longer issue the guaranteed-missing assistant-document GET before inference. The completed-request-marker race fallback still performs the targeted read when required.
+- The returned saved document is still checked for assistant role and exact replyToMessageId, then re-masked with user-authored history before it is returned. It is not inserted into model history.
+
+### iPhone PWA first-paint path
+- After the existing Firestore write batch commits, the app now renders the returned user-message object locally rather than waiting for an immediate listMessages query (up to 200), getConversation read, and conversation-list refresh (up to 50).
+- After Gateway success, the PWA renders the returned persisted assistant payload locally rather than making the same message/conversation/list reads again. The API only returns success after its deterministic assistant persistence succeeds.
+- appendUserMessage returns the title already derived during its existing parent read/write batch, avoiding another title lookup. The conversation row is updated and moved to the top locally.
+- The active in-memory message window is capped at 200 and cleared on account change, sign-out, membership loss and active-conversation archive to avoid carrying data between account scopes.
+- Service Worker shell cache advanced from v39 to v40 for the updated app modules.
+
+### Performance claims and verification boundary
+- Source-level reduction: removes the PWA's pre-inference message query, conversation read and conversation-list query; removes the corresponding three post-response reads; and removes the Gateway's extra assistant-document GET on ordinary new turns. The existing write batch and authorization/membership/conversation/latest-message checks remain.
+- This is a count of code-path operations removed, not a measured milliseconds claim. No live Worker, Firebase production endpoint, actual Gemma inference or installed-iPhone performance run occurred. Cold-start behavior remains unchanged.
+- Regression tests cover cached key reuse across request wrappers, credential rotation/early refresh, completed-retry reuse from the existing query result, ordinary new-turn no-extra-GET, local chat rendering, and clearing per-account in-memory state.
+- PR #4 stays Draft/open/unmerged. No Worker deploy, Firebase production write, AI enablement, Pages publication, PR merge or pilot occurred.
