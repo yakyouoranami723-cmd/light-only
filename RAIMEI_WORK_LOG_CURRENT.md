@@ -1200,3 +1200,13 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Team A changed A-002 from BLOCKED to CHECKPOINT and added source-level details for the PWA → Gateway → fixed model → PWA response path, retry/history preservation, required Worker bindings/secrets, existing-project schema mismatch, and the existing Nightfall/Daybreak path.
 - A-002 is therefore tracked as a **source-review CHECKPOINT with remote operation still blocked**, not as complete and not as an implementation failure. Team A did not rerun tests in this new checkpoint; PR #4 CI remains queued.
 - Team C reclassified the board row and updated the source head. Next useful A checkpoint is local/mock validation of existing route/state behavior; remote Gemma/deployment/iPhone steps remain separately owner-gated.
+
+
+## 2026-12-27 08:42 UTC — first-chat acceptance runbook prepared
+
+- Added `RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md` on Team C's isolated branch (commit `c88f736638d25b6d7a725703e789f61b1cd9b7c3`).
+- The checklist separates (1) source/CI and local mocked contract checks, (2) one authorized synthetic real-model request, and (3) installed-iPhone PWA acceptance.
+- It explicitly records current preconditions: selected existing Firebase project `light-65413`; blank client/Gateway config; unresolved new-vs-legacy schema/private-Rules compatibility; Cloudflare account bindings/secrets and Rate Limiter; and owner approval/quota before any Workers AI call.
+- It includes safe synthetic Light/Oto example prompts, persisted-history/refresh checks, same-message retry/idempotency checks, and a separate optional Nightfall/Daybreak regression test using the existing PWA path.
+- The evidence template excludes credentials, ID tokens and real user content. First-chat DONE requires actual selected-model execution, PWA render, persisted history, duplicate-safe retry/error handling and installed-iPhone acceptance.
+- Linked the runbook from the central board. The checklist is PREPARED, not executed; no app test, real model call, deployment, production data operation or iPhone test was performed by Team C.
