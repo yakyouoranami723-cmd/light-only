@@ -93,6 +93,7 @@ const appState = {
   canManageClub: false,
   hasActiveClubMembership: false,
   activeConversationId: null,
+  activeMessages: [],
   activeConversationMode: "auto",
   operationalOverride: null,
   pendingReplyConversationId: null,
@@ -218,6 +219,7 @@ function refreshModeStatus() {
 }
 
 function renderMessages(messages) {
+  appState.activeMessages = Array.isArray(messages) ? [...messages] : [];
   const container = $("message-list");
   container.replaceChildren();
   if (!messages.length) {
@@ -276,6 +278,27 @@ function renderMessages(messages) {
   container.scrollTop = container.scrollHeight;
 }
 
+function upsertActiveMessage(message) {
+  if (!message || typeof message.id !== "string") return;
+  const messages = [...appState.activeMessages];
+  const index = messages.findIndex((item) => item.id === message.id);
+  if (index >= 0) messages[index] = { ...messages[index], ...message };
+  else messages.push(message);
+  renderMessages(messages.slice(-200));
+}
+
+function updateConversationListItem(conversationId, title) {
+  const list = $("conversation-list");
+  const button = [...list.querySelectorAll(".conversation-item")]
+    .find((item) => item.dataset.conversationId === conversationId);
+  if (!button) return;
+  if (typeof title === "string" && title.trim()) {
+    button.textContent = title.trim().slice(0, 120);
+  }
+  const row = button.closest(".conversation-row");
+  if (row && row.parentElement === list) list.prepend(row);
+}
+
 async function refreshConversationList() {
   const list = $("conversation-list");
   list.replaceChildren();
@@ -290,6 +313,7 @@ async function refreshConversationList() {
       const openButton = makeElement("button", "conversation-item" + (conversation.id === appState.activeConversationId ? " active" : ""),
         (conversation.title || "新しい会話") + (conversation.status === "archived" ? "（アーカイブ）" : ""));
       openButton.type = "button";
+      openButton.dataset.conversationId = conversation.id;
       openButton.addEventListener("click", () => void openConversation(conversation.id));
       row.append(openButton);
       const renameButton = makeElement("button", "conversation-rename", "名前");
@@ -1901,19 +1925,19 @@ async function retryPendingChatReply() {
       persona: appState.pendingReplyPersona || "auto"
     });
 
-    // Keep the deterministic retry identity until the saved reply has been
-    // read back and the conversation list refresh has completed. If either
-    // UI refresh fails, the same message ID can safely retry and receive the
-    // already-saved response instead of leaving a dead retry button.
+    // The Gateway saves the deterministic assistant document before
+    // returning. Render its response locally instead of waiting for another
+    // message query, conversation read and conversation-list query.
     if (appState.activeConversationId === conversationId) {
-      const [messages, conversation] = await Promise.all([
-        listMessages(conversationId),
-        getConversation(conversationId)
-      ]);
-      $("chat-title").textContent = conversation?.title || "新しい会話";
-      renderMessages(messages);
+      upsertActiveMessage({
+        id: "assistant_" + clientMessageId,
+        role: "assistant",
+        text: result.text,
+        persona: result.persona,
+        references: result.references
+      });
+      updateConversationListItem(conversationId);
     }
-    await refreshConversationList();
 
     if (appState.pendingReplyConversationId === conversationId &&
         appState.pendingReplyMessageId === clientMessageId) {
@@ -1976,23 +2000,22 @@ $("message-form").addEventListener("submit", async (event) => {
   }
   const button = event.currentTarget.querySelector("button[type='submit']");
   button.disabled = true;
+  const conversationId = appState.activeConversationId;
   try {
-    const savedMessage = await appendUserMessage(appState.activeConversationId, input.value);
+    const savedMessage = await appendUserMessage(conversationId, input.value);
     input.value = "";
-    const [messages, conversation] = await Promise.all([
-      listMessages(appState.activeConversationId),
-      getConversation(appState.activeConversationId)
-    ]);
-    $("chat-title").textContent = conversation?.title || "新しい会話";
-    renderMessages(messages);
-    await refreshConversationList();
+    if (appState.activeConversationId === conversationId) {
+      upsertActiveMessage(savedMessage);
+      $("chat-title").textContent = savedMessage.title || $("chat-title").textContent;
+      updateConversationListItem(conversationId, savedMessage.title);
+    }
 
     if (!isRaimeiGatewayConfigured()) {
       setStatus("メッセージを会話履歴に保存しました。AI Gatewayの接続先はまだ未設定です。");
       return;
     }
 
-    appState.pendingReplyConversationId = appState.activeConversationId;
+    appState.pendingReplyConversationId = conversationId;
     appState.pendingReplyMessageId = savedMessage.id;
     appState.pendingReplyPersona = appState.operationalOverride === "oto" ? "oto" : "auto";
     $("retry-ai").hidden = false;
