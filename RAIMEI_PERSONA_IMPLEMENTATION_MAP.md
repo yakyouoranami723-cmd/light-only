@@ -37,7 +37,7 @@ Important prompt boundary: model-level instructions guide response quality but c
 ### 2.2 Deterministic program behavior
 
 | Requirement | Current implementation/evidence | Gap / owner |
-|---|---|---|
+|---|---|---|---|
 | Automatic Light/Oto routing | `choosePersona()` uses a bounded keyword heuristic; clear duty-roster, schedule, shift and inventory requests take priority for Light over isolated PA/DMX terms. Technical PA/audio/equipment/lighting topics route to Oto. | Existing behavior retained. It is not semantic or learned routing; mixed/ambiguous cases require additional fixtures and later human review.
 | Explicit Oto mode | The Gateway passes the server-selected request persona and persisted conversation mode to `choosePersona()`. `requestedPersona === "oto"` or `conversationMode === "oto"` forces Oto. | Existing behavior retained. User-facing manual Light/Oto toggle buttons are not added by Team B.
 | Nightfall / Daybreak | `parsePersonaCommand()` now recognizes only an exact standalone `ナイトフォール` or `デイブレイク` message and returns `oto` or `auto`. It is pure and does not persist state. | Gateway integration must call the parser and persist the returned user-level mode in the conversation flow. The current inspected `index.js` still does not parse or write these commands. Team B does not edit this Team A-owned integration file.
