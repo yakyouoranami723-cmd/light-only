@@ -394,22 +394,10 @@ test("chat send appends the saved user message locally before requesting the Gat
   const end = app.indexOf('$("local-ai-probe").addEventListener', start);
   assert.ok(start >= 0 && end > start);
   const submit = app.slice(start, end);
-  assert.match(submit, /const conversationId = appState\\.activeConversationId/);
-  assert.match(submit, /upsertActiveMessage\\(savedMessage\\)/);
-  assert.match(submit, /savedMessage\\.title/);
-  assert.ok(!submit.includes("listMessages(appState.activeConversationId)"));
-  assert.ok(!submit.includes("getConversation(appState.activeConversationId)"));
-  assert.ok(!submit.includes("await refreshConversationList"));
-});
-
-
-test("chat send appends the saved user message locally before requesting the Gateway", () => {
-  const start = app.indexOf('$("message-form").addEventListener("submit"');
-  const end = app.indexOf('$("local-ai-probe").addEventListener', start);
-  assert.ok(start >= 0 && end > start);
-  const submit = app.slice(start, end);
   assert.ok(submit.includes("const conversationId = appState.activeConversationId"));
   assert.ok(submit.includes("upsertActiveMessage(savedMessage)"));
   assert.ok(submit.includes("savedMessage.title"));
-  assert.doesNotMatch(submit, /listMessages\\(appState\\.activeConversationId\\)|getConversation\\(appState\\.activeConversationId\\)|await refreshConversationList/);
+  assert.ok(!submit.includes("listMessages(appState.activeConversationId)"));
+  assert.ok(!submit.includes("getConversation(appState.activeConversationId)"));
+  assert.ok(!submit.includes("await refreshConversationList"));
 });
