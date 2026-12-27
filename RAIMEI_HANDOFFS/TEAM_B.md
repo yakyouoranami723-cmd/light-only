@@ -5,10 +5,10 @@ Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 TASK: B-001 / B-002
 STATUS: IN_PROGRESS — persona prompt, pure command helper and focused tests committed; final CI verification pending
 OWNER: Team B
-UPDATED_UTC: 2026-12-27T06:51:59.256Z
+UPDATED_UTC: 2026-12-27T08:26:24.639Z
 BRANCH: work/team-b/B-001-persona
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-IMPLEMENTATION_HEAD: ae6fd52c51618a2d54970517cd0518bd1a417edf
+IMPLEMENTATION_HEAD: b94b65cc07880e87ce4b203edc7dd550ee182384
 FILES: raimei-gateway/src/chat-engine.js; raimei-gateway/tests/chat-engine.test.mjs; raimei-gateway/tests/chat-evaluation.test.mjs; raimei-gateway/tests/chat-evaluation-cli.test.mjs; raimei-gateway/evaluation/chat-evaluation-run-template.json; RAIMEI_PERSONA_IMPLEMENTATION_MAP.md; RAIMEI_HANDOFFS/TEAM_B.md
 RESULT: B-001 requirement recovery and B-002 minimum persona implementation are committed. Server-owned prompt v1.3 covers distinct-but-non-exclusive roles, restrained exploration, one-question clarification, fatigue/closure and source-confidence boundaries. Added a pure exact-command parser (`ナイトフォール`→`oto`, `デイブレイク`→`auto`) plus a server-validated administrator Oto-lock option that outranks user mode and auto-routing. Gateway persistence/call-site integration remains with Team A.
 TESTS: Added persona-prompt, command exact-match, Daybreak auto-return and administrator-lock precedence regression tests; updated evaluation version pins and committed evaluation template to v1.3. GitHub Actions Gateway workflow is the authoritative pending check for `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled. Do not report PASS until the run for the final code head completes.
@@ -34,7 +34,7 @@ PR: https://github.com/yakyouoranami723-cmd/light-only/pull/6 (Draft/open/unmerg
 ## Unimplemented integration boundary
 - Current `index.js` still chooses persona from request `body.persona` and persisted `context.conversationMode`; it does not yet import/call `parsePersonaCommand()` or durably write the returned command mode. Team A integration contract: parse the latest user text; for non-null result, persist `conversationMode` as `oto` or `auto` under the existing ownership checks; then call `choosePersona(body.persona || "auto", persistedMode, latestText, { administratorOtoLock: serverValidatedAdminLock === true })`.
 - The accepted priority is authoritative administrator Oto lock > explicit command > separately confirmed Oto invocation word/password > auto-routing. Daybreak clears user-level forcing and returns to auto; it does not override an administrator lock and does not force Light.
-- `choosePersona()` has no admin-lock argument. The exact authoritative admin setting/document/interface was not verified, so Team B did not invent a field or silently alter an owner-managed interface.
+- `choosePersona()` now accepts the optional fourth argument `{ administratorOtoLock: true }`. The current Gateway caller still does not pass it. The exact authoritative admin setting/document/interface was not verified, so Team B did not invent a field or silently alter an owner-managed interface.
 - No other Oto invocation password was accepted in the inspected spec; none was invented.
 - The router remains a deterministic keyword heuristic, not a learned classifier.
 
