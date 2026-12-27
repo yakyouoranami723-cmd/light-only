@@ -299,3 +299,57 @@ test("member and owner-only conversation checks start concurrently before messag
   assert.equal(conversationStartedDuringMemberRead, true);
   assert.equal(context.history[0].content, "今の質問");
 });
+
+test("post-inference snapshot reads only the latest message while preserving authorization checks", async () => {
+  const messagePath = "projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/";
+  let requestedPageSize = "";
+  let historyTextRequested = false;
+  const fetcher = async (input) => {
+    const url = String(input);
+    if (url.includes("/documents/clubs/")) {
+      return new Response(JSON.stringify(document("member", { status: "active" })), { status: 200 });
+    }
+    if (url.includes("/documents/users/") && url.includes("/conversations/") && !url.includes("/messages")) {
+      return new Response(JSON.stringify({
+        updateTime: "2026-12-26T06:00:00.000000Z",
+        ...document("conversation", { ownerUid: uid, status: "active", mode: "oto" })
+      }), { status: 200 });
+    }
+    if (url.includes("/messages?")) {
+      requestedPageSize = new URL(url).searchParams.get("pageSize") || "";
+      historyTextRequested = url.includes("mask.fieldPaths");
+      return new Response(JSON.stringify({
+        documents: [document(messagePath + clientMessageId, { role: "user" })]
+      }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const snapshot = await loadAuthorizedChatSnapshot({ ...baseArgs, fetcher });
+  assert.equal(requestedPageSize, "1");
+  assert.equal(historyTextRequested, false);
+  assert.equal(snapshot.conversationMode, "oto");
+  assert.equal(snapshot.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
+  assert.equal(snapshot.assistantMessageId, "assistant_" + clientMessageId);
+});
+
+test("post-inference snapshot rejects a changed latest message", async () => {
+  const fetcher = async (input) => {
+    const url = String(input);
+    if (url.includes("/documents/clubs/")) {
+      return new Response(JSON.stringify(document("member", { status: "active" })), { status: 200 });
+    }
+    if (url.includes("/documents/users/") && url.includes("/conversations/") && !url.includes("/messages")) {
+      return new Response(JSON.stringify({
+        updateTime: "2026-12-26T06:00:00.000000Z",
+        ...document("conversation", { ownerUid: uid, status: "active" })
+      }), { status: 200 });
+    }
+    if (url.includes("/messages?")) {
+      return new Response(JSON.stringify({
+        documents: [document("another-message", { role: "user" })]
+      }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  await assert.rejects(() => loadAuthorizedChatSnapshot({ ...baseArgs, fetcher }), /MESSAGE_NOT_LATEST/);
+});
