@@ -271,3 +271,10 @@ A separate local-only Worker is available to verify that the fixed Gemma model c
 - The locally cached active message window is limited to 200 and cleared when account identity/membership scope changes, on sign-out, and when the active conversation is archived.
 
 These are source-level reductions in remote operations on the chat critical path, not a measured millisecond result. Actual timing still requires a live Worker/Firebase path, a controlled model request and installed-iPhone measurement. Worker isolate caches do not survive cold starts. No live AI inference, production Firebase write or deployment was performed for this optimization.
+
+## 2026-12-27 — Parallel reads and latest-head CI scheduling
+
+- Gateway member-status and owner-scoped conversation reads begin concurrently. The active-membership check still runs before the message-list query, knowledge retrieval and model call. The owner conversation read is permitted only for the authenticated UID in both fresh Rules and the additive overlay. Inactive requests do incur that additional owner-only read, but they still fail with the same membership error and do not fetch message history.
+- PWA conversation metadata and its bounded message list are now loaded with Promise.all when opening a saved conversation.
+- A Gateway regression test guards concurrent initial reads and the authorization-before-message-history sequence.
+- The App, Gateway and Firestore Rules GitHub Actions workflows now cancel superseded runs within the same workflow/event/PR-or-branch group. This is a development feedback-loop improvement, not an application-runtime feature.
