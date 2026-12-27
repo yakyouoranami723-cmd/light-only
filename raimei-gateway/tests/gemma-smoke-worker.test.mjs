@@ -44,6 +44,7 @@ test("live smoke endpoint makes exactly one bounded synthetic Gemma request", as
   const body = await response.json();
   assert.equal(body.status, "ok");
   assert.equal(body.requestedModel, RAIMEI_MODEL);
+  assert.equal(body.reportedModel, RAIMEI_MODEL);
   assert.equal(body.answer, "接続確認OK");
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], RAIMEI_MODEL);
@@ -52,13 +53,13 @@ test("live smoke endpoint makes exactly one bounded synthetic Gemma request", as
   assert.match(calls[0][1].messages[0].content, /合成データ/);
 });
 
-test("live smoke endpoint fails closed for empty and mismatched model responses", async () => {
-  const empty = await handleGemmaSmokeRequest(
+test("live smoke endpoint rejects absent or mismatched provider model identity", async () => {
+  const absent = await handleGemmaSmokeRequest(
     new Request(url, { method: "POST", headers }),
-    { AI: { run: async () => ({ choices: [] }) } }
+    { AI: { run: async () => ({ choices: [{ message: { content: "回答" } }] }) } }
   );
-  assert.equal(empty.status, 502);
-  assert.equal((await empty.json()).error, "EMPTY_MODEL_RESPONSE");
+  assert.equal(absent.status, 502);
+  assert.equal((await absent.json()).error, "MODEL_ID_MISMATCH");
 
   const mismatch = await handleGemmaSmokeRequest(
     new Request(url, { method: "POST", headers }),
@@ -66,4 +67,29 @@ test("live smoke endpoint fails closed for empty and mismatched model responses"
   );
   assert.equal(mismatch.status, 502);
   assert.equal((await mismatch.json()).error, "MODEL_ID_MISMATCH");
+});
+
+test("live smoke endpoint claims once before awaiting and rejects concurrent/repeated calls", async () => {
+  let calls = 0;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const env = { AI: { run: async () => {
+    calls++;
+    await gate;
+    return {
+      model: RAIMEI_MODEL,
+      choices: [{ message: { content: "接続確認OK" } }]
+    };
+  } } };
+  const first = handleGemmaSmokeRequest(
+    new Request(url, { method: "POST", headers }), env
+  );
+  const second = await handleGemmaSmokeRequest(
+    new Request(url, { method: "POST", headers }), env
+  );
+  assert.equal(second.status, 409);
+  assert.equal((await second.json()).error, "SMOKE_REQUEST_ALREADY_USED");
+  assert.equal(calls, 1);
+  release();
+  assert.equal((await first).status, 200);
 });
