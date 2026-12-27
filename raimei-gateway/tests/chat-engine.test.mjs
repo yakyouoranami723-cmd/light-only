@@ -109,6 +109,7 @@ test("Gemma 4 is called with fixed model settings and no client model override",
   assert.equal(Object.hasOwn(captured.options, "store"), false);
   assert.equal(captured.options.stream, false);
   assert.equal(captured.options.max_completion_tokens, 600);
+  assert.deepEqual(captured.options.chat_template_kwargs, { enable_thinking: false });
   assert.deepEqual(captured.bindingOptions, { rejectIfBusy: true });
 });
 test("Gemma completion stopped by the token limit is rejected even when partial text exists", async () => {
