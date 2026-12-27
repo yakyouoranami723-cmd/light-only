@@ -3,35 +3,42 @@ Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](../RAIMEI_MULTIROOM_PROTOCOL.md)
 Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 
 TASK: B-001 / B-002
-STATUS: IN_PROGRESS
+STATUS: IN_PROGRESS — implementation committed; final CI verification pending
 OWNER: Team B
-UPDATED_UTC: 2026-12-27T06:48:00Z
+UPDATED_UTC: 2026-12-27T06:51:59.256Z
 BRANCH: work/team-b/B-001-persona
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-COMMIT_SHA: claim checkpoint commit recorded by GitHub after this update
-FILES: raimei-gateway/src/chat-engine.js; raimei-gateway/tests/chat-engine.test.mjs; RAIMEI_HANDOFFS/TEAM_B.md; optional RAIMEI_PERSONA_IMPLEMENTATION_MAP.md
-RESULT: Claimed the Team B persona slice from the latest integration-branch head. Current prompt v1.2 contains basic Light/Oto role notes, shared provenance/privacy/safety instructions and keyword routing; B-001 will map the accepted source requirements before bounded prompt/router work.
-TESTS: not run at claim checkpoint
-NOT_TESTED: actual Gemma output / integrated Gateway / live Firebase / deployment / iPhone
-NEXT: finish source-backed requirement map, then make the minimum prompt and routing changes with focused regression tests.
-BLOCKER: none confirmed
+IMPLEMENTATION_HEAD: 688a2a370afbd4723cd44e716b0cf996cc7faa4f
+FILES: raimei-gateway/src/chat-engine.js; raimei-gateway/tests/chat-engine.test.mjs; raimei-gateway/tests/chat-evaluation.test.mjs; raimei-gateway/tests/chat-evaluation-cli.test.mjs; raimei-gateway/evaluation/chat-evaluation-run-template.json; RAIMEI_PERSONA_IMPLEMENTATION_MAP.md; RAIMEI_HANDOFFS/TEAM_B.md
+RESULT: B-001 requirement recovery and B-002 minimum prompt implementation are committed. Server-owned persona prompt is now v1.3, with clearer non-exclusive Light/Oto roles, restrained exploration, one-question clarification, fatigue/closure handling, and source/confidence/unavailable-memory boundaries. Routing code and connection interfaces were left unchanged.
+TESTS: Added persona-prompt regression tests; updated evaluation version pins and committed evaluation template to v1.3. GitHub Actions Gateway workflow is the authoritative pending check for `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled. Do not report PASS until the run for the final code head completes.
+NOT_TESTED: real Gemma answer quality / live Firebase / Worker deployment / AI enablement / iPhone acceptance / persisted Nightfall-Daybreak command flow / admin Oto lock integration.
+NEXT: confirm latest PR #6 Gateway CI; review any failures; then report the persona slice and remaining Team A integration boundary.
+BLOCKER: No blocker for the Team B-owned prompt/test slice. Persistent Nightfall/Daybreak commands and the administrator Oto lock require integration in Team A-owned `raimei-gateway/src/index.js` and the authoritative admin-state source; Team B did not edit them.
 USER_ACTION: none
-NEXT_READER: Team B
-DISCOVERABILITY: Draft PR to be opened immediately after this claim checkpoint
+PR: https://github.com/yakyouoranami723-cmd/light-only/pull/6 (Draft/open/unmerged; base `raimei/app-rebuild-2026-12-14`)
 
 ## Source state checked
-- Protocol: RAIMEI_MULTIROOM_PROTOCOL.md v1.0, effective 2026-12-27.
-- Coordination board: B-001/B-002 assigned to Team B; C owns the board and central work log.
-- Team A and Team C handoffs read. Neither has claimed Team B's owned paths.
-- PR #4 remains Draft/open/unmerged. Actual PR #4 base is main, while the protocol names raimei/app-rebuild-2026-12-14 as the integration branch. Team B leaves PR #4 untouched and targets its task PR at the integration branch.
-- Actual integration branch head at claim: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef.
+- Protocol v1.0 and coordination board; Team A and Team C handoffs; PR #4; current PR #4/integration branch heads.
+- Current `raimei-gateway/src/chat-engine.js`, `raimei-gateway/tests/chat-engine.test.mjs`, `raimei-gateway/src/index.js`, `raimei-gateway/src/chat-evaluation.js`, evaluation tests and CLI template.
+- `RAIMEI_AI_COMPLETION_PLAN_20261225.md`, `RAIMEI_AI_CHAT_STATUS_20261225.md` and `RAIMEI_AFTERNOON_HANDOFF_20261227.md`.
+- Requested `Project_Raimei_Integrated_Spec_v3.0_2026-11-11.md` was absent from the GitHub branch root; its exact Library copy was located and sections 4.1–4.5 / 6.1–6.10 read.
+- Historical `LightOS_mightyX_引継ぎ整理_2026-11-08_v2.3.md` and related handoff versions were searched to confirm the proactive dialogue and mode-precedence history.
 
-## Requirement recovery
-- The requested v3.0 integrated specification is not present at the repository root on the current integration branch. Its Library copy was located and inspected directly.
-- RAIMEI_AI_COMPLETION_PLAN_20261225.md, current chat-engine.js, existing chat-engine tests, current AI chat status and 2026-12-27 handoff were checked.
-- Latest accepted requirements and implementation mapping will be recorded in RAIMEI_PERSONA_IMPLEMENTATION_MAP.md.
+## Implementation notes
+- `raimei-gateway/src/chat-engine.js`: `RAIMEI_PROMPT_VERSION` advanced from `raimei-light-oto-v1.2` to `raimei-light-oto-v1.3`. Strengthened `COMMON_RULES`, `LIGHT_RULES`, and `OTO_RULES`. No inference-provider/model/request contract, router, token limit, evidence envelope, PII mask or safety boundary was intentionally changed.
+- `raimei-gateway/tests/chat-engine.test.mjs`: added assertions for distinct-but-non-exclusive role prompts, restrained proactive questions, fatigue/closure behavior and source confidence/unavailable-memory behavior.
+- Evaluation metadata tests and the committed template were updated to the same prompt version to preserve report provenance.
+- `RAIMEI_PERSONA_IMPLEMENTATION_MAP.md` records the four requested implementation classes and their verified state.
 
-## Work notes
-- Preserve current model/provider, prompt-injection protection, provenance boundaries, privacy rules, hazardous-equipment escalation, evidence JSON packaging, input validation and response parsing.
-- Do not modify Team A connection/configuration files or production settings.
-- Do not implement memory retrieval, automatic memory writes, web search, voice, avatars or other later features in this slice.
+## Unimplemented integration boundary
+- Current `index.js` still chooses persona from request `body.persona` and persisted `context.conversationMode`; no Nightfall/Daybreak command parser or durable command write exists in the inspected path.
+- The accepted priority is authoritative administrator Oto lock > explicit command > separately confirmed Oto invocation word/password > auto-routing. Daybreak clears user-level forcing and returns to auto; it does not override an administrator lock and does not force Light.
+- `choosePersona()` has no admin-lock argument. The exact authoritative admin setting/document/interface was not verified, so Team B did not invent a field or silently alter an owner-managed interface.
+- No other Oto invocation password was accepted in the inspected spec; none was invented.
+- The router remains a deterministic keyword heuristic, not a learned classifier.
+
+## Safety and release boundaries
+- No Team A PWA or connection/configuration files changed.
+- No production deployment, AI enablement, Firebase production writes, Rules publication, Pages publication, PR #4 modification or merge occurred.
+- The prompt cannot guarantee the model will always infer low energy or intent correctly. Real Gemma responses still need an authorized synthetic-only human-scored evaluation.
