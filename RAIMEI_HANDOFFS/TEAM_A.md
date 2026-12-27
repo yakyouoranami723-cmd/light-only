@@ -277,3 +277,27 @@ USER_ACTION: None.
 - Temporary ownership exceptions remain active pending Team C independent acceptance: (1) `raimei-gateway/src/auth.js` for the single Bearer whitespace-parser defect; (2) `raimei-gateway/tests/firestore-rest.test.mjs` for the three test-harness fixture/import corrections only. Neither exception transfers broader authentication, Firestore implementation or authorization-policy ownership.
 - NOT TESTED: real Workers AI/Gemma inference, live Firebase reads/writes, production Rules compatibility/publication, Worker deployment, Pages publication, and installed-iPhone acceptance.
 
+
+
+## Team C independent review — A-002 source/mock slice accepted — 2026-12-27T10:14Z
+
+TASK: A-002
+STATUS: REVIEW ACCEPTED — source/mock code slice only; first-chat milestone remains incomplete.
+REVIEW: Team C independent review recorded on PR #8 comment `8117755894`.
+ACCEPTED_SCOPE: Team C re-fetched the changed paths and reviewed the Bearer parser, auth regression, PWA/Gateway synthetic roundtrip and error-contract tests, per-handler smoke guard, persisted-mode Worker tests, and Firestore REST fixture/import correction.
+CI:
+- Code-bearing PR #8 head `645165acfe11540c22d07aa8966c7218b92ea0a4`: App `52093045338` SUCCESS; Gateway `52093045358` SUCCESS.
+- Current PR #8 head after the handoff-only checkpoint commit `1d9ca669a8f76e482b4e57e0ef81fd7145f8d9b3`: App `52093191235` SUCCESS; Gateway `52093191211` SUCCESS. Gateway completed `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled.
+C-002: PR #9 was closed unmerged as redundant after Team A incorporated the exact same one-file test patch; closure comment `8117735503`. No PR #8 merge to integration was performed.
+TEMPORARY_OWNERSHIP_CLOSED:
+1. `raimei-gateway/src/auth.js` — temporary permission for the one `readBearerToken()` whitespace-parser defect and direct regression validation has expired. Normal ownership resumes.
+2. `raimei-gateway/tests/firestore-rest.test.mjs` — temporary permission for the three test-harness fixture/import corrections has expired. Normal ownership resumes.
+No broader Firebase authentication, identity verification, Firestore implementation or authorization-policy ownership was transferred.
+NOT_DONE: This acceptance does not establish real Gemma inference, live Firebase/production Rules compatibility, deployment, AI activation, Pages publication or installed-iPhone acceptance. First-chat remains NOT DONE.
+NEXT_OWNER_GATES:
+- School/authorized administrator verifies exact Firebase project/schema/private Rules and App Check status before configuring the public Web App values.
+- Public PWA configuration fields (`apiKey`, `authDomain`, `projectId`, `appId`, App Check site key) and public HTTPS Gateway URL can be populated only after that verification; never put private credentials in the PWA.
+- Authorized Cloudflare administrator sets the required non-secret Worker vars, least-privilege service-account credential and `PSEUDONYMIZATION_HMAC_SECRET` as Worker Secrets, configures the documented Rate Limiter binding, validates quotas/observability/privacy controls, and deploys only after school/owner approval. Keep `AI_ENABLED=false` until the separate real-model gate is authorized.
+- One real Workers AI smoke request requires explicit owner approval and quota/terms check; installed-iPhone acceptance then covers actual response rendering, persisted history and retry.
+USER_ACTION: No further action is required for the accepted source/mock code slice. To progress beyond it, the authorized school/account owner must prepare/approve the remote configuration and real-model gate; student-facing iPhone acceptance follows those gates.
+
