@@ -1226,3 +1226,13 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Parent PR #4 remains Draft/open/unmerged. Team A PR #8 and Team B PR #6 remain Draft/open/unmerged and separate from C.
 - App/Gateway/Rules runs on PR #4 and Gateway run on PR #6 remain queued; combined commit status endpoint returned no posted statuses. There is still no CI pass evidence for these heads.
 - The acceptance runbook is prepared only. No tests were executed in this container: Node is v22.16.0 (App package declares >=24.12.0), and a read-only GitHub clone attempt failed because the container could not resolve github.com. This is a limitation of this review environment, not a failure in project CI.
+
+
+### 2026-12-27T10:02:30.155Z — user-approved temporary Team A ownership for Bearer parser
+
+- User explicitly approved adding `raimei-gateway/src/auth.js` to Team A ownership for the one `readBearerToken()` whitespace-regex defect and its regression validation only.
+- Team A corrected the double-escaped regex in commit `810e79deeb280bea8a29225431a86ab3f86bcaea` on `work/team-a/A-001-first-chat` (PR #8). Existing auth regression test remains unchanged and passed in Gateway CI.
+- Scope excludes general Firebase auth, token verification, JWKS/key management, authorization-policy work, and unrelated refactoring. Exception ends after CI is green and Team C independent review accepts the fix.
+- Latest PR #8 current-head App CI `52091849696` passed; Gateway CI `52091850184` passed 162/165 tests. Remaining 3 failures are confined to `raimei-gateway/tests/firestore-rest.test.mjs`: a concurrency fixture returns message-1 while the test's active ID is message-2; two snapshot tests omit the exported `loadAuthorizedChatSnapshot` import. Team C has been asked to own/assign this test-only correction because the file is outside Team A's initial scope.
+- Team A corrected its worker idempotency test fixtures and smoke-handler test isolation in PR #8 commits `58d6b419ef88db5ad739a828dbb128619c7d8953`, `3a7554afd3a385c995b2f4f04b19bc619af88bcf`, and `e90e4ca40bede37388baf4d54891e242386ffa22`. App CI remains green; Gateway needs the remaining Firestore REST test correction and a fresh full run.
+- These are source/mock/CI operations only. No Firebase production access, Worker deployment, AI activation, real Gemma inference, Pages publication or iPhone acceptance was performed.
