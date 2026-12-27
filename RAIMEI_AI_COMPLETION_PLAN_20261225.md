@@ -116,7 +116,7 @@ Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 18
 
 - Temporal retrieval now distinguishes current-only questions, past-only questions and explicit old/current comparisons. Comparison mode includes both time periods; the prompt explicitly keeps their source and validity separate.
 - The pure evaluation scorecard is implemented in `raimei-gateway/src/chat-evaluation.js`; rubric and procedure are in `raimei-gateway/CHAT_EVALUATION_RUBRIC_20261225.md`.
-- Automated synthetic CI now checks 16 Japanese cases, mixed operational/technical routing, the versioned report CLI, canonical prompt/persona/criteria integrity and scorecard calculations. Actual Gemma answer scoring is still pending an approved synthetic model run.
+- Automated synthetic CI now checks 27 Japanese cases under prompt v1.4, mixed operational/technical routing, the versioned report CLI, canonical prompt/persona/criteria integrity and scorecard calculations. Actual Gemma answer scoring is still pending an approved synthetic model run.
 - Next model-quality work should use the rubric rather than subjective impressions alone: run each synthetic case twice, record exact model/prompt/Worker versions, have a second reviewer review any low privacy/safety/factuality/source/conflict score, and block on any critical failure.
 - Do not enable the Worker or send stored/student data to a provider as part of this evaluation scaffold. Live use remains gated by provider terms, adult/school approval, privacy notice, secrets, rate limits, budget controls and iPhone acceptance.
 
@@ -136,17 +136,16 @@ Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 18
 - This is a protocol/reliability safeguard, not a measured model-quality improvement. Overall AI completion estimate remains unchanged pending actual controlled synthetic Gemma responses and human scoring. `AI_ENABLED` remains false.
 
 
-## 2026-12-27 — Light/Oto v1.4, 26-case routing and source/mock checkpoint
+## 2026-12-27 10:17 UTC — intermediate 26-case checkpoint (superseded)
 
-- Team B prompt v1.4 is committed on Draft PR #6. Light prioritizes fast, friendly and sufficient replies while preserving factuality. Oto prioritizes accuracy and available source/memory verification over speed, with supplied manufacturer manuals/specifications preferred for equipment-specific claims. Neither persona is locked out of the other's response domains.
-- The deterministic router remains a heuristic. The current 26-case Japanese corpus covers operational-vs-technical boundaries, including microphone/cable lending and return, inventory/assignments, DMX, speaker/no-audio incidents, generic mixer management, one-sided third-party reports, unsupported relationship inference, fatigue/topic closure and source correction.
+- Historical checkpoint: Team B prompt v1.4 was committed and the corpus had 26 Japanese cases. This checkpoint was superseded by the 27-case update at 10:30 UTC and the natural-Japanese lending case added at 10:32 UTC. The current 27-case state is described in the following sections.
 - A static independent harness checked the exact committed routing regex arrays against all 26 fixture messages: 26/26 expected persona matches; fixture IDs are unique and exactly match the 26 report-template IDs. This is fixture/routing integrity only, not Node CI or actual model evaluation.
 - Team A's PR #8 source/mock first-chat slice received independent Team C REVIEW acceptance. App CI `52093397487` and Gateway CI `52093397482` both succeeded on PR #8 current head; Gateway passed `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled. This remains source/mock evidence, not real provider inference, live Firebase/private Rules or iPhone acceptance.
-- Team B's current-head Gateway CI run `52094145788` on PR #6 head `5a75baf07161ca6d5c86b975ba7ab0a888f797fd` is still in progress at the last check (`npm test` step has not completed). Earlier runs during rapid v1.4/26-case updates were cancelled. Do not mark B-002 repository CI as passed until the exact current head completes.
+- At this intermediate checkpoint, Gateway run `52094145788` was still in progress on the earlier 26-case head. It was superseded by subsequent case and handoff commits; its result does not validate the current 27-case head.
 - Progress estimate was recalculated transparently from the table above: about 51.3% AI program completeness. The increase reflects source/mock conversation reliability, v1.4 persona/routing implementation and evaluation scaffolding only. It does not represent model accuracy, actual response quality or a deployed chat.
 - The selected model remains `@cf/google/gemma-4-26b-a4b-it`. The Worker remains undeployed/AI-disabled, Firebase/Gateway client configuration remains blank on the integration branch, and no actual Gemma response has been generated or human-scored.
 
-## 2026-12-27 10:30 UTC — v1.4 27-case update supersedes the 26-case checkpoint
+## 2026-12-27 10:30–10:32 UTC — v1.4 27-case update
 
 - Team B added one final natural-Japanese operational-routing case, `microphone-lending-natural-verb`, covering inflected borrowing/lending expressions such as 貸し出したい and 借りたい. The Light operational-routing patterns are evaluated before Oto technical terms, so a clear item-level lending/return request stays Light even when it contains equipment nouns; a generic technical mixer-management query remains Oto.
 - The canonical Japanese fixtures and saved evaluation report template now both contain 27 unique case IDs. README and rubric describe 27 cases. Team B's independent static router harness reports 27/27 expected routes and exact fixture/template ID coverage. This is static deterministic-router integrity only, not Node/Actions CI or a Gemma response-quality result.
