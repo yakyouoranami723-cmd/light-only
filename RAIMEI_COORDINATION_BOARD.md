@@ -132,3 +132,14 @@ First-chat is DONE only after separately evidenced: actual selected-model infere
 - PR #8 remains Draft/open/unmerged. No merge to the integration branch, deployment, production write, live model request or iPhone acceptance has occurred.
 - Remaining gates are owner-authorized Firebase schema/private Rules/App Check verification, public PWA config + HTTPS Gateway URL, least-privilege Cloudflare secrets and Rate Limiter binding, privacy/quota/observability review, explicit one-request real-model approval, and installed-iPhone PWA acceptance.
 
+
+
+## Latest Team A A-002 handoff head and acceptance refresh — 2026-12-27T10:15Z
+
+- Team C independent review comment `8117755894` accepts A-002's local/source/mock slice; the two approved temporary file-ownership exceptions have expired and normal ownership resumes.
+- Team A updated `RAIMEI_HANDOFFS/TEAM_A.md` in commit `33a7ce99bd6d783c6318950819d2b4583b4dc699` to record that acceptance and close both exceptions.
+- Current PR #8 HEAD `33a7ce99bd6d783c6318950819d2b4583b4dc699`: App run `52093397487` SUCCESS; Gateway run `52093397482` SUCCESS. These are documentation-only follow-up to the code-bearing head; the previously reviewed code-bearing CI pair `52093045338` / `52093045358` was also green.
+- C-002 PR #9 is closed unmerged by Team C (closure comment `8117735503`). Its correction remains in Team A's branch.
+- PR #8 remains Draft/open/unmerged. No remote Firebase, real Workers AI, deployment, production write, Rules publication or iPhone acceptance has occurred.
+- Remaining gates are authorized school/account-owner verification and approval for Firebase schema/private Rules/App Check, Cloudflare variables/secrets/bindings/Rate Limiter, privacy/terms/quota controls, one real-model request, and installed-iPhone acceptance.
+
