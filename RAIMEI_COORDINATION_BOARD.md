@@ -1,5 +1,5 @@
 # RAIMEI Coordination Board
-Updated: 2026-12-27 10:10 UTC
+Updated: 2026-12-27 10:11 UTC
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
 Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md)
 Integration branch: `raimei/app-rebuild-2026-12-14` (PR #4 head)
@@ -15,7 +15,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 |---|---|---|---|---|
 | #4 | Parent Raimei integration | Draft / open / unmerged | integration branch → `main` | `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` |
 | #6 | Team B persona prompt | Draft / open / unmerged | Team B branch → integration | `39005c3108cda1a7aaba8debed6d9eb991d2dbf7` |
-| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `753b579db89e11e8fa9073d7c6eef6d7be9f82d0` |
+| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `22aa7000075b95db315fc0711556ac4642374f5e` |
 | #8 | Team A first-chat / A-002 | Draft / open / unmerged | Team A branch → integration | `bf6fca7342fc276685a401b6b3b452b168c045f7` |
 | #9 | Team C test-only C-002 fix, stacked on A | Draft / open / unmerged | Team C C-002 branch → Team A branch | `2f2619021460867b71ee1a39b66394d10f8ea82a` |
 
@@ -64,7 +64,7 @@ Team B removed the duplicate unused Gateway parser in its latest branch. Do not 
 | PR #8 Team A App | [52091849696](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52091849696) | PASS | App tests/check passed on code-bearing head `38e98d2...`; later Team A branch commit `bf6fca7...` only refreshed its handoff. |
 | PR #8 Team A Gateway | [52091850184](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52091850184) | FAIL 162/165 | Three remaining failures were all in the Firestore REST test file: mismatched latest-message fixture and two missing test imports. |
 | PR #9 C-002 stacked Gateway | [52092034995](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52092034995) | PASS | All steps passed: `npm test`, `npm run check`, Wrangler bundle dry-run, local Worker health smoke with AI disabled. This validates the Team A code plus C's test-only Firestore REST correction. |
-| PR #6 Team B Gateway | [52092143847](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52092143847) | QUEUED | Latest prompt v1.4 head; no pass/fail result yet. |
+| PR #6 Team B Gateway | [52092143847](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52092143847) | IN_PROGRESS | Attempt 3; `npm test` still running on prompt v1.4 code head. No conclusion yet. |
 
 CI interpretation:
 - PR #9's Gateway pass is local/mock evidence; the smoke step ran with AI disabled and did not execute Gemma.
