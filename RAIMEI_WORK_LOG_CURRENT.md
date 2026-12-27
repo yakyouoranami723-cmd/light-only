@@ -1445,3 +1445,12 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Team A A-002 remains REVIEW-accepted for source/mock after PR #8 App/Gateway CI green. C-002 is DONE; PR #9 closed unmerged after exact patch incorporation. Both Team A one-file exceptions are closed.
 - Team B current code commit `23b18344...`, latest PR head `07d25a13...`. Run `52094959935` is IN_PROGRESS with `npm test` still running and downstream checks pending. TEAM_B.md has a stale final reference to rubric/README 26 cases; Team C requested a correction to 27.
 - No real model/production/infrastructure/iPhone operation occurred.
+
+## 2026-12-27 10:32 UTC — B handoff corrected to 27 cases; current CI state
+
+- Team B latest handoff commit `a38a0280f0c4a86cb368d8af247a2290ecd9a6ac` fixes its stale reference: the canonical fixtures, report template, README, rubric and handoff now all agree on prompt v1.4 / 27 cases.
+- Code-bearing router/corpus commit is `23b18344edc8fa30916c2738fc005cf9daa2e4e4`; new natural-language borrowing/lending case preserves Light for item-level operation while generic technical mixer management remains Oto.
+- Latest PR #6 Gateway run `52095164157` is IN_PROGRESS on the exact current head `a38a028...`. Its job is still in `npm test`; `npm run check`, bundle dry-run and AI-disabled local smoke are pending. No pass/fail conclusion is available yet.
+- The previous run `52094959935` on head `07d25a...` was CANCELLED when the corrected handoff commit arrived. This is not evidence of a code failure or a pass.
+- Updated the Team C handoff and central board to the current PR #6/PR #7 heads and exact run state. Current PR #7 head before the handoff update was `82464bfc...`; this update creates a new Team C doc head.
+- Team A A-002 remains REVIEW accepted for source/mock only (PR #8 App/Gateway CI green); C-002 DONE (PR #9 closed, patch incorporated); both temporary Team A file-scope exceptions closed. No live provider, production Firebase, deployment, Rules publication or iPhone test occurred.
