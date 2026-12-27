@@ -98,3 +98,14 @@ CI interpretation:
 ## First-chat DONE criteria
 
 First-chat is DONE only after separately evidenced: actual selected-model inference; Japanese reply returned and rendered in the installed smartphone PWA; saved history survives refresh/reopen; retry/error behavior avoids duplicates and is understandable; installed-iPhone acceptance passes. Source inspection, mocks, CI, model ID strings or local health checks cannot substitute for these.
+
+
+## User-approved temporary Team A test-file scope — 2026-12-27
+
+- The user explicitly approved a narrow temporary addition to Team A ownership: `raimei-gateway/tests/firestore-rest.test.mjs` only, for the three existing Gateway test failures identified in A-002.
+- Scope is test-harness-only: correct the latest-message mock fixture to use the actual `clientMessageId` (`message-2`), and import the existing `loadAuthorizedChatSnapshot()` export used by two tests. Do not change Gateway runtime logic, Firestore authorization checks, or policy.
+- Team C had already implemented this exact correction in C-002 stacked Draft PR #9 (commit `2f2619021460867b71ee1a39b66394d10f8ea82a`); its Gateway run `52092034995` passed the complete local/mock workflow. Team A reviewed the diff and applied identical file content to its own A-002 branch in commit `bb5fc276c5765829e947b05bdd37d9bd2fe6deed` (verified matching blob SHA `0663419f608669ac1cde2d42acf26fa259e008c5`).
+- Fresh PR #8 workflows on the Team A branch are queued: App `52092970715`; Gateway `52092970731`. Do not claim a pass until both conclusions are fetched.
+- C-002 PR #9 remains Draft/open and now has the same change represented on its target branch; Team C should reconcile/close it as superseded after confirming the Team A integration. Do not merge PR #8 to the integration branch.
+- This temporary scope ends after fresh PR #8 CI passes and Team C independently accepts the integrated test correction. It does not transfer ongoing Firestore REST implementation or authorization-policy ownership.
+
