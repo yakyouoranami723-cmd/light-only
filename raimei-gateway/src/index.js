@@ -303,7 +303,12 @@ async function getPreviouslySavedReply({
 }
 
 export async function handleRequest(request, env, dependencies = {}) {
-  const fetcher = createRequestScopedFetcher(dependencies.fetcher || fetch, request.signal);
+  const fetchImpl = dependencies.fetcher || fetch;
+  const fetcher = createRequestScopedFetcher(fetchImpl, request.signal);
+  // Long-lived credential-cache work must not inherit an individual browser
+  // request's cancellation signal. Otherwise one disconnected client can
+  // abort a shared JWKS/OAuth refresh awaited by other requests.
+  const cacheFetcher = createRequestScopedFetcher(fetchImpl);
   const verifyToken = dependencies.verifyToken || verifyFirebaseIdToken;
   const loadContext = dependencies.loadContext || loadAuthorizedChatContext;
   const loadCompletionContext = dependencies.loadCompletionContext ||
@@ -379,7 +384,7 @@ export async function handleRequest(request, env, dependencies = {}) {
 
   let identity;
   try {
-    identity = await verifyToken(idToken, env.FIREBASE_PROJECT_ID, fetcher);
+    identity = await verifyToken(idToken, env.FIREBASE_PROJECT_ID, cacheFetcher);
   } catch (error) {
     const code = error?.message === "AUTH_KEY_UNAVAILABLE"
       ? "AUTH_UNAVAILABLE"
@@ -573,7 +578,7 @@ export async function handleRequest(request, env, dependencies = {}) {
       const warmup = warmServiceAccountToken({
         clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
         privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
-        fetcher
+        fetcher: cacheFetcher
       });
       void Promise.resolve(warmup).catch(() => null);
     } catch {
