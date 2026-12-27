@@ -107,3 +107,15 @@ USER_ACTION: None for further source/test review. Real model smoke still require
 NEXT_READER: Team A / Team C
 DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
 
+
+
+## A-002 Gateway/PWA error-contract regression guard — 2026-12-27T09:07:10.450Z
+
+- Added `raimei-app/tests/gateway-error-contract.test.mjs`.
+- The test scans the Gateway runtime source modules for statically emitted `code: "UPPER_CASE_CODE"` response values and checks that each has a non-empty entry in the PWA `ERROR_MESSAGES` map. It uses paths relative to the test file and does not rely on the process working directory.
+- Re-ran the same source comparison against the current branch during authoring: 19 distinct Gateway literals; zero unmapped PWA messages. The test is intended to keep that cross-layer contract aligned when future Gateway errors are added.
+- Code commits: initial test file `02320089bcbd6285ab81f0dcee131d5b249b38a1`; pattern-escaping correction `f2fbcc4f6512a146d358e3f64e1cb840e7fa9d3f`.
+- This is a static regression test, not proof of browser CORS behavior or actual API execution. The existing Origin rejection mapping can still be hidden by browser CORS enforcement when the origin is not allowlisted; this remains a real-browser acceptance check.
+- Local Node execution was not available: container Node is `v22.16.0`, below declared `>=24.12.0`. GitHub Actions on PR #8 were queued at the last check; wait for completed results before calling this test passed.
+- No Team B files, Team C files, production config, secrets, deployment, live Firebase, real model calls or iPhone behavior were changed/tested.
+- NEXT: fetch the new App workflow run for the branch head and inspect outcome; if green, ask Team C to review PR #8. Keep the live external setup gate separate.
