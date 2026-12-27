@@ -1,0 +1,24 @@
+# Team A Handoff — First real text conversation
+Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](../RAIMEI_MULTIROOM_PROTOCOL.md)
+Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
+
+TASK: A-001
+STATUS: READY
+OWNER: Team A
+UPDATED_UTC: 2026-12-27T00:00:00Z
+BRANCH: not yet claimed
+BASE_SHA: 16c6e819118ae8b41223b234d1eeba1c7b206343 (initial baseline only; re-fetch before work)
+COMMIT_SHA: none
+FILES: initial ownership defined in protocol; no files claimed yet
+RESULT: Begin by refreshing PR #4 head, reading the latest handoff, and fetching final CI status for smoke commit 8482f0a5f9d773d6feca63bddc892dfae52324c8.
+TESTS: none by this handoff
+NOT_TESTED: real Gemma / live Firebase / deployment / iPhone
+NEXT: Verify provider smoke CI result and identify the exact shortest safe first-chat path.
+BLOCKER: none recorded yet
+USER_ACTION: none recorded yet
+
+## Work notes
+- Do not assume the local-only smoke harness is a deployed production Gateway.
+- Do not assume the smoke model identity test passed until the queued workflow result is fetched.
+- No live inference is authorized by this handoff. A real request requires the authorized account owner/provider setup and quota confirmation.
+- Keep Firebase/project selection unresolved until the latest explicit user decision is confirmed from the decision ledger or newer handoff.
