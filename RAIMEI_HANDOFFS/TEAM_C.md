@@ -8,10 +8,11 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:06:00Z
+UPDATED_UTC: 2026-12-27T10:08:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
 LATEST_PR_HEAD_BEFORE_THIS_UPDATE: a148ab6e8204c20135077f00cc977446f3793903
+CURRENT_B_HANDOFF: v1.4 prompt; PR #6 code head 39005c3108cda1a7aaba8debed6d9eb991d2dbf7; latest Gateway workflow attempt 3 queued.
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
 RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
@@ -74,3 +75,13 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 ## First-chat acceptance runbook
 
 `RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md` is PREPARED / NOT EXECUTED. It separates local/mock CI, one owner-approved synthetic real-model smoke, and installed-iPhone PWA acceptance. No real model call, production write, deployment, Rules publication or iPhone action has been performed by Team C.
+
+
+## 2026-12-27 10:08 UTC — current B v1.4 and CI rerun checkpoint
+
+- Re-fetched PR #6. Latest code head is `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`; Team B advanced the prompt from v1.3 to `raimei-light-oto-v1.4` and updated its evaluation pins/tests. A later handoff-only commit `a3b3c382c8a355893373666bede49bdfa4f6b707` records the checkpoint SHA.
+- The v1.4 direction is: Light prioritizes quick, friendly and sufficient replies while retaining factual boundaries; Oto prioritizes accuracy and available source/memory verification, preferring supplied manufacturer manuals/specifications for model-specific equipment claims. Prompt includes clear evidence/uncertainty, privacy and anti-speculation requirements.
+- The previous Gateway run `52092143847` was cancelled while the v1.4 branch updates were arriving. Team C triggered a retry; current attempt 3 is queued with no conclusion. Do not mark B-002 REVIEW/DONE until a completed current-head result or an accepted focused validation record exists.
+- Team B continues to own prompt/routing behavior. It removed the duplicate PWA command parser and unsupported administrator-lock hook. No Team B source changes were requested by Team C in this checkpoint.
+- C-002 PR #9 remains Draft/open/unmerged and its stacked Gateway run `52092034995` remains a complete SUCCESS. Team A has been asked to incorporate it into PR #8, then re-run PR #8 App/Gateway workflows.
+- No production / real-model / live Firebase / iPhone operation occurred.
