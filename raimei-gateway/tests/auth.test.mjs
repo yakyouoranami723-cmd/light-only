@@ -67,7 +67,7 @@ test("Firebase JWKS cache is shared across request wrappers for one transport", 
   let jwksFetches = 0;
   const transport = async (url) => {
     jwksFetches += 1;
-    assert.match(String(url), /securetoken@system\\.gserviceaccount\\.com\\/jwk/);
+    assert.equal(String(url), "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
     return new Response(JSON.stringify({ keys: [jwk] }), {
       status: 200,
       headers: { "cache-control": "public, max-age=3600" }
