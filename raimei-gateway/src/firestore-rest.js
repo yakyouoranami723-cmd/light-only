@@ -231,22 +231,26 @@ export async function loadAuthorizedChatContext({
     throw new Error("INVALID_DOCUMENT_PATH");
   }
 
-  const member = await getUserScopedDocument({
-    projectId,
-    path: "clubs/" + clubId + "/members/" + uid,
-    idToken,
-    fetcher
-  });
+  // Both reads are restricted by Firebase Rules to this authenticated
+  // UID. Fetch them concurrently, then preserve the same validation order:
+  // membership must be active before message history or knowledge is read.
+  const [member, conversation] = await Promise.all([
+    getUserScopedDocument({
+      projectId,
+      path: "clubs/" + clubId + "/members/" + uid,
+      idToken,
+      fetcher
+    }),
+    getUserScopedDocument({
+      projectId,
+      path: "users/" + uid + "/conversations/" + conversationId,
+      idToken,
+      fetcher
+    })
+  ]);
   if (!member || getStringField(member, "status") !== "active") {
     throw new Error("NOT_ACTIVE_MEMBER");
   }
-
-  const conversation = await getUserScopedDocument({
-    projectId,
-    path: "users/" + uid + "/conversations/" + conversationId,
-    idToken,
-    fetcher
-  });
   if (
     !conversation ||
     getStringField(conversation, "ownerUid") !== uid ||
