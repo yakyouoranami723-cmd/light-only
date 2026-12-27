@@ -1299,3 +1299,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Re-fetched Team B Gateway run `52092143847`: attempt 3 is still IN_PROGRESS on code SHA `39005c3...`; `npm test` has not completed and later steps are pending. The board has been corrected from QUEUED to IN_PROGRESS.
 - PR #8 and PR #9 heads have not moved since last fetch. PR #9 remains Draft/open/unmerged with successful stacked Gateway run `52092034995`; Team A incorporation is still awaited.
 - Parent integration PR #4 remains untouched and unmerged. No remote model, live Firebase or iPhone test was performed.
+
+
+### 2026-12-27 10:12 UTC — Team B v1.4 static review
+- Team C read the current v1.4 `chat-engine.js`, persona tests, evaluation-version assertions/template and requirement map.
+- Static review found the required prompt version consistently pinned to `raimei-light-oto-v1.4`. The prompt distinguishes fast/friendly/sufficient Light replies from Oto's accuracy/source-verification priority, while retaining non-exclusive response domains, provenance/uncertainty, privacy, anti-speculation and restrained dialogue.
+- Team B has removed the duplicate PWA mode parser and unsupported admin-lock hook. No changed request/response signature, selected model ID, PII masking boundary or hazardous-equipment guard was observed in the reviewed diff.
+- Team C left the v1.4 scope review on PR #6 (comment `8117706023`). This is a source review only, not a CI approval or live model-quality evaluation.
+- PR #6 Gateway workflow `52092143847`, attempt 3, remains IN_PROGRESS on code head `39005c3...`; `npm test` is still running and later steps are pending. B-002 remains CHECKPOINT.
