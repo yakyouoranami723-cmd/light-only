@@ -18,19 +18,22 @@ async function listJavaScriptFiles(directory) {
   return nested.flat();
 }
 
-function addStaticResponseErrorCodes(source, codes) {
-  for (const match of source.matchAll(/\\bcode\\s*:\\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
+function addStaticResponseErrorCodes(source, codes, includeGatewayPublicErrorReturns) {
+  for (const match of source.matchAll(/\bcode\s*:\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
     codes.add(match[1]);
   }
 
-  // Some Gateway errors are returned from publicErrorCode() or assigned to a
-  // local `code` variable before being placed in the response envelope.
-  for (const match of source.matchAll(/\\breturn\\s+["']([A-Z][A-Z0-9_]*)["']/g)) {
-    codes.add(match[1]);
-  }
-  for (const assignment of source.matchAll(/\\b(?:const|let)\\s+code\\s*=\\s*([\\s\\S]*?);/g)) {
-    for (const match of assignment[1].matchAll(/["']([A-Z][A-Z0-9_]*)["']/g)) {
+  // index.js converts internal errors into public response codes. Other
+  // modules may return internal markers such as AUTH_KEY_UNAVAILABLE which
+  // are deliberately translated before they reach the browser.
+  if (includeGatewayPublicErrorReturns) {
+    for (const match of source.matchAll(/\breturn\s+["']([A-Z][A-Z0-9_]*)["']/g)) {
       codes.add(match[1]);
+    }
+    for (const assignment of source.matchAll(/\b(?:const|let)\s+code\s*=\s*([\s\S]*?);/g)) {
+      for (const match of assignment[1].matchAll(/["']([A-Z][A-Z0-9_]*)["']/g)) {
+        codes.add(match[1]);
+      }
     }
   }
 }
@@ -40,7 +43,13 @@ async function readGatewayErrorCodes() {
   const sources = await Promise.all(files.map((path) => readFile(path, "utf8")));
   const codes = new Set();
 
-  for (const source of sources) addStaticResponseErrorCodes(source, codes);
+  for (let index = 0; index < sources.length; index += 1) {
+    addStaticResponseErrorCodes(
+      sources[index],
+      codes,
+      files[index].endsWith("/index.js")
+    );
+  }
   return [...codes].sort();
 }
 
@@ -61,7 +70,7 @@ async function readClientErrorMessages() {
   return messages;
 }
 
-test("every statically emitted Gateway error code has a non-empty PWA message", async () => {
+test("every static Gateway response error code has a non-empty PWA message", async () => {
   const [gatewayCodes, clientMessages] = await Promise.all([
     readGatewayErrorCodes(),
     readClientErrorMessages()
@@ -71,6 +80,6 @@ test("every statically emitted Gateway error code has a non-empty PWA message", 
   assert.deepEqual(
     missing,
     [],
-    "Add a user-safe Japanese ERROR_MESSAGES entry for each new Gateway error code"
+    "Add a user-safe Japanese ERROR_MESSAGES entry for each Gateway response error code"
   );
 });
