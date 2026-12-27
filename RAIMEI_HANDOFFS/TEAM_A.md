@@ -228,3 +228,21 @@ NOT_TESTED: real Firebase Auth/JWKS and Firestore/production Rules; actual Gemma
 NEXT: Re-fetch latest App/Gateway CI for current PR #8 HEAD. If the three Team A corrections pass and the only remaining failures are the Firestore REST test issues, await Team C ownership/fix; then re-run CI and request Team C independent review.
 BLOCKER: Gateway CI remains non-green due the three Firestore REST test failures assigned outside Team A's initial ownership. Team C has been asked to reflect the temporary auth.js ownership exception in the shared board and central log.
 USER_ACTION: None. No live service, credential, deployment or real-model operation was performed.
+
+
+## A-002 latest CI and shared-record checkpoint — 2026-12-27T10:02:49.729Z
+
+- PR #8 current code HEAD before this handoff update: `38e98d23736bf0d9cd9dcee27bfbd56faf499213`.
+- App CI run `52091849696`: **PASS**. App tests and `npm run check` completed successfully on that head.
+- Gateway CI run `52091850184`: **FAIL 162/165**. The direct Bearer parser regression passes. Team A's three stale Worker retry test cases and two smoke-isolation tests now pass after the recent test/fixture adjustments.
+- Remaining failures are exactly three tests in `raimei-gateway/tests/firestore-rest.test.mjs`:
+  1. The concurrency test's active `clientMessageId` is `message-2`, while its mock message document is `message-1`; the current implementation correctly throws `MESSAGE_NOT_LATEST`.
+  2. The two post-inference snapshot tests call `loadAuthorizedChatSnapshot()` but the test file import list does not import this exported function, producing `ReferenceError`.
+- No changes to `firestore-rest.js` or `firestore-rest.test.mjs` were made by Team A. Team C was asked to own or assign these test-only corrections because the test file is outside Team A's initial ownership (PR #7 comment `8117527197`).
+- User-requested common-space record is now present on Team C's PR #7 branch:
+  - Coordination board commit `434ad08d66dcc9e39ff2b602d948a9ecc4cef4b3`.
+  - Central work log commit `a148ab6e8204c20135077f00cc977446f3793903`.
+  - Confirmation comment on PR #7: `8117556204`.
+- The board/work-log entry states the exact user-approved temporary ownership exception for `raimei-gateway/src/auth.js`, its narrow scope, fix commit `810e79deeb280bea8a29225431a86ab3f86bcaea`, and expiry condition after green CI + independent Team C acceptance.
+- NEXT: obtain the Team C-owned Firestore test correction, rerun complete Gateway CI, request independent review of PR #8 and close the temporary ownership exception after acceptance.
+- NOT DONE: no real Firebase, real Gemma/provider call, Worker deployment, AI enablement, Rules publication, Pages publication, production data write or iPhone acceptance.
