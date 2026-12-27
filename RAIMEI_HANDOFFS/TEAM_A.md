@@ -67,3 +67,14 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - The combined test complements the existing PWA command parser tests and Firestore conversation-mode persistence tests. It verifies the stored mode read through the actual Gateway context loader to persona selection, but it remains a synthetic test, not an iPhone/browser or production-Firebase acceptance test.
 - No Team B or Team C file was changed. PR #4 remains Draft/open/unmerged.
 
+## A-002 PWA error-contract checkpoint — 2026-12-27T08:40:30.553Z
+
+- Added explicit Japanese client messages for the Gateway's existing `RATE_LIMITED` (HTTP 429) and `RATE_LIMIT_UNAVAILABLE` (HTTP 503) responses in `raimei-app/src/chat-gateway.js`.
+- Added focused client tests in `raimei-app/tests/chat-gateway.test.mjs` to prove each response maps to its specific safe explanation instead of the generic inference error.
+- The Gateway codes and HTTP statuses were checked against `raimei-gateway/src/index.js`: rate-limit denial returns `RATE_LIMITED` / 429; limiter failure returns `RATE_LIMIT_UNAVAILABLE` / 503. No automatic retry or quota bypass was introduced.
+- Code commits: `93a74686f0cf193001f892712a4b3638553ef273` (client mapping) and `59fa4663bf18cb88625facbf0a98377805af3d0f` (tests; PR head at this checkpoint).
+- GitHub Actions for the PR head: App run `52082787442` and Gateway run `52082787462`, both `queued` with no runner start at last check. These are not test passes or code failures.
+- GitHub's official status page currently lists Actions as Operational and reports no incidents on 2026-12-27; therefore the repository-specific queue cause is unknown and must not be attributed to a platform incident without evidence. See https://www.githubstatus.com/.
+- PR #8 now changes four Team A paths: `raimei-gateway/tests/worker.test.mjs`, `raimei-app/src/chat-gateway.js`, `raimei-app/tests/chat-gateway.test.mjs`, and this handoff.
+- Still no local tests: installed Node `v22.16.0` is below the package requirement `>=24.12.0`; clone/network DNS also failed. Do not report a local test pass.
+
