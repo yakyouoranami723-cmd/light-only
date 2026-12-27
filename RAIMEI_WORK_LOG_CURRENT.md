@@ -1092,3 +1092,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Added a regression test proving that the two initial owner-scoped reads overlap while message history remains after the authorization checks.
 - Added GitHub Actions concurrency groups for App, Gateway and Firestore Rules verification. A newer run supersedes older runs for the same workflow/event/PR or branch, preventing intermediate commits from occupying the verification queue. Push and PR events retain separate groups.
 - This improves feedback turnaround and removes one sequential read wait when opening or validating a chat context; no wall-clock benchmark has yet been collected.
+
+## 2026-12-27 follow-up — measurable latency and safe shared-cache cancellation
+
+- Added privacy-safe Server-Timing response metrics to successful /v1/chat responses: authentication, authorized context load, optional club knowledge retrieval, privacy masking, model inference, post-inference revalidation, assistant persistence, output re-masking, and total Gateway duration.
+- The Server-Timing response header is exposed through CORS so the iPhone PWA can inspect it later. It contains phase names and durations only; no UID, conversation ID, message text, source text, or model content is placed in the metric.
+- Shared Firebase JWKS and service-account OAuth refreshes now use a separate bounded fetch scope that is not linked to an individual browser request's disconnect signal. Ordinary Firestore reads still use their own request-scoped abort signal. This prevents one client's disconnect from cancelling an in-flight credential refresh that another request is awaiting.
+- Added regression coverage for shared credential-refresh isolation from client abort and successful timing-header privacy/phase coverage.
+- Current CI for HEAD aac8f2bbf1b17bb3874bfc7c34263535c4bca1f0 still has App, Gateway and Rules jobs queued, with no job logs or runner assignment. This does not establish a code failure. GitHub's public status page reports Actions operational and no incident on Dec 27; exact account-wide runner usage/limits are not visible through the connected repository view. Recheck after the active queue clears.
