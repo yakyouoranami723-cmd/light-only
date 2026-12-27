@@ -246,3 +246,20 @@ USER_ACTION: None. No live service, credential, deployment or real-model operati
 - The board/work-log entry states the exact user-approved temporary ownership exception for `raimei-gateway/src/auth.js`, its narrow scope, fix commit `810e79deeb280bea8a29225431a86ab3f86bcaea`, and expiry condition after green CI + independent Team C acceptance.
 - NEXT: obtain the Team C-owned Firestore test correction, rerun complete Gateway CI, request independent review of PR #8 and close the temporary ownership exception after acceptance.
 - NOT DONE: no real Firebase, real Gemma/provider call, Worker deployment, AI enablement, Rules publication, Pages publication, production data write or iPhone acceptance.
+
+
+## User-approved temporary ownership extension — Firestore REST test harness — 2026-12-27T10:09Z
+
+TASK: A-002
+STATUS: CHECKPOINT — test-only correction incorporated; fresh PR #8 CI queued
+OWNER: Team A (temporary, user-approved)
+USER_APPROVAL: User explicitly approved adding `raimei-gateway/tests/firestore-rest.test.mjs` to Team A's temporary ownership for this correction only.
+OWNERSHIP_SCOPE: The named test file only, limited to (1) making the concurrent member/conversation fixture return the actual `clientMessageId` (`message-2`) expected by the existing latest-message validator and (2) importing the already-exported `loadAuthorizedChatSnapshot()` used by the two post-inference snapshot tests. No runtime source, authorization behavior, validation assertion or Firestore policy was changed.
+FILES: `raimei-gateway/tests/firestore-rest.test.mjs` only for this extension.
+RESULT: Team C had already prepared the same narrowly scoped correction in stacked Draft PR #9 (C-002), commit `2f2619021460867b71ee1a39b66394d10f8ea82a`. Team A reviewed the one-file diff and applied the exact same resulting file content to its own branch; the verified file blob SHA matches the C-002 blob `0663419f608669ac1cde2d42acf26fa259e008c5`. Team A branch commit: `bb5fc276c5765829e947b05bdd37d9bd2fe6deed`.
+TESTS: C-002 stacked Gateway CI run `52092034995` passed `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled. This is useful combined-branch evidence, but new PR #8 workflows were triggered by Team A's own commit and are still required: App `52092970715` QUEUED; Gateway `52092970731` QUEUED at last fetch.
+NOT_TESTED: No live Firebase, Workers AI inference, deployment, production write, Rules publication or iPhone acceptance.
+NEXT: Fetch both new PR #8 workflow conclusions; request Team C independent review of the integrated branch; reconcile/close the now-redundant stacked PR #9 with Team C.
+OWNERSHIP_EXPIRY: This test-file exception ends after the fresh PR #8 CI and Team C independent review accept the correction. It does not transfer ongoing ownership of Firestore REST implementation or authorization policy.
+USER_ACTION: None.
+
