@@ -1,5 +1,5 @@
 # RAIMEI Coordination Board
-Updated: 2026-12-27 10:06 UTC
+Updated: 2026-12-27 10:10 UTC
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
 Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md)
 Integration branch: `raimei/app-rebuild-2026-12-14` (PR #4 head)
@@ -15,7 +15,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 |---|---|---|---|---|
 | #4 | Parent Raimei integration | Draft / open / unmerged | integration branch → `main` | `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` |
 | #6 | Team B persona prompt | Draft / open / unmerged | Team B branch → integration | `39005c3108cda1a7aaba8debed6d9eb991d2dbf7` |
-| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `a148ab6e8204c20135077f00cc977446f3793903` |
+| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `753b579db89e11e8fa9073d7c6eef6d7be9f82d0` |
 | #8 | Team A first-chat / A-002 | Draft / open / unmerged | Team A branch → integration | `bf6fca7342fc276685a401b6b3b452b168c045f7` |
 | #9 | Team C test-only C-002 fix, stacked on A | Draft / open / unmerged | Team C C-002 branch → Team A branch | `2f2619021460867b71ee1a39b66394d10f8ea82a` |
 
@@ -33,7 +33,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 | A-002 | Team A | CHECKPOINT | Synthetic PWA → actual Gateway handler roundtrip, inactive-membership error and Firestore-persisted mode tests added. App CI passed on code-bearing head; Gateway CI's last A-only run had three known test-harness defects, corrected in stacked PR #9. Await Team A incorporation and fresh PR #8 CI. |
 | A-REMOTE | Authorized owner + Team A | WAITING_USER gate | Firebase/Cloudflare configuration, exact schema/Rules compatibility, required bindings/secrets, provider terms/quota and explicit approval before any real model request/deployment/iPhone live acceptance. |
 | B-001 | Team B | DONE (documented scope) | Accepted requirement map committed; prompt implementation is scoped separately from memory/retrieval and deferred features. |
-| B-002 | Team B | CHECKPOINT | Prompt v1.4 and focused tests committed; current-head Gateway CI is queued. No live Gemma quality evaluation. |
+| B-002 | Team B | CHECKPOINT | Prompt v1.4 and focused tests committed; current-head Gateway CI run 52092143847 is IN_PROGRESS (attempt 3) on code head `39005c3...`; no conclusion yet. No live Gemma quality evaluation. |
 | C-001 | Team C | CHECKPOINT | Coordination board, handoff, central work log and first-chat acceptance runbook are maintained on PR #7. |
 | C-002 | Team C | CHECKPOINT | Test-only Firestore REST fixture/import correction committed in PR #9; stacked Gateway CI passed. Await Team A review/incorporation and rerun of PR #8. |
 
