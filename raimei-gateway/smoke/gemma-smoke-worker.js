@@ -3,8 +3,10 @@ import { RAIMEI_MODEL } from "../src/chat-engine.js";
 const PATH = "/__local_gemma_smoke";
 const CONFIRMATION = "local-only-one-request";
 
-// Best-effort one-request guard per isolate. It is not a global quota mechanism.
-let smokeRequestClaimed = false;
+// A handler instance models one Worker isolate. Production exports one stable
+// instance; tests create separate instances to model separate isolates.
+export function createGemmaSmokeHandler() {
+  let smokeRequestClaimed = false;
 
 function textFromResult(result) {
   const content = result?.choices?.[0]?.message?.content;
@@ -20,7 +22,7 @@ function textFromResult(result) {
   return typeof result?.response === "string" ? result.response.trim() : "";
 }
 
-export async function handleGemmaSmokeRequest(request, env) {
+  return async function handleGemmaSmokeRequest(request, env) {
   const url = new URL(request.url);
   if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
     return Response.json({ error: "LOCALHOST_ONLY" }, { status: 403 });
@@ -87,7 +89,10 @@ export async function handleGemmaSmokeRequest(request, env) {
       requestedModel: RAIMEI_MODEL
     }, { status: capacityBusy ? 503 : 502 });
   }
+  };
 }
+
+export const handleGemmaSmokeRequest = createGemmaSmokeHandler();
 
 export default {
   fetch(request, env) {
