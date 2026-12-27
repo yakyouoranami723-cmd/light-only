@@ -163,9 +163,9 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - On a completed retry, the latest-message Firestore query already returns the deterministic assistant document. The Gateway now reuses that document for idempotent response handling instead of issuing another GET. A normal new turn no longer does a guaranteed-missing assistant GET. Existing race fallback remains.
 - PWA send now immediately displays the already-saved user message from the write result, and a successful Gateway response is rendered from the saved assistant payload. Redundant message-list, conversation-document and conversation-list reads were removed from both sides of the send/response critical path.
 - The active in-memory window remains capped to the most recent 200 messages and is cleared on account switch/sign-out/membership loss/archive; cached chat text is not shared between user scopes.
-- Service Worker shell cache v40.
+- Service Worker shell cache v41.
 - The source changes reduce remote operations structurally, but no live timing measurement exists yet. Warm-isolate cache misses, cold starts, actual model inference and installed-iPhone network timing remain unmeasured. Do not convert these code reductions into a millisecond promise.
-- No streaming or enable_thinking change is included: streaming before chunk-safe PII redaction would bypass the current full-answer output masking boundary, and thinking-mode changes require actual synthetic answer-quality review.
+- Streaming remains disabled: streaming before chunk-safe PII redaction would bypass the current full-answer output masking boundary. The Gemma 4 request now explicitly uses `chat_template_kwargs.enable_thinking: false` as a speed-first baseline, following the current Cloudflare Workers AI quick-start pattern. This is an intended work reduction, not a measured latency claim; the 16-case synthetic scorecard must still compare `false` and `true` for factuality, multi-step technical reasoning, safety, privacy and usefulness.
 
 ## 2026-12-27 follow-up — parallelize independent reads and keep CI on the latest head
 
@@ -182,3 +182,12 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - Firebase JWKS and service-account OAuth refreshes use a cache fetch scope with a bounded timeout that is independent of the browser request's abort signal. Per-request Firestore fetches remain abortable. This avoids an aborted client request cancelling a token/key refresh shared by another request.
 - Added tests for timing fields/privacy and cache-refresh cancellation isolation.
 - Latest HEAD CI remains queued without runner assignment. Public GitHub status reports Actions operational, but account-wide concurrent runner usage is not visible from this repository tool view; no precise root cause is claimed.
+
+
+## 2026-12-27 follow-up — startup and conversation path
+
+- The login path no longer waits for optional Light/Oto avatar metadata. The metadata reads run in the background, are guarded against stale account/session results, and update already-open message presentation only after the current user/membership check. No avatar binary is loaded.
+- Initial login fetches Home notifications only (plus pending join requests for managers). Conversation history/archives, personal memories/PDFs/backup vault and club datasets are fetched when their own tabs are opened. Club history is included in the Club-tab load.
+- Opening an existing conversation no longer refreshes the entire sidebar after it has loaded and the selected conversation has been rendered; the active marker is updated locally. Newly created chat sidebar refresh runs in the background.
+- The PWA Service Worker cache is v41. These source changes reduce unnecessary startup reads and one post-open list read; startup latency and mobile data volume have not yet been measured on the installed iPhone.
+- App CI for HEAD `71f54d9b7345c2459ec65eb6070a452c23f6f973` has not started: App #52066604900, Gateway #52066604915 and Rules #52066604925 are queued. No test outcome is available for this HEAD yet.
