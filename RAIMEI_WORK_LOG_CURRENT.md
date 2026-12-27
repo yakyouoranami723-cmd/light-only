@@ -1274,3 +1274,12 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Close that exception only after PR #9 is incorporated, fresh PR #8 App/Gateway CI is green, and Team C's independent review accepts the parser fix.
 - No real Gemma request, live Firebase read/write, production config, deployment, AI activation, Rules/Pages publication, merge to PR #4 or iPhone acceptance was performed.
 - Current user action requirement: none for remaining local/mock review. Remote acceptance remains separately owner-authorized.
+
+
+## 2026-12-27 10:08 UTC — Team B v1.4 status refresh
+- Re-fetched PR #6 at code head `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`; the later commit `a3b3c382c8a355893373666bede49bdfa4f6b707` only checkpoints the handoff SHA.
+- Prompt version is now `raimei-light-oto-v1.4`. Light prioritizes quick, friendly, sufficient responses; Oto prioritizes accuracy and available source/memory checks, preferring supplied manufacturer documentation for equipment-specific claims. Shared factuality, privacy, anti-speculation and restrained-dialogue safeguards remain.
+- Team B removed its unused duplicate Nightfall/Daybreak parser and deferred the optional administrator-lock hook; existing PWA command persistence remains the single source of truth.
+- Gateway run `52092143847` on code head `39005c3...` was cancelled while v1.4 updates were arriving. Team C triggered a retry; attempt 3 is currently QUEUED with no conclusion. No CI pass is claimed for B-002.
+- PR #9 C-002 Gateway validation remains SUCCESS (run `52092034995`), covering the one-file Firestore REST test correction stacked with Team A's branch. Team A has been asked to incorporate PR #9 and re-run PR #8 App/Gateway CI.
+- The temporary one-file Team A auth parser exception remains active pending fresh PR #8 CI and Team C independent review. No production or real-model operations occurred.
