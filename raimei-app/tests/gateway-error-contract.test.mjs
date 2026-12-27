@@ -33,7 +33,7 @@ function addStaticResponseErrorCodes(source, codes, includeGatewayPublicErrorRet
     for (const assignment of source.matchAll(/\b(?:const|let)\s+code\s*=\s*([\s\S]*?);/g)) {
       // Capture the public ternary branches, not internal error names in
       // the condition that is being translated.
-      for (const match of assignment[1].matchAll(/[?:]\\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
+      for (const match of assignment[1].matchAll(/[?:][ \t]*["']([A-Z][A-Z0-9_]*)["']/g)) {
         codes.add(match[1]);
       }
     }
