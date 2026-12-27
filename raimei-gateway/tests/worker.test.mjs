@@ -1186,3 +1186,33 @@ test("pre-inference rate-limit failure releases the acquired lease", async () =>
   assert.equal(released, 1);
   assert.equal(generated, false);
 });
+
+test("post-inference revalidation uses the latest-only snapshot loader", async () => {
+  let fullContextLoads = 0;
+  let snapshotLoads = 0;
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => {
+      fullContextLoads += 1;
+      return {
+        uid: "uid-123", conversationId: "conversation-1", conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
+        assistantMessageId: "assistant_message-1",
+        history: [{ role: "user", content: "ゲインについて" }]
+      };
+    },
+    loadCompletionContext: async () => {
+      snapshotLoads += 1;
+      return {
+        uid: "uid-123", conversationId: "conversation-1", conversationMode: "auto",
+        conversationUpdateTime: "2026-12-26T06:00:01.000000Z",
+        assistantMessageId: "assistant_message-1"
+      };
+    }
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(fullContextLoads, 1);
+  assert.equal(snapshotLoads, 1);
+});
