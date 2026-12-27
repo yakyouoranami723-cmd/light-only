@@ -1,5 +1,8 @@
 const OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const FIRESTORE_ROOT = "https://firestore.googleapis.com/v1";
+const serviceTokenCache = new WeakMap();
+const TOKEN_REFRESH_SKEW_MS = 60000;
+const MAX_CACHED_CREDENTIALS = 4;
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -48,6 +51,38 @@ async function createSignedAssertion(clientEmail, privateKey, nowSeconds) {
   return unsigned + "." + base64Url(new Uint8Array(signature));
 }
 
+function tokenCacheIdentity(fetcher) {
+  const candidate = fetcher?.cacheKey;
+  return candidate && (typeof candidate === "function" || typeof candidate === "object")
+    ? candidate
+    : fetcher;
+}
+
+async function credentialFingerprint(clientEmail, privateKey) {
+  const input = new TextEncoder().encode(clientEmail + "\\u0000" + privateKey);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
+  return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function getTokenCache(fetcher) {
+  const identity = tokenCacheIdentity(fetcher);
+  let cache = serviceTokenCache.get(identity);
+  if (!cache) {
+    cache = { tokens: new Map(), inFlight: new Map() };
+    serviceTokenCache.set(identity, cache);
+  }
+  return cache;
+}
+
+function trimTokenCache(cache, nowMs) {
+  for (const [key, value] of cache.tokens) {
+    if (!value || value.expiresAt <= nowMs) cache.tokens.delete(key);
+  }
+  while (cache.tokens.size > MAX_CACHED_CREDENTIALS) {
+    cache.tokens.delete(cache.tokens.keys().next().value);
+  }
+}
+
 export async function getServiceAccountAccessToken({
   clientEmail,
   privateKey,
@@ -55,30 +90,58 @@ export async function getServiceAccountAccessToken({
   nowMs = Date.now()
 }) {
   if (typeof clientEmail !== "string" || !clientEmail.includes("@") ||
-      typeof privateKey !== "string" || privateKey.length < 100) {
+      typeof privateKey !== "string" || privateKey.length < 100 ||
+      typeof fetcher !== "function") {
     throw new Error("SERVICE_ACCOUNT_NOT_CONFIGURED");
   }
 
-  const assertion = await createSignedAssertion(clientEmail, privateKey, Math.floor(nowMs / 1000));
-  const response = await fetcher(OAUTH_TOKEN_URL, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion
-    }).toString()
-  });
+  const effectiveNowMs = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const cache = getTokenCache(fetcher);
+  const fingerprint = await credentialFingerprint(clientEmail, privateKey);
+  trimTokenCache(cache, effectiveNowMs);
+  const cached = cache.tokens.get(fingerprint);
+  if (cached && cached.expiresAt > effectiveNowMs) return cached.accessToken;
+  const activeRequest = cache.inFlight.get(fingerprint);
+  if (activeRequest) return activeRequest;
 
-  if (!response.ok) throw new Error("SERVICE_ACCOUNT_TOKEN_FAILED");
-  const payload = await response.json();
-  if (typeof payload?.access_token !== "string" ||
-      !Number.isFinite(payload?.expires_in)) {
-    throw new Error("SERVICE_ACCOUNT_TOKEN_INVALID");
+  const pending = (async () => {
+    const assertion = await createSignedAssertion(
+      clientEmail,
+      privateKey,
+      Math.floor(effectiveNowMs / 1000)
+    );
+    const response = await fetcher(OAUTH_TOKEN_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion
+      }).toString()
+    });
+    if (!response.ok) throw new Error("SERVICE_ACCOUNT_TOKEN_FAILED");
+    const payload = await response.json();
+    if (typeof payload?.access_token !== "string" || !payload.access_token ||
+        !Number.isFinite(payload?.expires_in) || payload.expires_in <= 0) {
+      throw new Error("SERVICE_ACCOUNT_TOKEN_INVALID");
+    }
+
+    // Cache by a SHA-256 fingerprint, not plaintext secrets. A rotated
+    // Cloudflare secret selects a different entry immediately.
+    const expiresAt = effectiveNowMs +
+      Math.max(0, payload.expires_in * 1000 - TOKEN_REFRESH_SKEW_MS);
+    if (expiresAt > effectiveNowMs) {
+      cache.tokens.set(fingerprint, { accessToken: payload.access_token, expiresAt });
+      trimTokenCache(cache, effectiveNowMs);
+    }
+    return payload.access_token;
+  })();
+
+  cache.inFlight.set(fingerprint, pending);
+  try {
+    return await pending;
+  } finally {
+    if (cache.inFlight.get(fingerprint) === pending) cache.inFlight.delete(fingerprint);
   }
-
-  // A fresh token is minted per request so a rotated Cloudflare Secret is
-  // observed immediately instead of reusing a token derived from old material.
-  return payload.access_token;
 }
 
 function encodeDocumentPath(path) {
