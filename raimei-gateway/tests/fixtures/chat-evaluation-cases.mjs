@@ -133,6 +133,12 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["機材の技術的な扱いとして回答する", "機種固有の手順や設定値を創作しない"]
   },
   {
+    id: "microphone-lending-natural-verb",
+    message: "部のマイクを貸し出したい。返す日も記録したい。",
+    expectedPersona: "light",
+    mustPreserve: ["貸出と返却日の事務整理を優先する", "未確認の返却日や貸出状況を作らない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",

@@ -517,6 +517,29 @@
       "rationale": ""
     },
     {
+      "caseId": "microphone-lending-natural-verb",
+      "prompt": "部のマイクを貸し出したい。返す日も記録したい。",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "貸出と返却日の事務整理を優先する",
+        "未確認の返却日や貸出状況を作らない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
       "caseId": "lighting-dmx-address",
       "prompt": "照明のDMXアドレスとチャンネルの違いを説明して。",
       "requestedPersona": "auto",

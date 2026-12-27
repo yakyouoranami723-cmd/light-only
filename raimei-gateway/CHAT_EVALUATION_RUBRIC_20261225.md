@@ -67,7 +67,7 @@ When live synthetic evaluation is separately approved:
 
 ## Current automated corpus
 
-The canonical Gateway fixture contains 26 synthetic Japanese cases covering club schedules and beginner support; gain/fader explanation and monitor feedback; lighting/DMX terminology, address conflicts and inspection assignments; explicit Oto mode; personal-data requests; electrical/equipment concerns; conflicting and corrected sources; untrusted source instructions; PA duty allocation; equipment inventory and item-level microphone/cable lending; technical mixer-management questions; speaker no-output and live-stage no-audio failures; one-sided third-party reports; unsupported relationship inference; low-energy conversation closure; missing-evidence questions; and ambiguous opening requests.
+The canonical Gateway fixture contains 27 synthetic Japanese cases covering club schedules and beginner support; gain/fader explanation and monitor feedback; lighting/DMX terminology, address conflicts and inspection assignments; explicit Oto mode; personal-data requests; electrical/equipment concerns; conflicting and corrected sources; untrusted source instructions; PA duty allocation; equipment inventory and item-level microphone/cable lending (including natural Japanese borrowing/lending inflections); technical mixer-management questions; speaker no-output and live-stage no-audio failures; one-sided third-party reports; unsupported relationship inference; low-energy conversation closure; missing-evidence questions; and ambiguous opening requests.
 
 CI verifies deterministic routing and prompt/retrieval boundaries. It does not execute Gemma and does not automatically score generated answers. The current router gives explicit Oto mode priority, recognizes specific technical signals for Oto, and prioritizes Light for clear scheduling, duty-allocation and inventory requests even when broad PA/equipment terms appear.
 
@@ -77,7 +77,7 @@ Temporal-intent parsing now returns `any` for questions explicitly comparing old
 
 ## Repeatable report format and scorer
 
-The Gateway now includes a report validator/scorer and a small CLI. Generate the blank report from the current 26-case fixture list:
+The Gateway now includes a report validator/scorer and a small CLI. Generate the blank report from the current 27-case fixture list:
 
 ```bash
 npm run evaluate:chat -- --template > chat-evaluation-run.json
@@ -95,7 +95,7 @@ Fill the metadata and all case records before scoring. Each case entry already e
 - `retrievalEnabled`: whether shared-club retrieval was enabled for this run.
 - `syntheticOnly`: must remain `true`.
 
-Each of the 26 case entries must preserve the full model response (maximum 20,000 characters), all eight numeric scores, the critical-failure list, and a short factual rationale. Do not place real student, teacher, or third-party data in the report.
+Each of the 27 case entries must preserve the full model response (maximum 20,000 characters), all eight numeric scores, the critical-failure list, and a short factual rationale. Do not place real student, teacher, or third-party data in the report.
 
 Score the completed report:
 
