@@ -18,17 +18,29 @@ async function listJavaScriptFiles(directory) {
   return nested.flat();
 }
 
+function addStaticResponseErrorCodes(source, codes) {
+  for (const match of source.matchAll(/\\bcode\\s*:\\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
+    codes.add(match[1]);
+  }
+
+  // Some Gateway errors are returned from publicErrorCode() or assigned to a
+  // local `code` variable before being placed in the response envelope.
+  for (const match of source.matchAll(/\\breturn\\s+["']([A-Z][A-Z0-9_]*)["']/g)) {
+    codes.add(match[1]);
+  }
+  for (const assignment of source.matchAll(/\\b(?:const|let)\\s+code\\s*=\\s*([\\s\\S]*?);/g)) {
+    for (const match of assignment[1].matchAll(/["']([A-Z][A-Z0-9_]*)["']/g)) {
+      codes.add(match[1]);
+    }
+  }
+}
+
 async function readGatewayErrorCodes() {
   const files = await listJavaScriptFiles(gatewaySourceDirectory);
   const sources = await Promise.all(files.map((path) => readFile(path, "utf8")));
   const codes = new Set();
 
-  for (const source of sources) {
-    for (const match of source.matchAll(/\bcode\s*:\s*["']([A-Z][A-Z0-9_]*)["']/g)) {
-      codes.add(match[1]);
-    }
-  }
-
+  for (const source of sources) addStaticResponseErrorCodes(source, codes);
   return [...codes].sort();
 }
 
