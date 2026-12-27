@@ -3,6 +3,7 @@ import {
   getStringField,
   getUserScopedDocument,
   loadAuthorizedChatContext,
+  loadAuthorizedChatSnapshot,
   searchClubKnowledgeRecords
 } from "./firestore-rest.js";
 import {
@@ -305,6 +306,8 @@ export async function handleRequest(request, env, dependencies = {}) {
   const fetcher = createRequestScopedFetcher(dependencies.fetcher || fetch, request.signal);
   const verifyToken = dependencies.verifyToken || verifyFirebaseIdToken;
   const loadContext = dependencies.loadContext || loadAuthorizedChatContext;
+  const loadCompletionContext = dependencies.loadCompletionContext ||
+    (dependencies.loadContext ? loadContext : loadAuthorizedChatSnapshot);
   const generateReply = dependencies.generateReply || generateRaimeiReply;
   const saveReply = dependencies.saveReply || saveAssistantMessage;
   const url = new URL(request.url);
@@ -590,7 +593,7 @@ export async function handleRequest(request, env, dependencies = {}) {
     // after inference so a revoked member or archived conversation is not saved.
     let completionConversationUpdateTime = "";
     try {
-      const refreshed = await loadContext({
+      const refreshed = await loadCompletionContext({
         projectId: env.FIREBASE_PROJECT_ID,
         clubId: env.RAIMEI_CLUB_ID,
         uid: identity.uid,
