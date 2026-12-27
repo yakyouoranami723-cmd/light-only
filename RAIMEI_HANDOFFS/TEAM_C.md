@@ -5,15 +5,15 @@ Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T08:42:00Z
+UPDATED_UTC: 2026-12-27T08:44:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-COMMIT_SHA: b11b95182ef5c870f420d34ce87652b13c389db4
+COMMIT_SHA: 36b5f5cc533c0e534b8fd8791d431b73a86721a4
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
-RESULT: Reconciled Team A/B Draft PRs and branches; reviewed changed paths, task handoffs, latest CI, the existing PWA mode-command path, and the admin-lock source boundary. Confirmed no A/B changed-path overlap. Updated the central board/log and posted coordinated review comments on PR #6/#8.
+RESULT: Reconciled Team A/B Draft PRs and branches; reviewed changed paths, task handoffs, latest CI, the existing PWA mode-command path, and the admin-lock source boundary. Confirmed no A/B changed-path overlap. Prepared and reviewed the first-chat acceptance runbook; corrected the board to show all four C-owned PR #7 paths.
 TESTS: GitHub PR/branch/CI inspection and source-level review. No application test was run by Team C.
 NOT_TESTED: actual Gemma inference; live Firebase/production Rules; Worker deployment; AI activation; iPhone installed-PWA acceptance.
-NEXT: Re-fetch A/B head PRs, their handoffs and latest CI. Review Team B's resolution of the duplicate parser and Team A's local/mock validation; then proceed to C-002 when implementation and tests are ready.
+NEXT: Re-fetch A/B head PRs, their handoffs and latest CI. Review Team B's resolution of the duplicate parser/admin-lock hook and Team A's local/mock validation; then proceed to C-002 when implementation and tests are ready.
 BLOCKER: PR #4 latest App/Gateway/Rules runs (52069890995, 52069891029, 52069891004) remain queued. PR #6 latest Gateway run 52081396795 is queued; earlier B runs were cancelled. Real-model/deployment acceptance is blocked by blank Firebase/Gateway public config and owner-authorized Cloudflare/Firebase setup.
 USER_ACTION: none for current local coordination. Explicit owner approval is required before a real remote Gemma request, production configuration/write, Rules publication, Worker deployment, AI activation, Pages publication or merge to main.
 NEXT_READER: Team A, Team B, Team C
@@ -71,3 +71,14 @@ DISCOVERABILITY: [Team C Draft PR #7](https://github.com/yakyouoranami723-cmd/li
 - Prepared [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md) on the Team C branch.
 - The runbook separates source/CI and local/mock checks, one authorized synthetic real-model smoke, and installed-iPhone PWA acceptance. It includes a user-ready evidence template and strict first-chat DONE conditions.
 - Status: PREPARED, NOT EXECUTED. Team C did not run application tests, call the real model, deploy, write production data, publish Rules/Pages or perform iPhone acceptance.
+
+
+## Acceptance runbook checkpoint — 2026-12-27 08:43 UTC
+
+- Added and reviewed `RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md` in this Team C branch. It is explicitly PREPARED / NOT EXECUTED.
+- It separates: local/mock contract + CI validation; one authorized synthetic real-model smoke; and installed-iPhone PWA acceptance.
+- It requires evidence of actual selected-model execution, PWA rendering, persisted history after refresh, retry/error behavior and iPhone acceptance before first-chat DONE.
+- It does not authorize any provider call, config change, deployment, data write, Rules publish, AI activation or Pages publish.
+- PR #7 now changes exactly four C-owned documentation paths: board, Team C handoff, central work log and the acceptance checklist. No A/B code path is changed.
+- Re-fetched PR #7 at head `8402e331c84069027b669940e98db9fbec0da602`, Draft/open/unmerged and mergeable. Parent PR #4 remains Draft/open/unmerged.
+- Latest PR #4 App/Gateway/Rules and PR #6 Gateway runs were still queued at the last direct check; no green CI conclusion is recorded.
