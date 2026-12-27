@@ -54,3 +54,16 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - Code commit: `220631f8ffc57de24db6ab1b0b576685286df3b7`.
 - CI for the new commit has been triggered by the Gateway test path and must be re-fetched before marking this checkpoint validated. Local tests were not run in this environment; repo requires Node >=24.12.0 and previously available local Node was v22.16.0.
 - Actual Gemma inference, live Firebase, Cloudflare deployment, AI activation, Pages publication, and iPhone acceptance remain NOT TESTED / separately gated.
+
+## A-002 Gateway + synthetic Firestore mode-path checkpoint — 2026-12-27T08:39:31.421Z
+
+- Strengthened the mode-routing regression tests in `raimei-gateway/tests/worker.test.mjs` to exercise the actual `loadAuthorizedChatContext()` and `loadAuthorizedChatSnapshot()` Firestore REST readers using synthetic Firestore REST documents. The test no longer injects a pre-built context object.
+- Nightfall case: the mocked Firestore conversation document contains `mode: "oto"`; the latest ordinary user message is an otherwise-Light scheduling request; the Gateway chooses Oto and returns the matching response envelope.
+- Daybreak case: the mocked Firestore conversation document contains `mode: "auto"`; a previous Oto override is therefore absent; the existing auto-router chooses Light for operational PA scheduling text.
+- Both cases pass through the normal authenticated `handleRequest()` boundary with a synthetic Firebase token verifier, synthetic member/conversation/message REST responses, mocked model generation and mocked assistant persistence. No real Firebase or Workers AI call is made.
+- Exact test code commit: `b223d84e8bdca67f8ab1a2b2fce5100413f981c3`.
+- Gateway CI run for that code commit: `52082669525`, currently `queued` with no runner started/assigned at last check. It is not a test pass or failure.
+- Environment check: available local Node is `v22.16.0`, below the package's declared `>=24.12.0`; attempting to clone the public repository for local execution failed with DNS `Could not resolve host: github.com`. No local test result is claimed.
+- The combined test complements the existing PWA command parser tests and Firestore conversation-mode persistence tests. It verifies the stored mode read through the actual Gateway context loader to persona selection, but it remains a synthetic test, not an iPhone/browser or production-Firebase acceptance test.
+- No Team B or Team C file was changed. PR #4 remains Draft/open/unmerged.
+
