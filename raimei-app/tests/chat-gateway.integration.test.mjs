@@ -153,3 +153,41 @@ test("PWA chat client completes a synthetic CORS-enabled roundtrip through the G
     completedLock: 1
   });
 });
+
+
+test("PWA receives a Gateway membership rejection before model inference", async () => {
+  const synthetic = createSyntheticGateway();
+  const loadContext = synthetic.dependencies.loadContext;
+  synthetic.dependencies.loadContext = async (input) => {
+    await loadContext(input);
+    throw new Error("NOT_ACTIVE_MEMBER");
+  };
+
+  let gatewayResponse;
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => USER_ID_TOKEN,
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    persona: "oto",
+    fetcher: async (url, init) => {
+      const headers = new Headers(init.headers);
+      headers.set("origin", ALLOWED_ORIGIN);
+      gatewayResponse = await handleRequest(
+        new Request(url, { ...init, headers }),
+        synthetic.env,
+        synthetic.dependencies
+      );
+      return gatewayResponse;
+    }
+  }), /部活メンバーとしての利用権限を確認できませんでした/u);
+
+  assert.equal(gatewayResponse.status, 403);
+  assert.equal((await gatewayResponse.json()).error.code, "NOT_AUTHORIZED_MEMBER");
+  assert.equal(synthetic.calls.verifiedToken, 1);
+  assert.equal(synthetic.calls.loadedContext, 1);
+  assert.equal(synthetic.calls.generated, 0);
+  assert.equal(synthetic.calls.saved, 0);
+  assert.equal(synthetic.calls.rateLimited, 0);
+  assert.equal(synthetic.calls.completedLock, 0);
+});
