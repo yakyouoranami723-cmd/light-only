@@ -401,3 +401,14 @@ test("chat send appends the saved user message locally before requesting the Gat
   assert.ok(!submit.includes("getConversation(appState.activeConversationId)"));
   assert.ok(!submit.includes("await refreshConversationList"));
 });
+
+test("opening an existing conversation loads its metadata and messages concurrently", () => {
+  const start = app.indexOf("async function openConversation(conversationId)");
+  const end = app.indexOf("/* Personal memory */", start);
+  assert.ok(start >= 0 && end > start);
+  const open = app.slice(start, end);
+  assert.ok(open.includes("const [conversation, messages] = await Promise.all(["));
+  assert.ok(open.includes("getConversation(conversationId)"));
+  assert.ok(open.includes("listMessages(conversationId)"));
+  assert.ok(!open.includes("const messages = await listMessages(conversationId)"));
+});
