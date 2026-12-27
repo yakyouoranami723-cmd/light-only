@@ -1,5 +1,5 @@
 # RAIMEI Coordination Board
-Updated: 2026-12-27 08:31 UTC
+Updated: 2026-12-27 08:34 UTC
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
 Integration branch: `raimei/app-rebuild-2026-12-14` (head of parent PR #4)
 Parent integration PR: [#4 — Draft / open / unmerged](https://github.com/yakyouoranami723-cmd/light-only/pull/4)
@@ -8,7 +8,7 @@ Team C coordination PR: [#7 — Draft / open / unmerged](https://github.com/yaky
 ## Current objective
 Reach the first real Japanese text exchange with the selected model through the smartphone PWA. Preserve authorization, owner-scoped history, duplicate-safe retry and clear errors. Prove the actual model response separately from local mocks, then perform iPhone installed-PWA acceptance. Do not let voice, avatars, advanced PDF, memory or other deferred features delay this milestone.
 
-## Verified GitHub topology (2026-12-27 08:28 UTC)
+## Verified GitHub topology (2026-12-27 08:33 UTC)
 
 | PR | Purpose | Head branch | Base | State |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 
 - PR #4 head is `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`; base remains `main`. PR #4 must remain Draft/open/unmerged.
 - PR #6 latest fetched head is `24323158535b145da0c5f38a4db18d4f8f654f1c`. Changed paths are Team B handoff, persona map, `chat-engine.js`, its focused tests and evaluation fixture/template only.
-- PR #8 latest fetched head is `257f9f47d06116e0ab5765d9186357b2a614eb32`. It changes only `RAIMEI_HANDOFFS/TEAM_A.md`; it contains no application/configuration code.
+- PR #8 latest fetched head is `a6065fccae550c9984e42cb57930c9e918a9d0c5`. It changes only `RAIMEI_HANDOFFS/TEAM_A.md`; it contains no application/configuration code.
 - PR #7 is the Team C task branch. Team C only changes the board, Team C handoff and central work log.
 - Other open PRs #3 (historical fresh-Firebase foundation) and #5 (isolated Avatar Egg Forge) are unrelated to A/B first-chat tasks.
 - Active A/B/C work branches are separate. No changed-file overlap exists between PR #6, #7 and #8 at the inspected heads.
@@ -29,7 +29,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 | Task | Owner | Current status | Evidence / next action |
 |---|---|---|---|
 | A-001 | A | DONE | Environment/source investigation saved in PR #8 handoff. |
-| A-002 | A | BLOCKED (live path) | Code path exists; real connection is unconfigured. Local/mock verification can still proceed independently. |
+| A-002 | A | CHECKPOINT (remote gate blocked) | Source review is saved; no app code changed. Local/mock verification remains available. |
 | B-001 | B | DONE | Requirements/implementation map committed in PR #6. |
 | B-002 | B | CHECKPOINT | Prompt v1.3 + tests committed; latest Gateway CI queued. Resolve duplicate mode-parser question. |
 | C-001 | C | CHECKPOINT | Ownership, branch/PR reconciliation and integration test plan saved in PR #7. |
@@ -38,7 +38,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 ### Team A — A-001 / A-002
 - A-001 source investigation: confirms the intended Firebase project remains existing `light-65413`; fresh-Firebase PR #3 is historical and not to be executed; selected model remains `@cf/google/gemma-4-26b-a4b-it`.
 - Current PWA/Gateway source already contains the request path: persist user message → send ID token and conversation/message IDs to `POST /v1/chat` → Gateway validates membership/ownership/latest message and required bindings → model call → server saves assistant reply → PWA renders response and recovers history/retry.
-- A-002 remains blocked for **live** operation: Firebase Web config/App Check values and Gateway URL are blank; Worker deployment and required bindings/secrets/Rate Limiter are unverified; `AI_ENABLED` is not enabled. The new UID/club membership schema is not proven compatible with legacy `light_band_members`; old band membership must not be treated automatically as active club membership.
+- A-002 is now a **source-review CHECKPOINT**; live operation remains blocked: Firebase Web config/App Check values and Gateway URL are blank; Worker deployment and required bindings/secrets/Rate Limiter are unverified; `AI_ENABLED` is not enabled. The new UID/club membership schema is not proven compatible with legacy `light_band_members`; old band membership must not be treated automatically as active club membership.
 - Those environment gates do not prevent local/mock contract checks. Team C requested that A-002 distinguish independently actionable local tests from the blocked remote model/deployment work.
 
 ### Existing Nightfall / Daybreak path — important integration finding
