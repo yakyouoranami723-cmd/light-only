@@ -1,28 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const testDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(testDirectory, "../..");
+const gatewaySourceDirectory = resolve(repositoryRoot, "raimei-gateway/src");
 
-const gatewaySourceFiles = [
-  "raimei-gateway/src/index.js",
-  "raimei-gateway/src/auth.js",
-  "raimei-gateway/src/firestore-rest.js",
-  "raimei-gateway/src/service-account.js",
-  "raimei-gateway/src/chat-engine.js",
-  "raimei-gateway/src/context-retrieval.js",
-  "raimei-gateway/src/pii-mask.js",
-  "raimei-gateway/src/chat-request-coordinator.js",
-  "raimei-gateway/src/worker-entry.js"
-];
+async function listJavaScriptFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(async (entry) => {
+    const path = resolve(directory, entry.name);
+    if (entry.isDirectory()) return listJavaScriptFiles(path);
+    return entry.isFile() && entry.name.endsWith(".js") ? [path] : [];
+  }));
+  return nested.flat();
+}
 
 async function readGatewayErrorCodes() {
-  const sources = await Promise.all(gatewaySourceFiles.map((path) =>
-    readFile(resolve(repositoryRoot, path), "utf8")
-  ));
+  const files = await listJavaScriptFiles(gatewaySourceDirectory);
+  const sources = await Promise.all(files.map((path) => readFile(path, "utf8")));
   const codes = new Set();
 
   for (const source of sources) {
