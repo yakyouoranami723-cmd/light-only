@@ -202,3 +202,29 @@ TESTS: Re-fetched the updated GitHub file and verified its exact source line is 
 NOT_TESTED: Firebase token signature verification against real JWKS; real Firebase Auth/Firestore; actual Gemma inference; deployed Worker; iPhone/browser acceptance.
 NEXT: Inspect both CI runs, fix any evidence-backed failures, and ask Team C to reflect this temporary ownership exception on the central coordination board. After CI and independent review, return `auth.js` to the normal ownership arrangement unless another specific defect is recorded.
 USER_ACTION: None for this source-only fix. No credentials or production changes were made.
+
+
+## A-002 follow-up — Auth parser validated; Gateway test-suite cleanup — 2026-12-27T10:01:17.420Z
+
+TASK: A-002
+STATUS: CHECKPOINT — App CI green at last verified HEAD; Gateway CI repair in progress
+OWNER: Team A
+UPDATED_UTC: 2026-12-27T10:01:17.420Z
+BRANCH: work/team-a/A-001-first-chat
+BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
+FILES: raimei-gateway/src/auth.js; raimei-gateway/tests/worker.test.mjs; raimei-gateway/smoke/gemma-smoke-worker.js; raimei-gateway/tests/gemma-smoke-worker.test.mjs; RAIMEI_HANDOFFS/TEAM_A.md
+RESULT:
+- User-approved one-file ownership extension is active for `raimei-gateway/src/auth.js` only. Commit `810e79deeb280bea8a29225431a86ab3f86bcaea` corrected the double-escaped Bearer whitespace regex.
+- Latest relevant Gateway run `52091484766` confirmed the existing direct auth regression test **passes**: `bearer token parser is case-insensitive and rejects missing credentials`. PWA App run `52091484771` passed on PR head `bb2c496a3938087dfb45bf67af581bf7288f3c2b`. The PWA synthetic CORS-enabled roundtrip and inactive-member rejection are included in the 212-test App suite.
+- Gateway CI still had 8 failures. Three are in Team A's already-touched `worker.test.mjs` and were outdated expectations after the latest-message snapshot optimization: saved assistant reply must be supplied by the authorized latest-message query; disconnect flow makes two bounded post-inference fetches (revalidation + save); completed coordinator retry does one saved-reply read. Updated those test fixtures/assertions without changing runtime source.
+- Two smoke-test failures came from the intended one-shot smoke guard being module-global across all tests in the same Node isolate. Added `createGemmaSmokeHandler()`, where one handler instance models one Worker isolate; production still exports one stable one-shot handler, while each test creates its own simulated isolate. The concurrent/repeated request case deliberately reuses a single handler and still expects 409.
+- Code commits for this cleanup: `58d6b419ef88db5ad739a828dbb128619c7d8953` (worker retry test alignment), `3a7554afd3a385c995b2f4f04b19bc619af88bcf` (smoke per-instance guard factory), `e90e4ca40bede37388baf4d54891e242386ffa22` (smoke test isolation).
+TESTS:
+- Latest completed CI before this cleanup: App passed (212/212 inferred from workflow conclusion; see run `52091484771`); Gateway failed 157/165. The existing Bearer unit test passed in that Gateway run; the three worker retry tests and two smoke tests listed above were among the failures and are now corrected.
+- Remaining Gateway failures are three in `raimei-gateway/tests/firestore-rest.test.mjs`: one fixture uses global `clientMessageId = "message-2"` but returns document `message-1`, correctly causing `MESSAGE_NOT_LATEST`; two snapshot tests reference exported `loadAuthorizedChatSnapshot()` but the test's import list omits it, causing `ReferenceError`.
+- This Firestore REST test file is outside Team A's initial file ownership. I asked Team C on its PR #7 (comment `8117527197`) to take/assign the test-only correction and to update the common board/work log with the temporary auth.js ownership exception. No edit to `firestore-rest.js` or its tests has been made by Team A.
+- Fresh CI for the latest branch HEAD (including the three A-owned test/smoke cleanup commits) must be fetched before claiming success.
+NOT_TESTED: real Firebase Auth/JWKS and Firestore/production Rules; actual Gemma inference; deployed Worker and account bindings/secrets; Safari/iPhone browser acceptance; Pages publication.
+NEXT: Re-fetch latest App/Gateway CI for current PR #8 HEAD. If the three Team A corrections pass and the only remaining failures are the Firestore REST test issues, await Team C ownership/fix; then re-run CI and request Team C independent review.
+BLOCKER: Gateway CI remains non-green due the three Firestore REST test failures assigned outside Team A's initial ownership. Team C has been asked to reflect the temporary auth.js ownership exception in the shared board and central log.
+USER_ACTION: None. No live service, credential, deployment or real-model operation was performed.
