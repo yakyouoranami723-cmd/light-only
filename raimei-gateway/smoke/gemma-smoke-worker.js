@@ -3,6 +3,9 @@ import { RAIMEI_MODEL } from "../src/chat-engine.js";
 const PATH = "/__local_gemma_smoke";
 const CONFIRMATION = "local-only-one-request";
 
+// Best-effort one-request guard per isolate. It is not a global quota mechanism.
+let smokeRequestClaimed = false;
+
 function textFromResult(result) {
   const content = result?.choices?.[0]?.message?.content;
   if (typeof content === "string" && content.trim()) return content.trim();
@@ -32,7 +35,12 @@ export async function handleGemmaSmokeRequest(request, env) {
   if (!env?.AI || typeof env.AI.run !== "function") {
     return Response.json({ error: "WORKERS_AI_BINDING_UNAVAILABLE" }, { status: 503 });
   }
+  if (smokeRequestClaimed) {
+    return Response.json({ error: "SMOKE_REQUEST_ALREADY_USED" }, { status: 409 });
+  }
 
+  // Claim synchronously before the first await so concurrent requests cannot both infer.
+  smokeRequestClaimed = true;
   const startedAt = Date.now();
   try {
     const result = await env.AI.run(
@@ -46,6 +54,16 @@ export async function handleGemmaSmokeRequest(request, env) {
       },
       { rejectIfBusy: true }
     );
+
+    // Require provider-reported identity; a missing model field is not proof of the requested model.
+    if (result?.model !== RAIMEI_MODEL) {
+      return Response.json({
+        error: "MODEL_ID_MISMATCH",
+        requestedModel: RAIMEI_MODEL,
+        reportedModel: typeof result?.model === "string" ? result.model.slice(0, 160) : null
+      }, { status: 502 });
+    }
+
     const answer = textFromResult(result);
     if (!answer) {
       return Response.json({
@@ -54,17 +72,10 @@ export async function handleGemmaSmokeRequest(request, env) {
         elapsedMs: Date.now() - startedAt
       }, { status: 502 });
     }
-    if (result?.model && result.model !== RAIMEI_MODEL) {
-      return Response.json({
-        error: "MODEL_ID_MISMATCH",
-        requestedModel: RAIMEI_MODEL,
-        reportedModel: String(result.model).slice(0, 160)
-      }, { status: 502 });
-    }
     return Response.json({
       status: "ok",
       requestedModel: RAIMEI_MODEL,
-      reportedModel: result?.model ?? null,
+      reportedModel: result.model,
       answer,
       elapsedMs: Date.now() - startedAt
     });
