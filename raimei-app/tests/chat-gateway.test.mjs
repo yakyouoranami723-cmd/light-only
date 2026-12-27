@@ -172,3 +172,28 @@ test("client accepts only bounded, typed source references from the Gateway", as
   assert.equal(result.references[0].scope, "club");
   assert.deepEqual(result.references.map((item) => item.scope), ["club"]);
 });
+
+test("client explains Gateway request rate limiting in Japanese", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "RATE_LIMITED" }
+    }), { status: 429 })
+  }), /送信回数の上限に達しました/u);
+});
+
+test("client fails closed with a specific message when the Gateway rate limiter is unavailable", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "RATE_LIMIT_UNAVAILABLE" }
+    }), { status: 503 })
+  }), /利用制限を確認できなかったため/u);
+});
+
