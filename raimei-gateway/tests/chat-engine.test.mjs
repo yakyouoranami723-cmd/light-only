@@ -278,6 +278,18 @@ test("both personas distinguish source confidence and never invent citations or 
   }
 });
 
+test("Light prioritizes quick and friendly replies while Oto prioritizes accuracy and primary sources", () => {
+  const history = [{ role: "user", content: "相談したい" }];
+  const light = buildModelMessages(history, "light")[0].content;
+  const oto = buildModelMessages(history, "oto")[0].content;
+  assert.match(light, /即応性を優先/);
+  assert.match(light, /親しみやすさを保ちつつ/);
+  assert.match(light, /事実を曲げず/);
+  assert.match(oto, /応答速度より/);
+  assert.match(oto, /メーカー公式マニュアル・仕様書などの一次情報を優先/);
+  assert.match(oto, /機種固有の事実に見せません/);
+});
+
 test("both personas retain shared fact, privacy and safety requirements", () => {
   for (const persona of ["light", "oto"]) {
     const system = buildModelMessages([
@@ -285,6 +297,9 @@ test("both personas retain shared fact, privacy and safety requirements", () => 
     ], persona)[0].content;
     assert.match(system, /確認済み事実、本人の発言/);
     assert.match(system, /他の部員の個人情報/);
+    assert.match(system, /一方の説明だけで第三者を悪者や原因と決めつけず/);
+    assert.match(system, /恋愛関係・親密さ・特別な関係を推定しません/);
+    assert.match(system, /AIの判断を絶対視させず/);
     assert.match(system, /危険な作業/);
   }
 });
