@@ -64,3 +64,10 @@ DISCOVERABILITY: [Team C Draft PR #7](https://github.com/yakyouoranami723-cmd/li
 - The board now marks A-002 as CHECKPOINT (source review) with a separate remote-operation gate. The local/mock PWA and Gateway contract checks remain actionable; the external configuration, actual model request and iPhone acceptance are not yet authorized/available.
 - The latest PR #4 CI remains queued (App 52069890995, Gateway 52069891029, Rules 52069891004). The latest PR #6 Gateway CI remains queued (52081396795). Do not infer a pass from queued or cancelled runs.
 - Team C changed only the three Team C-owned documentation files. PR #4 remains untouched and unmerged.
+
+
+## First-chat acceptance runbook
+
+- Prepared [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md) on the Team C branch.
+- The runbook separates source/CI and local/mock checks, one authorized synthetic real-model smoke, and installed-iPhone PWA acceptance. It includes a user-ready evidence template and strict first-chat DONE conditions.
+- Status: PREPARED, NOT EXECUTED. Team C did not run application tests, call the real model, deploy, write production data, publish Rules/Pages or perform iPhone acceptance.
