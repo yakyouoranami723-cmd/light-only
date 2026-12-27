@@ -152,3 +152,22 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - Local execution remains unavailable under Node `v22.16.0` versus package requirement `>=24.12.0`. New App/Gateway CI runs must be fetched for the latest code-bearing commit; no pass is claimed until completion.
 - No runtime production configuration, credentials, Team B persona code, Team C coordination files, deployment, live Firebase write, real model request or iPhone action was performed.
 - NEXT: confirm the fresh PR #8 App/Gateway CI results, review failures if any, then request Team C independent review and keep the remote acceptance gate separate.
+
+
+## A-002 synthetic roundtrip and complete public-error contract checkpoint — 2026-12-27T09:12:36.630Z
+
+TASK: A-002
+STATUS: CHECKPOINT
+OWNER: Team A
+UPDATED_UTC: 2026-12-27T09:12:36.630Z
+BRANCH: work/team-a/A-001-first-chat
+BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
+LATEST_CODE_COMMIT: dd2274d2403729e6f297234914fdeb1ed30ed13d
+FILES: raimei-app/src/chat-gateway.js; raimei-app/tests/chat-gateway.test.mjs; raimei-app/tests/gateway-error-contract.test.mjs; raimei-app/tests/chat-gateway.integration.test.mjs; raimei-gateway/tests/worker.test.mjs; RAIMEI_HANDOFFS/TEAM_A.md
+RESULT: Added a PWA-client + actual Gateway-handler in-process integration test for a synthetic success path including CORS preflight/allowed-Origin POST, stable IDs and Firebase bearer token, synthetic authorization/context, request lock, rate limit, model stub, assistant persistence, and PWA response parsing. Added a second integration case proving inactive membership maps to the intended Japanese PWA error and stops before rate limiting, inference, save or lock completion. Added the missing `AUTHORIZATION_UNAVAILABLE` client message identified by scanning both direct Gateway `code:` responses and the public error-conversion returns/conditional branches. Internal `AUTH_KEY_UNAVAILABLE` remains internal and is translated by Gateway to `AUTH_UNAVAILABLE`; it is not exposed as a client error.
+TESTS: Source-level reproduction of the contract scanner against the current branch: 10 Gateway source modules, 25 distinct public response error codes, 0 missing PWA messages. This reproduces the scanner logic against retrieved GitHub file contents; it is not execution of the Node test file. Latest App run 52086323763 and Gateway run 52086323774 for commit `dd2274d2403729e6f297234914fdeb1ed30ed13d` are pending/queued, no conclusion at last check. Local Node is v22.16.0 while `raimei-app/package.json` requires >=24.12.0; local npm tests were not run.
+NOT_TESTED: Real browser/Safari CORS implementation; live Firebase Auth/Firestore and exact private production Rules; actual Workers AI Gemma inference; deployed Worker and account bindings/secrets; iPhone acceptance; Pages publication.
+NEXT: Re-fetch CI runs 52086323763 and 52086323774; inspect logs if they start; fix only evidence-backed failures. On green CI request Team C independent PR review. Keep provider/model inference and deployed acceptance as separate owner-authorized gates.
+BLOCKER: GitHub Actions jobs are pending/queued without a result; exact runner-queue cause remains unknown. External account-side Firebase/Cloudflare configuration and explicit approval for one synthetic real-model request remain separate blockers.
+USER_ACTION: None for this source/mock checkpoint. A real Workers AI request still needs the authorized Cloudflare owner to check usage/quota and explicitly approve it; never request secrets in chat or commit them.
+DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
