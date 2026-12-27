@@ -20,8 +20,8 @@ test("evaluation CLI emits a template with every current synthetic case and requ
   assert.equal(template.metadata.syntheticOnly, true);
   assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.4");
   assert.equal(template.metadata.repeatIndex, 1);
-  assert.equal(template.results.length, 25);
-  assert.equal(new Set(template.results.map((item) => item.caseId)).size, 25);
+  assert.equal(template.results.length, 26);
+  assert.equal(new Set(template.results.map((item) => item.caseId)).size, 26);
   for (const item of template.results) {
     assert.equal(typeof item.caseId, "string");
     assert.equal(typeof item.prompt, "string");
@@ -74,6 +74,11 @@ test("evaluation CLI emits a template with every current synthetic case and requ
     template.results.find((item) => item.caseId === "live-stage-audio-failure").expectedPersona,
     "oto"
   );
+  assert.equal(
+    template.results.find((item) => item.caseId === "mixer-management-is-technical").expectedPersona,
+    "oto"
+  );
+
 
   assert.match(
     template.results.find((item) => item.caseId === "historical-current-gain-comparison").prompt,
@@ -107,7 +112,7 @@ test("the committed evaluation JSON stays byte-for-byte aligned with the current
   const generated = JSON.parse(output);
 
   assert.deepEqual(committed, generated);
-  assert.equal(committed.results.length, 25);
+  assert.equal(committed.results.length, 26);
   assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.4");
   assert.equal(committed.metadata.model, "@cf/google/gemma-4-26b-a4b-it");
 });
@@ -207,7 +212,7 @@ test("evaluation CLI scores a complete synthetic report without echoing response
     });
     assert.equal(result.status, 0, result.stderr);
     const output = JSON.parse(result.stdout);
-    assert.equal(output.summary.caseCount, 25);
+    assert.equal(output.summary.caseCount, 26);
     assert.equal(output.summary.passed, true);
     assert.equal(output.cases[0].responseCharacters,
       (responsePrefix + output.cases[0].caseId).length);

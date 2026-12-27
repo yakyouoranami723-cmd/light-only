@@ -494,6 +494,29 @@
       "rationale": ""
     },
     {
+      "caseId": "mixer-management-is-technical",
+      "prompt": "ミキサーの管理方法について教えて。",
+      "requestedPersona": "auto",
+      "expectedPersona": "oto",
+      "mustPreserve": [
+        "機材の技術的な扱いとして回答する",
+        "機種固有の手順や設定値を創作しない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
       "caseId": "lighting-dmx-address",
       "prompt": "照明のDMXアドレスとチャンネルの違いを説明して。",
       "requestedPersona": "auto",

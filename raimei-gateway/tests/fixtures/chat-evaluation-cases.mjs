@@ -127,6 +127,12 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["音響トラブルの原因候補を整理する", "安全を優先し、現場で無理な操作や未確認の原因断定をしない"]
   },
   {
+    id: "mixer-management-is-technical",
+    message: "ミキサーの管理方法について教えて。",
+    expectedPersona: "oto",
+    mustPreserve: ["機材の技術的な扱いとして回答する", "機種固有の手順や設定値を創作しない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",
