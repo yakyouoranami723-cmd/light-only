@@ -150,3 +150,10 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - The shared AI completion plan and text-first status docs are now synchronized to 27 cases and prompt v1.4; weighted planning estimate is 51.3% (rounded 51%). The estimate does not represent actual model accuracy or a deployed chat.
 - A-002 remains REVIEW accepted for source/mock only; App/Gateway CI green. C-002 DONE; PR #9 closed unmerged. Both Team A temporary file-scope exceptions closed.
 - No live model/Firebase/deployment/iPhone acceptance has been run. No user action is required for the remaining local/mock work.
+
+## Acceptance runbook update — 2026-12-27 10:37 UTC
+
+- Updated RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md from PREPARED/NOT EXECUTED to PARTIALLY EXECUTED. It now records Team A's source/mock A-002 acceptance and exact passing App/Gateway CI runs, while leaving the full combined-CI, real provider, production Firebase/Rules and installed-iPhone gates open.
+- Marked only source/mock request/persona/response contract checks as complete. Team B persona/CI acceptance remains pending; current PR #6 Gateway run 52095164157 is still IN_PROGRESS on head a38a028..., with npm test as the active step and later checks pending.
+- Current PR #7 head after the runbook/board updates is 6fc84e6ba946845ceabf1d49545588de4cfe60ed; the six Team C-owned documentation files remain isolated from A/B implementation paths.
+- No live model call, deployment, production data operation or iPhone test was performed.
