@@ -8,11 +8,11 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:17:00Z
+UPDATED_UTC: 2026-12-27T10:19:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-LATEST_PR_HEAD_BEFORE_THIS_UPDATE: ba15b12f68bc3010e6d96602cd0ccdb1ff688dc9
-CURRENT_B_HANDOFF: v1.4 prompt; current code commit b67d07e26c746f0e7844a9bf723e5de01918f754; PR #6 head d6def0c41f83afd5b1453cf0a26ddecf84cf146a; Gateway workflow 52093443475 IN_PROGRESS (npm test); no conclusion yet.
+LATEST_PR_HEAD_BEFORE_THIS_UPDATE: dd5b743fe63696dbf87cc58149e6e89d75907661
+CURRENT_B_HANDOFF: v1.4 prompt; current code commit b67d07e26c746f0e7844a9bf723e5de01918f754; PR #6 head c0a90c94f3fe137b762081bd38c7356a58d67c25; Gateway workflow 52093820819 IN_PROGRESS (npm test); no conclusion yet.
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
 RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
@@ -114,3 +114,10 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Gateway run `52093443475` on current PR #6 HEAD is IN_PROGRESS; `npm test` was still running at last fetch, later steps pending. No pass/fail conclusion. Prior-head run `52093207507` was cancelled during branch updates.
 - Team C static v1.4 review is recorded on PR #6 comment `8117706023`; the 25-case static routing matrix check reported 25/25, but that is not repository CI or actual Gemma quality evaluation.
 - No real model call, live Firebase, production Rules, Worker deploy, AI activation, Pages publication or iPhone acceptance occurred.
+
+
+## 2026-12-27 10:19 UTC — Team B current-head CI checkpoint
+- Team B latest PR #6 head is `c0a90c94f3fe137b762081bd38c7356a58d67c25`; code commit remains `b67d07e26c746f0e7844a9bf723e5de01918f754`. Later changes synchronize the evaluation rubric/README and the handoff to prompt v1.4 / 25 cases.
+- Current Gateway workflow `52093820819` is IN_PROGRESS on the exact latest head; `npm test` is running and all later checks are pending. No pass/fail result yet.
+- Previous run `52093752145` on the prior documentation-sync head was cancelled while a newer commit arrived; cancellation is not a code failure or pass.
+- Team A A-002 remains independently REVIEW-accepted for source/mock only; PR #8 App/Gateway CI is green. C-002 is DONE; PR #9 remains closed unmerged.
