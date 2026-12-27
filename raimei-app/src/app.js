@@ -218,62 +218,66 @@ function refreshModeStatus() {
     : "通常モード：Light / Otoを自動判断";
 }
 
+function createMessageBubble(message) {
+  const isAssistant = message.role === "assistant";
+  const bubble = makeElement("article", "message-bubble " + (isAssistant ? "from-assistant" : "from-user"));
+  const body = makeElement("p", "", message.text);
+
+  if (isAssistant) {
+    const presentation = resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null);
+    const identity = makeElement("div", "assistant-identity");
+    const avatarSlot = makeElement("span", "assistant-avatar-slot", presentation.fallbackMark);
+    avatarSlot.dataset.persona = presentation.personaId;
+    avatarSlot.dataset.avatarStatus = presentation.avatar.status;
+    avatarSlot.setAttribute("aria-hidden", "true");
+    const role = makeElement("strong", "", presentation.displayName);
+    identity.append(avatarSlot, role);
+    bubble.append(identity, body);
+
+    const references = Array.isArray(message.references)
+      ? message.references.filter((item) =>
+          item && typeof item.id === "string" &&
+          item.scope === "club" &&
+          typeof item.title === "string"
+        ).slice(0, 8)
+      : [];
+    if (references.length) {
+      const disclosure = makeElement("details", "message-sources");
+      disclosure.append(makeElement("summary", "", "参照した資料 " + references.length + "件"));
+      const sourceList = makeElement("ul", "message-source-list");
+      for (const reference of references) {
+        const sourceItem = makeElement("li", "message-source-item");
+        sourceItem.append(makeElement("strong", "", reference.title));
+        const sourceMeta = [
+          reference.scope === "club" ? "部活共通" : reference.scope === "band" ? "バンド内" : "個人",
+          typeof reference.source === "string" && reference.source ? reference.source : "",
+          typeof reference.certainty === "string" ? "確度: " + reference.certainty : "",
+          typeof reference.validity === "string" ? "期間: " + reference.validity : ""
+        ].filter(Boolean).join(" / ");
+        sourceItem.append(makeElement("small", "", sourceMeta));
+        sourceList.append(sourceItem);
+      }
+      disclosure.append(sourceList);
+      bubble.append(disclosure);
+    }
+  } else {
+    const role = makeElement("strong", "", "あなた");
+    bubble.append(role, body);
+  }
+  return bubble;
+}
+
 function renderMessages(messages) {
-  appState.activeMessages = Array.isArray(messages) ? [...messages] : [];
+  const activeMessages = Array.isArray(messages) ? messages.slice(-200) : [];
+  appState.activeMessages = activeMessages;
   const container = $("message-list");
   container.replaceChildren();
-  if (!messages.length) {
+  if (!activeMessages.length) {
     container.append(makeElement("p", "empty-state", "この会話にはまだメッセージがありません。"));
     return;
   }
-  for (const message of messages) {
-    const isAssistant = message.role === "assistant";
-    const bubble = makeElement("article", "message-bubble " + (isAssistant ? "from-assistant" : "from-user"));
-    const body = makeElement("p", "", message.text);
-
-    if (isAssistant) {
-      const presentation = resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null);
-      const identity = makeElement("div", "assistant-identity");
-      const avatarSlot = makeElement("span", "assistant-avatar-slot", presentation.fallbackMark);
-      avatarSlot.dataset.persona = presentation.personaId;
-      avatarSlot.dataset.avatarStatus = presentation.avatar.status;
-      avatarSlot.setAttribute("aria-hidden", "true");
-      const role = makeElement("strong", "", presentation.displayName);
-      identity.append(avatarSlot, role);
-      bubble.append(identity, body);
-
-      const references = Array.isArray(message.references)
-        ? message.references.filter((item) =>
-            item && typeof item.id === "string" &&
-            item.scope === "club" &&
-            typeof item.title === "string"
-          ).slice(0, 8)
-        : [];
-      if (references.length) {
-        const disclosure = makeElement("details", "message-sources");
-        disclosure.append(makeElement("summary", "", "参照した資料 " + references.length + "件"));
-        const sourceList = makeElement("ul", "message-source-list");
-        for (const reference of references) {
-          const sourceItem = makeElement("li", "message-source-item");
-          sourceItem.append(makeElement("strong", "", reference.title));
-          const sourceMeta = [
-            reference.scope === "club" ? "部活共通" : reference.scope === "band" ? "バンド内" : "個人",
-            typeof reference.source === "string" && reference.source ? reference.source : "",
-            typeof reference.certainty === "string" ? "確度: " + reference.certainty : "",
-            typeof reference.validity === "string" ? "期間: " + reference.validity : ""
-          ].filter(Boolean).join(" / ");
-          sourceItem.append(makeElement("small", "", sourceMeta));
-          sourceList.append(sourceItem);
-        }
-        disclosure.append(sourceList);
-        bubble.append(disclosure);
-      }
-    } else {
-      const role = makeElement("strong", "", "あなた");
-      bubble.append(role, body);
-    }
-
-    container.append(bubble);
+  for (const message of activeMessages) {
+    container.append(createMessageBubble(message));
   }
   container.scrollTop = container.scrollHeight;
 }
@@ -282,9 +286,21 @@ function upsertActiveMessage(message) {
   if (!message || typeof message.id !== "string") return;
   const messages = [...appState.activeMessages];
   const index = messages.findIndex((item) => item.id === message.id);
-  if (index >= 0) messages[index] = { ...messages[index], ...message };
-  else messages.push(message);
-  renderMessages(messages.slice(-200));
+  if (index >= 0) {
+    messages[index] = { ...messages[index], ...message };
+    renderMessages(messages);
+    return;
+  }
+
+  messages.push(message);
+  if (messages.length > 200) messages.shift();
+  appState.activeMessages = messages;
+
+  const container = $("message-list");
+  container.querySelector(".empty-state")?.remove();
+  if (container.children.length >= 200) container.firstElementChild?.remove();
+  container.append(createMessageBubble(message));
+  container.scrollTop = container.scrollHeight;
 }
 
 function updateConversationListItem(conversationId, title) {
