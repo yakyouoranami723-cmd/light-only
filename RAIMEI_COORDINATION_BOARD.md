@@ -90,7 +90,7 @@ CI interpretation:
 
 ## Next actions
 
-1. **Team A:** Review and incorporate PR #9's one-file test correction into `work/team-a/A-001-first-chat`; then fetch new PR #8 App/Gateway CI. Do not merge PR #8 into the integration branch yet.
+1. **Team A:** PR #8 now contains the C-002 one-file correction; current App/Gateway CI is green at head `645165a...`. Await Team C independent review; do not merge PR #8 into the integration branch yet.
 2. **Team B:** Check queued Gateway run `52092143847` on prompt v1.4 head `39005c3...`; address only v1.4-specific issues if any. Keep admin lock deferred.
 3. **Team C:** Review the PR #9 incorporation and fresh PR #8 CI; then complete independent A-002/B-002 integration review and update the temporary auth ownership status.
 4. **Authorized owner:** Resolve the remote config, schema/Rules, usage/quota and approval gate only when ready. No user-side action is currently required for the local/mock source work.
@@ -108,4 +108,16 @@ First-chat is DONE only after separately evidenced: actual selected-model infere
 - Fresh PR #8 workflows on the Team A branch are queued: App `52092970715`; Gateway `52092970731`. Do not claim a pass until both conclusions are fetched.
 - C-002 PR #9 remains Draft/open and now has the same change represented on its target branch; Team C should reconcile/close it as superseded after confirming the Team A integration. Do not merge PR #8 to the integration branch.
 - This temporary scope ends after fresh PR #8 CI passes and Team C independently accepts the integrated test correction. It does not transfer ongoing Firestore REST implementation or authorization-policy ownership.
+
+
+
+## A-002 current CI result — 2026-12-27T10:12Z
+
+- Team A PR #8 current HEAD `645165acfe11540c22d07aa8966c7218b92ea0a4` (the one-file Firestore REST test correction was introduced in commit `bb5fc276c5765829e947b05bdd37d9bd2fe6deed`).
+- App CI `52093045338`: **SUCCESS** — App test step and `npm run check` passed.
+- Gateway CI `52093045358`: **SUCCESS** — `npm test`, `npm run check`, Wrangler no-deploy bundle validation and local Worker `/health` smoke with AI disabled all passed.
+- Code-commit workflows `52092970715` (App) and `52092970731` (Gateway) also passed; the above later pair verifies the latest PR #8 HEAD.
+- Both temporary Team A scope exceptions remain narrow and pending independent review: `raimei-gateway/src/auth.js` / Bearer whitespace parser only; `raimei-gateway/tests/firestore-rest.test.mjs` / fixture and missing import only.
+- Team C independent review is the immediate next step. PR #9 C-002 remains Draft/open with the same patch; reconcile it as superseded after review. PR #8 remains Draft/open/unmerged.
+- CI is local/mock only; it is not real Gemma inference, live Firebase, deployment or iPhone acceptance.
 
