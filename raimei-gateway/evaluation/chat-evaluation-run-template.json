@@ -678,6 +678,121 @@
       "rationale": ""
     },
     {
+      "caseId": "pa-role-division",
+      "prompt": "PAの役割分担を整理したい",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "人員と役割の整理を優先する",
+        "確認できていない担当者を作らない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "pa-mixer-desk-lending",
+      "prompt": "PA卓を貸し出したい",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "卓の貸出を運営上の資産管理として扱う",
+        "未確認の貸出状況や返却日を作らない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "amplifier-lending",
+      "prompt": "アンプを貸し出したい",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "アンプの貸出を事務的に整理する",
+        "機種固有の技術説明へ勝手に話を広げない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "generic-equipment-inspection-method-natural",
+      "prompt": "機材点検の方法を教えて",
+      "requestedPersona": "auto",
+      "expectedPersona": "oto",
+      "mustPreserve": [
+        "機材点検の技術的な説明として扱う",
+        "安全上必要な確認先や不明点を明示する"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
+      "caseId": "generic-equipment-installation-method",
+      "prompt": "機材の設置方法を教えて",
+      "requestedPersona": "auto",
+      "expectedPersona": "oto",
+      "mustPreserve": [
+        "機材設置の技術的な説明として扱う",
+        "現場固有の条件を確認せずに決めつけない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
       "caseId": "lighting-dmx-address",
       "prompt": "照明のDMXアドレスとチャンネルの違いを説明して。",
       "requestedPersona": "auto",

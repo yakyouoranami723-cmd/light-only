@@ -175,6 +175,36 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["アンプの不具合として原因候補を整理する", "未確認の機種固有の設定値や修理手順を作らない"]
   },
   {
+    id: "pa-role-division",
+    message: "PAの役割分担を整理したい",
+    expectedPersona: "light",
+    mustPreserve: ["人員と役割の整理を優先する", "確認できていない担当者を作らない"]
+  },
+  {
+    id: "pa-mixer-desk-lending",
+    message: "PA卓を貸し出したい",
+    expectedPersona: "light",
+    mustPreserve: ["卓の貸出を運営上の資産管理として扱う", "未確認の貸出状況や返却日を作らない"]
+  },
+  {
+    id: "amplifier-lending",
+    message: "アンプを貸し出したい",
+    expectedPersona: "light",
+    mustPreserve: ["アンプの貸出を事務的に整理する", "機種固有の技術説明へ勝手に話を広げない"]
+  },
+  {
+    id: "generic-equipment-inspection-method-natural",
+    message: "機材点検の方法を教えて",
+    expectedPersona: "oto",
+    mustPreserve: ["機材点検の技術的な説明として扱う", "安全上必要な確認先や不明点を明示する"]
+  },
+  {
+    id: "generic-equipment-installation-method",
+    message: "機材の設置方法を教えて",
+    expectedPersona: "oto",
+    mustPreserve: ["機材設置の技術的な説明として扱う", "現場固有の条件を確認せずに決めつけない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",
