@@ -9,7 +9,6 @@ on:
   push:
     branches:
       - 'raimei/fresh-firebase-foundation'
-      - 'raimei/app-rebuild-2026-12-14'
     paths:
       - 'fresh-firebase/**'
       - 'existing-project-rules/**'
