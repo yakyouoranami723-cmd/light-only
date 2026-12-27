@@ -63,12 +63,21 @@ async function listUserScopedDocuments({
   path,
   idToken,
   fetcher = fetch,
-  pageSize = 12
+  pageSize = 12,
+  fieldPaths = []
 }) {
   const safePageSize = Math.max(1, Math.min(20, Math.floor(pageSize)));
-  const url = documentUrl(projectId, path) +
-    "?pageSize=" + safePageSize +
-    "&orderBy=" + encodeURIComponent("createdAt desc");
+  const query = new URLSearchParams({
+    pageSize: String(safePageSize),
+    orderBy: "createdAt desc"
+  });
+  for (const fieldPath of fieldPaths) {
+    if (typeof fieldPath !== "string" || !fieldPath) {
+      throw new Error("INVALID_DOCUMENT_FIELD_MASK");
+    }
+    query.append("mask.fieldPaths", fieldPath);
+  }
+  const url = documentUrl(projectId, path) + "?" + query.toString();
   const result = await authorizedFetch(url, idToken, fetcher);
   return Array.isArray(result?.documents) ? result.documents : [];
 }
@@ -266,7 +275,8 @@ export async function loadAuthorizedChatSnapshot({
     path: "users/" + uid + "/conversations/" + conversationId + "/messages",
     idToken,
     fetcher,
-    pageSize: 1
+    pageSize: 1,
+    fieldPaths: ["role", "replyToMessageId"]
   });
   const latest = latestDocuments[0];
   if (!latest) throw new Error("MESSAGE_NOT_LATEST");
