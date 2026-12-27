@@ -119,3 +119,23 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - Local Node execution was not available: container Node is `v22.16.0`, below declared `>=24.12.0`. GitHub Actions on PR #8 were queued at the last check; wait for completed results before calling this test passed.
 - No Team B files, Team C files, production config, secrets, deployment, live Firebase, real model calls or iPhone behavior were changed/tested.
 - NEXT: fetch the new App workflow run for the branch head and inspect outcome; if green, ask Team C to review PR #8. Keep the live external setup gate separate.
+
+
+## A-002 cross-layer error contract test checkpoint — 2026-12-27T09:07:53.841Z
+
+TASK: A-002
+STATUS: CHECKPOINT
+OWNER: Team A
+UPDATED_UTC: 2026-12-27T09:07:53.841Z
+BRANCH: work/team-a/A-001-first-chat
+BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
+LATEST_CODE_COMMIT: 8614b03b141230e15a9653f4cc1902847e88afc9
+LATEST_HANDOFF_COMMIT: pending
+FILES: raimei-app/tests/gateway-error-contract.test.mjs; RAIMEI_HANDOFFS/TEAM_A.md
+RESULT: Added an automated PWA test that scans every JavaScript source file under `raimei-gateway/src` for statically emitted uppercase error-code literals and asserts each has a non-empty PWA Japanese-facing error-map entry. It discovers Gateway source files recursively, so new source modules are included without maintaining a second hard-coded file list. No Team B/Team C ownership paths or runtime request behavior changed.
+TESTS: Reproduced the test's source comparison directly against the current GitHub branch content: 10 Gateway source files, 19 distinct static error codes, 0 missing PWA mappings. This is a source-level check of the same matching logic, not a local Node test-runner result. GitHub App run 52085789597 and Gateway run 52085789608 for PR #8 head `8614b03b141230e15a9653f4cc1902847e88afc9` were queued with no completed conclusion at last check. Local Node is 22.16.0 while the repo requires >=24.12.0; no local app test execution is claimed.
+NOT_TESTED: browser/Safari CORS behavior; actual Gemma inference; live Firebase read/write and exact production Rules compatibility; Cloudflare Worker deployment/bindings/secrets; Pages publication; iPhone acceptance.
+NEXT: Re-fetch PR #8 App/Gateway runs and inspect completed job output. If green, request Team C independent review. Keep external config/provider authorization separate.
+BLOCKER: GitHub Actions App/Gateway jobs for the latest branch head are still queued; exact cause is unknown. Remote connection/configuration remains externally gated as documented above.
+USER_ACTION: None for this source-only checkpoint. Real inference still requires explicit authorized Cloudflare-owner approval after usage/quota review.
+DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
