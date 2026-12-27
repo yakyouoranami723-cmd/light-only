@@ -193,18 +193,18 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - App CI for HEAD `71f54d9b7345c2459ec65eb6070a452c23f6f973` has not started: App #52066604900, Gateway #52066604915 and Rules #52066604925 are queued. No test outcome is available for this HEAD yet.
 
 
-## 2026-12-27 current checkpoint — v1.4 / 26 cases
+## 2026-12-27 10:17 UTC — intermediate v1.4 / 26-case checkpoint (superseded)
 
-- Team B current prompt is `raimei-light-oto-v1.4`; the canonical Japanese synthetic corpus and report template now contain 26 cases. README, evaluation rubric and TEAM_B.md were synchronized to v1.4 / 26 cases.
+- Historical checkpoint only: at 10:17 UTC the v1.4 corpus and report template contained 26 cases. This was superseded by the 27-case addition and documentation sync recorded below.
 - Team B's independent static router harness reports 27/27 expected persona matches, unique fixture IDs and exact report-template ID coverage. This is not the repository Node test suite and is not a live Gemma response-quality evaluation.
 - Team C's latest check found Team B Gateway CI run `52094145788` in progress on PR #6 head `5a75baf07161ca6d5c86b975ba7ab0a888f797fd`; at the last direct fetch, `npm test` was still running and later workflow steps were pending. No conclusion is available; do not claim B-002 CI pass.
 - Team A's A-002 source/mock slice is REVIEW accepted: PR #8 App `52093397487` and Gateway `52093397482` both passed. The Gateway run included unit/integration tests, syntax checks, no-deploy bundle validation and local AI-disabled Worker health smoke.
 - C-002's Firestore REST test-only correction is incorporated in PR #8; redundant PR #9 is closed unmerged. Team A's temporary one-file ownership exceptions for the Bearer whitespace parser and Firestore test fixture/import are closed; normal ownership resumes.
 - No actual Workers AI/Gemma response, live Firebase or exact private Rules test, deployment, AI activation, Pages publication, or installed-iPhone acceptance has occurred. The first-chat milestone remains NOT DONE until those separate gates are approved and evidenced.
 
-## 2026-12-27 10:30 UTC — latest v1.4 / 27-case checkpoint
+## 2026-12-27 10:30–10:32 UTC — v1.4 / 27-case checkpoint
 
-- The current Team B canonical evaluation corpus and saved report template contain 27 unique Japanese case IDs. Rubric and README both describe 27 cases / prompt v1.4.
+- The current Team B canonical evaluation corpus and saved report template contain 27 unique Japanese case IDs. Rubric and README both describe 27 cases / prompt v1.4. Team B's final handoff was subsequently aligned to 27 as well.
 - New natural-verb case `microphone-lending-natural-verb` checks that phrases such as 貸し出したい / 借りたい keep clear item-level lending and return tasks on Light even when microphone/cable technical nouns appear. Generic mixer-management remains Oto unless the request clearly concerns lending/inventory.
 - Team B's static route harness reports 27/27 expected persona matches and exact 27-ID fixture/template coverage. This is not repository Node/Actions CI and is not evidence that Gemma itself follows the prompts.
 - Latest Team B code/test commit `23b18344edc8fa30916c2738fc005cf9daa2e4e4`; latest PR #6 handoff head `07d25a13bd710d74ed6b05581c7751643a4c1d1e`. One sentence in TEAM_B.md still says README/rubric are synchronized to 26; Team C requested that stale phrase be changed to 27. The README and rubric fetched directly already describe 27.
