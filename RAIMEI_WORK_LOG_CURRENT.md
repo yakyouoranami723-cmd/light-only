@@ -1330,3 +1330,39 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - The test-only Firestore REST changes did not alter runtime code, authorization behavior or security assertions. No real Firebase, provider inference, production deployment, data write or iPhone acceptance occurred.
 - Immediate next action: Team C independently reviews PR #8 and reconciles the still-open Draft PR #9 as superseded (identical patch already in Team A branch). Keep both A ownership extensions narrow and open pending that review; do not merge PR #8 into PR #4.
 
+
+
+## 2026-12-27 10:14 UTC — C-002 closure and independent A-002 review
+
+### Team A PR #8 current evidence
+- PR #8 is Draft/open/unmerged, latest head `1d9ca669a8f76e482b4e57e0ef81fd7145f8d9b3`; its preceding code-bearing checkpoint is `bb5fc276c5765829e947b05bdd37d9bd2fe6deed`, which incorporates the Firestore REST fixture/import correction.
+- Latest App workflow `52093045338`: **SUCCESS** (App tests and `npm run check`).
+- Latest Gateway workflow `52093045358`: **SUCCESS** (`npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled).
+- The Gateway run proves the full Gateway test suite/check/build/local smoke passes on the source/mock code. It does not prove an actual Workers AI/Gemma request, live Firebase/production Rules, deployment or iPhone acceptance.
+- The Firestore REST test file blob on A branch is byte-identical to C-002's blob `0663419f608669ac1cde2d42acf26fa259e008c5`. Team A incorporated the same patch in `bb5fc276...`.
+- Team C left independent review on PR #8 (comment `8117755894`), accepting the source/mock A-002 implementation slice and green CI checkpoint. A-002 is REVIEW-accepted for source/mock scope only; first-chat itself is not DONE.
+
+### Temporary ownership exceptions closed
+- Temporary Team A ownership of `raimei-gateway/src/auth.js` for the single `readBearerToken()` whitespace regex fix (commit `810e79de...`) is closed after the corrected code and direct regression were reviewed, plus successful current PR #8 App/Gateway CI. Normal ownership resumes; no broader authentication/JWKS/key-management ownership was transferred.
+- Temporary Team A scope for `raimei-gateway/tests/firestore-rest.test.mjs` is closed after the exact C-002 correction was incorporated and Gateway CI passed. It covered only the mismatched `clientMessageId` fixture and missing snapshot-loader import. No broader Firestore implementation or authorization ownership transferred.
+- Team C asked Team A on PR #8 to update its canonical handoff with the A-002 REVIEW checkpoint and expiry of both temporary scope exceptions.
+
+### C-002 PR #9 closure
+- PR #9 was closed without merge on 2026-12-27 10:12 UTC after the one-file patch was incorporated byte-identically in Team A's PR #8 branch.
+- PR #9 closing comment `8117735503` records the identical blob and successful Team A App/Gateway workflows.
+- C-002 status is now DONE: test-only correction delivered into A's task branch, combined Gateway CI green, duplicate stacked PR closed as superseded. It was not merged into the parent integration branch separately.
+
+### Team B B-002 latest state
+- Team B expanded the v1.4 synthetic corpus from 20 to 24 Japanese cases, adding one-sided third-party reports, unsupported relationship inference, low-energy topic closure and new-source correction. New route fixtures also cover equipment lending/return vs technical diagnosis.
+- Latest PR #6 code head: `b521ede1cd0c8a9727d98c540e01c16479e90a58`; PR remains Draft/open/unmerged.
+- Fresh current-head Gateway workflow `52093207507` is **IN_PROGRESS** on that head; `npm test` is still running. No pass/fail result yet. Prior runs during v1.4 changes were cancelled and are not evidence.
+- Team C has not accepted B-002 pending current-head CI and later human-scored Gemma evaluation. No production/live model activity occurred.
+
+### Current topology and release guardrails
+- PR #4 remains Draft/open/unmerged on the integration branch.
+- PR #7 remains Draft/open/unmerged with only the four Team C-owned coordination/runbook files.
+- PR #8 remains Draft/open/unmerged; A-002 source/mock checkpoint accepted, real model/provider/remote Firebase/iPhone steps still unverified.
+- PR #6 remains Draft/open/unmerged; B-002 CI pending.
+- PR #9 is closed, not merged.
+- No PR was merged into the integration branch. No Firebase production data write, exact private Rules publication, Worker deploy, AI activation, Pages publication, live provider call or iPhone acceptance occurred.
+- Current user action requirement: none for the remaining local/mock work. Remote release gates remain owner-authorized.
