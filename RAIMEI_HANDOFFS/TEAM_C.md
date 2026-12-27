@@ -8,11 +8,11 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:19:00Z
+UPDATED_UTC: 2026-12-27T10:22:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
 LATEST_PR_HEAD_BEFORE_THIS_UPDATE: dd5b743fe63696dbf87cc58149e6e89d75907661
-CURRENT_B_HANDOFF: v1.4 prompt; current code commit b67d07e26c746f0e7844a9bf723e5de01918f754; PR #6 head c0a90c94f3fe137b762081bd38c7356a58d67c25; Gateway workflow 52093820819 IN_PROGRESS (npm test); no conclusion yet.
+CURRENT_B_HANDOFF: v1.4 prompt; current code commit 0135e5e47366f2faa1608ac2166935977653116f; PR #6 head 5a75baf07161ca6d5c86b975ba7ab0a888f797fd; Gateway workflow 52094145788 IN_PROGRESS; no conclusion yet.
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
 RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
@@ -121,3 +121,13 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Current Gateway workflow `52093820819` is IN_PROGRESS on the exact latest head; `npm test` is running and all later checks are pending. No pass/fail result yet.
 - Previous run `52093752145` on the prior documentation-sync head was cancelled while a newer commit arrived; cancellation is not a code failure or pass.
 - Team A A-002 remains independently REVIEW-accepted for source/mock only; PR #8 App/Gateway CI is green. C-002 is DONE; PR #9 remains closed unmerged.
+
+
+## Team B 26-case checkpoint — 2026-12-27 10:22 UTC
+
+- Latest PR #6 head is `5a75baf07161ca6d5c86b975ba7ab0a888f797fd`; code commit is `0135e5e47366f2faa1608ac2166935977653116f`.
+- Team B clarified one routing boundary: technical mixer-management wording routes to Oto; explicit microphone/cable lending, inventory, return and operational list requests remain Light. The 26th fixture tests the technical mixer-management case.
+- Canonical fixture and JSON report template both contain 26 cases. Team B synchronized rubric, README and handoff to v1.4 / 26 cases. The independent static route/evaluation integrity check reports 26/26 expected persona matches and exact template ID coverage; this is not repository Node CI.
+- Gateway run `52094077605` on the prior code head was cancelled after a newer commit arrived; it did not execute npm tests.
+- Current-head Gateway run `52094145788` is IN_PROGRESS on the exact latest PR #6 head. No pass/fail conclusion yet; B-002 remains CHECKPOINT pending full CI and actual human-scored Gemma evaluation.
+- Team C requested that the branch remain stable long enough for current-head CI to complete; no further integration work or merge requested.
