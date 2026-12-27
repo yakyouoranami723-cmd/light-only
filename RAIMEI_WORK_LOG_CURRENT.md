@@ -1153,3 +1153,43 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - PR #4 was re-fetched and remains Draft/open/unmerged, with unchanged head `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` and base `main`.
 - Re-fetched latest-head CI: App `52069890995`, Gateway `52069891029`, Rules `52069891004` remain queued; no pass/fail conclusion yet.
 - Team C work remains documentation-only. C-001 is CHECKPOINT, not DONE; C-002 remains READY pending Team A A-002 and Team B B-002 evidence.
+
+
+## 2026-12-27 08:28 UTC — Team C review of A/B first checkpoints
+
+### PR / branch reconciliation
+- PR #4 remains Draft/open/unmerged; integration head `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`, base `main`.
+- Team A PR #8 is Draft/open/unmerged from `work/team-a/A-001-first-chat`, based on the integration head. It changes only `RAIMEI_HANDOFFS/TEAM_A.md`; no application/configuration code has been committed on the A branch yet.
+- Team B PR #6 is Draft/open/unmerged from `work/team-b/B-001-persona`, based on the integration head. It changes only Team B's handoff/map and chat-engine/persona/evaluation files. Latest fetched PR head: `24323158535b145da0c5f38a4db18d4f8f654f1c`.
+- Team C PR #7 remains Draft/open/unmerged from `work/team-c-C-001-coordination`. The three teams now have distinct work branches and no overlapping changed paths at the reviewed PR heads.
+
+### Task/evidence assessment
+- **A-001: DONE for source/environment investigation only.** Team A confirmed the existing `light-65413` project and selected `@cf/google/gemma-4-26b-a4b-it`; this does not mean the live connection works.
+- **A-002: BLOCKED for live operation.** Firebase Web config/App Check and Gateway URL are blank; Worker deployment/required bindings/secrets/Rate Limiter are unverified; `AI_ENABLED` remains off. Local/mock work can still proceed independently and should not be paused solely because remote settings require owner action.
+- **B-001: DONE for requirement recovery/map. B-002: CHECKPOINT.** Prompt v1.3, persona tests and evaluation-version updates are committed. No live Gemma answer quality or iPhone behavior is evidenced.
+- **C-001: CHECKPOINT. C-002: READY.** C reviewed diffs and corrected the central integration model; no task PR has been merged.
+
+### Important correction: Nightfall / Daybreak are already persisted by the PWA
+- Existing `raimei-app/src/mode-commands.js` accepts English/Japanese standalone mode commands (including the current terminal-punctuation behavior).
+- Existing `app.js` handles a command before appending a chat message, refuses a mode change while a reply is pending, calls `updateConversationMode()`, updates UI state and does not send the command to Gemma.
+- Existing `conversations.js` persists the mode to the owner-scoped conversation document. The checked-in compatibility overlay restricts updates to allowed fields and `mode in ['auto','oto']`; production private Rules have not been verified.
+- Gateway context loading already reads `conversation.mode`; `index.js` passes it to `choosePersona()`. Existing separate tests cover command parsing, mode schema, Firestore mode loading and an Oto result when persisted Gateway context mode is `oto`.
+- No single end-to-end PWA-submit → Firestore mode write → next Gateway response test was found. This is a possible coverage improvement, not an observed functional defect.
+- Team B's new `parsePersonaCommand()` is not called and currently duplicates the PWA logic with narrower syntax (Japanese exact strings; no trailing punctuation). Team C corrected its earlier recommendation to integrate this parser unconditionally. Team C comments on PR #6/#8 request that Team B remove it or justify a distinct non-PWA API use case and align semantics before it is treated as accepted. Team A should not add a second persistence/parser path by default.
+
+### Administrator Oto lock
+- Team B added a pure optional `administratorOtoLock` argument to `choosePersona()`, but no Gateway caller currently supplies it.
+- Team A's source review reports no authoritative admin-owned lock in current `admin-site.js` / server-readable settings; the legacy `liveDayEnabled` and avatar configuration are not chat-mode controls. The user profile preference is owner-controlled and is not an admin lock.
+- Do not repurpose the avatar/live-day flag, trust a client body value, or invent a Firestore field. This requires a separate approved admin setting schema, owner/UI write path, Rules owner and server-validated read path.
+
+### CI evidence as last fetched
+- PR #4 head runs: App `52069890995`, Gateway `52069891029`, Rules `52069891004` remain queued.
+- PR #6 latest head `24323158535b145da0c5f38a4db18d4f8f654f1c`: Gateway run `52081396795` queued. Earlier runs `52081228422` and `52081317969` were cancelled and are not pass evidence.
+- PR #8 changes only a handoff file; no app/Gateway workflow was triggered by its current diff.
+- No actual Gemma inference, production Firebase call, deployment, AI activation, Pages publication or iPhone acceptance occurred.
+
+### Coordination actions
+- Team C left review comments on PR #8 and PR #6, explicitly splitting A-002's local/mock work from remote-environment blockers and warning against duplicate mode command parsers.
+- Team A replied in PR #8 with the existing PWA/Gateway command path and identified that the current Admin UI has no authoritative Oto-lock source. This review is reflected in the board.
+- Updated `RAIMEI_COORDINATION_BOARD.md` with the live PR topology, task states, mode-command discovery, admin-lock boundary, CI state and next actions.
+- This checkpoint contains only Team C-owned documentation changes. No A/B implementation files or integration branch files were edited.
