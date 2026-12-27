@@ -1,6 +1,7 @@
 # RAIMEI Coordination Board
 Updated: 2026-12-27 08:36 UTC
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
+Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md)
 Integration branch: `raimei/app-rebuild-2026-12-14` (PR #4 head)
 Parent integration PR: [#4 — Draft / open / unmerged](https://github.com/yakyouoranami723-cmd/light-only/pull/4)
 Team C coordination PR: [#7 — Draft / open / unmerged](https://github.com/yakyouoranami723-cmd/light-only/pull/7)
@@ -91,6 +92,8 @@ Administrator Oto Lock is a distinct requirement but has no verified authoritati
 - No production Firebase writes, Rules publication, Worker deployment, AI activation, Pages publication, PR #4 merge or main merge has been performed.
 
 ## Integrated validation and DONE criteria
+
+Use the [first-chat acceptance checklist](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md) as the execution record template. It separates local/mock, real-model and installed-iPhone evidence.
 
 1. **Focused CI:** App tests/check, Gateway tests/check and Team B persona tests pass on their final relevant heads. Check export/request/response/error contract.
 2. **Local integrated request:** synthetic identity/history and mocked Firebase/AI through the local Worker route; assert one mock inference call, Japanese response rendering, Light/Oto selection, saved/idempotent retry behavior and clear error presentation. Label local/mock only.
