@@ -3,18 +3,18 @@ Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](../RAIMEI_MULTIROOM_PROTOCOL.md)
 Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 
 TASK: B-001 / B-002
-STATUS: IN_PROGRESS — persona prompt, pure command helper and focused tests committed; final CI verification pending
+STATUS: CHECKPOINT — persona prompt, command parser, administrator precedence and focused tests committed; final CI verification pending
 OWNER: Team B
-UPDATED_UTC: 2026-12-27T08:26:24.639Z
+UPDATED_UTC: 2026-12-27T08:27:24.921Z
 BRANCH: work/team-b/B-001-persona
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-IMPLEMENTATION_HEAD: b94b65cc07880e87ce4b203edc7dd550ee182384
+IMPLEMENTATION_HEAD: 7985324a1c3353b7886691e07830c041d92276d1
 FILES: raimei-gateway/src/chat-engine.js; raimei-gateway/tests/chat-engine.test.mjs; raimei-gateway/tests/chat-evaluation.test.mjs; raimei-gateway/tests/chat-evaluation-cli.test.mjs; raimei-gateway/evaluation/chat-evaluation-run-template.json; RAIMEI_PERSONA_IMPLEMENTATION_MAP.md; RAIMEI_HANDOFFS/TEAM_B.md
 RESULT: B-001 requirement recovery and B-002 minimum persona implementation are committed. Server-owned prompt v1.3 covers distinct-but-non-exclusive roles, restrained exploration, one-question clarification, fatigue/closure and source-confidence boundaries. Added a pure exact-command parser (`ナイトフォール`→`oto`, `デイブレイク`→`auto`) plus a server-validated administrator Oto-lock option that outranks user mode and auto-routing. Gateway persistence/call-site integration remains with Team A.
 TESTS: Added persona-prompt, command exact-match, Daybreak auto-return and administrator-lock precedence regression tests; updated evaluation version pins and committed evaluation template to v1.3. GitHub Actions Gateway workflow is the authoritative pending check for `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled. Do not report PASS until the run for the final code head completes.
 NOT_TESTED: real Gemma answer quality / live Firebase / Worker deployment / AI enablement / iPhone acceptance / persisted Nightfall-Daybreak command flow / admin Oto lock integration.
 NEXT: confirm latest PR #6 Gateway CI; review any failures; send Team A the exact parser/`choosePersona` call contract through this handoff; then continue with any B-owned prompt/routing gaps.
-BLOCKER: No blocker for the Team B-owned prompt/test slice. Persistent Nightfall/Daybreak commands and the administrator Oto lock require integration in Team A-owned `raimei-gateway/src/index.js` and the authoritative admin-state source; Team B did not edit them.
+BLOCKER: No blocker for the Team B-owned prompt/test slice. The final Gateway CI run for `7985324a1c3353b7886691e07830c041d92276d1` is currently pending/queued. Persistent Nightfall/Daybreak commands and the administrator Oto lock require integration in Team A-owned `raimei-gateway/src/index.js` and the authoritative admin-state source; Team B did not edit them.
 USER_ACTION: none
 PR: https://github.com/yakyouoranami723-cmd/light-only/pull/6 (Draft/open/unmerged; base `raimei/app-rebuild-2026-12-14`)
 
