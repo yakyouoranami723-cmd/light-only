@@ -146,6 +146,6 @@ export async function verifyFirebaseIdToken(token, projectId, fetcher = fetch, n
 
 export function readBearerToken(request) {
   const value = request.headers.get("authorization") || "";
-  const match = /^Bearer\\s+(.+)$/i.exec(value);
+  const match = /^Bearer\s+(.+)$/i.exec(value);
   return match?.[1] || "";
 }
