@@ -6,6 +6,7 @@ import { handleRequest } from "../../raimei-gateway/src/index.js";
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const USER_TEXT = "ミキサーのゲイン設定を確認したい";
 const USER_ID_TOKEN = "synthetic-firebase-id-token-for-contract-test";
+const ALLOWED_ORIGIN = "https://raimei.example";
 
 function createSyntheticGateway() {
   const calls = {
@@ -24,7 +25,7 @@ function createSyntheticGateway() {
     FIREBASE_SERVICE_ACCOUNT_EMAIL: "raimei-test@example.invalid",
     FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY: "synthetic-test-only-private-key",
     PSEUDONYMIZATION_HMAC_SECRET: "synthetic-test-secret-with-more-than-thirty-two-bytes",
-    ALLOWED_ORIGINS: "",
+    ALLOWED_ORIGINS: ALLOWED_ORIGIN,
     AI: aiBinding,
     RATE_LIMITER: {
       async limit({ key }) {
@@ -98,8 +99,10 @@ function createSyntheticGateway() {
   return { calls, env, dependencies };
 }
 
-test("PWA chat client completes a synthetic request through the real Gateway handler contract", async () => {
+test("PWA chat client completes a synthetic CORS-enabled roundtrip through the Gateway handler", async () => {
   const synthetic = createSyntheticGateway();
+  let preflightResponse;
+  let postResponse;
   const result = await requestRaimeiChatReply({
     gatewayUrl: "https://raimei-gateway.example",
     getIdToken: async () => USER_ID_TOKEN,
@@ -108,10 +111,32 @@ test("PWA chat client completes a synthetic request through the real Gateway han
     persona: "oto",
     fetcher: async (url, init) => {
       assert.equal(url, "https://raimei-gateway.example/v1/chat");
-      return handleRequest(new Request(url, init), synthetic.env, synthetic.dependencies);
+
+      // A browser performs an OPTIONS preflight for the Authorization header
+      // and JSON content type before the cross-origin POST.
+      preflightResponse = await handleRequest(new Request(url, {
+        method: "OPTIONS",
+        headers: {
+          origin: ALLOWED_ORIGIN,
+          "access-control-request-method": "POST",
+          "access-control-request-headers": "authorization, content-type"
+        }
+      }), synthetic.env, synthetic.dependencies);
+      assert.equal(preflightResponse.status, 204);
+      assert.equal(preflightResponse.headers.get("access-control-allow-origin"), ALLOWED_ORIGIN);
+      assert.equal(preflightResponse.headers.get("access-control-allow-methods"), "POST, GET, OPTIONS");
+      assert.equal(preflightResponse.headers.get("access-control-allow-headers"), "authorization, content-type");
+
+      const headers = new Headers(init.headers);
+      headers.set("origin", ALLOWED_ORIGIN);
+      postResponse = await handleRequest(new Request(url, { ...init, headers }), synthetic.env, synthetic.dependencies);
+      assert.equal(postResponse.headers.get("access-control-allow-origin"), ALLOWED_ORIGIN);
+      return postResponse;
     }
   });
 
+  assert.equal(preflightResponse.status, 204);
+  assert.equal(postResponse.status, 200);
   assert.deepEqual(result, {
     text: "入力ゲインは、音割れしない範囲で適正レベルに調整します。",
     persona: "oto",
