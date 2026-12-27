@@ -217,6 +217,81 @@ function normalizeHistory(documents, clientMessageId) {
   return { history, completedAssistantMessage };
 }
 
+
+/**
+ * Revalidate only the authorization boundary and newest message before
+ * persisting an inference result. The full 12-message context was already
+ * loaded before inference; re-reading and rebuilding it here adds payload
+ * without strengthening the latest-turn check.
+ */
+export async function loadAuthorizedChatSnapshot({
+  projectId,
+  clubId,
+  uid,
+  idToken,
+  conversationId,
+  clientMessageId,
+  fetcher = fetch
+}) {
+  if (!validSegment(clubId) || !validSegment(uid) ||
+      !validSegment(conversationId) || !validSegment(clientMessageId)) {
+    throw new Error("INVALID_DOCUMENT_PATH");
+  }
+
+  const [member, conversation] = await Promise.all([
+    getUserScopedDocument({
+      projectId,
+      path: "clubs/" + clubId + "/members/" + uid,
+      idToken,
+      fetcher
+    }),
+    getUserScopedDocument({
+      projectId,
+      path: "users/" + uid + "/conversations/" + conversationId,
+      idToken,
+      fetcher
+    })
+  ]);
+  if (!member || getStringField(member, "status") !== "active") {
+    throw new Error("NOT_ACTIVE_MEMBER");
+  }
+  if (!conversation ||
+      getStringField(conversation, "ownerUid") !== uid ||
+      getStringField(conversation, "status") !== "active") {
+    throw new Error("CONVERSATION_NOT_AVAILABLE");
+  }
+
+  const latestDocuments = await listUserScopedDocuments({
+    projectId,
+    path: "users/" + uid + "/conversations/" + conversationId + "/messages",
+    idToken,
+    fetcher,
+    pageSize: 1
+  });
+  const latest = latestDocuments[0];
+  if (!latest) throw new Error("MESSAGE_NOT_LATEST");
+
+  const latestId = documentId(latest);
+  const latestRole = getStringField(latest, "role");
+  const completedAssistantId = "assistant_" + clientMessageId;
+  const isCurrentUserMessage = latestId === clientMessageId && latestRole === "user";
+  const isCompletedRetry =
+    latestId === completedAssistantId &&
+    latestRole === "assistant" &&
+    getStringField(latest, "replyToMessageId") === clientMessageId;
+  if (!isCurrentUserMessage && !isCompletedRetry) {
+    throw new Error("MESSAGE_NOT_LATEST");
+  }
+
+  return {
+    uid,
+    conversationId,
+    conversationMode: getStringField(conversation, "mode") || "auto",
+    conversationUpdateTime: conversation.updateTime,
+    assistantMessageId: completedAssistantId
+  };
+}
+
 export async function loadAuthorizedChatContext({
   projectId,
   clubId,
