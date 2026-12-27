@@ -1427,3 +1427,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Previous workflow `52093752145` on prior head `852b92a...` completed CANCELLED while Team B pushed the handoff sync commit; no test conclusion was available. Fresh workflow `52093820819` is IN_PROGRESS on the exact current PR #6 head `c0a90c...`; `npm test` is still running and later steps are pending.
 - The board was updated to latest PR #6 head, PR #7 head `dd5b743...`, and run `52093820819`. B-002 remains CHECKPOINT; no repository CI pass or real Gemma evaluation is claimed.
 - A-002 remains REVIEW-accepted for source/mock only; PR #8 remains Draft/open/unmerged with current App/Gateway CI successful. C-002 is DONE and PR #9 is closed unmerged.
+
+
+### 2026-12-27 10:22 UTC — Team B 26-case routing refinement checkpoint
+- Re-fetched PR #6 at latest head `5a75baf07161ca6d5c86b975ba7ab0a888f797fd`; current code commit is `0135e5e47366f2faa1608ac2166935977653116f`. The final handoff/docs commit synchronizes the 26-case checkpoint.
+- New routing boundary: technical mixer-management wording is Oto; explicit mic/cable lending, returns, inventory/list and other operational assignment remain Light. Added `mixer-management-is-technical` as the 26th canonical fixture and a focused `choosePersona()` regression.
+- Current canonical fixtures and saved JSON report template both contain 26 cases. Team B updated README/rubric/handoff; independent routing and fixture/template integrity check now reports 26/26 expected routes, 26 unique fixture IDs and exact template coverage. This remains a static harness, not Node CI or live Gemma evaluation.
+- Prior run `52094077605` on code head `0135e5e...` completed CANCELLED after the subsequent docs checkpoint arrived; no test result was produced. Fresh current-head Gateway run `52094145788` is IN_PROGRESS on PR #6 head `5a75baf...`; repository `npm test` is running and later steps have not completed. Do not infer a pass or failure.
+- Team C requested a current-head CI result before B-002 is marked REVIEW. Prompt v1.4 and the existing PWA-owned Nightfall/Daybreak and deferred admin-lock boundaries remain unchanged.
