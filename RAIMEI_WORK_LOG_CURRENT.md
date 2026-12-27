@@ -1454,3 +1454,10 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - The previous run `52094959935` on head `07d25a...` was CANCELLED when the corrected handoff commit arrived. This is not evidence of a code failure or a pass.
 - Updated the Team C handoff and central board to the current PR #6/PR #7 heads and exact run state. Current PR #7 head before the handoff update was `82464bfc...`; this update creates a new Team C doc head.
 - Team A A-002 remains REVIEW accepted for source/mock only (PR #8 App/Gateway CI green); C-002 DONE (PR #9 closed, patch incorporated); both temporary Team A file-scope exceptions closed. No live provider, production Firebase, deployment, Rules publication or iPhone test occurred.
+
+### 2026-12-27 10:37 UTC — acceptance runbook evidence update
+- Updated the Team C runbook to record PARTIALLY EXECUTED rather than treating every layer as unrun.
+- It marks Team A source/mock request contract, persisted mode interface, success/error shape, synthetic Gateway request path, idempotent retry and local AI-disabled Worker smoke as verified; it records App/Gateway CI URLs 52093397487 and 52093397482 and the separate synthetic Rules base run 52069891004.
+- Team B current PR #6 CI remains pending; run 52095164157 on PR head a38a028... was still IN_PROGRESS at last fetch, with npm test active. The aggregate Source/CI checklist is only partially complete.
+- Real Workers AI/Gemma, live Firebase/private Rules, deployed service and installed-iPhone acceptance remain explicitly NOT EXECUTED.
+- Board and Team C handoff record PR #7 head 6fc84e6... before this log addition; C owns no A/B implementation path.
