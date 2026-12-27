@@ -4,7 +4,6 @@ import { CHAT_EVALUATION_CASES } from "./fixtures/chat-evaluation-cases.mjs";
 import {
   RAIMEI_MODEL,
   choosePersona,
-  parsePersonaCommand,
   buildModelMessages,
   generateRaimeiReply,
   isWorkersAiCapacityError
@@ -69,32 +68,6 @@ test("operational PA coordination routes to Light while technical fault analysis
 test("explicit Oto mode overrides automatic routing", () => {
   assert.equal(choosePersona("oto", "auto", "文化祭の準備を相談したい"), "oto");
   assert.equal(choosePersona("auto", "oto", "こんにちは"), "oto");
-});
-
-test("Nightfall and Daybreak are recognized only as exact standalone commands", () => {
-  assert.equal(parsePersonaCommand("ナイトフォール"), "oto");
-  assert.equal(parsePersonaCommand(" デイブレイク "), "auto");
-  assert.equal(parsePersonaCommand("　ナイトフォール　"), "oto");
-  assert.equal(parsePersonaCommand("ナイトフォールについて教えて"), null);
-  assert.equal(parsePersonaCommand("デイブレイクの意味は？"), null);
-  assert.equal(parsePersonaCommand("今日はナイトフォールでいこう"), null);
-  assert.equal(parsePersonaCommand(""), null);
-  assert.equal(parsePersonaCommand(null), null);
-});
-
-test("Nightfall forces Oto and Daybreak returns to automatic routing", () => {
-  assert.equal(parsePersonaCommand("ナイトフォール"), "oto");
-  assert.equal(choosePersona("auto", parsePersonaCommand("ナイトフォール"), "来週の予定を整理して"), "oto");
-  assert.equal(parsePersonaCommand("デイブレイク"), "auto");
-  assert.equal(choosePersona("auto", parsePersonaCommand("デイブレイク"), "来週の予定を整理して"), "light");
-});
-
-test("a server-validated administrator Oto lock outranks user mode and automatic routing", () => {
-  assert.equal(choosePersona("auto", "auto", "来週の予定を整理して", { administratorOtoLock: true }), "oto");
-  assert.equal(choosePersona("auto", parsePersonaCommand("デイブレイク"), "来週の予定を整理して", { administratorOtoLock: true }), "oto");
-  assert.equal(choosePersona("oto", "auto", "こんにちは", { administratorOtoLock: true }), "oto");
-  assert.equal(choosePersona("auto", "auto", "来週の予定を整理して", { administratorOtoLock: false }), "light");
-  assert.equal(choosePersona("auto", "auto", "来週の予定を整理して"), "light");
 });
 
 test("client history is appended after a fixed server-owned system prompt", () => {

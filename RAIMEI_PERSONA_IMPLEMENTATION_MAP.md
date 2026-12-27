@@ -40,19 +40,12 @@ Important prompt boundary: model-level instructions guide response quality but c
 |---|---|---|---|
 | Automatic Light/Oto routing | `choosePersona()` uses a bounded keyword heuristic; clear duty-roster, schedule, shift and inventory requests take priority for Light over isolated PA/DMX terms. Technical PA/audio/equipment/lighting topics route to Oto. | Existing behavior retained. It is not semantic or learned routing; mixed/ambiguous cases require additional fixtures and later human review.
 | Explicit Oto mode | The Gateway passes the server-selected request persona and persisted conversation mode to `choosePersona()`. `requestedPersona === "oto"` or `conversationMode === "oto"` forces Oto. | Existing behavior retained. User-facing manual Light/Oto toggle buttons are not added by Team B.
-| Nightfall / Daybreak | `parsePersonaCommand()` now recognizes only an exact standalone `ナイトフォール` or `デイブレイク` message and returns `oto` or `auto`. It is pure and does not persist state. | Gateway integration must call the parser and persist the returned user-level mode in the conversation flow. The current inspected `index.js` still does not parse or write these commands. Team B does not edit this Team A-owned integration file.
-| Administrator Oto lock | `choosePersona()` now accepts `{ administratorOtoLock: true }` as a fourth argument and immediately selects Oto before evaluating user-level mode or topic routing. | The current Gateway caller does not pass this option. Team A / integration owner must identify the authoritative administrator setting and supply this option only from a server-validated source, never from an untrusted client body.
+| Nightfall / Daybreak | The existing PWA parser in `raimei-app/src/mode-commands.js` recognizes the accepted standalone command forms; `app.js` persists the resulting `auto|oto` conversation mode, and Gateway context loading passes that mode to `choosePersona()`. | Already handled by the PWA/Gateway integration path. Team B must not add a duplicate parser or a second persistence path.
+| Administrator Oto lock | No authoritative administrator-owned Oto-lock setting or validated server-side read path was found in the inspected integration branch. | Deferred. It requires an agreed setting owner/schema, Admin UI write path and server-side authorization. Do not infer it from the legacy avatar/live-day switch or a client field.
 | Oto invocation word/password | Specification says this is below explicit commands and above auto-routing. | No additional invocation word/password was confirmed beyond Nightfall/Daybreak; do not invent one.
 | User fatigue / topic-close detection | Prompt instructs the model to suppress spontaneous questions in such cases. | No deterministic detector or persisted cooldown exists in the current Team B files. The historical ~90-second value is explicitly not a final fixed requirement.
 
-Precedence contract to preserve when Gateway integration is added:
-
-1. Authoritative administrator Oto lock.
-2. Exact explicit command: Nightfall forces Oto; Daybreak clears the user-level forced mode and returns to auto. An administrator lock still wins over Daybreak.
-3. A separately confirmed Oto invocation word/password, if one is later specified.
-4. Automatic content/context routing.
-
-Do not treat `Daybreak` as a command to force Light. It means return to auto. Do not implement command state as a one-turn-only override and describe it as persisted. Command parsing and durable state changes must be implemented in the request/conversation ownership path by its owner.
+Mode-command state is already owned by the PWA/conversation flow: the command is intercepted client-side, the conversation's `mode` is persisted as `oto|auto`, and the Gateway loads that mode before persona selection. Team B does not add another parser or write path. The administrator Oto lock remains a separate future requirement until an authoritative admin-owned setting and secure read path are approved.
 
 ### 2.3 Memory, retrieval and data integration
 
@@ -77,8 +70,8 @@ Do not treat `Daybreak` as a command to force Light. It means return to auto. Do
 
 ## 3. B-002 implementation in this branch
 
-- `raimei-gateway/src/chat-engine.js`: strengthened the server-owned Light/Oto rules; clarified that domain scope is a preference, not an exclusive capability boundary; added restrained exploration, one-question clarification, fatigue/closure handling, source-confidence and unavailable-memory boundaries; prompt version is `raimei-light-oto-v1.3`. Added pure `parsePersonaCommand()` and server-validated `{ administratorOtoLock: true }` precedence to `choosePersona()`.
-- `raimei-gateway/tests/chat-engine.test.mjs`: added checks for role distinction, non-exclusive answering, proactive-question restraint, fatigue/closure handling, source-confidence rules, exact Nightfall/Daybreak parsing, Daybreak auto-reset behavior, and administrator-lock precedence.
+- `raimei-gateway/src/chat-engine.js`: strengthened the server-owned Light/Oto rules; clarified that domain scope is a preference, not an exclusive capability boundary; added restrained exploration, one-question clarification, fatigue/closure handling, source-confidence and unavailable-memory boundaries; prompt version is `raimei-light-oto-v1.3`. The existing `choosePersona()` API and current mode-routing behavior are retained.
+- `raimei-gateway/tests/chat-engine.test.mjs`: added checks for role distinction, non-exclusive answering, proactive-question restraint, fatigue/closure handling, and source-confidence rules.
 - `raimei-gateway/tests/chat-evaluation.test.mjs`, `raimei-gateway/tests/chat-evaluation-cli.test.mjs`, and `raimei-gateway/evaluation/chat-evaluation-run-template.json`: updated pinned prompt-version expectations to v1.3 so evaluation reports remain traceable to the exact prompt.
 - Existing model ID, request shape, inference limits, routing precedence, prompt-injection handling, privacy rules, hazardous-equipment guard, evidence packaging and response parsing were not intentionally changed.
 
@@ -87,5 +80,5 @@ Do not treat `Daybreak` as a command to force Light. It means return to auto. Do
 - Unit tests and syntax checks must pass in CI before marking the code slice REVIEW.
 - Passing mocked/unit tests validates prompt assembly and deterministic routing only. It does not prove the actual Gemma model follows these instructions.
 - Actual Gemma response quality requires an authorized synthetic-only run and human scoring with the exact model ID, prompt version, commit, repeat index and retrieval state. No such run was performed by this Team B task.
-- Integrated Nightfall/Daybreak persistence and administrator lock remain incomplete until the owning Gateway/conversation integration path implements and tests the precedence contract above.
+- Nightfall/Daybreak are already handled by the existing PWA command and conversation-mode persistence path; Team B does not duplicate it. An administrator Oto lock remains unimplemented and must not be inferred from unrelated flags or client input.
 - No Worker deployment, AI enablement, Firebase production writes, Rules publication, Pages publication, PR #4 modification or merge is authorized by this task.

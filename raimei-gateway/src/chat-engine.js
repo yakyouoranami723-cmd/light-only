@@ -61,19 +61,7 @@ const OTO_TERMS = [
   /音響|照明|ローディ|音量|音割れ|出音|返し/i
 ];
 
-// Only a standalone command message changes the user-level persona mode.
-// This parser is pure: the Gateway owner must persist the returned mode.
-export function parsePersonaCommand(latestUserText) {
-  const text = String(latestUserText ?? "").normalize("NFKC").trim();
-  if (text === "ナイトフォール") return "oto";
-  if (text === "デイブレイク") return "auto";
-  return null;
-}
-
-export function choosePersona(requestedPersona, conversationMode, latestUserText, options = {}) {
-  // This flag must come only from a server-validated administrator setting.
-  // It outranks every user-level command or conversation preference.
-  if (options?.administratorOtoLock === true) return "oto";
+export function choosePersona(requestedPersona, conversationMode, latestUserText) {
   if (requestedPersona === "oto" || conversationMode === "oto") return "oto";
   const text = String(latestUserText || "");
   // The requested task matters more than isolated domain nouns: assigning
