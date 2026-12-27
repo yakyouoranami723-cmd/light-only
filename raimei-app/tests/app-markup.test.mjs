@@ -62,7 +62,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v40";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v41";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -137,15 +137,19 @@ test("legacy sign-in has a separate passphrase form and does not reuse the email
 });
 
 
-test("active club members also load their own personal memories", () => {
+test("active members load personal memories when opening the records tab", () => {
   const renderStart = app.indexOf("async function renderSignedInUser");
-  const activeStart = app.indexOf('if (membership?.status === "active") {\n      setChatEnabled(false);', renderStart);
-  const elseStart = app.indexOf("    } else {", activeStart);
-  assert.ok(renderStart >= 0 && activeStart > renderStart && elseStart > activeStart);
-  assert.match(app.slice(activeStart, elseStart), /refreshMemoryList\(\)/);
-});
-
-test("Firebase setup guidance points to the maintained existing project", () => {
+  const renderEnd = app.indexOf("if (!firebaseConfigured)", renderStart);
+  const render = app.slice(renderStart, renderEnd);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  assert.ok(!render.includes("await refreshMemoryList()"));
+  const tabStart = app.indexOf('document.querySelectorAll(".workspace-tab").forEach((tab) => {\n  tab.addEventListener("click"');
+  const tabEnd = app.indexOf('document.querySelectorAll("form").forEach', tabStart);
+  const tabHandler = app.slice(tabStart, tabEnd);
+  assert.ok(tabStart >= 0 && tabEnd > tabStart);
+  assert.ok(tabHandler.includes('tab.dataset.view === "records-view"'));
+  assert.ok(tabHandler.includes("refreshMemoryList()"));
+});test("Firebase setup guidance points to the maintained existing project", () => {
   assert.match(app, /Firebase未設定。既存FirebaseプロジェクトのWebアプリ設定を確認してください。/);
   assert.doesNotMatch(app, /新規ProjectのWebアプリ設定が必要/);
 });
@@ -423,3 +427,41 @@ test("new chat messages append one bubble without rebuilding the full message li
   assert.ok(upsert.includes("if (index >= 0)"));
   assert.ok(upsert.includes("renderMessages(messages)"));
 });
+
+
+test("login does not wait for decorative avatar metadata or prefetch every workspace section", async () => {
+  const appSource = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
+  const renderStart = appSource.indexOf("async function renderSignedInUser");
+  const renderEnd = appSource.indexOf("if (!firebaseConfigured)", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  const render = appSource.slice(renderStart, renderEnd);
+  assert.ok(render.includes("void loadLegacyAvatarPresentations("));
+  assert.ok(!render.includes("assistantPresentations = await loadLegacyAvatarPresentations"));
+  assert.ok(render.includes("appState.presentationLoadToken !== presentationLoadToken"));
+  assert.ok(render.includes("void refreshNotifications()"));
+  for (const loader of [
+    "refreshOwnPdfDocuments()", "refreshMemoryList()", "refreshConversationArchives()",
+    "refreshBackupVault()", "refreshClubKnowledge()", "refreshClubHistory()",
+    "refreshAnnouncements()", "refreshTimetable()", "refreshBands()"
+  ]) assert.ok(!render.includes("await " + loader));
+});
+
+test("club history joins the other club-tab lazy loads", () => {
+  const tabStart = app.indexOf('document.querySelectorAll(".workspace-tab").forEach((tab) => {\n  tab.addEventListener("click"');
+  const tabEnd = app.indexOf('document.querySelectorAll("form").forEach', tabStart);
+  assert.ok(tabStart >= 0 && tabEnd > tabStart);
+  const tabHandler = app.slice(tabStart, tabEnd);
+  assert.ok(tabHandler.includes('tab.dataset.view === "club-view"'));
+  assert.ok(tabHandler.includes("refreshClubHistory()"));
+});
+
+test("opening an existing conversation avoids a second conversation-list network read", () => {
+  const start = app.indexOf("async function openConversation(conversationId)");
+  const end = app.indexOf("/* Personal memory */", start);
+  assert.ok(start >= 0 && end > start);
+  const open = app.slice(start, end);
+  assert.ok(open.includes("updateActiveConversationListItem(conversationId)"));
+  assert.ok(!open.includes("refreshConversationList()"));
+  assert.ok(app.includes("function updateActiveConversationListItem(conversationId)"));
+});
+
