@@ -368,7 +368,10 @@ async function refreshConversationList() {
 
 async function openConversation(conversationId) {
   try {
-    const conversation = await getConversation(conversationId);
+    const [conversation, messages] = await Promise.all([
+      getConversation(conversationId),
+      listMessages(conversationId)
+    ]);
     if (!conversation) throw new Error("会話が見つかりません。");
     appState.activeConversationId = conversationId;
     appState.activeConversationMode = conversation.mode || "auto";
@@ -376,7 +379,6 @@ async function openConversation(conversationId) {
     $("chat-title").textContent = conversation.title || "新しい会話";
     refreshModeStatus();
     setChatEnabled(conversation.status === "active");
-    const messages = await listMessages(conversationId);
     renderMessages(messages);
 
     // Recover a user message whose Gateway response may have been interrupted
