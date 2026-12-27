@@ -1210,3 +1210,10 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - It includes safe synthetic Light/Oto example prompts, persisted-history/refresh checks, same-message retry/idempotency checks, and a separate optional Nightfall/Daybreak regression test using the existing PWA path.
 - The evidence template excludes credentials, ID tokens and real user content. First-chat DONE requires actual selected-model execution, PWA render, persisted history, duplicate-safe retry/error handling and installed-iPhone acceptance.
 - Linked the runbook from the central board. The checklist is PREPARED, not executed; no app test, real model call, deployment, production data operation or iPhone test was performed by Team C.
+
+
+### 2026-12-27 08:43 UTC — acceptance runbook scope audit
+- Re-fetched PR #7 and confirmed its current branch head is `8402e331c84069027b669940e98db9fbec0da602`, Draft/open/unmerged, mergeable true, base `f915957...`.
+- PR #7 now contains exactly four C-owned documentation paths: coordination board, Team C handoff, central work log, and `RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md`. No A/B implementation path is changed.
+- Reviewed the acceptance checklist. It is correctly marked PREPARED/NOT EXECUTED; it separates local/mock, one separately approved synthetic provider request, and installed-iPhone acceptance. It excludes secrets/private content and states that a configured model ID or health check is not proof of inference.
+- Corrected the board's stale statement that PR #7 changed only three files. No application tests or live operations were performed.
