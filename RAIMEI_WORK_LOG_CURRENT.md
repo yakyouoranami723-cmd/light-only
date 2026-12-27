@@ -1283,3 +1283,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Gateway run `52092143847` on code head `39005c3...` was cancelled while v1.4 updates were arriving. Team C triggered a retry; attempt 3 is currently QUEUED with no conclusion. No CI pass is claimed for B-002.
 - PR #9 C-002 Gateway validation remains SUCCESS (run `52092034995`), covering the one-file Firestore REST test correction stacked with Team A's branch. Team A has been asked to incorporate PR #9 and re-run PR #8 App/Gateway CI.
 - The temporary one-file Team A auth parser exception remains active pending fresh PR #8 CI and Team C independent review. No production or real-model operations occurred.
+
+
+### 2026-12-27 10:10 UTC — Team B CI rerun state
+- Re-fetched PR #6: current branch head `a3b3c382c8a355893373666bede49bdfa4f6b707`; v1.4 code commit remains `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`; subsequent commit is handoff-only SHA recording.
+- Latest Gateway run `52092143847` is **IN_PROGRESS, attempt 3**, on v1.4 code head `39005c3...`. The `npm test` step is still running; check, bundle dry-run and local health steps are pending. No conclusion is available.
+- Earlier attempts for this same run were cancelled during the branch-update window. They are not pass/fail evidence. Team C retriggered one attempt and is waiting for its factual result before marking B-002 REVIEW.
+- Board was updated from QUEUED to IN_PROGRESS and refreshed with the current Team C PR #7 head `753b579...`.
+- Team A PR #8 remains at `bf6fca7...`; Team C PR #9 remains stacked on that exact Team A head and its Gateway CI remains SUCCESS. No Team A incorporation or fresh PR #8 run was observed yet.
