@@ -1378,3 +1378,14 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - This is not first-chat DONE. Real Gemma inference, live Firebase/production Rules, Worker deployment, AI activation and installed-iPhone acceptance remain untested.
 - Next gates: authorized school/account owner verifies project/schema/private Rules/App Check, prepares public Firebase web config and HTTPS Gateway URL, configures least-privilege Cloudflare vars/secrets and Rate Limiter, completes privacy/quota/observability approval, and separately authorizes a real-model request. Then perform installed-iPhone acceptance. Never put private credentials in chat or client files.
 
+
+
+### 2026-12-27T10:15Z — Current Team A PR #8 handoff head CI is green
+
+- Team C review `8117755894` accepted A-002's source/mock implementation slice and closed both temporary Team A ownership exceptions.
+- Team A recorded the acceptance/expiry in `RAIMEI_HANDOFFS/TEAM_A.md`, commit `33a7ce99bd6d783c6318950819d2b4583b4dc699`.
+- Latest PR #8 HEAD `33a7ce99bd6d783c6318950819d2b4583b4dc699`: App `52093397487` SUCCESS; Gateway `52093397482` SUCCESS. The code-bearing head remains reviewed and green on App `52093045338` / Gateway `52093045358`.
+- PR #9 C-002 is closed unmerged as redundant; the same test-only correction is present in PR #8.
+- Temporary ownership of `raimei-gateway/src/auth.js` and `raimei-gateway/tests/firestore-rest.test.mjs` has ended; normal file ownership resumes.
+- First-chat is still NOT DONE. Remaining steps require explicit authorized owner/school review of Firebase schema and private Rules, App Check, public PWA/Gateway configuration, least-privilege Cloudflare Worker settings/secrets and Rate Limiter, privacy/terms/quota controls, one approved real-model smoke, and installed-iPhone acceptance. Do not place private credentials in chat or client files.
+
