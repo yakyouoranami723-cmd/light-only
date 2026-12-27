@@ -42,7 +42,7 @@ Label all results in this section **LOCAL/MOCK**. A Worker `/health` check with 
 
 ## 1.1 Verified source/mock checkpoint — 2026-12-27
 
-<badge color="success">Team A A-002 REVIEW accepted</badge>
+**Team A A-002: REVIEW accepted for source/mock only.**
 
 The following evidence is complete for the source/mock layer only:
 
