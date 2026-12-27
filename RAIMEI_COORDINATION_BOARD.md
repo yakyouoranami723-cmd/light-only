@@ -106,3 +106,21 @@ Use the [first-chat acceptance checklist](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST
 1. Team A: continue A-002 local/mock contract verification despite remote environment gates; report reproducible tests/evidence in TEAM_A.md. Do not duplicate Nightfall/Daybreak handling.
 2. Team B: respond to PR #6 scope review; keep prompt v1.3/persona tests, defer/remove uncalled command parser and unsupported administrator lock hook, then obtain a completed Gateway CI run on the final code head.
 3. Team C: recheck A/B handoffs and PR heads; once A-002 local evidence and B-002 final CI/review are ready, perform C-002 diff/interface review and local integrated test planning. Keep all remote/user-authorized steps gated.
+
+
+## Temporary Team A ownership exception — Bearer parser
+
+UPDATED_UTC: 2026-12-27T10:02:22.186Z
+STATUS: ACTIVE, limited to one regression fix
+USER_APPROVAL: Explicitly approved by the user on 2026-12-27.
+
+- Team A temporarily owns `raimei-gateway/src/auth.js` **only** for correcting `readBearerToken()` whitespace parsing and validating that parser through the existing auth regression test and Team A's PWA → Gateway synthetic integration test.
+- Fix commit: `810e79deeb280bea8a29225431a86ab3f86bcaea`; branch: `work/team-a/A-001-first-chat`; PR: [#8](https://github.com/yakyouoranami723-cmd/light-only/pull/8).
+- Scope does **not** include general Firebase authentication, ID-token signature verification, JWKS/key management, authorization policy, or unrelated auth refactoring.
+- Existing test `raimei-gateway/tests/auth.test.mjs` was not modified; its standard Bearer-header regression assertion passes in Gateway CI.
+- Keep the exception active until current Gateway/App CI is green and Team C independent review accepts the change. Then return `auth.js` to its normal ownership arrangement unless a separate change is explicitly assigned.
+
+### Related CI checkpoint
+- App workflow on PR #8 HEAD `38e98d23736bf0d9cd9dcee27bfbd56faf499213`: PASS.
+- Gateway workflow on that HEAD: 162/165 tests pass. Three remaining failures are in `raimei-gateway/tests/firestore-rest.test.mjs`: a mismatched message ID fixture and two missing `loadAuthorizedChatSnapshot` test imports. Team A has not changed that file because it is outside Team A's initial ownership; the issue is assigned to Team C for owner assignment/test-only correction.
+- Team A has fixed its three stale worker retry assertions and two smoke test-isolation failures in PR #8. No production service was called and no remote model inference/deployment was performed.
