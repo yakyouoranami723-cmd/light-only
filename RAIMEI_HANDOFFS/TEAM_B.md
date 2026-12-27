@@ -5,10 +5,10 @@ Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 TASK: B-001 / B-002
 STATUS: CHECKPOINT — persona prompt v1.4 committed; full Gateway CI has baseline failures also present on the integration base
 OWNER: Team B
-UPDATED_UTC: 2026-12-27T10:03:10.674Z
+UPDATED_UTC: 2026-12-27T10:05:14.253Z
 BRANCH: work/team-b/B-001-persona
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-IMPLEMENTATION_HEAD: this commit (current PR #6 branch HEAD; re-fetch before further work)
+IMPLEMENTATION_HEAD: 39005c3108cda1a7aaba8debed6d9eb991d2dbf7 (final persona/code head; this handoff-only documentation commit follows it)
 FILES: raimei-gateway/src/chat-engine.js; raimei-gateway/tests/chat-engine.test.mjs; raimei-gateway/tests/chat-evaluation.test.mjs; raimei-gateway/tests/chat-evaluation-cli.test.mjs; raimei-gateway/evaluation/chat-evaluation-run-template.json; RAIMEI_PERSONA_IMPLEMENTATION_MAP.md; RAIMEI_HANDOFFS/TEAM_B.md
 RESULT: Prompt v1.4 is the Team B deliverable. Light prioritizes fast, friendly, sufficient replies and only deepens memory/context when useful without bending facts. Oto prioritizes available memory/source verification and accuracy over speed, preferring supplied manufacturer manuals/specifications for equipment-specific claims. Both retain distinct but non-exclusive roles, restrained exploration, one-question clarification, fatigue/closure handling, provenance and uncertainty boundaries, privacy, and safe escalation. Shared rules prohibit one-sided judgments of third parties, unsupported inferences about romantic/intimate relationships, and treating AI conclusions as absolute. Existing keyword routing, PWA mode-command integration and three-argument `choosePersona()` API are unchanged.
 TESTS: Added focused assertions for Light/Oto response priorities, Oto primary-source preference and shared anti-speculation/person-relationship requirements. Updated evaluation prompt-version pins and committed report template to v1.4. On the previous completed PR test run `52081396795`, the Team B prompt/routing/evaluation tests passed, but full Gateway `npm test` failed and timed out at 10 minutes. The same six non-Team-B failures and timeout were reproduced on base commit `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` (baseline run `52069891029`). The v1.4 changes await final-head CI; do not report overall CI as passed.
