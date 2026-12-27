@@ -1389,3 +1389,33 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Temporary ownership of `raimei-gateway/src/auth.js` and `raimei-gateway/tests/firestore-rest.test.mjs` has ended; normal file ownership resumes.
 - First-chat is still NOT DONE. Remaining steps require explicit authorized owner/school review of Firebase schema and private Rules, App Check, public PWA/Gateway configuration, least-privilege Cloudflare Worker settings/secrets and Rate Limiter, privacy/terms/quota controls, one approved real-model smoke, and installed-iPhone acceptance. Do not place private credentials in chat or client files.
 
+
+
+## 2026-12-27 10:17 UTC — coordination refresh after Team A acceptance and Team B v1.4 expansion
+
+### Current PR topology
+- PR #4 remains Draft/open/unmerged; integration base is unchanged.
+- PR #6 current head: `d6def0c41f83afd5b1453cf0a26ddecf84cf146a`. Latest code commit is `b67d07e26c746f0e7844a9bf723e5de01918f754`; final commit `d6def0...` pins the 25-case code checkpoint in Team B handoff.
+- PR #7 current head: `ba15b12f68bc3010e6d96602cd0ccdb1ff688dc9` before this log update; it remains Draft/open/unmerged and changes only the four Team C coordination/runbook files.
+- PR #8 current head: `33a7ce99bd6d783c6318950819d2b4583b4dc699`; A-002 source/mock review is accepted; App and Gateway CI both succeeded on the latest handoff checkpoint.
+- PR #9 remains CLOSED / not merged; the test-only C-002 patch is already incorporated byte-identically in PR #8.
+
+### Team A / C-002
+- Team A canonical PR #8 body and TEAM_A.md now record A-002 source/mock acceptance, current CI, closed ownership exceptions and separate owner-authorized release gates.
+- Latest PR #8 CI on current head: App `52093397487` SUCCESS; Gateway `52093397482` SUCCESS. Gateway passed tests, syntax checks, Wrangler no-deploy bundle validation and local Worker health smoke with AI disabled.
+- Team C independent review comment `8117755894` remains the acceptance record. A-002 is REVIEW accepted for source/mock only; first-chat remains NOT DONE.
+- Both temporary Team A ownership exceptions are CLOSED: `raimei-gateway/src/auth.js` only for `readBearerToken()` whitespace parsing; `raimei-gateway/tests/firestore-rest.test.mjs` only for a test fixture ID and missing snapshot import. Normal ownership resumes; no general auth/Firestore/security ownership was transferred.
+- C-002 is DONE. PR #9 was closed unmerged after the exact correction was incorporated in PR #8.
+
+### Team B / B-002
+- Current prompt is v1.4. Team B expanded the Japanese synthetic evaluation corpus to 25 cases, including operational-vs-technical routing, live no-audio incidents, third-party report provenance, unsupported relationship inference, low-energy topic closure and source correction.
+- Current code commit `b67d07e...`; PR #6 current head `d6def0c...` (handoff-only checkpoint after that code commit).
+- Latest Gateway workflow `52093443475` on current PR #6 head `d6def0...` is IN_PROGRESS. At the last direct fetch, `npm test` was still running; `npm run check`, Wrangler dry-run and local AI-disabled Worker smoke were pending. No conclusion is claimed.
+- Earlier workflow `52093207507` on prior code head `b521ede...` was cancelled while Team B continued adding the 25-case changes; it is not pass/fail evidence.
+- Team C previously statically reviewed the v1.4 prompt/role/routing scope and recorded the finding on PR #6 comment `8117706023`. The separate static routing-matrix check reported all 25 canonical fixture messages matched expected personas and the template had exact fixture ID coverage; this is not Node CI or model evaluation.
+- B-002 remains CHECKPOINT pending current-head CI and human-scored actual Gemma response evaluation. Admin Oto lock remains deferred until an authoritative admin-owned setting/read path exists.
+
+### Release boundary
+- No actual Workers AI/Gemma request, live Firebase read/write, production Rules publication, Worker deployment, AI activation, Pages publication or installed-iPhone acceptance occurred.
+- PWA public Firebase/Gateway configuration and Cloudflare account-side bindings/secrets remain unverified; project/schema/private Rules compatibility and authorized owner review are still gates.
+- No user action is currently needed for local/mock source work. A real-model request or production configuration/deployment requires explicit authorized-owner approval and quota/privacy review.
