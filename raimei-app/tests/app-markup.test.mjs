@@ -299,9 +299,9 @@ test("chat retry renders the persisted Gateway payload without redundant Firesto
   assert.ok(start >= 0 && end > start);
   const retry = app.slice(start, end);
   const clearPending = retry.indexOf("appState.pendingReplyConversationId = null");
-  assert.match(retry, /upsertActiveMessage\\(\\{/);
-  assert.match(retry, /text: result\\.text/);
-  assert.match(retry, /persona: result\\.persona/);
+  assert.ok(retry.includes("upsertActiveMessage({"));
+  assert.ok(retry.includes("text: result.text"));
+  assert.ok(retry.includes("persona: result.persona"));
   assert.ok(clearPending > retry.indexOf("upsertActiveMessage"));
   assert.doesNotMatch(retry, /listMessages\\(conversationId\\)|getConversation\\(conversationId\\)|await refreshConversationList/);
 });
@@ -395,5 +395,17 @@ test("chat send appends the saved user message locally before requesting the Gat
   assert.match(submit, /const conversationId = appState\\.activeConversationId/);
   assert.match(submit, /upsertActiveMessage\\(savedMessage\\)/);
   assert.match(submit, /savedMessage\\.title/);
+  assert.doesNotMatch(submit, /listMessages\\(appState\\.activeConversationId\\)|getConversation\\(appState\\.activeConversationId\\)|await refreshConversationList/);
+});
+
+
+test("chat send appends the saved user message locally before requesting the Gateway", () => {
+  const start = app.indexOf('$("message-form").addEventListener("submit"');
+  const end = app.indexOf('$("local-ai-probe").addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const submit = app.slice(start, end);
+  assert.ok(submit.includes("const conversationId = appState.activeConversationId"));
+  assert.ok(submit.includes("upsertActiveMessage(savedMessage)"));
+  assert.ok(submit.includes("savedMessage.title"));
   assert.doesNotMatch(submit, /listMessages\\(appState\\.activeConversationId\\)|getConversation\\(appState\\.activeConversationId\\)|await refreshConversationList/);
 });
