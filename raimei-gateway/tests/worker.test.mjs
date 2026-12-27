@@ -1244,3 +1244,55 @@ test("service-account token warmup starts before inference and does not block a 
   assert.ok(events.indexOf("warm") < events.indexOf("generate"));
   assert.ok(events.indexOf("generate") < events.indexOf("save"));
 });
+
+
+test("client disconnect does not cancel shared credential-cache warmup fetches", async () => {
+  const disconnect = new AbortController();
+  let observedSignal;
+  let finishFetch;
+  let completeWarmup;
+  const warmupFinished = new Promise((resolve) => { completeWarmup = resolve; });
+  const fetcher = async (_input, init = {}) => {
+    observedSignal = init.signal;
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(init.signal.reason || new DOMException("aborted", "AbortError"));
+      init.signal.addEventListener("abort", onAbort, { once: true });
+      finishFetch = () => {
+        init.signal.removeEventListener("abort", onAbort);
+        resolve(new Response("ok", { status: 200 }));
+      };
+    });
+  };
+  const request = new Request("https://gateway.example/v1/chat", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer mock-firebase-id-token"
+    },
+    body: JSON.stringify({ conversationId: "conversation-1", clientMessageId: "message-1" }),
+    signal: disconnect.signal
+  });
+  const response = await handleRequest(request, baseEnv, dependencies({
+    fetcher,
+    warmServiceAccountToken: async ({ fetcher: warmFetcher }) => {
+      try {
+        const result = await warmFetcher("https://oauth.example/token");
+        await result.text();
+      } finally {
+        completeWarmup();
+      }
+    },
+    generateReply: async () => {
+      disconnect.abort(new DOMException("client disconnected", "AbortError"));
+      return "確認済みの回答です。";
+    },
+    saveReply: async () => ({ reused: false })
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(disconnect.signal.aborted, true);
+  assert.ok(observedSignal instanceof AbortSignal);
+  assert.equal(observedSignal.aborted, false);
+  finishFetch();
+  await warmupFinished;
+  assert.equal(observedSignal.aborted, false);
+});
