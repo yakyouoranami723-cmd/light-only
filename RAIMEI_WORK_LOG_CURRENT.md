@@ -1145,3 +1145,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Team A and B should independently claim their task IDs and open Draft PRs on separate work branches before implementation; do not wait for Team C to modify their files.
 - Team C will review each saved handoff/PR and refresh the board after evidence changes. C-002 is READY and depends on A-002 and B-002.
 - Remote model smoke and iPhone acceptance require authorized owner setup and explicit permission.
+
+
+### Post-save verification — C-001 checkpoint
+- Team C Draft PR #7 re-fetched after the documentation commits: Draft/open/unmerged; head branch `work/team-c-C-001-coordination`; target `raimei/app-rebuild-2026-12-14`; latest verified head at this check `e5cd07b7d42a12349492836fe51f6b7b916f47e7`; mergeable true.
+- Compare result against the integration branch: ahead 4 / behind 0. Changed paths are exactly `RAIMEI_COORDINATION_BOARD.md`, `RAIMEI_HANDOFFS/TEAM_C.md`, and `RAIMEI_WORK_LOG_CURRENT.md`; no Team A/B implementation path touched.
+- PR #4 was re-fetched and remains Draft/open/unmerged, with unchanged head `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` and base `main`.
+- Re-fetched latest-head CI: App `52069890995`, Gateway `52069891029`, Rules `52069891004` remain queued; no pass/fail conclusion yet.
+- Team C work remains documentation-only. C-001 is CHECKPOINT, not DONE; C-002 remains READY pending Team A A-002 and Team B B-002 evidence.
