@@ -78,3 +78,12 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - PR #8 now changes four Team A paths: `raimei-gateway/tests/worker.test.mjs`, `raimei-app/src/chat-gateway.js`, `raimei-app/tests/chat-gateway.test.mjs`, and this handoff.
 - Still no local tests: installed Node `v22.16.0` is below the package requirement `>=24.12.0`; clone/network DNS also failed. Do not report a local test pass.
 
+## A-002 Gateway error-contract coverage checkpoint — 2026-12-27T08:42:17.776Z
+
+- Compared the static Gateway error-code responses in `raimei-gateway/src/index.js` with the PWA `ERROR_MESSAGES` map.
+- Added the five remaining request/configuration mappings: `INVALID_JSON`, `INVALID_REQUEST`, `NOT_FOUND`, `ORIGIN_NOT_ALLOWED`, and `PAYLOAD_TOO_LARGE`.
+- Added a table-driven PWA client test for their Japanese guidance and expected HTTP statuses (400, 400, 404, 403, 413).
+- Together with the previous change, `RATE_LIMITED` and `RATE_LIMIT_UNAVAILABLE` also have dedicated messages/tests. All statically emitted Gateway response codes are now expected to have client text; re-run the exact comparison after this commit.
+- Code commits: `bff862e20625156df9fc6f5445fb8d46ebea4a81` (client mapping) and `2f4c38e5cfd66821bfd384e77baef8f96d417049` (tests; latest code-bearing commit).
+- Local execution remains unavailable under Node `v22.16.0` (project requires `>=24.12.0`) and direct clone DNS failure. CI remains the only project-level validation route for these code changes.
+
