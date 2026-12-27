@@ -1,5 +1,5 @@
 # RAIMEI Coordination Board
-Updated: 2026-12-27 10:32 UTC
+Updated: 2026-12-27 10:36 UTC
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
 Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md)
 AI completion plan: [RAIMEI_AI_COMPLETION_PLAN_20261225.md](RAIMEI_AI_COMPLETION_PLAN_20261225.md)
@@ -11,19 +11,19 @@ Team C coordination PR: [#7 — Draft / open / unmerged](https://github.com/yaky
 ## Current objective
 Reach the first real Japanese text exchange with the selected model through the smartphone PWA. Keep four evidence levels distinct: source inspection, local/mock CI, actual provider inference, and installed-iPhone acceptance.
 
-## Verified GitHub topology — 2026-12-27 10:32 UTC
+## Verified GitHub topology — 2026-12-27 10:36 UTC
 
 | PR | Team / purpose | State | Head → base | Latest head |
 |---|---|---|---|---|
 | #4 | Parent Raimei integration | Draft / open / unmerged | integration branch → `main` | `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` |
 | #6 | Team B persona prompt | Draft / open / unmerged | Team B branch → integration | `a38a0280f0c4a86cb368d8af247a2290ecd9a6ac` (latest code `23b1834...`) |
-| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `1701c3d47bdc526b80ee0e8a0a0ad3fbdc7a341e` |
+| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `a7edc705ecfda4445ab8ab3c90b01d9a13f16896` |
 | #8 | Team A first-chat / A-002 | Draft / open / unmerged | Team A branch → integration | `33a7ce99bd6d783c6318950819d2b4583b4dc699` |
 | #9 | Team C C-002 test-only fix | CLOSED / not merged / superseded | Stacked on Team A; identical patch incorporated in PR #8 | `2f2619021460867b71ee1a39b66394d10f8ea82a` |
 
 - PR #4 remains the parent integration PR; do not merge it or publish/deploy without explicit user approval.
 - PR #6's prompt is v1.4, with a 26-case synthetic Japanese routing/factuality corpus. Latest code commit is `0135e5e...`; handoff-only latest head is `5a75baf...`. Current-head Gateway CI run `52094959935` is in progress on `07d25a1...`; npm test is still running. No conclusion is available yet. The prior run `52094077605` on the immediately preceding code commit was cancelled when the new router regression arrived.
-- PR #7 now changes six Team C-owned documentation files: board, Team C handoff, central work log, first-chat acceptance checklist, AI completion plan and text-first chat status. The two planning/status references were synchronized to v1.4 / 27 cases and current evidence levels.
+- PR #7 changes six Team C-owned documentation files: board, Team C handoff, central work log, first-chat acceptance checklist, AI completion plan and text-first chat status. Planning/status docs reflect v1.4 / 27 cases. The acceptance runbook is now PARTIALLY EXECUTED: A source/mock pass recorded; B current-head CI pending; real-model and iPhone not executed.
 - PR #8 changes ten paths: Team A handoff; PWA Gateway client/tests/error-contract; Gateway auth parser; Gateway Worker retry/smoke; Firestore REST test fixture/import correction; and the cross-layer error-contract test.
 - PR #9 was closed without merge after Team A incorporated the exact same one-file Firestore REST correction; the verified file blob is identical. No duplicate merge is needed.
 
