@@ -265,3 +265,37 @@ test("empty club knowledge query performs no Firestore read", async () => {
   assert.deepEqual(results, []);
   assert.equal(called, false);
 });
+
+test("member and owner-only conversation checks start concurrently before message history", async () => {
+  let memberReadPending = false;
+  let conversationStartedDuringMemberRead = false;
+  const fetcher = async (input) => {
+    const url = String(input);
+    if (url.includes("/documents/clubs/")) {
+      memberReadPending = true;
+      await Promise.resolve();
+      memberReadPending = false;
+      return new Response(JSON.stringify(document("member", {
+        status: "active", role: "member"
+      })), { status: 200 });
+    }
+    if (url.includes("/documents/users/") && url.includes("/conversations/") && !url.includes("/messages")) {
+      conversationStartedDuringMemberRead = memberReadPending;
+      return new Response(JSON.stringify({
+        updateTime: "2026-12-26T06:00:00.000000Z",
+        ...document("conversation", {
+          ownerUid: uid, status: "active", mode: "auto"
+        })
+      }), { status: 200 });
+    }
+    if (url.includes("/messages?")) {
+      return new Response(JSON.stringify({
+        documents: [document("message-1", { role: "user", text: "今の質問" })]
+      }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const context = await loadAuthorizedChatContext({ ...baseArgs, fetcher });
+  assert.equal(conversationStartedDuringMemberRead, true);
+  assert.equal(context.history[0].content, "今の質問");
+});
