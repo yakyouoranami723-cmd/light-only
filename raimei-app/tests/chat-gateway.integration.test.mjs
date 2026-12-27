@@ -11,6 +11,7 @@ const ALLOWED_ORIGIN = "https://raimei.example";
 function createSyntheticGateway() {
   const calls = {
     verifiedToken: 0,
+    receivedToken: null,
     loadedContext: 0,
     generated: 0,
     saved: 0,
@@ -43,7 +44,7 @@ function createSyntheticGateway() {
     fetcher: async () => new Response("unexpected network request", { status: 500 }),
     verifyToken: async (token) => {
       calls.verifiedToken += 1;
-      assert.equal(token, USER_ID_TOKEN);
+      calls.receivedToken = token;
       return { uid: "synthetic-uid", claims: {} };
     },
     loadContext: async ({ uid, conversationId, clientMessageId }) => {
@@ -103,7 +104,11 @@ test("PWA chat client completes a synthetic CORS-enabled roundtrip through the G
   const synthetic = createSyntheticGateway();
   let preflightResponse;
   let postResponse;
-  const result = await requestRaimeiChatReply({
+  let gatewayPayload;
+  let result;
+  let clientError = null;
+  try {
+    result = await requestRaimeiChatReply({
     gatewayUrl: "https://raimei-gateway.example",
     getIdToken: async () => USER_ID_TOKEN,
     conversationId: "conversation-1",
@@ -129,14 +134,21 @@ test("PWA chat client completes a synthetic CORS-enabled roundtrip through the G
 
       const headers = new Headers(init.headers);
       headers.set("origin", ALLOWED_ORIGIN);
-      postResponse = await handleRequest(new Request(url, { ...init, headers }), synthetic.env, synthetic.dependencies);
+      const gatewayRequest = new Request(url, { ...init, headers });
+      assert.equal(gatewayRequest.headers.get("authorization"), "Bearer " + USER_ID_TOKEN);
+      postResponse = await handleRequest(gatewayRequest, synthetic.env, synthetic.dependencies);
+      gatewayPayload = await postResponse.clone().json();
       assert.equal(postResponse.headers.get("access-control-allow-origin"), ALLOWED_ORIGIN);
       return postResponse;
     }
   });
+  } catch (error) {
+    clientError = error;
+  }
 
   assert.equal(preflightResponse.status, 204);
-  assert.equal(postResponse.status, 200);
+  assert.equal(postResponse.status, 200, "Gateway response: " + JSON.stringify(gatewayPayload) + "; client error: " + String(clientError));
+  assert.equal(clientError, null, String(clientError));
   assert.deepEqual(result, {
     text: "入力ゲインは、音割れしない範囲で適正レベルに調整します。",
     persona: "oto",
@@ -146,6 +158,7 @@ test("PWA chat client completes a synthetic CORS-enabled roundtrip through the G
   });
   assert.deepEqual(synthetic.calls, {
     verifiedToken: 1,
+    receivedToken: USER_ID_TOKEN,
     loadedContext: 1,
     generated: 1,
     saved: 1,
@@ -165,6 +178,7 @@ test("PWA receives a Gateway membership rejection before model inference", async
 
   let gatewayResponse;
   let gatewayErrorCode;
+  let receivedAuthorization = "";
   await assert.rejects(() => requestRaimeiChatReply({
     gatewayUrl: "https://raimei-gateway.example",
     getIdToken: async () => USER_ID_TOKEN,
@@ -174,8 +188,10 @@ test("PWA receives a Gateway membership rejection before model inference", async
     fetcher: async (url, init) => {
       const headers = new Headers(init.headers);
       headers.set("origin", ALLOWED_ORIGIN);
+      const gatewayRequest = new Request(url, { ...init, headers });
+      receivedAuthorization = gatewayRequest.headers.get("authorization") || "";
       gatewayResponse = await handleRequest(
-        new Request(url, { ...init, headers }),
+        gatewayRequest,
         synthetic.env,
         synthetic.dependencies
       );
@@ -184,9 +200,11 @@ test("PWA receives a Gateway membership rejection before model inference", async
     }
   }), /部活メンバーとしての利用権限を確認できませんでした/u);
 
-  assert.equal(gatewayResponse.status, 403);
+  assert.equal(receivedAuthorization, "Bearer " + USER_ID_TOKEN);
+  assert.equal(gatewayResponse.status, 403, "Gateway error: " + gatewayErrorCode);
   assert.equal(gatewayErrorCode, "NOT_AUTHORIZED_MEMBER");
   assert.equal(synthetic.calls.verifiedToken, 1);
+  assert.equal(synthetic.calls.receivedToken, USER_ID_TOKEN);
   assert.equal(synthetic.calls.loadedContext, 1);
   assert.equal(synthetic.calls.generated, 0);
   assert.equal(synthetic.calls.saved, 0);
