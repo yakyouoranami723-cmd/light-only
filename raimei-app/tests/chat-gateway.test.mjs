@@ -219,3 +219,16 @@ test("client gives specific guidance for malformed Gateway requests and endpoint
   }
 });
 
+
+
+test("client explains when Gateway cannot verify conversation authorization state", async () => {
+  await assert.rejects(() => requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => "a-realistic-firebase-id-token",
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    fetcher: async () => new Response(JSON.stringify({
+      error: { code: "AUTHORIZATION_UNAVAILABLE" }
+    }), { status: 503 })
+  }), /会話の利用状態を確認できませんでした/u);
+});
