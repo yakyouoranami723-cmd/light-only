@@ -569,11 +569,16 @@ export async function handleRequest(request, env, dependencies = {}) {
     // Worker can overlap OAuth latency with generation without delaying it.
     // A failed warmup is intentionally non-fatal; saveAssistantMessage retries
     // through its normal error path if the credential endpoint is unavailable.
-    void Promise.resolve().then(() => warmServiceAccountToken({
-      clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
-      privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
-      fetcher
-    })).catch(() => null);
+    try {
+      const warmup = warmServiceAccountToken({
+        clientEmail: env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
+        privateKey: env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY,
+        fetcher
+      });
+      void Promise.resolve(warmup).catch(() => null);
+    } catch {
+      // Synchronous test adapters or unexpected wrappers are non-fatal too.
+    }
 
     let replyText;
     try {
