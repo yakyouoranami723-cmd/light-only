@@ -24,7 +24,7 @@ Other open PRs #3 (separate fresh-Firebase foundation) and #5 (isolated Avatar E
 - PRs #6, #7 and #8 are independently based on PR #4 head `f915957...`; no branch is behind its base at last comparison.
 - PR #8 changes only `RAIMEI_HANDOFFS/TEAM_A.md`; no Team A application source or Team B-owned file is changed.
 - PR #6 changes seven paths: Team B handoff, persona implementation map, `chat-engine.js`, its focused tests, and evaluation prompt-version metadata/tests. No Team A PWA/config/Worker route file is changed.
-- PR #7 changes only the three Team C-owned coordination files. No A/B source file is changed.
+- PR #7 changes exactly four Team C-owned documentation files: `RAIMEI_COORDINATION_BOARD.md`, `RAIMEI_HANDOFFS/TEAM_C.md`, `RAIMEI_WORK_LOG_CURRENT.md`, and the new `RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md`. No A/B source file is changed.
 
 ## Active team status
 
