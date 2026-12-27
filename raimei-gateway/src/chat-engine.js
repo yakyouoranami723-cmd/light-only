@@ -173,7 +173,8 @@ export async function generateRaimeiReply(aiBinding, history, persona, evidence 
       messages,
       stream: false,
       max_completion_tokens: 600,
-      temperature: 0.4
+      temperature: 0.4,
+      chat_template_kwargs: { enable_thinking: false }
     }, { rejectIfBusy: true });
   } catch (error) {
     if (isWorkersAiCapacityError(error)) throw createWorkersAiCapacityError();
