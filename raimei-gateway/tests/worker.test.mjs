@@ -1296,3 +1296,24 @@ test("client disconnect does not cancel shared credential-cache warmup fetches",
   await warmupFinished;
   assert.equal(observedSignal.aborted, false);
 });
+
+
+test("successful chat exposes privacy-safe Server-Timing phases to the PWA", async () => {
+  const response = await handleRequest(post({
+    conversationId: "conversation-1",
+    clientMessageId: "message-1"
+  }, {
+    authorization: "Bearer mock-firebase-id-token",
+    origin: "https://raimei.example"
+  }), baseEnv, dependencies({
+    generateReply: async () => "計測できる回答です。",
+    saveReply: async () => ({ reused: false })
+  }));
+  assert.equal(response.status, 200);
+  const timing = response.headers.get("server-timing") || "";
+  for (const phase of ["auth", "context", "knowledge", "privacy", "inference", "revalidate", "persist", "output", "total"]) {
+    assert.match(timing, new RegExp(phase + ";dur=[0-9]+\\.[0-9]+"));
+  }
+  assert.equal(response.headers.get("access-control-expose-headers"), "server-timing");
+  assert.doesNotMatch(timing, /uid-123|conversation-1|message-1|ゲイン/);
+});
