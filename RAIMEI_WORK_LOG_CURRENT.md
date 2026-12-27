@@ -1084,3 +1084,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - This is a count of code-path operations removed, not a measured milliseconds claim. No live Worker, Firebase production endpoint, actual Gemma inference or installed-iPhone performance run occurred. Cold-start behavior remains unchanged.
 - Regression tests cover cached key reuse across request wrappers, credential rotation/early refresh, completed-retry reuse from the existing query result, ordinary new-turn no-extra-GET, local chat rendering, and clearing per-account in-memory state.
 - PR #4 stays Draft/open/unmerged. No Worker deploy, Firebase production write, AI enablement, Pages publication, PR merge or pilot occurred.
+
+## 2026-12-27 follow-up — remove serial waits and stale CI queue
+
+- Gateway context loading now starts the authenticated member-document read and the UID-owner conversation-document read concurrently. It still validates active membership before querying message history; inactive membership never reaches the message query, knowledge retrieval or model inference. Both fresh Rules and the additive overlay allow a user to read only their own conversation. Trade-off: an inactive member's request now also performs that one owner-scoped conversation read, but returns the same membership error and cannot read message history.
+- Opening a saved conversation in the PWA now fetches its metadata and up to 200 messages concurrently rather than waiting for the conversation document before starting the messages query.
+- Added a regression test proving that the two initial owner-scoped reads overlap while message history remains after the authorization checks.
+- Added GitHub Actions concurrency groups for App, Gateway and Firestore Rules verification. A newer run supersedes older runs for the same workflow/event/PR or branch, preventing intermediate commits from occupying the verification queue. Push and PR events retain separate groups.
+- This improves feedback turnaround and removes one sequential read wait when opening or validating a chat context; no wall-clock benchmark has yet been collected.
