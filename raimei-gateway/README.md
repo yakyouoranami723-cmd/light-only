@@ -252,3 +252,22 @@ A separate local-only Worker is available to verify that the fixed Gemma model c
 - The route accepts only POST on `127.0.0.1`/ `localhost`, requires the explicit confirmation header, ignores caller-supplied prompts, and sends one fixed synthetic prompt with a 128-token output ceiling and `rejectIfBusy: true`.
 - This proves model-binding availability and response shape only. It does not test Firebase Auth, Firestore authorization, the production Gateway, app chat, or iPhone behavior.
 - Automated tests mock the AI binding and do not consume Neurons. This smoke test is deliberately excluded from CI.
+
+
+## 2026-12-27 — Latency and read-count optimization
+
+### Warm Worker isolate caches
+- createRequestScopedFetcher still gives each request its own AbortController, parent-signal propagation and per-fetch timeout. It now also exposes the stable underlying fetch function as cacheKey; this is only an identity for isolate-local caches, not a shared request signal.
+- Firebase JWKS and imported CryptoKey objects are reused across requests while provider cache age is valid. Unknown signing-key IDs trigger a throttled keyset refresh. Invalid tokens and key-fetch errors remain fail-closed.
+- Service-account OAuth tokens are cached by a SHA-256 fingerprint of the current email/private-key pair and refreshed 60 seconds before expiry. Same-credential concurrent refreshes share an in-flight promise. Rotating the Cloudflare secret changes the fingerprint and forces a new token. The cache is memory-only, bounded to four credential entries, and does not persist private key material.
+
+### Remove avoidable per-turn Firestore reads
+- loadAuthorizedChatContext already queries the latest 12 message documents. When that query shows the exact deterministic assistant reply as the latest entry, the Gateway now reuses that document for the idempotency response after role/reply-to checks and privacy re-masking.
+- A normal new user turn no longer makes a separate read for an assistant document that is expected not to exist. The targeted read remains in the completed-marker race fallback.
+
+### PWA rendering without blocking on readback
+- The PWA now renders the user message from the object returned by its completed Firestore write batch, rather than immediately re-querying messages/conversation/list before contacting the Gateway.
+- Once the Gateway returns its successfully persisted reply, the PWA renders that response payload directly. It no longer waits for another messages query, conversation read or sidebar refresh before clearing the pending state.
+- The locally cached active message window is limited to 200 and cleared when account identity/membership scope changes, on sign-out, and when the active conversation is archived.
+
+These are source-level reductions in remote operations on the chat critical path, not a measured millisecond result. Actual timing still requires a live Worker/Firebase path, a controlled model request and installed-iPhone measurement. Worker isolate caches do not survive cold starts. No live AI inference, production Firebase write or deployment was performed for this optimization.
