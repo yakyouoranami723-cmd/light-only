@@ -121,3 +121,14 @@ First-chat is DONE only after separately evidenced: actual selected-model infere
 - Team C independent review is the immediate next step. PR #9 C-002 remains Draft/open with the same patch; reconcile it as superseded after review. PR #8 remains Draft/open/unmerged.
 - CI is local/mock only; it is not real Gemma inference, live Firebase, deployment or iPhone acceptance.
 
+
+
+## Team C acceptance — Team A A-002 source/mock checkpoint — 2026-12-27T10:14Z
+
+- Team C independently accepted the Team A A-002 **source/mock code slice** on PR #8 comment `8117755894`. This is a checkpoint acceptance, not first-chat DONE.
+- App and Gateway CI passed on the code-bearing head: App `52093045338`, Gateway `52093045358`. The subsequent current PR #8 documentation-only head `1d9ca669a8f76e482b4e57e0ef81fd7145f8d9b3` also passed: App `52093191235`, Gateway `52093191211`.
+- C-002 PR #9 was closed unmerged by Team C (comment `8117735503`); its exact one-file correction is incorporated into Team A PR #8.
+- Both temporary Team A ownership exceptions are closed following the independent review: `raimei-gateway/src/auth.js` parser-only exception and `raimei-gateway/tests/firestore-rest.test.mjs` test-harness-only exception. Normal file ownership resumes.
+- PR #8 remains Draft/open/unmerged. No merge to the integration branch, deployment, production write, live model request or iPhone acceptance has occurred.
+- Remaining gates are owner-authorized Firebase schema/private Rules/App Check verification, public PWA config + HTTPS Gateway URL, least-privilege Cloudflare secrets and Rate Limiter binding, privacy/quota/observability review, explicit one-request real-model approval, and installed-iPhone PWA acceptance.
+
