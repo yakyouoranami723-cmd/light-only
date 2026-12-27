@@ -166,3 +166,11 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - Service Worker shell cache v40.
 - The source changes reduce remote operations structurally, but no live timing measurement exists yet. Warm-isolate cache misses, cold starts, actual model inference and installed-iPhone network timing remain unmeasured. Do not convert these code reductions into a millisecond promise.
 - No streaming or enable_thinking change is included: streaming before chunk-safe PII redaction would bypass the current full-answer output masking boundary, and thinking-mode changes require actual synthetic answer-quality review.
+
+## 2026-12-27 follow-up — parallelize independent reads and keep CI on the latest head
+
+- Gateway starts the member-state read and the authenticated UID-owner conversation read in parallel, but still checks active membership before message history, knowledge retrieval or inference. The fresh Rules and overlay both scope conversation reads to the current UID. Inactive users perform one additional owner-only conversation GET compared with the old sequential early exit; they still receive the same membership denial and no message/knowledge query runs.
+- Conversation opening now obtains metadata and the bounded message history concurrently.
+- New Gateway test verifies the two owner-scoped checks overlap while message history is read only after they complete.
+- App, Gateway and Firestore Rules workflows now use per-workflow/per-event/per-PR-or-branch concurrency groups with cancel-in-progress so intermediate commits do not leave stale checks consuming the queue.
+- These are structural latency and feedback-loop changes; real milliseconds are not yet measured.
