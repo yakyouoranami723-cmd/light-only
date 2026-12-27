@@ -139,3 +139,16 @@ NEXT: Re-fetch PR #8 App/Gateway runs and inspect completed job output. If green
 BLOCKER: GitHub Actions App/Gateway jobs for the latest branch head are still queued; exact cause is unknown. Remote connection/configuration remains externally gated as documented above.
 USER_ACTION: None for this source-only checkpoint. Real inference still requires explicit authorized Cloudflare-owner approval after usage/quota review.
 DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
+
+
+## A-002 synthetic PWA → Gateway roundtrip checkpoint — 2026-12-27T09:09:30.003Z
+
+- Added `raimei-app/tests/chat-gateway.integration.test.mjs`, which composes the actual PWA `requestRaimeiChatReply()` helper with the actual Gateway `handleRequest()` handler.
+- The test simulates the browser CORS OPTIONS preflight for the Authorization + JSON request, validates allow-origin/method/header responses, then performs the POST with a synthetic Firebase token and stable conversation/message IDs.
+- Gateway auth, context loading, request-lock, rate-limit, model generation and assistant persistence are injected synthetic dependencies. The actual Worker request validation, persona choice, pseudonymization, timing/header response construction, JSON response and PWA response parsing execute. Model generation is a stub; no Workers AI binding or external network is called.
+- Assertions verify exactly one auth/context/model/save/rate-limit/completion step, selected model ID in the persisted response, returned Japanese text/persona/model/cached/reference shape, and allowed CORS headers.
+- Code commits: integration test `a0ab112113ee2e3d30d6b182d4b0981cd8ad61e6`; CORS preflight extension `ac8c32eb3f222f4691939fdebc889e1bab5182e5`.
+- This bridges the prior separate PWA-client and Gateway-worker tests, but it is still a synthetic in-process handler test. It is not a browser runtime, real Firebase, real Gemma inference, deployed Worker or iPhone acceptance.
+- Local execution remains unavailable under Node `v22.16.0` versus package requirement `>=24.12.0`. New App/Gateway CI runs must be fetched for the latest code-bearing commit; no pass is claimed until completion.
+- No runtime production configuration, credentials, Team B persona code, Team C coordination files, deployment, live Firebase write, real model request or iPhone action was performed.
+- NEXT: confirm the fresh PR #8 App/Gateway CI results, review failures if any, then request Team C independent review and keep the remote acceptance gate separate.
