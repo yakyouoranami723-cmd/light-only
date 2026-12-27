@@ -1,5 +1,5 @@
 # RAIMEI Coordination Board
-Updated: 2026-12-27 10:30 UTC
+Updated: 2026-12-27 10:32 UTC
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
 Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md)
 AI completion plan: [RAIMEI_AI_COMPLETION_PLAN_20261225.md](RAIMEI_AI_COMPLETION_PLAN_20261225.md)
@@ -11,13 +11,13 @@ Team C coordination PR: [#7 — Draft / open / unmerged](https://github.com/yaky
 ## Current objective
 Reach the first real Japanese text exchange with the selected model through the smartphone PWA. Keep four evidence levels distinct: source inspection, local/mock CI, actual provider inference, and installed-iPhone acceptance.
 
-## Verified GitHub topology — 2026-12-27 10:30 UTC
+## Verified GitHub topology — 2026-12-27 10:32 UTC
 
 | PR | Team / purpose | State | Head → base | Latest head |
 |---|---|---|---|---|
 | #4 | Parent Raimei integration | Draft / open / unmerged | integration branch → `main` | `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` |
-| #6 | Team B persona prompt | Draft / open / unmerged | Team B branch → integration | `07d25a13bd710d74ed6b05581c7751643a4c1d1e` (latest code `23b1834...`) |
-| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `02a52bdfdb612a96f82b1eebfff308dc8e4364aa` |
+| #6 | Team B persona prompt | Draft / open / unmerged | Team B branch → integration | `a38a0280f0c4a86cb368d8af247a2290ecd9a6ac` (latest code `23b1834...`) |
+| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `1701c3d47bdc526b80ee0e8a0a0ad3fbdc7a341e` |
 | #8 | Team A first-chat / A-002 | Draft / open / unmerged | Team A branch → integration | `33a7ce99bd6d783c6318950819d2b4583b4dc699` |
 | #9 | Team C C-002 test-only fix | CLOSED / not merged / superseded | Stacked on Team A; identical patch incorporated in PR #8 | `2f2619021460867b71ee1a39b66394d10f8ea82a` |
 
@@ -35,7 +35,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 | A-002 | Team A | REVIEW (source/mock) | Team C independently accepted the synthetic PWA → Gateway roundtrip, error contract, persisted-mode routing, Bearer parser, retry/smoke changes and incorporated Firestore test correction. Current App/Gateway CI both pass. Remote model/iPhone acceptance remains separate. |
 | A-REMOTE | Authorized owner + Team A | WAITING_USER gate | Firebase/Cloudflare configuration, exact schema/Rules compatibility, required bindings/secrets, provider terms/quota and explicit approval before any real model request/deployment/iPhone live acceptance. |
 | B-001 | Team B | DONE (documented scope) | Accepted requirement map committed; prompt implementation is scoped separately from memory/retrieval and deferred features. |
-| B-002 | Team B | CHECKPOINT | Prompt v1.4 plus 27 synthetic Japanese cases committed; latest code head `23b1834...`; current Gateway run `52094959935` is IN_PROGRESS on PR head `07d25a1...` (`npm test` still running). Static routing/template integrity is 27/27; this is not repository CI or live Gemma evaluation. TEAM_B.md has one stale “README/rubric v1.4 / 26 cases” phrase pending correction; the README and rubric themselves already say 27. |
+| B-002 | Team B | CHECKPOINT | Prompt v1.4 plus 27 synthetic Japanese cases committed; latest code head `23b1834...`; current Gateway run `52095164157` is IN_PROGRESS on latest PR head `a38a028...` (`npm test` running). Static routing/template integrity is 27/27; this is not repository CI or live Gemma evaluation. TEAM_B.md, README and rubric are now aligned to v1.4 / 27 cases. |
 | C-001 | Team C | CHECKPOINT | PR #7 maintains the board, handoff, work log, acceptance runbook, AI completion plan and text-first status. Planning estimate reflects current source/mock evidence, not model accuracy. |
 | C-002 | Team C | DONE | Test-only Firestore REST correction incorporated byte-identically by Team A; PR #8 App/Gateway CI green. Redundant PR #9 closed without merge. |
 
@@ -66,7 +66,7 @@ Team B removed the duplicate unused Gateway parser in its latest branch. Do not 
 | PR #8 Team A App | [52093045338](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52093045338) | PASS | App tests and `npm run check` passed on code-bearing head; later PR head commit only refreshed the handoff. |
 | PR #8 Team A Gateway | [52093045358](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52093045358) | PASS | `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled all passed after C-002 fixture/import correction. |
 | PR #9 C-002 stacked Gateway | [52092034995](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52092034995) | PASS (historical; PR closed) | Stacked Gateway workflow passed all steps; the same one-file patch is now in PR #8 and independently covered by run `52093045358`. |
-| PR #6 Team B Gateway | [52094959935](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52094959935) | IN_PROGRESS | Latest head `07d25a1...` (code commit `23b1834...`; 27-case router); `npm test` is running. No conclusion yet. |
+| PR #6 Team B Gateway | [52095164157](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52095164157) | IN_PROGRESS | Latest head `a38a028...` (code commit `23b1834...`; 27-case router); `npm test` is running. No conclusion yet. |
 
 CI interpretation:
 - PR #8's green App/Gateway CI validates the synthetic/local code path only; the smoke step ran with AI disabled and did not execute Gemma.
@@ -160,6 +160,6 @@ The shared AI completion plan and text-first status docs have now been synchroni
 | Safety/privacy | 60% | Membership gate, pseudonymization and fail-closed safeguards | Detector limitations, live Rules/provider validation |
 | Quality/end-to-end proof | 30% | 27-case corpus, rubric, report CLI/template integrity | Actual model outputs scored; installed iPhone acceptance |
 
-Weighted estimate: **about 51.3% (rounded to 51%) AI-program completeness**. This is a planning estimate, not measured model accuracy. The 27/27 result is a static fixture-to-router integrity check, not a live Gemma evaluation. Prompt v1.4 has not yet passed the current-head Gateway workflow; run 52094959935 remains in progress on PR #6.
+Weighted estimate: **about 51.3% (rounded to 51%) AI-program completeness**. This is a planning estimate, not measured model accuracy. The 27/27 result is a static fixture-to-router integrity check, not a live Gemma evaluation. Prompt v1.4 has not yet passed the current-head Gateway workflow; run 52095164157 remains in progress on PR #6.
 
 Team A A-002 source/mock review remains accepted. First-chat itself is still NOT DONE because actual model inference, live Firebase/Rules, deployed iPhone PWA and remote release gates have not been completed.
