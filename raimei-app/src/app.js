@@ -101,6 +101,7 @@ const appState = {
   pendingReplyPersona: "auto",
   // Populated later by the Admin-managed persona-settings loader; empty means L/O fallback.
   assistantPresentations: Object.create(null),
+  presentationLoadToken: 0,
   localAiCapability: null,
   localVisionCapability: null,
   localAiLoading: false,
@@ -303,6 +304,13 @@ function upsertActiveMessage(message) {
   container.scrollTop = container.scrollHeight;
 }
 
+function updateActiveConversationListItem(conversationId) {
+  const list = $("conversation-list");
+  for (const button of list.querySelectorAll(".conversation-item")) {
+    button.classList.toggle("active", button.dataset.conversationId === conversationId);
+  }
+}
+
 function updateConversationListItem(conversationId, title) {
   const list = $("conversation-list");
   const button = [...list.querySelectorAll(".conversation-item")]
@@ -390,6 +398,7 @@ async function openConversation(conversationId) {
     ]);
     if (!conversation) throw new Error("会話が見つかりません。");
     appState.activeConversationId = conversationId;
+    updateActiveConversationListItem(conversationId);
     appState.activeConversationMode = conversation.mode || "auto";
     appState.operationalOverride = appState.activeConversationMode === "oto" ? "oto" : null;
     $("chat-title").textContent = conversation.title || "新しい会話";
@@ -420,7 +429,6 @@ async function openConversation(conversationId) {
       appState.pendingReplyMessageId &&
       appState.pendingReplyConversationId === conversationId
     );
-    await refreshConversationList();
   } catch (error) {
     setStatus("会話を開けませんでした: " + (error?.message || error));
   }
@@ -1822,6 +1830,7 @@ document.querySelectorAll(".workspace-tab").forEach((tab) => {
     if (tab.dataset.view === "records-view") { void refreshMemoryList(); void refreshOwnPdfDocuments(); void refreshBackupVault(); }
     if (tab.dataset.view === "club-view") {
       void refreshClubKnowledge();
+      void refreshClubHistory();
       void refreshAnnouncements();
       void refreshTimetable();
       void refreshBands();
@@ -1909,6 +1918,7 @@ $("new-conversation").addEventListener("click", async () => {
   try {
     const conversation = await createConversation({ mode: "auto" });
     await openConversation(conversation.id);
+    void refreshConversationList();
     showWorkspaceView("chat-view");
     $("message-input").focus();
     setStatus("新しい会話を作成しました。");
@@ -2492,6 +2502,7 @@ $("band-request-form").addEventListener("submit", async (event) => {
 $("refresh-bands").addEventListener("click", () => void refreshBands());
 
 async function renderSignedInUser(user) {
+  const presentationLoadToken = ++appState.presentationLoadToken;
   appState.hasActiveClubMembership = false;
   appState.assistantPresentations = Object.create(null);
   setChatEnabled(false);
@@ -2525,14 +2536,20 @@ async function renderSignedInUser(user) {
     appState.hasActiveClubMembership = canUseAiChat({ membershipStatus: membership?.status || null });
     appState.assistantPresentations = Object.create(null);
     if (appState.hasActiveClubMembership && firebaseConfigured) {
-      // Reuse file metadata uploaded from the existing Admin site. This only
-      // loads two small headers; VRM/GLB chunks stay unloaded until a renderer
-      // is installed, and the old full-screen avatar beta flag is ignored.
-      appState.assistantPresentations = await loadLegacyAvatarPresentations({
+      // Avatar metadata is decorative, not a prerequisite for text chat.
+      // Load it in the background so account/workspace startup never waits
+      // for these optional reads.
+      void loadLegacyAvatarPresentations({
         hasActiveClubMembership: true,
         readMetadata: async (personaId) =>
           getDoc(doc(db, "light_avatar_files", personaId))
-      });
+      }).then((presentations) => {
+        if (appState.presentationLoadToken !== presentationLoadToken ||
+            appState.uid !== user.uid ||
+            !appState.hasActiveClubMembership) return;
+        appState.assistantPresentations = presentations;
+        if (appState.activeMessages.length) renderMessages(appState.activeMessages);
+      }).catch(() => {});
     }
     const access = getWorkspaceAccess({
       hasProfile: Boolean(account.profile),
@@ -2574,22 +2591,10 @@ async function renderSignedInUser(user) {
     if (membership?.status === "active") {
       setChatEnabled(false);
       refreshModeStatus();
-      await Promise.all([
-        refreshConversationList(),
-        refreshOwnPdfDocuments(),
-        refreshMemoryList(),
-        refreshConversationArchives(),
-        refreshBackupVault(),
-        refreshNotifications(),
-        refreshClubKnowledge(),
-        refreshClubHistory(),
-        refreshAnnouncements(),
-        refreshTimetable(),
-        refreshBands()
-      ]);
-      if (appState.canManageClub) {
-        await Promise.all([loadPendingRequests(), refreshPendingBandRequests()]);
-      }
+      // The workspace opens on Home. Each other tab already loads its own
+      // data when selected, so avoid fetching every section during sign-in.
+      void refreshNotifications();
+      if (appState.canManageClub) void loadPendingRequests();
     } else {
       appState.activeConversationId = null;
       appState.activeMessages = [];
@@ -2602,14 +2607,9 @@ async function renderSignedInUser(user) {
       $("timetable-list").replaceChildren();
       $("band-list").replaceChildren();
       if (access.personalWorkspace) {
-        await Promise.all([
-          refreshConversationList(),
-          refreshConversationArchives(),
-          refreshOwnPdfDocuments(),
-          refreshMemoryList(),
-          refreshBackupVault(),
-          refreshNotifications()
-        ]);
+        // Keep the initial Home view light; personal records load on demand
+        // when the corresponding workspace tab is opened.
+        void refreshNotifications();
       } else {
         $("conversation-list").replaceChildren();
         $("notification-list").replaceChildren();
@@ -2637,6 +2637,7 @@ if (!firebaseConfigured) {
     }
     appState.user = null;
     appState.uid = "";
+    appState.presentationLoadToken += 1;
     appState.assistantPresentations = Object.create(null);
     appState.canManageClub = false;
     appState.hasActiveClubMembership = false;
