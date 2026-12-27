@@ -303,7 +303,7 @@ test("member and owner-only conversation checks start concurrently before messag
 test("post-inference snapshot reads only the latest message while preserving authorization checks", async () => {
   const messagePath = "projects/raimei-test/databases/(default)/documents/users/uid-123/conversations/conversation-1/messages/";
   let requestedPageSize = "";
-  let historyTextRequested = false;
+  let requestedFieldPaths = [];
   const fetcher = async (input) => {
     const url = String(input);
     if (url.includes("/documents/clubs/")) {
@@ -316,8 +316,9 @@ test("post-inference snapshot reads only the latest message while preserving aut
       }), { status: 200 });
     }
     if (url.includes("/messages?")) {
-      requestedPageSize = new URL(url).searchParams.get("pageSize") || "";
-      historyTextRequested = url.includes("mask.fieldPaths");
+      const query = new URL(url).searchParams;
+      requestedPageSize = query.get("pageSize") || "";
+      requestedFieldPaths = query.getAll("mask.fieldPaths");
       return new Response(JSON.stringify({
         documents: [document(messagePath + clientMessageId, { role: "user" })]
       }), { status: 200 });
@@ -326,7 +327,7 @@ test("post-inference snapshot reads only the latest message while preserving aut
   };
   const snapshot = await loadAuthorizedChatSnapshot({ ...baseArgs, fetcher });
   assert.equal(requestedPageSize, "1");
-  assert.equal(historyTextRequested, false);
+  assert.deepEqual(requestedFieldPaths, ["role", "replyToMessageId"]);
   assert.equal(snapshot.conversationMode, "oto");
   assert.equal(snapshot.conversationUpdateTime, "2026-12-26T06:00:00.000000Z");
   assert.equal(snapshot.assistantMessageId, "assistant_" + clientMessageId);
