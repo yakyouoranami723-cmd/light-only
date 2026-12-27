@@ -15,7 +15,7 @@ Reach the first real Japanese text exchange with the selected model through the 
 |---|---|---|---|---|
 | #4 | Parent Raimei integration | Draft / open / unmerged | integration branch → `main` | `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` |
 | #6 | Team B persona prompt | Draft / open / unmerged | Team B branch → integration | `c0a90c94f3fe137b762081bd38c7356a58d67c25` (latest code `b67d07e...`) |
-| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `dd5b743fe63696dbf87cc58149e6e89d75907661` |
+| #7 | Team C coordination / C-001 | Draft / open / unmerged | Team C branch → integration | `ac964dcc04f42d4ff89f5d44057eb27718154732` |
 | #8 | Team A first-chat / A-002 | Draft / open / unmerged | Team A branch → integration | `33a7ce99bd6d783c6318950819d2b4583b4dc699` |
 | #9 | Team C C-002 test-only fix | CLOSED / not merged / superseded | Stacked on Team A; identical patch incorporated in PR #8 | `2f2619021460867b71ee1a39b66394d10f8ea82a` |
 
