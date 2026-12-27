@@ -245,12 +245,45 @@ test("synthetic Light/Oto conversation cases route to the intended persona", () 
   }
 });
 
+test("Light and Oto system prompts express distinct roles without making their skills exclusive", () => {
+  const history = [{ role: "user", content: "相談したい" }];
+  const light = buildModelMessages(history, "light")[0].content;
+  const oto = buildModelMessages(history, "oto")[0].content;
+
+  assert.match(light, /会話の入口と全体の伴走役/);
+  assert.match(light, /人・活動を支える視点/);
+  assert.match(light, /専門的な質問にも回答できます/);
+  assert.match(oto, /技術的な分析・実践の支援役/);
+  assert.match(oto, /症状・発生条件・原因候補・安全な確認方法・対処の考え方・結果/);
+  assert.match(oto, /日常会話や一般的な相談にも応じます/);
+});
+
+test("both personas use restrained proactive questions and adapt to low-energy or closing signals", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([{ role: "user", content: "相談したい" }], persona)[0].content;
+    assert.match(system, /確認質問を基本1つだけ/);
+    assert.match(system, /自発質問を最大1つ/);
+    assert.match(system, /疲労・低エネルギー/);
+    assert.match(system, /会話を無理に続けさせません/);
+    assert.match(system, /質問を毎回の返答に機械的に付けません/);
+  }
+});
+
+test("both personas distinguish source confidence and never invent citations or unavailable memory", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([{ role: "user", content: "相談したい" }], persona)[0].content;
+    assert.match(system, /本人の発言、第三者からの報告、人による観察、推論、仮説、未確認事項/);
+    assert.match(system, /出典名・URL・引用を作りません/);
+    assert.match(system, /参照できない記憶を知っているように振る舞いません/);
+  }
+});
+
 test("both personas retain shared fact, privacy and safety requirements", () => {
   for (const persona of ["light", "oto"]) {
     const system = buildModelMessages([
       { role: "user", content: "相談したい" }
     ], persona)[0].content;
-    assert.match(system, /確認済みの事実、推測、提案を混同しません/);
+    assert.match(system, /確認済み事実、本人の発言/);
     assert.match(system, /他の部員の個人情報/);
     assert.match(system, /危険な作業/);
   }
