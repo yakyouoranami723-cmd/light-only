@@ -91,6 +91,7 @@ test("Nightfall forces Oto and Daybreak returns to automatic routing", () => {
 
 test("a server-validated administrator Oto lock outranks user mode and automatic routing", () => {
   assert.equal(choosePersona("auto", "auto", "来週の予定を整理して", { administratorOtoLock: true }), "oto");
+  assert.equal(choosePersona("auto", parsePersonaCommand("デイブレイク"), "来週の予定を整理して", { administratorOtoLock: true }), "oto");
   assert.equal(choosePersona("oto", "auto", "こんにちは", { administratorOtoLock: true }), "oto");
   assert.equal(choosePersona("auto", "auto", "来週の予定を整理して", { administratorOtoLock: false }), "light");
   assert.equal(choosePersona("auto", "auto", "来週の予定を整理して"), "light");
