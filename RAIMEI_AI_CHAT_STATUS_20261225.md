@@ -174,3 +174,11 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - New Gateway test verifies the two owner-scoped checks overlap while message history is read only after they complete.
 - App, Gateway and Firestore Rules workflows now use per-workflow/per-event/per-PR-or-branch concurrency groups with cancel-in-progress so intermediate commits do not leave stale checks consuming the queue.
 - These are structural latency and feedback-loop changes; real milliseconds are not yet measured.
+
+## 2026-12-27 follow-up — timing telemetry and isolated credential refresh
+
+- Successful Gateway replies now include the privacy-safe Server-Timing header with auth, context, knowledge, privacy, inference, revalidate, persist, output, and total durations; CORS exposes the header to the app.
+- The header contains durations and phase labels only, not user identifiers, conversation IDs, prompts, evidence or reply content. It allows later installed-iPhone timing collection to separate model generation from transport and Firestore work.
+- Firebase JWKS and service-account OAuth refreshes use a cache fetch scope with a bounded timeout that is independent of the browser request's abort signal. Per-request Firestore fetches remain abortable. This avoids an aborted client request cancelling a token/key refresh shared by another request.
+- Added tests for timing fields/privacy and cache-refresh cancellation isolation.
+- Latest HEAD CI remains queued without runner assignment. Public GitHub status reports Actions operational, but account-wide concurrent runner usage is not visible from this repository tool view; no precise root cause is claimed.
