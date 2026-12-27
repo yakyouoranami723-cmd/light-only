@@ -8,7 +8,7 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:10:00Z
+UPDATED_UTC: 2026-12-27T10:11:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
 LATEST_PR_HEAD_BEFORE_THIS_UPDATE: a148ab6e8204c20135077f00cc977446f3793903
@@ -94,3 +94,12 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Two earlier attempts on that run were cancelled while v1.4 branch commits were arriving. Cancellation is not a test result.
 - The board and central log have been refreshed from QUEUED to IN_PROGRESS. PR #7 current head before the latest Team C doc commits was `753b579db89e11e8fa9073d7c6eef6d7be9f82d0`.
 - PR #8 remains at `bf6fca7342fc276685a401b6b3b452b168c045f7`; PR #9 remains stacked on that SHA and its combined Gateway workflow `52092034995` remains SUCCESS. No Team A incorporation or fresh PR #8 CI was observed at this checkpoint.
+
+
+## 2026-12-27 10:11 UTC — durable stop checkpoint
+
+- Team C PR #7 latest head immediately before this handoff update was `5f5ed49862a85518cf527d018c57e69e5f9c8813`; PR remains Draft/open/unmerged, mergeable.
+- Board and central work log were refreshed to the exact PR #7 head `22aa7000075b95db315fc0711556ac4642374f5e` and Team B Gateway CI attempt 3's current IN_PROGRESS state.
+- Team B run `52092143847` attempt 3 remains at `npm test`, no conclusion; do not mark B-002 REVIEW/DONE until it completes on current v1.4 code head.
+- Team A PR #8 still has no new head; Team C's PR #9 remains a one-file test-only stacked PR, Gateway run `52092034995` SUCCESS. Team A incorporation and fresh PR #8 CI remain the next required checkpoints.
+- No user action is needed for this local/mock coordination stage. Real model/config/deployment/iPhone steps remain owner-authorized gates.
