@@ -1,12 +1,6 @@
 name: Verify Raimei AI gateway
 
 on:
-  push:
-    branches:
-      - raimei/app-rebuild-2026-12-14
-    paths:
-      - "raimei-gateway/**"
-      - ".github/workflows/verify-raimei-gateway.yml"
   pull_request:
     paths:
       - "raimei-gateway/**"
