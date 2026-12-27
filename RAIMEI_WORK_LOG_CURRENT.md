@@ -1319,3 +1319,14 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Fresh PR #8 App/Gateway workflows `52092970715` / `52092970731` are queued; await both before calling the branch green. PR #9 remains Draft/open; C-001 should reconcile it as superseded after checking the integrated content.
 - The temporary Team A test-file exception expires after fresh PR #8 CI passes and Team C's independent review. It does not transfer general Firestore REST or authorization-policy ownership.
 
+
+
+### 2026-12-27T10:12Z — Team A PR #8 CI green after C-002 test correction
+
+- Team A incorporated the exact C-002 test-only file content into its branch: code commit `bb5fc276c5765829e947b05bdd37d9bd2fe6deed`; later handoff commit `645165acfe11540c22d07aa8966c7218b92ea0a4` is current PR #8 HEAD.
+- App run `52093045338`: SUCCESS; App tests and `npm run check` passed.
+- Gateway run `52093045358`: SUCCESS; `npm test`, `npm run check`, Wrangler bundle dry-run and local Worker health smoke with AI disabled passed.
+- The earlier code-triggered App/Gateway runs `52092970715` / `52092970731` also succeeded. Current-head evidence is the later run pair above.
+- The test-only Firestore REST changes did not alter runtime code, authorization behavior or security assertions. No real Firebase, provider inference, production deployment, data write or iPhone acceptance occurred.
+- Immediate next action: Team C independently reviews PR #8 and reconciles the still-open Draft PR #9 as superseded (identical patch already in Team A branch). Keep both A ownership extensions narrow and open pending that review; do not merge PR #8 into PR #4.
+
