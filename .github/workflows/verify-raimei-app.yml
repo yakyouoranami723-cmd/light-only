@@ -12,6 +12,10 @@ on:
       - "raimei-app/**"
       - ".github/workflows/verify-raimei-app.yml"
 
+concurrency:
+  group: raimei-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
