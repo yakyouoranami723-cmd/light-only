@@ -62,7 +62,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v39";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v40";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -293,17 +293,17 @@ test("personal memory physical deletion is disabled until the audited deletion w
 });
 
 
-test("chat retry identity survives a saved reply when client history refresh fails", () => {
+test("chat retry renders the persisted Gateway payload without redundant Firestore readbacks", () => {
   const start = app.indexOf("async function retryPendingChatReply()");
   const end = app.indexOf('$("retry-ai").addEventListener', start);
   assert.ok(start >= 0 && end > start);
   const retry = app.slice(start, end);
-  const readBack = retry.indexOf("await refreshConversationList()");
   const clearPending = retry.indexOf("appState.pendingReplyConversationId = null");
-  assert.ok(readBack >= 0 && clearPending > readBack,
-    "retry IDs must remain available until the saved reply is read back and the list refresh completes");
-  assert.match(retry, /catch \(error\) \{[\s\S]*retryButton\.hidden = appState\.activeConversationId !== conversationId/);
-  assert.match(retry, /決定的ID|already-saved|same message ID/);
+  assert.match(retry, /upsertActiveMessage\\(\\{/);
+  assert.match(retry, /text: result\\.text/);
+  assert.match(retry, /persona: result\\.persona/);
+  assert.ok(clearPending > retry.indexOf("upsertActiveMessage"));
+  assert.doesNotMatch(retry, /listMessages\\(conversationId\\)|getConversation\\(conversationId\\)|await refreshConversationList/);
 });
 
 
@@ -385,4 +385,15 @@ test("backup restore separates preflight rejection from commit-stage partial pro
   assert.match(personalBackup, /restorePhase = "preflight"/);
   assert.match(personalBackup, /restorePhase = "commit"/);
   assert.match(personalBackup, /wrapped\.restorePhase = restorePhase/);
+});
+
+test("chat send appends the saved user message locally before requesting the Gateway", () => {
+  const start = app.indexOf('$("message-form").addEventListener("submit"');
+  const end = app.indexOf('$("local-ai-probe").addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const submit = app.slice(start, end);
+  assert.match(submit, /const conversationId = appState\\.activeConversationId/);
+  assert.match(submit, /upsertActiveMessage\\(savedMessage\\)/);
+  assert.match(submit, /savedMessage\\.title/);
+  assert.doesNotMatch(submit, /listMessages\\(appState\\.activeConversationId\\)|getConversation\\(appState\\.activeConversationId\\)|await refreshConversationList/);
 });
