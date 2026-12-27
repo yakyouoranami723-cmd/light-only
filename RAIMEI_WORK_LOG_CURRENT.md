@@ -1236,3 +1236,41 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Latest PR #8 current-head App CI `52091849696` passed; Gateway CI `52091850184` passed 162/165 tests. Remaining 3 failures are confined to `raimei-gateway/tests/firestore-rest.test.mjs`: a concurrency fixture returns message-1 while the test's active ID is message-2; two snapshot tests omit the exported `loadAuthorizedChatSnapshot` import. Team C has been asked to own/assign this test-only correction because the file is outside Team A's initial scope.
 - Team A corrected its worker idempotency test fixtures and smoke-handler test isolation in PR #8 commits `58d6b419ef88db5ad739a828dbb128619c7d8953`, `3a7554afd3a385c995b2f4f04b19bc619af88bcf`, and `e90e4ca40bede37388baf4d54891e242386ffa22`. App CI remains green; Gateway needs the remaining Firestore REST test correction and a fresh full run.
 - These are source/mock/CI operations only. No Firebase production access, Worker deployment, AI activation, real Gemma inference, Pages publication or iPhone acceptance was performed.
+
+
+## 2026-12-27 10:06 UTC — Team C C-002 Firestore REST test-harness correction
+
+### Evidence that triggered C-002
+- Team A PR #8 current head before C-002: `bf6fca7342fc276685a401b6b3b452b168c045f7`; Draft/open/unmerged.
+- App workflow `52091849696` passed on code-bearing head `38e98d2...`; Team A's later `bf6fca7...` commit only refreshed handoff documentation.
+- Gateway workflow `52091850184` failed at `npm test` with **162 passed / 3 failed**. All three failures were in `raimei-gateway/tests/firestore-rest.test.mjs`:
+  1. The concurrency test used `clientMessageId = "message-2"` but returned a mocked latest message document named `message-1`. The production validator correctly raised `MESSAGE_NOT_LATEST`.
+  2. Two post-inference snapshot tests called `loadAuthorizedChatSnapshot()` but the test file did not import the already-exported function, producing `ReferenceError`.
+- These same Firestore REST test failures existed on the integration baseline Gateway run `52069891029`; they were not introduced by Team A's PWA/Auth changes.
+
+### C-002 task action
+- Team C claimed the narrow **test-only** correction under C-002; no runtime Gateway source was modified.
+- Created branch `work/team-c-C-002-firestore-test-fixtures` from Team A PR #8 head `38e98d23736bf0d9cd9dcee27bfbd56faf499213`.
+- Corrected only `raimei-gateway/tests/firestore-rest.test.mjs`: added the missing `loadAuthorizedChatSnapshot` import and made the concurrent-context fixture return the actual `clientMessageId`.
+- Commit: `2f2619021460867b71ee1a39b66394d10f8ea82a`.
+- Opened Draft PR #9, stacked on Team A branch `work/team-a/A-001-first-chat`. The latest fetched PR base SHA is `bf6fca7342fc276685a401b6b3b452b168c045f7`; changed path is exactly the one test file.
+- PR #9 remains Draft/open/unmerged and mergeable. Team C did not merge it; Team A was asked to review and incorporate it into PR #8.
+
+### CI result
+- PR #9 Gateway run `52092034995`: **SUCCESS**.
+- All steps completed successfully: `npm test`, `npm run check`, Wrangler bundle dry-run, and local Worker `/health` smoke with AI disabled.
+- This validates the combined Team A source/test changes and Team C's Firestore REST test correction on the stacked branch. It does not constitute real Workers AI inference, live Firebase, production deployment or iPhone acceptance.
+- PR #8's own latest Gateway run `52091850184` is still a failure snapshot from before PR #9 was incorporated. A fresh PR #8 App/Gateway run is required after Team A absorbs PR #9.
+- Parent PR #4 CI remains: App `52069890995` PASS; Gateway `52069891029` FAIL on its old integration-base tests; Rules `52069891004` PASS.
+
+### Team B refresh
+- Team B PR #6 advanced from v1.3 to prompt v1.4. Latest head: `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`; scope remains persona prompt/tests/map/evaluation only.
+- v1.4 prioritizes fast/friendly/sufficient Light replies and source/memory verification/accuracy for Oto; both retain non-exclusive roles, restrained questions, provenance/uncertainty and safeguards against unsupported third-party/relationship inferences.
+- The duplicate PWA mode parser and unsupported administrator Oto-lock hook remain removed/deferred. Current-head Gateway run `52092143847` is queued. The previous run `52091616085` was cancelled during v1.4 branch updates; cancelled is not a pass or failure.
+- B-002 remains CHECKPOINT pending current-head CI and live model quality evaluation.
+
+### Ownership and guardrails
+- Team A's one-file temporary `raimei-gateway/src/auth.js` ownership exception remains active under the user's explicit approval: only the `readBearerToken()` whitespace parsing correction and its direct regression test. Do not broaden it to general Firebase authentication, identity verification, key/JWKS or auth-policy ownership.
+- Close that exception only after PR #9 is incorporated, fresh PR #8 App/Gateway CI is green, and Team C's independent review accepts the parser fix.
+- No real Gemma request, live Firebase read/write, production config, deployment, AI activation, Rules/Pages publication, merge to PR #4 or iPhone acceptance was performed.
+- Current user action requirement: none for remaining local/mock review. Remote acceptance remains separately owner-authorized.
