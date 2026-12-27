@@ -8,11 +8,11 @@ Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T10:08:00Z
+UPDATED_UTC: 2026-12-27T10:10:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
 LATEST_PR_HEAD_BEFORE_THIS_UPDATE: a148ab6e8204c20135077f00cc977446f3793903
-CURRENT_B_HANDOFF: v1.4 prompt; PR #6 code head 39005c3108cda1a7aaba8debed6d9eb991d2dbf7; latest Gateway workflow attempt 3 queued.
+CURRENT_B_HANDOFF: v1.4 prompt; PR #6 code head 39005c3108cda1a7aaba8debed6d9eb991d2dbf7; latest Gateway workflow attempt 3 IN_PROGRESS (npm test step); no conclusion yet.
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
 RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
 TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
@@ -85,3 +85,12 @@ DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-onl
 - Team B continues to own prompt/routing behavior. It removed the duplicate PWA command parser and unsupported administrator-lock hook. No Team B source changes were requested by Team C in this checkpoint.
 - C-002 PR #9 remains Draft/open/unmerged and its stacked Gateway run `52092034995` remains a complete SUCCESS. Team A has been asked to incorporate it into PR #8, then re-run PR #8 App/Gateway workflows.
 - No production / real-model / live Firebase / iPhone operation occurred.
+
+
+## CI polling checkpoint — 2026-12-27 10:10 UTC
+
+- Re-fetched PR #6 and its current Gateway run. PR #6 branch HEAD is `a3b3c382c8a355893373666bede49bdfa4f6b707`; v1.4 code head is `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`, followed only by a handoff pin commit.
+- Latest Gateway workflow `52092143847` is **IN_PROGRESS, attempt 3**. Job `161074213314` has completed setup/checkout/Node install and is still in `npm test`; subsequent check/build/local smoke steps are pending. No pass/fail result is recorded.
+- Two earlier attempts on that run were cancelled while v1.4 branch commits were arriving. Cancellation is not a test result.
+- The board and central log have been refreshed from QUEUED to IN_PROGRESS. PR #7 current head before the latest Team C doc commits was `753b579db89e11e8fa9073d7c6eef6d7be9f82d0`.
+- PR #8 remains at `bf6fca7342fc276685a401b6b3b452b168c045f7`; PR #9 remains stacked on that SHA and its combined Gateway workflow `52092034995` remains SUCCESS. No Team A incorporation or fresh PR #8 CI was observed at this checkpoint.
