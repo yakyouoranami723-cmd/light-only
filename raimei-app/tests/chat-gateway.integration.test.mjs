@@ -164,6 +164,7 @@ test("PWA receives a Gateway membership rejection before model inference", async
   };
 
   let gatewayResponse;
+  let gatewayErrorCode;
   await assert.rejects(() => requestRaimeiChatReply({
     gatewayUrl: "https://raimei-gateway.example",
     getIdToken: async () => USER_ID_TOKEN,
@@ -178,12 +179,13 @@ test("PWA receives a Gateway membership rejection before model inference", async
         synthetic.env,
         synthetic.dependencies
       );
+      gatewayErrorCode = (await gatewayResponse.clone().json()).error.code;
       return gatewayResponse;
     }
   }), /部活メンバーとしての利用権限を確認できませんでした/u);
 
   assert.equal(gatewayResponse.status, 403);
-  assert.equal((await gatewayResponse.json()).error.code, "NOT_AUTHORIZED_MEMBER");
+  assert.equal(gatewayErrorCode, "NOT_AUTHORIZED_MEMBER");
   assert.equal(synthetic.calls.verifiedToken, 1);
   assert.equal(synthetic.calls.loadedContext, 1);
   assert.equal(synthetic.calls.generated, 0);
