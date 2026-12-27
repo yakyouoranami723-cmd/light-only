@@ -184,3 +184,21 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - NOT TESTED: successful PWA→Gateway integration past bearer parsing; real Firebase; actual Gemma; deployed Worker; browser/Safari; iPhone.
 - NEXT: obtain explicit ownership handoff for `raimei-gateway/src/auth.js`; then change only the faulty regex to a single whitespace escape, preserve the existing auth regression test, rerun Gateway and App CI, and proceed with the rest of the integration test.
 - BLOCKER: Team A does not yet have an explicit file-ownership handoff for `auth.js`. No privileged operation or real model call is involved.
+
+
+## User-approved temporary ownership extension — Gateway Bearer parser — 2026-12-27T09:58:13.854Z
+
+TASK: A-002
+STATUS: CHECKPOINT — parser correction committed; CI pending
+OWNER: Team A
+OWNER_AUTHORIZATION: User explicitly approved adding `raimei-gateway/src/auth.js` to Team A ownership for this specific Bearer parsing defect.
+OWNERSHIP_SCOPE: `raimei-gateway/src/auth.js` only, limited to correcting `readBearerToken()` whitespace parsing and validating it with the existing auth regression test plus Team A PWA→Gateway synthetic integration tests. This is not a general transfer of Gateway authentication, Firebase identity verification, key management or security-policy ownership.
+BRANCH: work/team-a/A-001-first-chat
+BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
+CODE_COMMIT: 810e79deeb280bea8a29225431a86ab3f86bcaea
+FILES: raimei-gateway/src/auth.js (one-line parser fix); no change to `raimei-gateway/tests/auth.test.mjs` because its existing direct Bearer regression assertion is retained unchanged.
+RESULT: Corrected the regex in `readBearerToken()` from two literal backslashes before `s` to one regex whitespace escape. The source now parses ordinary `Authorization: Bearer <token>` headers. The existing auth test already checks `Bearer abc.def.ghi` and rejects a missing credential; the Team A integration tests exercise the same parser through the actual Gateway `handleRequest()`.
+TESTS: Re-fetched the updated GitHub file and verified its exact source line is now `const match = /^Bearer\\s+(.+)$/i.exec(value);` (one literal backslash in JavaScript source). Fresh Gateway run `52091454994` and App run `52091454973` were queued at checkpoint time; no pass is claimed yet.
+NOT_TESTED: Firebase token signature verification against real JWKS; real Firebase Auth/Firestore; actual Gemma inference; deployed Worker; iPhone/browser acceptance.
+NEXT: Inspect both CI runs, fix any evidence-backed failures, and ask Team C to reflect this temporary ownership exception on the central coordination board. After CI and independent review, return `auth.js` to the normal ownership arrangement unless another specific defect is recorded.
+USER_ACTION: None for this source-only fix. No credentials or production changes were made.
