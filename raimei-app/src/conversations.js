@@ -108,17 +108,18 @@ export async function appendUserMessage(conversationId, text) {
   if (!parentSnapshot.exists()) throw new Error("会話が見つかりません。");
   if (parentSnapshot.data().status !== "active") throw new Error("この会話はアーカイブ済みです。");
   const messageRef = doc(collection(db, ...messagesPath(uid, conversationId)));
+  const nextTitle = parentSnapshot.data().title === "新しい会話"
+    ? normalizeConversationTitle(text)
+    : parentSnapshot.data().title;
   const batch = writeBatch(db);
   batch.set(messageRef, {
     ...record,
     createdAt: serverTimestamp()
   });
   batch.update(parent, {
-    title: parentSnapshot.data().title === "新しい会話"
-      ? normalizeConversationTitle(text)
-      : parentSnapshot.data().title,
+    title: nextTitle,
     updatedAt: serverTimestamp()
   });
   await batch.commit();
-  return { id: messageRef.id, ...record };
+  return { id: messageRef.id, ...record, title: nextTitle };
 }
