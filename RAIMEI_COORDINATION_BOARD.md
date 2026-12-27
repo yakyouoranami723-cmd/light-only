@@ -74,7 +74,6 @@ CI interpretation:
 
 ## Temporary Team A ownership exception — Bearer parser
 
-<badge> </badge>
 - User explicitly approved the temporary exception on 2026-12-27.
 - Team A scope is limited to `raimei-gateway/src/auth.js` / `readBearerToken()` whitespace parsing and its direct regression validation only.
 - Fix commit: `810e79deeb280bea8a29225431a86ab3f86bcaea`, PR #8.
