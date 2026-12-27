@@ -126,7 +126,7 @@ Latest verified PR HEAD `08c1d363d36a6e886c674b1fb31d689725c55b93`: App #1233 18
 - `generateRaimeiReply` now reads the documented choices/message/content field first, handles text content blocks, and keeps `.response` only as a compatibility fallback for legacy adapters. Empty outputs remain fail-closed.
 - Regression CI at HEAD `43e9364f8bfc97a95b5fd46dd94352c0406fe5d0`: Gateway 145/145, App 198/198, Rules 106/106. Rules still use the synthetic compatibility fixture and additive overlay, not exact private production Rules.
 - The correction proves the source now parses the documented provider response contract under mocked tests and Wrangler bundle validation; it does not prove live inference. `AI_ENABLED` remains false.
-- `chat_template_kwargs.enable_thinking` is left unchanged pending controlled synthetic evaluation. Cloudflare's model schema defaults it to true; its current Workers Bindings Gemma example sets it to false. Compare answer quality, completion length, finish reason and usage before selecting a production setting.
+- **Speed-first baseline:** `chat_template_kwargs.enable_thinking` is explicitly set to `false`, following Cloudflare's current Gemma 4 Workers Bindings quick-start example. This avoids the model's additional reasoning mode on ordinary first-cohort chat turns and is intended to reduce inference work/latency. This is a deliberate quality/latency trade-off, not a measured speed claim. The 16-case synthetic scorecard must compare this baseline against `true` for multi-step technical reasoning, factuality, safety, privacy and response usefulness before treating the setting as final. Revert to `true` if critical or material quality regressions appear.
 
 ## 2026-12-26 — explicit output-length completion gate
 
