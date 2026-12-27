@@ -3,18 +3,18 @@ Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](../RAIMEI_MULTIROOM_PROTOCOL.md)
 Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
 
 TASK: A-001
-STATUS: IN_PROGRESS
+STATUS: CHECKPOINT
 OWNER: Team A
-UPDATED_UTC: 2026-12-27T06:47:47.503Z
+UPDATED_UTC: 2026-12-27T06:48:52.119Z
 BRANCH: work/team-a/A-001-first-chat
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-COMMIT_SHA: claim checkpoint commit (record SHA in next handoff refresh)
+COMMIT_SHA: 0c481e5db81056e13eb97d196d7d2b95d2054df1 (initial claim checkpoint; follow-on evidence is recorded in this file)
 FILES: RAIMEI_HANDOFFS/TEAM_A.md
-RESULT: Claimed A-001 from the latest integration HEAD. Current connection-path inspection confirms the selected model remains `@cf/google/gemma-4-26b-a4b-it`; PWA Firebase Web config and Gateway URL are still blank; the normal Worker is not deployed and AI remains disabled. Existing project selection is `light-65413` per the decision ledger; live compatibility is not yet verified.
-TESTS: Repository inspection only; current integration HEAD CI runs 52069890995 (App), 52069891029 (Gateway), and 52069891004 (Rules) were queued at inspection. Earlier smoke-target commit 8482f0a5f9d773d6feca63bddc892dfae52324c8 has three PR workflow runs, all cancelled.
-NOT_TESTED: actual Gemma inference; Firebase production connection or writes; Cloudflare deployment; Pages publication; installed-iPhone acceptance; local Node test execution in this session.
-NEXT: Open the required Draft PR for this claim, finish A-001 by checking the final workflow status and project/schema/config boundary, then inspect and validate the existing minimum PWA → Gateway → Gemma path before making the smallest justified A-002 change.
-BLOCKER: Live model smoke is intentionally gated on authorized account-owner confirmation of available usage/quota and explicit permission. Public Firebase Web config/App Check registration and exact live Rules/schema compatibility are not established.
-USER_ACTION: none for source inspection; before any real Gemma request, authorized account owner must confirm usage/quota and explicitly authorize one synthetic inference.
+RESULT: A-001 repository-side inspection is complete. The authoritative decision ledger selects the existing Firebase project `light-65413`; the historical fresh-project proposal is explicitly superseded. Current PWA Web config and Gateway URL are blank. The selected model is `@cf/google/gemma-4-26b-a4b-it`. The normal Worker is documented as undeployed with AI disabled; actual Cloudflare-account deployment state cannot be independently queried from this GitHub connection.
+TESTS: Source/document inspection only. Smoke commit `8482f0a5f9d773d6feca63bddc892dfae52324c8`: Gateway/App/Rules PR workflows 52067622277 / 52067622349 / 52067622301 all completed `cancelled`, not passed. Current integration HEAD `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`: App run 52069890995, Gateway run 52069891029 and Rules run 52069891004 remain `queued` at last check. No local Node execution was available in this session.
+NOT_TESTED: actual Gemma inference; live Firebase auth/read/write or exact production Rules/schema compatibility; Cloudflare dashboard bindings/secrets/deployment; installed-iPhone acceptance; Pages publication.
+NEXT: Continue A-002 by reviewing the existing client/Worker request contract and current focused tests. Recheck the queued integration CI. Make only a small code/test change if inspection identifies a concrete defect; otherwise preserve the existing path and prepare the exact external configuration/acceptance checklist.
+BLOCKER: The current repo source contains the full PWA → Gateway → selected-model request path, but execution is blocked by blank client Firebase config/Gateway URL and unavailable account-side Worker configuration. The Gateway requires AI_ENABLED=true plus Firebase project/club IDs, service-account secrets, pseudonymization secret, AI binding, RATE_LIMITER binding and CHAT_REQUEST_LOCKS. RATE_LIMITER is required by the request handler but is not declared in the checked-in wrangler.toml. The actual club document/rules compatibility is not verified. Real smoke inference consumes Workers AI usage even under local Wrangler.
+USER_ACTION: None for further source inspection. Before a real Gemma smoke request, the authorized Cloudflare account owner must confirm available quota/usage and explicitly authorize one synthetic request. Before a deployed end-to-end PWA test, the authorized Firebase/Cloudflare owner must complete and review the existing-project Web App/App Check and Worker configuration; no secrets should be sent in chat or committed.
 NEXT_READER: Team A
-DISCOVERABILITY: Draft PR will be added after this claim checkpoint.
+DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
