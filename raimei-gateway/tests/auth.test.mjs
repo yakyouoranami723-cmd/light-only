@@ -56,3 +56,36 @@ test("bearer token parser is case-insensitive and rejects missing credentials", 
   })), "abc.def.ghi");
   assert.equal(readBearerToken(new Request("https://example.test")), "");
 });
+
+test("Firebase JWKS cache is shared across request wrappers for one transport", async () => {
+  const pair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256"
+  }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  Object.assign(jwk, { kid: "shared-cache-key", alg: "RS256", use: "sig" });
+  let jwksFetches = 0;
+  const transport = async (url) => {
+    jwksFetches += 1;
+    assert.match(String(url), /securetoken@system\\.gserviceaccount\\.com\\/jwk/);
+    return new Response(JSON.stringify({ keys: [jwk] }), {
+      status: 200,
+      headers: { "cache-control": "public, max-age=3600" }
+    });
+  };
+  const scoped = () => {
+    const wrapper = async (...args) => transport(...args);
+    wrapper.cacheKey = transport;
+    return wrapper;
+  };
+  const now = 1900000000;
+  const claims = {
+    aud: "raimei-test", iss: "https://securetoken.google.com/raimei-test",
+    sub: "uid-123", exp: now + 3600, iat: now, auth_time: now
+  };
+  const firstToken = await createToken(pair.privateKey, "shared-cache-key", claims);
+  const secondToken = await createToken(pair.privateKey, "shared-cache-key", { ...claims, sub: "uid-456" });
+  assert.equal((await verifyFirebaseIdToken(firstToken, "raimei-test", scoped(), now)).uid, "uid-123");
+  assert.equal((await verifyFirebaseIdToken(secondToken, "raimei-test", scoped(), now)).uid, "uid-456");
+  assert.equal(jwksFetches, 1);
+});
