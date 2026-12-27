@@ -197,3 +197,25 @@ test("client fails closed with a specific message when the Gateway rate limiter 
   }), /利用制限を確認できなかったため/u);
 });
 
+test("client gives specific guidance for malformed Gateway requests and endpoint configuration errors", async () => {
+  const cases = [
+    ["INVALID_JSON", 400, /データを読み取れませんでした/u],
+    ["INVALID_REQUEST", 400, /AI送信の形式が正しくありません/u],
+    ["NOT_FOUND", 404, /APIが見つかりません/u],
+    ["ORIGIN_NOT_ALLOWED", 403, /接続元はAI Gatewayで許可されていません/u],
+    ["PAYLOAD_TOO_LARGE", 413, /送信データが上限を超えています/u]
+  ];
+
+  for (const [code, status, message] of cases) {
+    await assert.rejects(() => requestRaimeiChatReply({
+      gatewayUrl: "https://raimei-gateway.example",
+      getIdToken: async () => "a-realistic-firebase-id-token",
+      conversationId: "conversation-1",
+      clientMessageId: "message-1",
+      fetcher: async () => new Response(JSON.stringify({
+        error: { code }
+      }), { status })
+    }), message, code);
+  }
+});
+
