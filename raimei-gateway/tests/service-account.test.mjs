@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { saveAssistantMessage } from "../src/service-account.js";
+import { getServiceAccountAccessToken, saveAssistantMessage } from "../src/service-account.js";
 
 globalThis.crypto ||= webcrypto;
 
@@ -194,4 +194,58 @@ test("idempotent retry does not reuse an assistant reply after its conversation 
     nowMs: 1900000000002
   }), /ASSISTANT_MESSAGE_WRITE_FAILED/);
   assert.equal(parentReadCount, 1);
+});
+
+test("service-account OAuth token is cached across request wrappers and refreshes after credential rotation", async () => {
+  const firstKey = await makePrivateKeyPem();
+  const rotatedKey = await makePrivateKeyPem();
+  let oauthCalls = 0;
+  const transport = async (input) => {
+    if (String(input).includes("oauth2.googleapis.com/token")) {
+      oauthCalls += 1;
+      return new Response(JSON.stringify({
+        access_token: "cached-token-" + oauthCalls,
+        expires_in: 3600,
+        token_type: "Bearer"
+      }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const scoped = () => {
+    const wrapper = async (...args) => transport(...args);
+    wrapper.cacheKey = transport;
+    return wrapper;
+  };
+  const options = {
+    clientEmail: "raimei-test@example.iam.gserviceaccount.com",
+    privateKey: firstKey,
+    nowMs: 2000000000000
+  };
+  const first = await getServiceAccountAccessToken({ ...options, fetcher: scoped() });
+  const second = await getServiceAccountAccessToken({ ...options, fetcher: scoped() });
+  assert.equal(first, "cached-token-1");
+  assert.equal(second, first);
+  assert.equal(oauthCalls, 1);
+  const rotated = await getServiceAccountAccessToken({ ...options, privateKey: rotatedKey, fetcher: scoped() });
+  assert.equal(rotated, "cached-token-2");
+  assert.equal(oauthCalls, 2);
+});
+
+test("service-account OAuth token refreshes one minute before provider expiry", async () => {
+  const privateKey = await makePrivateKeyPem();
+  let oauthCalls = 0;
+  const fetcher = async () => {
+    oauthCalls += 1;
+    return new Response(JSON.stringify({ access_token: "short-token-" + oauthCalls, expires_in: 120 }), { status: 200 });
+  };
+  const base = {
+    clientEmail: "raimei-short@example.iam.gserviceaccount.com",
+    privateKey, fetcher, nowMs: 5000000000000
+  };
+  const first = await getServiceAccountAccessToken(base);
+  const beforeRefresh = await getServiceAccountAccessToken({ ...base, nowMs: base.nowMs + 59000 });
+  const afterRefresh = await getServiceAccountAccessToken({ ...base, nowMs: base.nowMs + 61000 });
+  assert.equal(first, beforeRefresh);
+  assert.notEqual(afterRefresh, first);
+  assert.equal(oauthCalls, 2);
 });
