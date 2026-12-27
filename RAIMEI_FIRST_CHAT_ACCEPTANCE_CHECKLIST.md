@@ -1,6 +1,6 @@
 # RAIMEI First-Chat Acceptance Checklist
 
-Status: PREPARED — NOT EXECUTED
+Status: PARTIALLY EXECUTED — TEAM A SOURCE/MOCK PASS; TEAM B CI PENDING; REAL-MODEL / IPHONE NOT EXECUTED
 Owner: Team C
 Scope: first real Japanese text exchange through the installed smartphone PWA
 Parent integration PR: [#4](https://github.com/yakyouoranami723-cmd/light-only/pull/4)
@@ -30,14 +30,39 @@ Record the exact source heads before running:
 - [ ] Team A task PR head.
 - [ ] Team B task PR head and `RAIMEI_PROMPT_VERSION`.
 - [ ] App, Gateway and Rules CI results are completed and successful for the relevant final code heads.
-- [ ] Team A tests/check and Gateway tests/check pass.
+- [x] Team A App tests/check and Gateway tests/check pass on the PR #8 code-bearing head (runs 52093397487 / 52093397482).
 - [ ] Team B `chat-engine.test.mjs` and evaluation metadata tests pass.
-- [ ] Request contract agrees: `POST /v1/chat`; Bearer Firebase ID token; `conversationId`, `clientMessageId`, `persona`.
-- [ ] Persona interface agrees: `choosePersona(requestedPersona, conversationMode, latestUserText)`; persisted PWA `conversationMode` is used. Do not wire a duplicate command parser.
-- [ ] Success contract agrees: `text`, `persona`, `model`, `cached`, `references`; known `error.code` values map to Japanese UI messages.
-- [ ] Local Worker / mock test proves one mock model call, a Japanese response, correct persona, deterministic assistant persistence/idempotent retry and clear error handling.
+- [x] Request contract agrees: `POST /v1/chat`; Bearer Firebase ID token; `conversationId`, `clientMessageId`, `persona` (source and synthetic handler test).
+- [x] Persona interface agrees: `choosePersona(requestedPersona, conversationMode, latestUserText)`; persisted PWA `conversationMode` is used. Do not wire a duplicate command parser.
+- [x] Success contract agrees: `text`, `persona`, `model`, `cached`, `references`; known `error.code` values map to Japanese UI messages (source/tests).
+- [x] Local Worker / mock tests prove a single synthetic Gateway call, Japanese response, correct persona, deterministic assistant persistence/idempotent retry and Japanese error handling (Team A synthetic integration + Gateway test suite; AI disabled in Worker health smoke).
 
 Label all results in this section **LOCAL/MOCK**. A Worker `/health` check with AI disabled is not model inference. A returned model ID is not proof that the provider executed the model.
+
+
+## 1.1 Verified source/mock checkpoint — 2026-12-27
+
+<badge color="success">Team A A-002 REVIEW accepted</badge>
+
+The following evidence is complete for the source/mock layer only:
+
+| Evidence | Recorded value |
+|---|---|
+| Parent integration head | `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef` |
+| Team A PR #8 head | `33a7ce99bd6d783c6318950819d2b4583b4dc699` |
+| Team B PR #6 head at last fetch | `a38a0280f0c4a86cb368d8af247a2290ecd9a6ac` |
+| Team B prompt version | `raimei-light-oto-v1.4` |
+| Selected model ID | `@cf/google/gemma-4-26b-a4b-it` (configured constant only; no provider call) |
+| App CI | [52093397487 — success](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52093397487) |
+| Gateway CI | [52093397482 — success](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52093397482) |
+| Firestore Rules CI | [52069891004 — success](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52069891004) on parent integration head; synthetic Rules workflow only |
+| C-002 fixture correction | Incorporated byte-identically in PR #8; redundant PR #9 closed without merge |
+
+The Team A PR #8 tests include a fake-identity / mocked-Firebase / injected-Worker integration path returning a Japanese assistant payload, plus persisted-mode routing, retry/idempotency and error-contract coverage. Team C independently reviewed this slice and accepted A-002 for source/mock only. The Green Gateway workflow's Worker health smoke used AI disabled, so it is not a live inference test.
+
+**Team B is still outstanding:** the 27-case v1.4 corpus and static 27/27 router check are source-level evidence, but the latest PR #6 Gateway workflow `52095164157` was still IN_PROGRESS on head `a38a028...` at last fetch. Do not mark Team B CI or integrated B-002 acceptance complete until a current-head run concludes. Keep this separate from Team A's green App/Gateway result.
+
+These results do not prove actual Gemma output quality, live Firebase/production Rules, deployed Worker, installed-PWA refresh/acceptance, or real iPhone behavior.
 
 ## 2. One-shot real-model smoke — synthetic text only
 
@@ -100,3 +125,12 @@ First-chat is DONE only when all are separately evidenced:
 5. The installed iPhone PWA acceptance checks passed.
 
 Source inspection, unit tests, mocked inference, a Worker health check, an API response containing the configured model name, or a team completion statement alone cannot satisfy this DONE rule.
+
+
+## Current acceptance decision
+
+- **Source/mock milestone:** Team A A-002 accepted by independent Team C review.
+- **Team B persona source:** v1.4 / 27 fixtures / static route check complete; current-head Actions CI still pending at the latest fetch.
+- **Actual selected-model inference:** NOT RUN.
+- **Installed iPhone PWA acceptance:** NOT RUN.
+- **Overall first-chat:** NOT DONE.
