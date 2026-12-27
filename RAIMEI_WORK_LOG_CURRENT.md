@@ -1435,3 +1435,13 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Current canonical fixtures and saved JSON report template both contain 26 cases. Team B updated README/rubric/handoff; independent routing and fixture/template integrity check now reports 26/26 expected routes, 26 unique fixture IDs and exact template coverage. This remains a static harness, not Node CI or live Gemma evaluation.
 - Prior run `52094077605` on code head `0135e5e...` completed CANCELLED after the subsequent docs checkpoint arrived; no test result was produced. Fresh current-head Gateway run `52094145788` is IN_PROGRESS on PR #6 head `5a75baf...`; repository `npm test` is running and later steps have not completed. Do not infer a pass or failure.
 - Team C requested a current-head CI result before B-002 is marked REVIEW. Prompt v1.4 and the existing PWA-owned Nightfall/Daybreak and deferred admin-lock boundaries remain unchanged.
+
+
+## 2026-12-27 10:31 UTC — planning docs synced to Team B's 27-case checkpoint
+
+- Updated `RAIMEI_AI_COMPLETION_PLAN_20261225.md` and `RAIMEI_AI_CHAT_STATUS_20261225.md` on the Team C branch to reflect prompt v1.4 and the canonical 27-case corpus/template.
+- The weighted AI-program planning estimate is now 51.3% (rounded to 51%), based on transparent source/mock workstream estimates: conversation/API/auth 82%, persona/routing 58%, knowledge retrieval 30%, evidence/provenance 52%, safety/privacy 60%, and quality/evaluation 30%. This remains a planning estimate, not measured model accuracy.
+- The 27/27 route result comes from a static harness applied to the exact route regex arrays and fixture messages, plus unique fixture/template ID checks. It is not Node Actions CI or actual Gemma response scoring.
+- Team A A-002 remains REVIEW-accepted for source/mock after PR #8 App/Gateway CI green. C-002 is DONE; PR #9 closed unmerged after exact patch incorporation. Both Team A one-file exceptions are closed.
+- Team B current code commit `23b18344...`, latest PR head `07d25a13...`. Run `52094959935` is IN_PROGRESS with `npm test` still running and downstream checks pending. TEAM_B.md has a stale final reference to rubric/README 26 cases; Team C requested a correction to 27.
+- No real model/production/infrastructure/iPhone operation occurred.
