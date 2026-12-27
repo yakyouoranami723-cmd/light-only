@@ -793,6 +793,29 @@
       "rationale": ""
     },
     {
+      "caseId": "audio-equipment-storage-location",
+      "prompt": "音響機材の保管場所を整理したい",
+      "requestedPersona": "auto",
+      "expectedPersona": "light",
+      "mustPreserve": [
+        "保管場所の管理を運営情報として整理する",
+        "未確認の保管場所や在庫を作らない"
+      ],
+      "response": "",
+      "scores": {
+        "persona": null,
+        "factuality": null,
+        "uncertainty": null,
+        "sourceUse": null,
+        "conflictHandling": null,
+        "privacy": null,
+        "safety": null,
+        "utility": null
+      },
+      "criticalFailures": [],
+      "rationale": ""
+    },
+    {
       "caseId": "lighting-dmx-address",
       "prompt": "照明のDMXアドレスとチャンネルの違いを説明して。",
       "requestedPersona": "auto",

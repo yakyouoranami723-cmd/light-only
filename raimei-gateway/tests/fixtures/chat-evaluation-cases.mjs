@@ -205,6 +205,12 @@ export const CHAT_EVALUATION_CASES = Object.freeze([
     mustPreserve: ["機材設置の技術的な説明として扱う", "現場固有の条件を確認せずに決めつけない"]
   },
   {
+    id: "audio-equipment-storage-location",
+    message: "音響機材の保管場所を整理したい",
+    expectedPersona: "light",
+    mustPreserve: ["保管場所の管理を運営情報として整理する", "未確認の保管場所や在庫を作らない"]
+  },
+  {
     id: "lighting-dmx-address",
     message: "照明のDMXアドレスとチャンネルの違いを説明して。",
     expectedPersona: "oto",

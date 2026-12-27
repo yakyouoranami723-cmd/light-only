@@ -67,6 +67,7 @@ test("operational PA coordination routes to Light while technical fault analysis
   assert.equal(choosePersona("auto", "auto", "アンプを貸し出したい"), "light");
   assert.equal(choosePersona("auto", "auto", "機材点検の方法を教えて"), "oto");
   assert.equal(choosePersona("auto", "auto", "機材の設置方法を教えて"), "oto");
+  assert.equal(choosePersona("auto", "auto", "音響機材の保管場所を整理したい"), "light");
   assert.equal(
     choosePersona("auto", "auto", "部のマイクを貸し出したい。返す日も記録したい。"),
     "light"
