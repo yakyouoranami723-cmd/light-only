@@ -263,3 +263,17 @@ NEXT: Fetch both new PR #8 workflow conclusions; request Team C independent revi
 OWNERSHIP_EXPIRY: This test-file exception ends after the fresh PR #8 CI and Team C independent review accept the correction. It does not transfer ongoing ownership of Firestore REST implementation or authorization policy.
 USER_ACTION: None.
 
+
+
+## A-002 latest verification — Firestore test correction integrated — 2026-12-27T10:12Z
+
+- PR #8 latest branch HEAD: `645165acfe11540c22d07aa8966c7218b92ea0a4`; test-file implementation commit: `bb5fc276c5765829e947b05bdd37d9bd2fe6deed`.
+- App workflow `52093045338`: **SUCCESS**. The `verify` job completed App tests and `npm run check`.
+- Gateway workflow `52093045358`: **SUCCESS**. The `verify` job completed `npm test`, `npm run check`, Wrangler bundle dry-run (no deployment), and local Worker health smoke with AI disabled.
+- The earlier code-commit workflows `52092970715` (App) and `52092970731` (Gateway) also completed successfully. The later runs above validate the current PR #8 head after the handoff checkpoint update.
+- Gateway CI is now green at PR #8 head, including the exact one-file Firestore REST correction. No production auth, latest-message or Firestore authorization logic was changed by that correction.
+- Team C independent review is still outstanding. Keep PR #8 Draft/open/unmerged until that review and the remaining owner-authorized remote/iPhone gates are separately resolved.
+- PR #9 (C-002) remains Draft/open. Its one-file patch is identical to the content already incorporated in Team A's branch; request Team C to reconcile/close it as superseded rather than merge it again.
+- Temporary ownership exceptions remain active pending Team C independent acceptance: (1) `raimei-gateway/src/auth.js` for the single Bearer whitespace-parser defect; (2) `raimei-gateway/tests/firestore-rest.test.mjs` for the three test-harness fixture/import corrections only. Neither exception transfers broader authentication, Firestore implementation or authorization-policy ownership.
+- NOT TESTED: real Workers AI/Gemma inference, live Firebase reads/writes, production Rules compatibility/publication, Worker deployment, Pages publication, and installed-iPhone acceptance.
+
