@@ -1366,3 +1366,15 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - PR #9 is closed, not merged.
 - No PR was merged into the integration branch. No Firebase production data write, exact private Rules publication, Worker deploy, AI activation, Pages publication, live provider call or iPhone acceptance occurred.
 - Current user action requirement: none for the remaining local/mock work. Remote release gates remain owner-authorized.
+
+
+### 2026-12-27T10:14Z — Team C accepts A-002 source/mock slice; temporary ownership closed
+
+- Team C's independent review on PR #8 comment `8117755894` accepted the local/source/mock A-002 implementation after reviewing the auth parser, existing auth tests, actual PWA/Gateway handler composition tests, public error map contract, smoke guard, persisted-mode Worker tests and Firestore REST fixture/import correction.
+- Code-bearing PR #8 runs: App `52093045338` SUCCESS; Gateway `52093045358` SUCCESS.
+- Current PR #8 handoff-only head `1d9ca669a8f76e482b4e57e0ef81fd7145f8d9b3` also passed App `52093191235` and Gateway `52093191211`.
+- PR #9 C-002 closed unmerged by Team C as redundant after the exact one-file patch was incorporated into Team A PR #8 (closure comment `8117735503`).
+- Team C closed both temporary Team A ownership exceptions after acceptance: `raimei-gateway/src/auth.js` (single Bearer whitespace parser defect) and `raimei-gateway/tests/firestore-rest.test.mjs` (test-only fixture/import defect). Normal ownership resumes.
+- This is not first-chat DONE. Real Gemma inference, live Firebase/production Rules, Worker deployment, AI activation and installed-iPhone acceptance remain untested.
+- Next gates: authorized school/account owner verifies project/schema/private Rules/App Check, prepares public Firebase web config and HTTPS Gateway URL, configures least-privilege Cloudflare vars/secrets and Rate Limiter, completes privacy/quota/observability approval, and separately authorizes a real-model request. Then perform installed-iPhone acceptance. Never put private credentials in chat or client files.
+
