@@ -274,7 +274,7 @@ test("both personas distinguish source confidence and never invent citations or 
     const system = buildModelMessages([{ role: "user", content: "相談したい" }], persona)[0].content;
     assert.match(system, /本人の発言、第三者からの報告、人による観察、推論、仮説、未確認事項/);
     assert.match(system, /出典名・URL・引用を作りません/);
-    assert.match(system, /参照できない記憶を知っているように振る舞いません/);
+    assert.match(system, /会話履歴・添付根拠の範囲を超えて記憶や人物関係を知っているように振る舞いません/);
   }
 });
 
