@@ -412,3 +412,14 @@ test("opening an existing conversation loads its metadata and messages concurren
   assert.ok(open.includes("listMessages(conversationId)"));
   assert.ok(!open.includes("const messages = await listMessages(conversationId)"));
 });
+
+test("new chat messages append one bubble without rebuilding the full message list", () => {
+  const start = app.indexOf("function upsertActiveMessage(message)");
+  const end = app.indexOf("function updateConversationListItem", start);
+  assert.ok(start >= 0 && end > start);
+  const upsert = app.slice(start, end);
+  assert.ok(upsert.includes("container.append(createMessageBubble(message))"));
+  assert.ok(upsert.includes("container.firstElementChild?.remove()"));
+  assert.ok(upsert.includes("if (index >= 0)"));
+  assert.ok(upsert.includes("renderMessages(messages)"));
+});
