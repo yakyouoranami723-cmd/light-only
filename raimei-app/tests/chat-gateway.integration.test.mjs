@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { requestRaimeiChatReply } from "../src/chat-gateway.js";
+import { handleRequest } from "../../raimei-gateway/src/index.js";
+
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const USER_TEXT = "ミキサーのゲイン設定を確認したい";
+const USER_ID_TOKEN = "synthetic-firebase-id-token-for-contract-test";
+
+function createSyntheticGateway() {
+  const calls = {
+    verifiedToken: 0,
+    loadedContext: 0,
+    generated: 0,
+    saved: 0,
+    rateLimited: 0,
+    completedLock: 0
+  };
+  const aiBinding = Object.freeze({ synthetic: true });
+  const env = {
+    AI_ENABLED: "true",
+    FIREBASE_PROJECT_ID: "raimei-test",
+    RAIMEI_CLUB_ID: "light-music-club",
+    FIREBASE_SERVICE_ACCOUNT_EMAIL: "raimei-test@example.invalid",
+    FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY: "synthetic-test-only-private-key",
+    PSEUDONYMIZATION_HMAC_SECRET: "synthetic-test-secret-with-more-than-thirty-two-bytes",
+    ALLOWED_ORIGINS: "",
+    AI: aiBinding,
+    RATE_LIMITER: {
+      async limit({ key }) {
+        calls.rateLimited += 1;
+        assert.equal(key, "raimei-chat:synthetic-uid");
+        return { success: true };
+      }
+    },
+    CHAT_REQUEST_LOCKS: {
+      idFromName(uid) { return uid; },
+      get() { return { fetch: async () => Response.json({ state: "acquired" }) }; }
+    }
+  };
+  const dependencies = {
+    fetcher: async () => new Response("unexpected network request", { status: 500 }),
+    verifyToken: async (token) => {
+      calls.verifiedToken += 1;
+      assert.equal(token, USER_ID_TOKEN);
+      return { uid: "synthetic-uid", claims: {} };
+    },
+    loadContext: async ({ uid, conversationId, clientMessageId }) => {
+      calls.loadedContext += 1;
+      assert.equal(uid, "synthetic-uid");
+      assert.equal(conversationId, "conversation-1");
+      assert.equal(clientMessageId, "message-1");
+      return {
+        uid,
+        conversationId,
+        conversationMode: "auto",
+        conversationUpdateTime: "2026-12-27T09:00:00.000000Z",
+        assistantMessageId: "assistant_message-1",
+        history: [{ role: "user", content: USER_TEXT }]
+      };
+    },
+    loadCompletionContext: async ({ uid, conversationId, clientMessageId }) => {
+      assert.equal(uid, "synthetic-uid");
+      assert.equal(conversationId, "conversation-1");
+      assert.equal(clientMessageId, "message-1");
+      return {
+        assistantMessageId: "assistant_message-1",
+        conversationUpdateTime: "2026-12-27T09:00:00.000000Z"
+      };
+    },
+    acquireRequestLock: async () => ({ state: "acquired", token: "synthetic-lock-token" }),
+    completeRequestLock: async () => { calls.completedLock += 1; },
+    releaseRequestLock: async () => {},
+    warmServiceAccountToken: async () => {},
+    generateReply: async (binding, history, persona, evidence) => {
+      calls.generated += 1;
+      assert.strictEqual(binding, aiBinding);
+      assert.deepEqual(history, [{ role: "user", content: USER_TEXT }]);
+      assert.equal(persona, "oto");
+      assert.equal(evidence, null);
+      return "入力ゲインは、音割れしない範囲で適正レベルに調整します。";
+    },
+    saveReply: async (reply) => {
+      calls.saved += 1;
+      assert.equal(reply.model, MODEL);
+      assert.equal(reply.persona, "oto");
+      assert.equal(reply.text, "入力ゲインは、音割れしない範囲で適正レベルに調整します。");
+      assert.equal(reply.replyToMessageId, "message-1");
+      return {
+        text: reply.text,
+        persona: reply.persona,
+        references: [],
+        reused: false
+      };
+    }
+  };
+
+  return { calls, env, dependencies };
+}
+
+test("PWA chat client completes a synthetic request through the real Gateway handler contract", async () => {
+  const synthetic = createSyntheticGateway();
+  const result = await requestRaimeiChatReply({
+    gatewayUrl: "https://raimei-gateway.example",
+    getIdToken: async () => USER_ID_TOKEN,
+    conversationId: "conversation-1",
+    clientMessageId: "message-1",
+    persona: "oto",
+    fetcher: async (url, init) => {
+      assert.equal(url, "https://raimei-gateway.example/v1/chat");
+      return handleRequest(new Request(url, init), synthetic.env, synthetic.dependencies);
+    }
+  });
+
+  assert.deepEqual(result, {
+    text: "入力ゲインは、音割れしない範囲で適正レベルに調整します。",
+    persona: "oto",
+    model: MODEL,
+    cached: false,
+    references: []
+  });
+  assert.deepEqual(synthetic.calls, {
+    verifiedToken: 1,
+    loadedContext: 1,
+    generated: 1,
+    saved: 1,
+    rateLimited: 1,
+    completedLock: 1
+  });
+});
