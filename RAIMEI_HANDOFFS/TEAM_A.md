@@ -87,3 +87,23 @@ DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-o
 - Code commits: `bff862e20625156df9fc6f5445fb8d46ebea4a81` (client mapping) and `2f4c38e5cfd66821bfd384e77baef8f96d417049` (tests; latest code-bearing commit).
 - Local execution remains unavailable under Node `v22.16.0` (project requires `>=24.12.0`) and direct clone DNS failure. CI remains the only project-level validation route for these code changes.
 
+## A-002 final checkpoint for this session — 2026-12-27T08:44:49.579Z
+
+TASK: A-002
+STATUS: CHECKPOINT
+OWNER: Team A
+UPDATED_UTC: 2026-12-27T08:44:49.579Z
+BRANCH: work/team-a/A-001-first-chat
+BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
+LATEST_CODE_COMMIT: 2f4c38e5cfd66821bfd384e77baef8f96d417049
+LATEST_HANDOFF_COMMIT: pending (this update)
+FILES: raimei-gateway/tests/worker.test.mjs; raimei-app/src/chat-gateway.js; raimei-app/tests/chat-gateway.test.mjs; RAIMEI_HANDOFFS/TEAM_A.md
+RESULT: Added synthetic Firestore REST → Gateway persona selection coverage for persisted Nightfall/Oto and Daybreak/auto modes; added PWA Japanese error mappings and focused tests for all currently literal Gateway error codes. Static comparison reports zero unmapped Gateway error-code literals. PR #8 remains Draft/open/unmerged; PR #4 remains Draft/open/unmerged.
+TESTS: Not yet executed locally (installed Node v22.16.0 vs repo requirement >=24.12.0; direct clone failed with DNS resolution). GitHub App workflow run 52083000030 (App) and 52083000002 (Gateway), attempt 2, both remain queued with no runner/started_at at last check. Do not treat queued as pass.
+NOT_TESTED: real Gemma inference; live Firebase reads/writes and exact published Rules compatibility; Cloudflare deployment/account secrets/bindings; browser CORS behavior; iPhone acceptance; Pages publication.
+NEXT: Re-fetch the two queued CI runs and inspect their job logs when runners start. On green CI, request independent Team C review. Keep real model/provider/config/iPhone steps separate and owner-authorized.
+BLOCKER: GitHub Actions attempt 2 for both App and Gateway is still queued without runner assignment; exact cause is unknown. External runtime config/authorization gates remain as described above.
+USER_ACTION: None for further source/test review. Real model smoke still requires authorized Cloudflare owner quota check and explicit approval of one synthetic inference; deployed iPhone acceptance additionally requires authorized Firebase/Cloudflare configuration and Rules/schema compatibility review.
+NEXT_READER: Team A / Team C
+DISCOVERABILITY: Draft PR #8 — https://github.com/yakyouoranami723-cmd/light-only/pull/8
+
