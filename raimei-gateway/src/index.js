@@ -31,7 +31,7 @@ export function createRequestScopedFetcher(fetchImpl = fetch, parentSignal = nul
     throw new RangeError("FETCH_TIMEOUT_MUST_BE_POSITIVE");
   }
 
-  return async function requestScopedFetch(input, init = {}) {
+  const scopedFetch = async function requestScopedFetch(input, init = {}) {
     const controller = new AbortController();
     const inputSignal = typeof Request !== "undefined" && input instanceof Request
       ? input.signal
@@ -121,6 +121,10 @@ export function createRequestScopedFetcher(fetchImpl = fetch, parentSignal = nul
       }
     }
   };
+  // Per-request abort wrappers share caches only when they use the same
+  // underlying transport; cancellation scopes remain request-local.
+  scopedFetch.cacheKey = fetchImpl;
+  return scopedFetch;
 }
 
 function json(body, status, extraHeaders = {}) {
@@ -261,9 +265,10 @@ async function getPreviouslySavedReply({
   idToken,
   fetcher,
   history,
-  pseudonymizationSecret
+  pseudonymizationSecret,
+  savedDocument = null
 }) {
-  const document = await getUserScopedDocument({
+  const document = savedDocument || await getUserScopedDocument({
     projectId,
     path: "users/" + uid + "/conversations/" + conversationId + "/messages/" + messageId,
     idToken,
@@ -393,31 +398,35 @@ export async function handleRequest(request, env, dependencies = {}) {
     return json({ error: { code: publicErrorCode(error) } }, errorStatus(error), cors);
   }
 
-  // Return an already saved deterministic response before claiming a new
-  // inference slot. This keeps ordinary retries cheap.
-  try {
-    const previousReply = await getPreviouslySavedReply({
-      projectId: env.FIREBASE_PROJECT_ID,
-      uid: identity.uid,
-      conversationId: context.conversationId,
-      messageId: context.assistantMessageId,
-      replyToMessageId: body.clientMessageId,
-      idToken,
-      fetcher,
-      history: context.history,
-      pseudonymizationSecret: env.PSEUDONYMIZATION_HMAC_SECRET
-    });
-    if (previousReply) {
-      return json({
-        text: previousReply.text,
-        persona: previousReply.persona,
-        model: RAIMEI_MODEL,
-        cached: true,
-        references: previousReply.references
-      }, 200, cors);
+  // The latest-message query already contains the exact assistant document
+  // on a completed retry. Reuse it directly; ordinary new turns avoid an
+  // additional Firestore GET that could only return 404.
+  if (context.completedAssistantMessage) {
+    try {
+      const previousReply = await getPreviouslySavedReply({
+        projectId: env.FIREBASE_PROJECT_ID,
+        uid: identity.uid,
+        conversationId: context.conversationId,
+        messageId: context.assistantMessageId,
+        replyToMessageId: body.clientMessageId,
+        idToken,
+        fetcher,
+        history: context.history,
+        pseudonymizationSecret: env.PSEUDONYMIZATION_HMAC_SECRET,
+        savedDocument: context.completedAssistantMessage
+      });
+      if (previousReply) {
+        return json({
+          text: previousReply.text,
+          persona: previousReply.persona,
+          model: RAIMEI_MODEL,
+          cached: true,
+          references: previousReply.references
+        }, 200, cors);
+      }
+    } catch {
+      return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
     }
-  } catch {
-    return json({ error: { code: "CHAT_STATE_UNAVAILABLE" } }, 503, cors);
   }
 
   // Claim a per-user/per-message lease before retrieval and model inference.
