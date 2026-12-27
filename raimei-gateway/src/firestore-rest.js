@@ -173,16 +173,16 @@ function normalizeHistory(documents, clientMessageId) {
     getStringField(latest, "replyToMessageId") === clientMessageId;
 
   let historyDocuments = chronological;
+  let completedAssistantMessage = null;
   if (isCompletedRetry) {
-    // A retry arrives after the first request has already saved its assistant
-    // document. Accept that exact deterministic reply as the latest record,
-    // but omit it from the reconstructed prompt; the caller will return it
-    // through the idempotency lookup instead of generating another response.
+    // Preserve the exact saved assistant document for idempotent response
+    // handling, but omit it from reconstructed model history.
     const repliedTo = chronological[chronological.length - 2];
     if (!repliedTo || documentId(repliedTo) !== clientMessageId ||
         getStringField(repliedTo, "role") !== "user") {
       throw new Error("MESSAGE_NOT_LATEST");
     }
+    completedAssistantMessage = latest;
     historyDocuments = chronological.slice(0, -1);
   } else if (latestId !== clientMessageId || latestRole !== "user") {
     throw new Error("MESSAGE_NOT_LATEST");
@@ -214,7 +214,7 @@ function normalizeHistory(documents, clientMessageId) {
   if (!history.length || history[history.length - 1].role !== "user") {
     throw new Error("MESSAGE_NOT_LATEST");
   }
-  return history;
+  return { history, completedAssistantMessage };
 }
 
 export async function loadAuthorizedChatContext({
@@ -268,7 +268,7 @@ export async function loadAuthorizedChatContext({
     conversationId,
     conversationMode: getStringField(conversation, "mode") || "auto",
     conversationUpdateTime: conversation.updateTime,
-    history: normalizeHistory(messageDocuments, clientMessageId),
+    ...normalizeHistory(messageDocuments, clientMessageId),
     assistantMessageId: "assistant_" + clientMessageId
   };
 }
