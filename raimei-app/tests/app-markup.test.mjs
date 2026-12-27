@@ -303,7 +303,9 @@ test("chat retry renders the persisted Gateway payload without redundant Firesto
   assert.ok(retry.includes("text: result.text"));
   assert.ok(retry.includes("persona: result.persona"));
   assert.ok(clearPending > retry.indexOf("upsertActiveMessage"));
-  assert.doesNotMatch(retry, /listMessages\\(conversationId\\)|getConversation\\(conversationId\\)|await refreshConversationList/);
+  assert.ok(!retry.includes("listMessages(conversationId)"));
+  assert.ok(!retry.includes("getConversation(conversationId)"));
+  assert.ok(!retry.includes("await refreshConversationList"));
 });
 
 
@@ -395,7 +397,9 @@ test("chat send appends the saved user message locally before requesting the Gat
   assert.match(submit, /const conversationId = appState\\.activeConversationId/);
   assert.match(submit, /upsertActiveMessage\\(savedMessage\\)/);
   assert.match(submit, /savedMessage\\.title/);
-  assert.doesNotMatch(submit, /listMessages\\(appState\\.activeConversationId\\)|getConversation\\(appState\\.activeConversationId\\)|await refreshConversationList/);
+  assert.ok(!submit.includes("listMessages(appState.activeConversationId)"));
+  assert.ok(!submit.includes("getConversation(appState.activeConversationId)"));
+  assert.ok(!submit.includes("await refreshConversationList"));
 });
 
 
