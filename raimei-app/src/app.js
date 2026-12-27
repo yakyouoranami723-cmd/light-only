@@ -345,6 +345,7 @@ async function refreshConversationList() {
             await archiveConversation(conversation.id);
             if (appState.activeConversationId === conversation.id) {
               appState.activeConversationId = null;
+              appState.activeMessages = [];
               $("chat-title").textContent = "会話を選択してください";
               $("message-list").replaceChildren();
               setChatEnabled(false);
@@ -2477,6 +2478,9 @@ async function renderSignedInUser(user) {
   appState.assistantPresentations = Object.create(null);
   setChatEnabled(false);
   if (appState.uid && appState.uid !== user.uid) {
+    appState.activeConversationId = null;
+    appState.activeMessages = [];
+    $("message-list").replaceChildren();
     appState.pendingReplyConversationId = null;
     appState.pendingReplyMessageId = null;
     appState.pendingReplyPersona = "auto";
@@ -2570,6 +2574,7 @@ async function renderSignedInUser(user) {
       }
     } else {
       appState.activeConversationId = null;
+      appState.activeMessages = [];
       $("message-list").replaceChildren();
       $("chat-title").textContent = "会話を選択してください";
       setChatEnabled(false);
@@ -2618,6 +2623,7 @@ if (!firebaseConfigured) {
     appState.canManageClub = false;
     appState.hasActiveClubMembership = false;
     appState.activeConversationId = null;
+    appState.activeMessages = [];
     appState.operationalOverride = null;
     appState.pendingReplyConversationId = null;
     appState.pendingReplyMessageId = null;
