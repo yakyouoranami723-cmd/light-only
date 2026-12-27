@@ -40,8 +40,8 @@ Important prompt boundary: model-level instructions guide response quality but c
 |---|---|---|
 | Automatic Light/Oto routing | `choosePersona()` uses a bounded keyword heuristic; clear duty-roster, schedule, shift and inventory requests take priority for Light over isolated PA/DMX terms. Technical PA/audio/equipment/lighting topics route to Oto. | Existing behavior retained. It is not semantic or learned routing; mixed/ambiguous cases require additional fixtures and later human review.
 | Explicit Oto mode | The Gateway passes the server-selected request persona and persisted conversation mode to `choosePersona()`. `requestedPersona === "oto"` or `conversationMode === "oto"` forces Oto. | Existing behavior retained. User-facing manual Light/Oto toggle buttons are not added by Team B.
-| Nightfall / Daybreak | The accepted specification defines Nightfall as Oto force and Daybreak as clearing the user-level force back to automatic routing. | Not wired in the current Gateway request path. `raimei-gateway/src/index.js` validates `body.persona` as `auto|oto` and passes existing `context.conversationMode`; no command parser or conversation-mode write for these words is present in that file. Team B does not edit this Team A-owned integration file.
-| Administrator Oto lock | Accepted precedence is administrator-site Oto lock → explicit command → Oto invocation word/password → automatic routing. | Current `choosePersona()` has no administrator-lock parameter, and a confirmed admin-lock field/interface was not found in the inspected chat-engine call path. Team A / integration owner must identify the authoritative admin setting and pass it as a server-validated high-priority input.
+| Nightfall / Daybreak | `parsePersonaCommand()` now recognizes only an exact standalone `ナイトフォール` or `デイブレイク` message and returns `oto` or `auto`. It is pure and does not persist state. | Gateway integration must call the parser and persist the returned user-level mode in the conversation flow. The current inspected `index.js` still does not parse or write these commands. Team B does not edit this Team A-owned integration file.
+| Administrator Oto lock | `choosePersona()` now accepts `{ administratorOtoLock: true }` as a fourth argument and immediately selects Oto before evaluating user-level mode or topic routing. | The current Gateway caller does not pass this option. Team A / integration owner must identify the authoritative administrator setting and supply this option only from a server-validated source, never from an untrusted client body.
 | Oto invocation word/password | Specification says this is below explicit commands and above auto-routing. | No additional invocation word/password was confirmed beyond Nightfall/Daybreak; do not invent one.
 | User fatigue / topic-close detection | Prompt instructs the model to suppress spontaneous questions in such cases. | No deterministic detector or persisted cooldown exists in the current Team B files. The historical ~90-second value is explicitly not a final fixed requirement.
 
@@ -56,8 +56,8 @@ Do not treat `Daybreak` as a command to force Light. It means return to auto. Do
 
 ### 2.3 Memory, retrieval and data integration
 
-| Requirement | Data dependency | Current verified boundary
-|---|---|---|
+| Requirement | Data dependency | Current verified boundary |
+|---|---|---|---|
 | Connect relevant people, events, club activity and prior decisions | Authorized conversation history, structured club/band records and/or personal memory retrieval with source scope | The prompt can use only the history and evidence passed to it. It must not claim to remember unavailable material.
 | Use source confidence and validity | Source type/identifier, author, certainty, current/historical validity, timestamps and source text/reference | Current prompt v1.3 directs the model to distinguish these fields. Retrieval/evidence formatter provides bounded club evidence when enabled.
 | Prefer manufacturer manuals/specifications for technical claims | Official documentation retrieval, stable references or user-supplied manuals | Not performed by `chat-engine.js`. Any future search path must respect budget/free-tier conditions, secrets and privacy; do not claim a live lookup unless returned evidence exists.
@@ -77,8 +77,8 @@ Do not treat `Daybreak` as a command to force Light. It means return to auto. Do
 
 ## 3. B-002 implementation in this branch
 
-- `raimei-gateway/src/chat-engine.js`: strengthened the server-owned Light/Oto rules; clarified that domain scope is a preference, not an exclusive capability boundary; added restrained exploration, one-question clarification, fatigue/closure handling, source-confidence and unavailable-memory boundaries; prompt version is `raimei-light-oto-v1.3`.
-- `raimei-gateway/tests/chat-engine.test.mjs`: added checks for role distinction, non-exclusive answering, proactive-question restraint, fatigue/closure handling and source-confidence rules.
+- `raimei-gateway/src/chat-engine.js`: strengthened the server-owned Light/Oto rules; clarified that domain scope is a preference, not an exclusive capability boundary; added restrained exploration, one-question clarification, fatigue/closure handling, source-confidence and unavailable-memory boundaries; prompt version is `raimei-light-oto-v1.3`. Added pure `parsePersonaCommand()` and server-validated `{ administratorOtoLock: true }` precedence to `choosePersona()`.
+- `raimei-gateway/tests/chat-engine.test.mjs`: added checks for role distinction, non-exclusive answering, proactive-question restraint, fatigue/closure handling, source-confidence rules, exact Nightfall/Daybreak parsing, Daybreak auto-reset behavior, and administrator-lock precedence.
 - `raimei-gateway/tests/chat-evaluation.test.mjs`, `raimei-gateway/tests/chat-evaluation-cli.test.mjs`, and `raimei-gateway/evaluation/chat-evaluation-run-template.json`: updated pinned prompt-version expectations to v1.3 so evaluation reports remain traceable to the exact prompt.
 - Existing model ID, request shape, inference limits, routing precedence, prompt-injection handling, privacy rules, hazardous-equipment guard, evidence packaging and response parsing were not intentionally changed.
 
