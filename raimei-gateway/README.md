@@ -278,3 +278,11 @@ These are source-level reductions in remote operations on the chat critical path
 - PWA conversation metadata and its bounded message list are now loaded with Promise.all when opening a saved conversation.
 - A Gateway regression test guards concurrent initial reads and the authorization-before-message-history sequence.
 - The App, Gateway and Firestore Rules GitHub Actions workflows now cancel superseded runs within the same workflow/event/PR-or-branch group. This is a development feedback-loop improvement, not an application-runtime feature.
+
+## 2026-12-27 — Runtime timing and shared-cache isolation
+
+- Successful /v1/chat responses now emit a privacy-safe Server-Timing response header: auth, context, knowledge, privacy, inference, revalidate, persist, output, and total in milliseconds. The CORS policy exposes this header to the PWA.
+- Timing telemetry records only phase names and durations; it does not include user IDs, conversation IDs, message text, evidence or generated content. It is intended for later real-iPhone measurements, not as a substitute for such measurements.
+- Shared JWKS/OAuth cache refreshes use their own bounded request scope, independent of a caller's disconnect signal. Per-request Firestore reads remain linked to the request signal. One user's disconnect can therefore no longer abort an in-flight credential refresh shared by another request.
+- Regression tests cover exposed timing phases and ensure credential cache refreshes survive caller disconnect.
+- CI state at time of update: latest Gateway, App and Firestore Rules jobs are queued without runner assignment. GitHub's public status was operational on Dec 27; repository-scoped tools do not expose account-wide runner consumption, so the precise queue cause remains unknown.
