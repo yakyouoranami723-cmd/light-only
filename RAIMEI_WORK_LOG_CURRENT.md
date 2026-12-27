@@ -1307,3 +1307,15 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Team B has removed the duplicate PWA mode parser and unsupported admin-lock hook. No changed request/response signature, selected model ID, PII masking boundary or hazardous-equipment guard was observed in the reviewed diff.
 - Team C left the v1.4 scope review on PR #6 (comment `8117706023`). This is a source review only, not a CI approval or live model-quality evaluation.
 - PR #6 Gateway workflow `52092143847`, attempt 3, remains IN_PROGRESS on code head `39005c3...`; `npm test` is still running and later steps are pending. B-002 remains CHECKPOINT.
+
+
+### 2026-12-27 10:09 UTC — User-approved Team A Firestore REST test scope
+
+- The user approved Team A temporarily owning `raimei-gateway/tests/firestore-rest.test.mjs` for the three Gateway test-harness failures only.
+- Team C's C-002 patch in stacked PR #9 was independently inspected: one test fixture was returning a hard-coded `message-1` while the active `clientMessageId` was `message-2`; two snapshot tests used the exported `loadAuthorizedChatSnapshot()` without importing it.
+- The correction changes only that test file. The fixture now uses the full path ending in the current `clientMessageId`; the missing snapshot-loader import is present. No Gateway runtime, authorization logic or security assertions were weakened.
+- C-002 commit `2f2619021460867b71ee1a39b66394d10f8ea82a`; stacked Gateway workflow `52092034995` succeeded with tests, checks, Wrangler dry-run and local AI-disabled health smoke.
+- Team A applied the exact same file content to `work/team-a/A-001-first-chat` in commit `bb5fc276c5765829e947b05bdd37d9bd2fe6deed`. The content blob SHA was verified identical to C-002's blob `0663419f608669ac1cde2d42acf26fa259e008c5`.
+- Fresh PR #8 App/Gateway workflows `52092970715` / `52092970731` are queued; await both before calling the branch green. PR #9 remains Draft/open; C-001 should reconcile it as superseded after checking the integrated content.
+- The temporary Team A test-file exception expires after fresh PR #8 CI passes and Team C's independent review. It does not transfer general Firestore REST or authorization-policy ownership.
+
