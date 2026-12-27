@@ -1,84 +1,76 @@
-# Team C Handoff — Integration and coordination
+# Team C Handoff — Integration and first-chat verification
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](../RAIMEI_MULTIROOM_PROTOCOL.md)
 Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)
+Acceptance runbook: [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md)
+
+## C-001 — coordination and integration gates
 
 TASK: C-001
 STATUS: CHECKPOINT
 OWNER: Team C
-UPDATED_UTC: 2026-12-27T08:44:00Z
+UPDATED_UTC: 2026-12-27T10:06:00Z
 BRANCH: work/team-c-C-001-coordination
 BASE_SHA: f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef
-COMMIT_SHA: 36b5f5cc533c0e534b8fd8791d431b73a86721a4
+LATEST_PR_HEAD_BEFORE_THIS_UPDATE: a148ab6e8204c20135077f00cc977446f3793903
 FILES: RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/TEAM_C.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md
-RESULT: Reconciled Team A/B Draft PRs and branches; reviewed changed paths, task handoffs, latest CI, the existing PWA mode-command path, and the admin-lock source boundary. Confirmed no A/B changed-path overlap. Prepared and reviewed the first-chat acceptance runbook; corrected the board to show all four C-owned PR #7 paths.
-TESTS: GitHub PR/branch/CI inspection and source-level review. No application test was run by Team C.
-NOT_TESTED: actual Gemma inference; live Firebase/production Rules; Worker deployment; AI activation; iPhone installed-PWA acceptance.
-NEXT: Re-fetch A/B head PRs, their handoffs and latest CI. Review Team B's resolution of the duplicate parser/admin-lock hook and Team A's local/mock validation; then proceed to C-002 when implementation and tests are ready.
-BLOCKER: PR #4 latest App/Gateway/Rules runs (52069890995, 52069891029, 52069891004) remain queued. PR #6 latest Gateway run 52081396795 is queued; earlier B runs were cancelled. Real-model/deployment acceptance is blocked by blank Firebase/Gateway public config and owner-authorized Cloudflare/Firebase setup.
-USER_ACTION: none for current local coordination. Explicit owner approval is required before a real remote Gemma request, production configuration/write, Rules publication, Worker deployment, AI activation, Pages publication or merge to main.
-NEXT_READER: Team A, Team B, Team C
-DISCOVERABILITY: [Team C Draft PR #7](https://github.com/yakyouoranami723-cmd/light-only/pull/7)
+RESULT: Reconciled Team A/B status, added the user-approved temporary Team A Bearer-parser ownership exception to the common board/log (Team A had already committed that update onto this branch), created the C-002 test-only correction PR #9 stacked on Team A, and verified its full Gateway workflow.
+TESTS: PR #9 Gateway run 52092034995 passed all steps: npm test; npm run check; Wrangler bundle dry-run; local Worker health smoke with AI disabled. This is mocked/local CI evidence only.
+NOT_TESTED: real Gemma inference; live Firebase/production Rules; Worker deployment/account bindings; AI activation; Pages publication; Safari/iPhone acceptance.
+NEXT: Team A reviews and incorporates PR #9 into its task branch; re-run PR #8 App/Gateway CI on the resulting head. Team C then independently reviews the combined A-002 and B-002 checkpoints.
+BLOCKER: PR #8 has not yet incorporated PR #9; its last App CI passed but its last Gateway run failed only on the three Firestore REST test harness issues now fixed by PR #9. PR #6 v1.4 latest-head Gateway CI run 52092143847 is queued. Real model/deployment/iPhone steps remain separately owner-authorized.
+USER_ACTION: none for current source/mock work. Explicit authorized-owner approval is required before any real remote Gemma request, production config/write, Rules publication, Worker deployment, AI activation, Pages publication or PR #4 merge.
+NEXT_READER: Team A / Team B / Team C
+DISCOVERABILITY: [Team C coordination PR #7](https://github.com/yakyouoranami723-cmd/light-only/pull/7); [C-002 test-only PR #9](https://github.com/yakyouoranami723-cmd/light-only/pull/9)
 
-## Current GitHub topology
+### Current PR topology
+- PR #4 parent integration remains Draft/open/unmerged; branch `raimei/app-rebuild-2026-12-14`, base `main`, head `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`.
+- PR #6 Team B remains Draft/open/unmerged; latest head `39005c3108cda1a7aaba8debed6d9eb991d2dbf7`, prompt v1.4, base integration.
+- PR #7 Team C remains Draft/open/unmerged; Team C coordination branch, base integration. Changed paths are the board, Team C handoff, central log and first-chat acceptance checklist.
+- PR #8 Team A remains Draft/open/unmerged; latest head `bf6fca7342fc276685a401b6b3b452b168c045f7`, base integration. Nine changed paths include the PWA/Gateway client + tests, Gateway auth parser (temporary exception), Worker retry/smoke tests, and Team A handoff.
+- PR #9 Team C C-002 is Draft/open/unmerged; branch `work/team-c-C-002-firestore-test-fixtures`, base Team A branch `work/team-a/A-001-first-chat`. Current PR base SHA is `bf6fca7342fc276685a401b6b3b452b168c045f7`; head `2f2619021460867b71ee1a39b66394d10f8ea82a`. It changes only `raimei-gateway/tests/firestore-rest.test.mjs`.
 
-- Parent PR #4 remains Draft/open/unmerged; head `raimei/app-rebuild-2026-12-14` at `f91595796aa3b6b2fc9932dd4f3b2ceb3ac5ecef`; base `main`.
-- Team A PR #8: Draft/open/unmerged; branch `work/team-a/A-001-first-chat`; latest head `a6065fccae550c9984e42cb57930c9e918a9d0c5`; base is the integration branch. Changed path: `RAIMEI_HANDOFFS/TEAM_A.md` only. Latest Team A handoff classifies A-002 as CHECKPOINT (source review); real remote operation remains blocked by blank config/owner authorization.
-- Team B PR #6: Draft/open/unmerged; branch `work/team-b/B-001-persona`; latest fetched head `24323158535b145da0c5f38a4db18d4f8f654f1c`; base is the integration branch. Changed paths remain Team B's handoff, implementation map, chat-engine, focused tests and evaluation fixture/template.
-- Team C PR #7: Draft/open/unmerged; branch `work/team-c-C-001-coordination`; target is the integration branch. Team C changes only its board, handoff and central work log.
-- All three task branches are separate; no changed-path overlap was found at the inspected heads.
+## C-002 — Firestore REST Gateway test-harness correction
 
-## Team A / Team B interface
+TASK: C-002
+STATUS: CHECKPOINT — test-only corrections committed; stacked Gateway CI passed; awaiting Team A incorporation
+OWNER: Team C
+UPDATED_UTC: 2026-12-27T10:05:00Z
+BRANCH: work/team-c-C-002-firestore-test-fixtures
+INITIAL_BASE_SHA: 38e98d23736bf0d9cd9dcee27bfbd56faf499213 (Team A PR #8 head when C-002 branch was created)
+PR_BASE_BRANCH: work/team-a/A-001-first-chat
+PR_BASE_SHA_AT_LATEST_FETCH: bf6fca7342fc276685a401b6b3b452b168c045f7
+COMMIT_SHA: 2f2619021460867b71ee1a39b66394d10f8ea82a
+FILES: raimei-gateway/tests/firestore-rest.test.mjs only
+RESULT:
+- Fixed the parallel member/conversation context test fixture to use the shared `clientMessageId` (`message-2`) instead of returning a stale `message-1` document. The production latest-message validator was correct to reject the mismatch.
+- Imported the already-exported `loadAuthorizedChatSnapshot()` used by the two post-inference snapshot tests.
+- No runtime implementation, authorization checks or assertions were weakened. This is a test-only repair.
+TESTS:
+- PR #9 Gateway workflow [52092034995](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52092034995): SUCCESS.
+- Passed all workflow steps: `npm test`, `npm run check`, Wrangler bundle dry-run, and local Worker /health smoke with AI disabled.
+- Immediately preceding PR #8 Gateway run [52091850184](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/52091850184) had 162/165 tests pass; its only three failures were exactly the Firestore REST fixture/import defects corrected here.
+- PR #9 remains stacked on Team A's branch and has not been merged. Team A needs to review/incorporate it to trigger a new PR #8 head workflow.
+NOT_TESTED: actual Workers AI inference; live Firebase reads/writes; private production Rules; deployed Worker; browser/Safari/iPhone acceptance.
+NEXT: Team A reviews and incorporates PR #9; Team C fetches the resulting PR #8 head and confirms fresh App/Gateway CI. Do not merge PR #8 into integration before independent review.
+BLOCKER: PR #8 needs to absorb the stacked PR #9 test change and rerun CI before A-002 can be marked REVIEW. No user action is needed for this local/mock step.
+USER_ACTION: none
+NEXT_READER: Team A / Team C
+DISCOVERABILITY: [Draft PR #9](https://github.com/yakyouoranami723-cmd/light-only/pull/9)
 
-- PWA request: `POST /v1/chat`, Firebase ID token as Bearer token, JSON fields `conversationId`, `clientMessageId`, `persona` (`auto|oto`).
-- Server-fixed model: `@cf/google/gemma-4-26b-a4b-it`.
-- Gateway calls `generateRaimeiReply(aiBinding, history, persona, evidence)` from Team B's `chat-engine.js`; success payload fields are `text`, `persona`, `model`, `cached`, `references`.
-- Keep the function signature, selected model and response/error contract stable unless an intentional coordinated change is recorded first.
+## Temporary Team A ownership exception — Bearer parser
 
-## Existing mode-command path — no duplicate integration by default
+- The user explicitly approved this exception on 2026-12-27.
+- Team A temporarily owns `raimei-gateway/src/auth.js` **only** for the single `readBearerToken()` whitespace-regex correction and its direct regression validation.
+- Fix commit: `810e79deeb280bea8a29225431a86ab3f86bcaea`, on PR #8.
+- It does not transfer general Firebase authentication, ID-token signature verification, JWKS/key management, authorization policy or broader auth refactoring.
+- The standard Bearer regression assertion passes in Gateway CI. Keep the exception active until PR #9 is incorporated, fresh PR #8 App/Gateway CI passes, and Team C independent review accepts the fix. Then close the exception in the board/handoff.
 
-- The integration branch's PWA already parses Nightfall/Daybreak through `mode-commands.js`, intercepts commands before creating a message, prevents mode changes while a reply is pending, persists the `auto|oto` mode through `updateConversationMode()`, and updates the UI state. The command itself is not sent to Gemma.
-- Gateway context loading reads the saved conversation mode; the current `index.js` passes it to `choosePersona()`.
-- Existing tests separately cover command parsing, valid mode values, Gateway mode loading and Oto selection from persisted mode. No single end-to-end test was identified that spans PWA submit → Firestore mode write → next Gateway reply.
-- Team B's `parsePersonaCommand()` is currently unused and is narrower than the PWA parser. Team C has requested that Team B remove it or document/justify a separate non-PWA direct API surface and align semantics first. Team A should not implement a duplicate Gateway mode write/parser without that decision.
-- The checked-in Rules overlay allows the owner to update the conversation mode only to `auto|oto`; the exact private production Rules still require separate validation.
+## Existing mode-command and persona boundary
 
-## Administrator Oto lock boundary
-
-- Team B's `choosePersona()` accepts an optional `{ administratorOtoLock: true }` argument, but the current Gateway caller does not pass it.
-- Team A's source review found no authoritative admin-owned lock in current Admin UI/server state. The legacy `liveDayEnabled` / avatar settings are not chat-mode settings.
-- Do not reuse avatar flags, accept a client-body boolean, or invent a Firestore setting path. A future admin lock requires a defined admin-owned setting, authorized write path, Rules policy and server-side read/authorization source.
-
-## Status and next actions
-
-- A-001 source/environment investigation is DONE; A-002 is a source-review CHECKPOINT with live operation blocked by configuration/owner authorization. Local/mock work can still proceed.
-- B-001 requirement map is complete; B-002 prompt v1.3/tests are at CHECKPOINT pending current Gateway CI. No actual Gemma quality evaluation exists.
-- Latest PR #4 App/Gateway/Rules runs are queued: `52069890995`, `52069891029`, `52069891004`.
-- Latest PR #6 Gateway run is queued: `52081396795`. Earlier PR #6 runs `52081228422` and `52081317969` were cancelled, not passed.
-- Team C updated the board and central log, and posted review comments on PR #6 and #8 to clarify local/mock work vs remote gates and avoid duplicate mode handling.
-- C-002 stays READY until the A/B implementation checkpoints and current CI evidence are reviewable. No merge/deployment/production operation is performed.
-
-
-## Team A follow-up — 2026-12-27 08:33 UTC
-
-- Re-fetched PR #8 at head `a6065fccae550c9984e42cb57930c9e918a9d0c5`. It remains documentation-only; Team A's updated TEAM_A.md changes the A-002 handoff status to CHECKPOINT and adds source-review detail. No app or configuration code has changed on PR #8.
-- The board now marks A-002 as CHECKPOINT (source review) with a separate remote-operation gate. The local/mock PWA and Gateway contract checks remain actionable; the external configuration, actual model request and iPhone acceptance are not yet authorized/available.
-- The latest PR #4 CI remains queued (App 52069890995, Gateway 52069891029, Rules 52069891004). The latest PR #6 Gateway CI remains queued (52081396795). Do not infer a pass from queued or cancelled runs.
-- Team C changed only the three Team C-owned documentation files. PR #4 remains untouched and unmerged.
-
+- The PWA already persists Nightfall/Daybreak as conversation `mode: oto|auto`; Gateway reads the stored mode for the next ordinary message. No duplicate parser/write path is needed.
+- Team B removed the unused `parsePersonaCommand()` and unsupported optional administrator-lock hook after cross-team review.
+- Administrator Oto Lock remains deferred until an authoritative admin-owned setting, authorized write path, Rules policy and server-side read path exist. Do not repurpose legacy avatar/live-day configuration or trust client input.
 
 ## First-chat acceptance runbook
 
-- Prepared [RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md](../RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md) on the Team C branch.
-- The runbook separates source/CI and local/mock checks, one authorized synthetic real-model smoke, and installed-iPhone PWA acceptance. It includes a user-ready evidence template and strict first-chat DONE conditions.
-- Status: PREPARED, NOT EXECUTED. Team C did not run application tests, call the real model, deploy, write production data, publish Rules/Pages or perform iPhone acceptance.
-
-
-## Acceptance runbook checkpoint — 2026-12-27 08:43 UTC
-
-- Added and reviewed `RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md` in this Team C branch. It is explicitly PREPARED / NOT EXECUTED.
-- It separates: local/mock contract + CI validation; one authorized synthetic real-model smoke; and installed-iPhone PWA acceptance.
-- It requires evidence of actual selected-model execution, PWA rendering, persisted history after refresh, retry/error behavior and iPhone acceptance before first-chat DONE.
-- It does not authorize any provider call, config change, deployment, data write, Rules publish, AI activation or Pages publish.
-- PR #7 now changes exactly four C-owned documentation paths: board, Team C handoff, central work log and the acceptance checklist. No A/B code path is changed.
-- Re-fetched PR #7 at head `8402e331c84069027b669940e98db9fbec0da602`, Draft/open/unmerged and mergeable. Parent PR #4 remains Draft/open/unmerged.
-- Latest PR #4 App/Gateway/Rules and PR #6 Gateway runs were still queued at the last direct check; no green CI conclusion is recorded.
+`RAIMEI_FIRST_CHAT_ACCEPTANCE_CHECKLIST.md` is PREPARED / NOT EXECUTED. It separates local/mock CI, one owner-approved synthetic real-model smoke, and installed-iPhone PWA acceptance. No real model call, production write, deployment, Rules publication or iPhone action has been performed by Team C.
