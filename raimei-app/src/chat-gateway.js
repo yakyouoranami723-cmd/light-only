@@ -6,6 +6,7 @@ const ERROR_MESSAGES = Object.freeze({
   MESSAGE_TOO_LONG: "最新の会話メッセージが20,000文字を超えるため、AIへの送信を停止しました。文章を分けて新しい会話で送信してください。",
   UNAUTHENTICATED: "ログイン状態を確認できません。再ログインしてください。",
   AUTH_UNAVAILABLE: "認証サーバーに接続できませんでした。",
+  AUTHORIZATION_UNAVAILABLE: "会話の利用状態を確認できませんでした。時間をおいて再試行してください。",
   AI_INFERENCE_FAILED: "AIから応答を取得できませんでした。時間をおいて再試行してください。",
   AI_OUTPUT_TRUNCATED: "回答が長さの上限で途中までになりました。質問を分けるか、要点を絞って再送してください。",
   AI_CAPACITY_BUSY: "AIの処理が混み合っています。少し待ってから再試行してください。",
