@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleGemmaSmokeRequest } from "../smoke/gemma-smoke-worker.js";
+import { createGemmaSmokeHandler } from "../smoke/gemma-smoke-worker.js";
 import { RAIMEI_MODEL } from "../src/chat-engine.js";
 
 const url = "http://127.0.0.1:8798/__local_gemma_smoke";
 const headers = { "x-raimei-smoke-confirm": "local-only-one-request" };
 
 test("live smoke endpoint is loopback-only and does not call AI from remote hosts", async () => {
+  const handleGemmaSmokeRequest = createGemmaSmokeHandler();
   let calls = 0;
   const response = await handleGemmaSmokeRequest(
     new Request("https://public.example/__local_gemma_smoke", { method: "POST", headers }),
@@ -18,6 +19,7 @@ test("live smoke endpoint is loopback-only and does not call AI from remote host
 });
 
 test("live smoke endpoint requires POST and an explicit confirmation header", async () => {
+  const handleGemmaSmokeRequest = createGemmaSmokeHandler();
   const env = { AI: { run: async () => ({ response: "unexpected" }) } };
   const get = await handleGemmaSmokeRequest(new Request(url), env);
   assert.equal(get.status, 405);
@@ -29,6 +31,7 @@ test("live smoke endpoint requires POST and an explicit confirmation header", as
 });
 
 test("live smoke endpoint makes exactly one bounded synthetic Gemma request", async () => {
+  const handleGemmaSmokeRequest = createGemmaSmokeHandler();
   const calls = [];
   const response = await handleGemmaSmokeRequest(
     new Request(url, { method: "POST", headers }),
@@ -54,6 +57,7 @@ test("live smoke endpoint makes exactly one bounded synthetic Gemma request", as
 });
 
 test("live smoke endpoint rejects absent or mismatched provider model identity", async () => {
+  const handleGemmaSmokeRequest = createGemmaSmokeHandler();
   const absent = await handleGemmaSmokeRequest(
     new Request(url, { method: "POST", headers }),
     { AI: { run: async () => ({ choices: [{ message: { content: "回答" } }] }) } }
@@ -70,6 +74,7 @@ test("live smoke endpoint rejects absent or mismatched provider model identity",
 });
 
 test("live smoke endpoint claims once before awaiting and rejects concurrent/repeated calls", async () => {
+  const handleGemmaSmokeRequest = createGemmaSmokeHandler();
   let calls = 0;
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
