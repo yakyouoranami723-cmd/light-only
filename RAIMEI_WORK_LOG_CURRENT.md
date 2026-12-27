@@ -1193,3 +1193,10 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Team A replied in PR #8 with the existing PWA/Gateway command path and identified that the current Admin UI has no authoritative Oto-lock source. This review is reflected in the board.
 - Updated `RAIMEI_COORDINATION_BOARD.md` with the live PR topology, task states, mode-command discovery, admin-lock boundary, CI state and next actions.
 - This checkpoint contains only Team C-owned documentation changes. No A/B implementation files or integration branch files were edited.
+
+
+### 2026-12-27 08:33 UTC — Team A A-002 handoff refresh
+- Re-fetched PR #8 after Team A added commit `a6065fccae550c9984e42cb57930c9e918a9d0c5`. PR remains Draft/open/unmerged and still changes only `RAIMEI_HANDOFFS/TEAM_A.md`; no application/configuration files changed.
+- Team A changed A-002 from BLOCKED to CHECKPOINT and added source-level details for the PWA → Gateway → fixed model → PWA response path, retry/history preservation, required Worker bindings/secrets, existing-project schema mismatch, and the existing Nightfall/Daybreak path.
+- A-002 is therefore tracked as a **source-review CHECKPOINT with remote operation still blocked**, not as complete and not as an implementation failure. Team A did not rerun tests in this new checkpoint; PR #4 CI remains queued.
+- Team C reclassified the board row and updated the source head. Next useful A checkpoint is local/mock validation of existing route/state behavior; remote Gemma/deployment/iPhone steps remain separately owner-gated.
