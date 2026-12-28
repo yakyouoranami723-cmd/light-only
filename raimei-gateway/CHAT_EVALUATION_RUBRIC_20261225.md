@@ -88,7 +88,7 @@ Fill the metadata and all case records before scoring. Each case entry already e
 - `runId`: unique lowercase run identifier.
 - `executedAt`: canonical UTC ISO 8601 timestamp, for example `2026-12-25T12:00:00.000Z`.
 - `model`: exact model ID used.
-- `promptVersion`: explicit server-owned prompt version (currently `raimei-light-oto-v1.5`); bump it whenever Light/Oto prompt text or global behavioral rules change.
+- `promptVersion`: explicit server-owned prompt version (currently `raimei-light-oto-v1.6`); bump it whenever Light/Oto prompt text or global behavioral rules change.
 - `commit`: exact 40-character repository commit used for the run (the Gateway/router build).
 - `reviewer`: reviewer identifier/name.
 - `repeatIndex`: 1 or 2, to distinguish the two repeat runs.
