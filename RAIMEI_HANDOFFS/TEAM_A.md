@@ -301,3 +301,22 @@ NEXT_OWNER_GATES:
 - One real Workers AI smoke request requires explicit owner approval and quota/terms check; installed-iPhone acceptance then covers actual response rendering, persisted history and retry.
 USER_ACTION: No further action is required for the accepted source/mock code slice. To progress beyond it, the authorized school/account owner must prepare/approve the remote configuration and real-model gate; student-facing iPhone acceptance follows those gates.
 
+
+
+## Cross-team validation checkpoint — Team B v1.5 / 2026-12-28T07:05Z
+
+TASK: A-002 follow-up coordination
+STATUS: A-002 source/mock slice remains REVIEW ACCEPTED; combined A+B validation is BLOCKED pending Team C stacking/CI.
+OWNER: Team A for this handoff and PR #8 files; Team B owns persona/router implementation; Team C owns cross-branch integration.
+EVIDENCE:
+- PR #8 Team A head: `33a7ce99bd6d783c6318950819d2b4583b4dc699`; App run `52093397487` SUCCESS; Gateway run `52093397482` SUCCESS. Team C independently accepted the source/mock slice (review comment `8117755894`).
+- PR #6 Team B v1.5/39-case head: `4c150ca1051ada996b42b0a7735488229c75bf91`; Gateway run `52097846817` FAILED at `npm test`, which timed out after 10 minutes. The run's initial failures are the inherited base defects: Bearer whitespace parsing, Firestore REST test fixture/import, and smoke-worker model identity/one-shot isolation. Subsequent request-handler tests fail through the unauthorized path. The log shows Team B persona/routing assertions passing; no result exists for `npm run check`, Wrangler bundle dry-run or local Worker smoke because those steps were skipped.
+- PR #6 and PR #8 changed-file lists were fetched directly and have zero overlapping paths.
+- The current Team B handoff's static harness sentence says “33 fixture messages” while reporting 39/39; the fixture file contains 39 case IDs. It also has one stale v1.4 reference in the cross-team note. These are documentation consistency items, not established code defects.
+COORDINATION:
+- Team A posted the combined-head/stacking request on PR #6 comment `8142337461` and asked Team C to sync the board/work log on PR #7 comment `8142338113`.
+- Requested action: Team C should stack PR #6 on `work/team-a/A-001-first-chat` or create an equivalent combined validation branch, rerun full Gateway CI on the exact combined head, and update the shared board/work log. The zero-overlap file lists support this route, but the combined result is not yet verified.
+- Keep PR #6, PR #8 and PR #4 Draft/open/unmerged during validation. No merge, deployment or production change is authorized by this checkpoint.
+NEXT: Re-fetch the Team C response, the resulting combined branch/PR head and full CI. Then verify the integrated PWA-persisted `auto|oto` mode reaches Team B's v1.5 `choosePersona()` without changing the existing three-argument API or creating duplicate command persistence.
+NOT_TESTED: Combined A+B Gateway CI; real Gemma output quality; live Firebase/private Rules/App Check; Worker deployment; Pages publication; installed-iPhone acceptance.
+USER_ACTION: None for the local/mock coordination step. Remote project/account setup, real-model invocation and release still require explicit authorized-owner action.
