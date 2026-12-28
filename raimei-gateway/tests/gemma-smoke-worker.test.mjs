@@ -65,7 +65,8 @@ test("live smoke endpoint rejects absent or mismatched provider model identity",
   assert.equal(absent.status, 502);
   assert.equal((await absent.json()).error, "MODEL_ID_MISMATCH");
 
-  const mismatch = await handleGemmaSmokeRequest(
+  const handleMismatch = createGemmaSmokeHandler();
+  const mismatch = await handleMismatch(
     new Request(url, { method: "POST", headers }),
     { AI: { run: async () => ({ model: "@cf/other/model", response: "wrong" }) } }
   );
