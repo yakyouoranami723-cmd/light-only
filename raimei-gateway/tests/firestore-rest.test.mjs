@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getStringField,
   loadAuthorizedChatContext,
+  loadAuthorizedChatSnapshot,
   searchClubKnowledgeRecords
 } from "../src/firestore-rest.js";
 import { selectFirestoreSearchTokens } from "../src/context-retrieval.js";
