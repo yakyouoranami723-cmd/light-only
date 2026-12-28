@@ -320,3 +320,12 @@ COORDINATION:
 NEXT: Re-fetch the Team C response, the resulting combined branch/PR head and full CI. Then verify the integrated PWA-persisted `auto|oto` mode reaches Team B's v1.5 `choosePersona()` without changing the existing three-argument API or creating duplicate command persistence.
 NOT_TESTED: Combined A+B Gateway CI; real Gemma output quality; live Firebase/private Rules/App Check; Worker deployment; Pages publication; installed-iPhone acceptance.
 USER_ACTION: None for the local/mock coordination step. Remote project/account setup, real-model invocation and release still require explicit authorized-owner action.
+
+
+## Source-level A/B mode interface verification — 2026-12-28T07:08Z
+
+- Verified Team B's current `raimei-gateway/src/chat-engine.js` still exports `choosePersona(requestedPersona, conversationMode, latestUserText)` with the same three-argument API used by Gateway.
+- Verified the current Gateway call site in the Team B branch passes exactly `body.persona || "auto"`, `context.conversationMode`, and the latest user text. No API shim or duplicate parser is needed.
+- Verified `loadAuthorizedChatContext()` and `loadAuthorizedChatSnapshot()` populate `conversationMode` from the persisted Firestore conversation `mode`, defaulting to `"auto"`.
+- Verified the existing PWA path: `mode-commands.js` parses Nightfall/Daybreak commands; `app.js` blocks mode changes while a previous reply is pending, then stores `"oto"` or `"auto"` via `updateConversationMode()`; `conversations.js` writes that field and updates the timestamp. The Gateway reads it on the next request.
+- Conclusion: the source-level interface is compatible across the current PWA integration branch and Team B v1.5 branch. This is source inspection only; combined PR CI and runtime behavior on a single integrated head remain unverified until Team C stacks/runs the branches.
