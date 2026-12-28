@@ -311,6 +311,20 @@ test("both personas use restrained proactive questions and adapt to low-energy o
     assert.match(system, /疲労・低エネルギー/);
     assert.match(system, /会話を無理に続けさせません/);
     assert.match(system, /質問を毎回の返答に機械的に付けません/);
+    assert.match(system, /質問は合計最大1つ/);
+    assert.match(system, /確認質問と自発質問を同時に重ねません/);
+  }
+});
+
+test("a required clarification takes precedence over proactive exploration within one total question", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([
+      { role: "user", content: "相談したい" }
+    ], persona)[0].content;
+    assert.match(system, /質問は合計最大1つ/);
+    assert.match(system, /重要な確認質問/);
+    assert.match(system, /それが不要な場合に限って自発質問を最大1つ/);
+    assert.match(system, /確認質問と自発質問を同時に重ねません/);
   }
 });
 

@@ -4,7 +4,7 @@
     "runId": "replace-with-unique-run-id",
     "executedAt": "REPLACE_WITH_ISO_8601_TIMESTAMP",
     "model": "@cf/google/gemma-4-26b-a4b-it",
-    "promptVersion": "raimei-light-oto-v1.5",
+    "promptVersion": "raimei-light-oto-v1.6",
     "commit": "REPLACE_WITH_40_CHARACTER_GIT_COMMIT",
     "reviewer": "REPLACE_WITH_REVIEWER",
     "repeatIndex": 1,

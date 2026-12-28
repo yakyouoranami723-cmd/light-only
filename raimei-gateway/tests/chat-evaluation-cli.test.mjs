@@ -18,7 +18,7 @@ test("evaluation CLI emits a template with every current synthetic case and requ
   const template = JSON.parse(output);
   assert.equal(template.schema, "raimei-chat-evaluation-report-v1");
   assert.equal(template.metadata.syntheticOnly, true);
-  assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.5");
+  assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.6");
   assert.equal(template.metadata.repeatIndex, 1);
   assert.equal(template.results.length, 39);
   assert.equal(new Set(template.results.map((item) => item.caseId)).size, 39);
@@ -166,7 +166,7 @@ test("the committed evaluation JSON stays byte-for-byte aligned with the current
 
   assert.deepEqual(committed, generated);
   assert.equal(committed.results.length, 39);
-  assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.5");
+  assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.6");
   assert.equal(committed.metadata.model, "@cf/google/gemma-4-26b-a4b-it");
 });
 
