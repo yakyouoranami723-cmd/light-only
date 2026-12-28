@@ -505,6 +505,22 @@ test("inference is not repeated when a deterministic assistant reply already exi
     conversationId: "conversation-1",
     clientMessageId: "message-1"
   }, { authorization: "Bearer mock-firebase-id-token" }), baseEnv, dependencies({
+    loadContext: async () => ({
+      uid: "uid-123",
+      conversationId: "conversation-1",
+      conversationMode: "auto",
+      conversationUpdateTime: "2026-12-26T06:00:00.000000Z",
+      assistantMessageId: "assistant_message-1",
+      history: [{ role: "user", content: "ミキサーのゲインについて" }],
+      completedAssistantMessage: {
+        fields: {
+          role: { stringValue: "assistant" },
+          text: { stringValue: "保存済みの返答です。" },
+          replyToMessageId: { stringValue: "message-1" },
+          persona: { stringValue: "oto" }
+        }
+      }
+    }),
     fetcher,
     generateReply: async () => { generated = true; return "重複"; }
   }));
@@ -676,7 +692,9 @@ test("a reply completed after client disconnect is still revalidated and saved f
   assert.equal(body.persona, "oto");
   assert.equal(saved, true);
   assert.equal(contextReads, 2);
-  assert.equal(postInferenceSignals.length, 3);
+  // The custom context loader performs no pre-inference Firestore reads;
+  // only post-inference revalidation and assistant persistence use this fetcher.
+  assert.equal(postInferenceSignals.length, 2);
   assert.ok(postInferenceSignals.every((signal) => !signal.aborted));
 });
 
@@ -1124,7 +1142,6 @@ test("completed coordinator request re-reads persisted reply rather than running
     generateReply: async () => { inferenceCount += 1; return "should not run"; },
     fetcher: async () => {
       previousReplyReads += 1;
-      if (previousReplyReads === 1) return new Response("not found", { status: 404 });
       return new Response(JSON.stringify({
         fields: {
           role: { stringValue: "assistant" },
