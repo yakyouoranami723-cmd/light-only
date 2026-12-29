@@ -1,0 +1,10 @@
+name = "raimei-gemma-smoke-local"
+main = "gemma-smoke-worker.js"
+compatibility_date = "2026-12-14"
+workers_dev = false
+
+# This config is ONLY for an explicitly authorized local smoke test.
+# remote = true makes the local Worker call the real Cloudflare Workers AI service.
+[ai]
+binding = "AI"
+remote = true
