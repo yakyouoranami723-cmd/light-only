@@ -99,3 +99,58 @@ test("live smoke endpoint claims once before awaiting and rejects concurrent/rep
   release();
   assert.equal((await first).status, 200);
 });
+
+test("missing AI binding is rejected before the one-shot latch is claimed", async () => {
+  const handle = createGemmaSmokeHandler();
+  const unavailable = await handle(
+    new Request(url, { method: "POST", headers }), {}
+  );
+  assert.equal(unavailable.status, 503);
+  assert.equal((await unavailable.json()).error, "WORKERS_AI_BINDING_UNAVAILABLE");
+
+  let calls = 0;
+  const recovered = await handle(
+    new Request(url, { method: "POST", headers }),
+    { AI: { run: async () => {
+      calls++;
+      return { model: RAIMEI_MODEL, choices: [{ message: { content: "接続確認OK" } }] };
+    } } }
+  );
+  assert.equal(recovered.status, 200);
+  assert.equal(calls, 1);
+});
+
+test("inference failure consumes the one-shot latch and cannot be retried", async () => {
+  const handle = createGemmaSmokeHandler();
+  let calls = 0;
+  const env = { AI: { run: async () => {
+    calls++;
+    throw new Error("synthetic provider failure");
+  } } };
+  const first = await handle(new Request(url, { method: "POST", headers }), env);
+  assert.equal(first.status, 502);
+  assert.equal((await first.json()).error, "AI_INFERENCE_FAILED");
+
+  const second = await handle(new Request(url, { method: "POST", headers }), env);
+  assert.equal(second.status, 409);
+  assert.equal((await second.json()).error, "SMOKE_REQUEST_ALREADY_USED");
+  assert.equal(calls, 1);
+});
+
+test("empty model response consumes the one-shot latch and cannot be retried", async () => {
+  const handle = createGemmaSmokeHandler();
+  let calls = 0;
+  const env = { AI: { run: async () => {
+    calls++;
+    return { model: RAIMEI_MODEL, choices: [{ message: { content: "   " } }] };
+  } } };
+  const first = await handle(new Request(url, { method: "POST", headers }), env);
+  assert.equal(first.status, 502);
+  assert.equal((await first.json()).error, "EMPTY_MODEL_RESPONSE");
+
+  const second = await handle(new Request(url, { method: "POST", headers }), env);
+  assert.equal(second.status, 409);
+  assert.equal((await second.json()).error, "SMOKE_REQUEST_ALREADY_USED");
+  assert.equal(calls, 1);
+});
+
