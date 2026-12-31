@@ -1128,3 +1128,16 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - 変更コミット（ブランチ上）: `2b5a3c9`（認証/role）、`3938110`（legacy modules削除/PWA cache v42）、`e13ff78`（管理サイト新Firebase接続）、`7dfc750`（Rules/schema/Bootstrap/CI clean start）、`d601a22`（管理サイト旧UI/旧データ処理削除）。旧Project互換Rules・provisioning・合成fixtureの削除はcommit `9760b455ffc0d2ca6d18dabba7a7f3bb65155be2`。
 - **未実施**: 新Firebase Project作成、Web設定入力、Rulesの本番公開、Bootstrap/club作成、Workerデプロイ、AI有効化、Pages公開、iPhone実機受入、学校での試用。PR #4はDraft/open/unmergedのまま。
 - **検証状態**: この節の時点では変更後HEADのGitHub Actions結果を未確認。Emulator/CIが成功するまでテスト合格とは記録しない。
+
+
+## 2026-12-31 follow-up — remove final legacy login remnants; CI green
+
+- Appの `raimei-app/index.html` から旧版合言葉ログインのタブ/フォームと、旧 `light-65413` を例示する接続警告を削除。新規Firebaseの設定を促す表示に変更。
+- 旧ログイン/旧管理者互換のテストだけを目的としていた `raimei-app/tests/membership-compatibility.test.mjs` を削除。現行の新UID認証・新Rules用テストは維持。
+- 最終コードHEAD: `9b2a6aae45dc1337a3558e3907dda64bedde4d7f`。
+- GitHub Actions（pull_request）最終結果:
+  - App foundation / run 1545: **success**（Appテスト + `npm run check`）
+  - Fresh Firestore Rules / run 1104: **success**（Firestore Emulator）
+  - AI Gateway / run 1218: **success**（テスト、構文検査、Wrangler dry-run、AI無効状態のlocal health smoke test）
+- 上記はコード・Emulator・ローカルWorkerの検証結果。本番Firebase Rules公開、Firebase実DB書込み、Cloudflare Workerデプロイ、Gemma実推論、Pages公開、iPhone実機受入、学校での試用を意味しない。
+- PR #4はDraft/open/unmergedのまま。旧 `light-65413` は変更・削除せず、ライメイから参照しない。
