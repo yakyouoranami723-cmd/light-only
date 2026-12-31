@@ -7,7 +7,7 @@ export const firebaseConfig = Object.freeze({
   projectId: "",
   appId: "",
   // Public reCAPTCHA Enterprise site key for Firebase App Check.
-  // Leave blank until the existing project's enforcement status and new Web App registration are verified.
+  // Leave blank until the new project's App Check registration and enforcement status are verified.
   appCheckSiteKey: ""
 });
 

@@ -1112,3 +1112,19 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - PWA shell cache advanced from v40 to **v41**. Added App regression checks for background avatar loading, no all-workspace login prefetch, lazy club history, and no redundant conversation-list read.
 - Source-level request reductions are confirmed by code inspection; wall-clock startup, bytes transferred and installed-iPhone chat latency remain **unmeasured**. No claim of a specific milliseconds improvement is made.
 - Current code HEAD: `71f54d9b7345c2459ec65eb6070a452c23f6f973`. App run `52066604900`, Gateway run `52066604915`, Rules run `52066604925` are all queued; their latest jobs have no start time/runner assignment or logs yet. Public GitHub status on Dec 27 reports Actions operational and no incident; the exact cause of this repository's queue delay is not exposed, so do not attribute it to a code failure or a specific account quota.
+
+
+## 2026-12-31 — Clean Startへ統一（旧データ・互換経路を削除）
+
+- 方針を「旧Firebaseの継続利用・互換」から「ライメイ専用の新規・空Firebaseプロジェクト」へ統一。旧 `light-65413` は今後のライメイアプリから参照せず、旧データを移行・復元・削除しない。既存Projectは不変更のまま残す。
+- 認証から旧passphrase/userKeyログイン、legacy-auth/admin-compatの橋渡しを削除。新しいFirebase Auth UID、`system_admins`、新DBのclub membershipだけを使う。旧認証モジュールとそのテストをリポジトリから削除。
+- 管理サイトを新しい `raimei-app/firebase-config.js` に接続。旧Light OS管理パネル、旧コレクション読込、旧バックアップ・復元・プロフィール編集・旧記憶参照を削除し、現在のRaimei部活管理パネルだけを残した。
+- アバターの保存先を新DB用 `raimei_avatar_config` / `raimei_avatar_files` に統一。Rules・テスト・manifestも同じパスへ変更。
+- 初期化スクリプトを見直し、最初のSystem Adminをteacherとして登録しないよう修正。初期部活作成はclub rootだけを作る。
+- スキーマから `bandmaster_votes` を除外。初代バンマスの選出方式が確定するまで投票/自動選出を行わず、バンド加入承認を保留する。
+- PDF原本・本文抽出テキストはFireStoreへ保存しない前提を明文化。個人PDFはIndexedDB側の端末内保存を維持。
+- 既存Project向けRules overlay、互換テスト、既存管理者provisioningスクリプトは現行構成から削除。新規Firebase向けのRules全文とEmulatorテストだけを残す。
+- `fresh-firebase/README_SETUP_JA.md`、`FRESH_FIREBASE_START_HERE.md`、`DEPLOY_GUARDRAILS.md` を単一の新規Project手順へ書き換え。旧方針の手順が現行手順に見えないようにした。
+- 変更コミット（ブランチ上）: `2b5a3c9`（認証/role）、`3938110`（legacy modules削除/PWA cache v42）、`e13ff78`（管理サイト新Firebase接続）、`7dfc750`（Rules/schema/Bootstrap/CI clean start）、`d601a22`（管理サイト旧UI/旧データ処理削除）。続くドキュメント/古い互換ファイル削除のcommitはこの節の更新後に記録する。
+- **未実施**: 新Firebase Project作成、Web設定入力、Rulesの本番公開、Bootstrap/club作成、Workerデプロイ、AI有効化、Pages公開、iPhone実機受入、学校での試用。PR #4はDraft/open/unmergedのまま。
+- **検証状態**: この節の時点では変更後HEADのGitHub Actions結果を未確認。Emulator/CIが成功するまでテスト合格とは記録しない。

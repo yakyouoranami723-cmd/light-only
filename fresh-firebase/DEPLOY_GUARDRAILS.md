@@ -1,15 +1,24 @@
-> **2026-12-21 現行方針による注意（最優先）**  
-> この文書は過去の「新規Firebaseプロジェクト」案の履歴・参考資料であり、現在の手順として実行しない。既存Firebase `light-65413` を維持する。ライメイに別の公開済みURLや実機環境がある前提はなく、開発対象は `yakyouoranami723-cmd/light-only` のDraft PR #4 / branch `raimei/app-rebuild-2026-12-14`。URLをユーザーに要求しない。旧mainと新branchのFirestore構造は異なるため、既存データ/Rulesを変更せず互換性を確認する。  
-> 詳細は `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` と `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を参照。
+# ライメイ Firebase — 安全ガード
 
-# Deployment guardrails
+この構成は新しい空のFirebaseプロジェクト専用。旧 `light-65413` は使用しない。
 
-1. Never select `light-65413`.
-2. New Firebase project only.
-3. Deploy Firestore rules/indexes only. This package has no Firebase Hosting, Functions, Storage, or Auth deployment configuration.
-4. Run Emulator tests before deploy.
-5. Verify the active Project ID immediately before `firebase deploy`.
-6. The bootstrap script writes only four initial documents and refuses any non-empty database.
-7. The initial club script creates a new club only when its target ID does not exist.
-8. Client-side writes can never create or modify `system_admins`.
-9. No legacy import, migration, purge, or delete scripts are included.
+1. **Project IDを2回照合**する。設定値が一致しない場合は停止。
+2. `light-65413` をBootstrap/初期部活スクリプトで明示拒否する。
+3. BootstrapはAuth UIDを検証し、Firestoreにルートコレクションが存在したら停止。
+4. Bootstrapが作成するのは4文書のみ：`system/config`、`system/schema`、`system/bootstrap`、`system_admins/{uid}`。
+5. 初期部活スクリプトは新規の `clubs/{clubId}` だけ作成し、既存文書を上書きしない。
+6. 初代System Adminをteacherへ自動変更しない。先生Authやteacher membershipは勝手に作らない。
+7. Client SDKから `system_admins` を作成・変更できない。
+8. 旧アカウント・旧文書・旧Rules・旧バックアップの移行、復元、削除はしない。
+9. Firestore Rulesの本番公開は、対象Project IDとEmulator結果を確認してから別途実施する。
+10. Cloudflare Workerの公開・AI有効化はFirebase初期化とは分離し、AIはfail-closedのまま維持する。
+
+## Emulator
+
+```bash
+cd fresh-firebase
+npm install --no-audit --no-fund
+npm run test:emulator
+```
+
+`--project demo-raimei-fresh-rules` を利用するため、実Firebaseへ書き込まない。

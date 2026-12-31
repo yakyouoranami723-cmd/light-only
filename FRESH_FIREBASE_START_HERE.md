@@ -1,16 +1,35 @@
-> **2026-12-21 現行方針による注意（最優先）**  
-> この文書は過去の「新規Firebaseプロジェクト」案の履歴・参考資料であり、現在の手順として実行しない。既存Firebase `light-65413` を維持する。ライメイに別の公開済みURLや実機環境がある前提はなく、開発対象は `yakyouoranami723-cmd/light-only` のDraft PR #4 / branch `raimei/app-rebuild-2026-12-14`。URLをユーザーに要求しない。旧mainと新branchのFirestore構造は異なるため、既存データ/Rulesを変更せず互換性を確認する。  
-> 詳細は `RAIMEI_CURRENT_IMPLEMENTATION_20261221.md` と `RAIMEI_EXISTING_MAIN_STATIC_AUDIT_20261221.md` を参照。
+# ライメイ Clean Start — 開始点
 
-# 新しいFirebase環境を使う場合の開始点
+最終更新: 2026-12-31  
+対象: `yakyouoranami723-cmd/light-only` / `raimei/app-rebuild-2026-12-14`  
+Draft PR #4は未マージのまま。
 
-今回の決定に合わせ、旧 `light-65413` を継続利用せず、新規Firebaseプロジェクトを作成するための基盤を `fresh-firebase/` に用意しました。
+## 結論
 
-- 旧ユーザー・旧ログイン・旧記憶・旧写真・旧部史は移行しません。
-- 旧Firebaseプロジェクトのデータ削除や設定変更は行いません。
-- `fresh-firebase/` は新規プロジェクト用のRules、Indexes、初期化コード、Emulatorテストを含みます。
-- GitHub ActionsのRules検証workflowは `.github/workflows/verify-fresh-firestore-rules.yml` にあります。
-- FirebaseプロジェクトIDはまだ割り当てていません。新規Project IDを設定してから初期化します。
-- プロジェクト作成・Auth有効化・最初の管理者作成・Firestore作成はFirebase Console側の操作が必要です。
+ライメイは**新しい空のFirebaseプロジェクト**で開始する。旧 `light-65413` のアカウント・プロフィール・会話・記憶・画像・アバター・バンド・部史・バックアップは一切移行しない。旧Firebaseプロジェクトそのものは変更も削除もしない。
 
-最初に `fresh-firebase/README_SETUP_JA.md` を読み、Node.js 24.12以降のGoogle Cloud Shell等で手順を進めます。Sparkのまま、Firestore Rules/Indexesだけをデプロイします。
+旧ログイン・旧データ閲覧・旧バックアップ復元・旧Rules互換レイヤーも現行構成から外している。
+
+## 最初に開くファイル
+
+1. [日本語セットアップ手順](fresh-firebase/README_SETUP_JA.md)
+2. [Firestore Rules全文](fresh-firebase/firestore.rules)
+3. [新DBのスキーマ台帳](fresh-firebase/schema/manifest.json)
+4. [作業正本](RAIMEI_WORK_LOG_CURRENT.md)
+
+## 今回の主な変更
+
+- アプリ認証は新Firebase Auth UIDに統一。旧userKey/合言葉ログインを削除。
+- 管理サイトから旧Light OSパネル、旧データ検索、旧バックアップ・復元を削除。
+- 管理サイトは新しいFirebase設定を参照し、System Adminまたは新DBの有効な部活管理者ロールで認証。
+- アバター保存先を新規DB専用の `raimei_avatar_config` / `raimei_avatar_files` に統一。
+- 初代System Adminを先生に自動昇格させない。
+- 初代バンマス投票コレクションを採用せず、方針確定まで加入承認を止める。
+- PDF原本・抽出テキストはFirestoreへ移さない。
+- AIはGemma 4 26B A4B ITを指定済みだが、Gatewayはfail-closedで未有効化。
+
+## 未実施
+
+新Firebase作成、Web設定入力、Rules公開、Bootstrap、部活作成、Workerデプロイ、AI有効化、Pages公開、iPhone実機テストは未実施。実運用開始とは扱わない。
+
+詳細は日本語セットアップ手順と作業正本を参照。
