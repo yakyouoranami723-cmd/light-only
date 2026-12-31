@@ -315,8 +315,15 @@ test("formation-window admin API defaults closed and accepts only supported valu
   };
   assert.equal(await getRaimeiBandFormationWindow(deps), "closed");
   await setRaimeiBandFormationWindow(deps, { formationWindow: "year1_second_half" });
-  assert.equal(calls.updates.at(-1).path, "clubs/light-music-club");
-  assert.equal(calls.updates.at(-1).data.bandFormationWindow, "year1_second_half");
+  assert.equal(calls.writes.length, 2);
+  assert.ok(calls.writes.some((write) => write.type === "update" &&
+    write.path === "clubs/light-music-club" &&
+    write.data.bandFormationWindow === "year1_second_half"));
+  const audit = calls.writes.find((write) => write.type === "set");
+  assert.equal(audit.data.action, "band_formation_window_changed");
+  assert.equal(audit.data.previousValue, "closed");
+  assert.equal(audit.data.nextValue, "year1_second_half");
+  assert.equal(audit.data.actorUid, ADMIN_UID);
   await assert.rejects(setRaimeiBandFormationWindow(deps, { formationWindow: "year3_only" }), /不正/);
 });
 

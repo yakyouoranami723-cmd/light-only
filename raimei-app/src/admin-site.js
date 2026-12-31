@@ -28,10 +28,33 @@ export async function setRaimeiBandFormationWindow(deps, { formationWindow } = {
   if (!RAIMEI_BAND_FORMATION_WINDOWS.includes(formationWindow)) {
     throw new Error("結成受付期間の指定が不正です。");
   }
+  for (const dependency of ["collection", "runTransaction", "serverTimestamp"]) {
+    if (typeof deps?.[dependency] !== "function") {
+      throw new Error("RAIMEI_ADMIN_DEPENDENCY_MISSING:" + dependency);
+    }
+  }
   const clubId = deps.clubId || DEFAULT_CLUB_ID;
-  await deps.updateDoc(deps.doc(deps.db, "clubs", clubId), {
-    bandFormationWindow: formationWindow,
-    updatedAt: deps.serverTimestamp()
+  const clubRef = deps.doc(deps.db, "clubs", clubId);
+  const auditRef = deps.doc(deps.collection(deps.db, "clubs", clubId, "audit_logs"));
+  await deps.runTransaction(deps.db, async (transaction) => {
+    const clubSnapshot = await transaction.get(clubRef);
+    if (!clubSnapshot.exists()) throw new Error("対象の部活が見つかりません。");
+    const previousValue = RAIMEI_BAND_FORMATION_WINDOWS.includes(clubSnapshot.data()?.bandFormationWindow)
+      ? clubSnapshot.data().bandFormationWindow
+      : "closed";
+    if (previousValue === formationWindow) return;
+    const timestamp = deps.serverTimestamp();
+    transaction.update(clubRef, {
+      bandFormationWindow: formationWindow,
+      updatedAt: timestamp
+    });
+    transaction.set(auditRef, {
+      actorUid: deps.auth.currentUser.uid,
+      action: "band_formation_window_changed",
+      previousValue,
+      nextValue: formationWindow,
+      createdAt: timestamp
+    });
   });
   return formationWindow;
 }
