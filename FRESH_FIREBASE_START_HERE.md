@@ -1,36 +1,40 @@
-# ライメイ Clean Start — 開始点
+# ライメイ Firebase 方針 — 作業停止・旧手順の失効
 
-最終更新: 2027-01-01  
-対象: `yakyouoranami723-cmd/light-only` / `raimei/app-rebuild-2026-12-14`  
-Draft PR #4は未マージのまま。
+更新日: 2027-01-01  
+対象: `raimei/app-rebuild-2026-12-14` / Draft PR #4
 
-## 結論
+> **STOP: このブランチに残っている Clean Start 手順は、本人の最新決定と矛盾するため実行禁止。新しいFirebaseプロジェクトを作成しない。**
 
-ライメイは**新しい空のFirebaseプロジェクト**で開始する。旧 `light-65413` のアカウント・プロフィール・会話・記憶・画像・アバター・バンド・部史・バックアップは一切移行しない。旧Firebaseプロジェクトそのものは変更も削除もしない。
+## 現在有効な決定
 
-旧ログイン・旧データ閲覧・旧バックアップ復元・旧Rules互換レイヤーも現行構成から外している。
+- 既存Firebase project `light-65413` を維持する。
+- Firebase Spark無料枠を維持し、カード登録・Blaze必須化を避ける。
+- 既存データと既存Rulesを削除・上書き・移行しない。
+- 既存Rules全文と新branchのschema/rulesの互換性をread-onlyで照合するまで、Firebase設定入力・Rules公開・Bootstrap・実データ接続を行わない。
+- 旧Auth/旧データ互換を再び有効化するか、どの部分を安全に併存させるかは、実Rulesと既存コードを照合してから決める。旧合言葉をFirestore path/field/logへ出さない。旧band membershipをactive club membershipへ読み替えない。
+- Cloudflare Worker/Gemmaの実接続、Pages公開、PR mergeは引き続き別の明示的な受入段階まで行わない。
 
-## 最初に開くファイル
+## 失効した資料
 
-1. [日本語セットアップ手順](fresh-firebase/README_SETUP_JA.md)
-2. [Firestore Rules全文](fresh-firebase/firestore.rules)
-3. [新DBのスキーマ台帳](fresh-firebase/schema/manifest.json)
-4. [作業正本](RAIMEI_WORK_LOG_CURRENT.md)
+`fresh-firebase/README_SETUP_JA.md` と `fresh-firebase/firestore.rules`、`fresh-firebase/schema/manifest.json`、Bootstrap scripts は、新規空DB向けの資料であり、`light-65413` に適用できると確認されていない。これらを現行セットアップ手順・Rules・スキーマ正本として扱わない。
 
-## 今回の主な変更
+## 現在確認できている不一致
 
-- アプリ認証は新Firebase Auth UIDに統一。旧userKey/合言葉ログインを削除。
-- 管理サイトから旧Light OSパネル、旧データ検索、旧バックアップ・復元を削除。
-- 管理サイトは新しいFirebase設定を参照し、System Adminまたは新DBの有効な部活管理者ロールで認証。
-- アバター保存先を新規DB専用の `raimei_avatar_config` / `raimei_avatar_files` に統一。
-- 初代System Adminを先生に自動昇格させない。先生のAuth UIDを確認後、Admin SDK専用スクリプトで新DBの管理membershipだけを付与する。
-- バンド結成期間は先生が手動で開閉。初期値は受付停止、1年生前期・1年生後期・2年生以降を選択。進級による自動再編なし。
-- 初代バンマス投票コレクションを採用せず、方針確定まで加入承認を止める。
-- PDF原本・抽出テキストはFirestoreへ移さない。
-- AIはGemma 4 26B A4B ITを指定済みだが、Gatewayはfail-closedで未有効化。
+- `raimei-app/firebase-config.js` は新規Firebase向けの空設定。
+- Appの旧Auth/旧管理者互換コードは直近のClean Start変更で削除されたと、作業ログに記録されている。
+- 新Rulesは新規DB専用で、既存 `light-65413` のRules全文に対するEmulator検証は未完了。
+- 直近CIのPASSはApp/Gateway/Fresh Rulesの合成・Emulator・ローカル検証であり、既存Firebase接続のPASSではない。
 
-## 未実施
+## 再開条件と次の作業
 
-新Firebase作成、Web設定入力、Rules公開、Bootstrap、部活作成、Workerデプロイ、AI有効化、Pages公開、iPhone実機テストは未実施。実運用開始とは扱わない。
+1. PR #4の現HEADと変更履歴を固定する。
+2. 既存mainの旧コレクション、Auth方式、現行Rules原文、現branchの新機能pathをread-onlyで比較する。
+3. 既存Rulesを保持するadditive overlayを作り、**ユーザー提供の正確なRules原文**を使うEmulator試験を通す。
+4. 旧Auth UIDを維持する経路、profile作成、club membershipの明示承認根拠を別々に検証する。
+5. その後に限り、Firebase Web configとGateway URLの隔離設定・接続試験へ進む。
 
-詳細は日本語セットアップ手順と作業正本を参照。
+## 禁止事項
+
+新規Firebase作成、既存Rules置換、既存データ移行/削除、Production write、Worker deploy、AI有効化、Pages deploy、PR mergeは行わない。認証情報・ID token・API key・秘密鍵をチャットへ貼らない。
+
+このファイルは方針衝突を防ぐための停止案内であり、Firebase接続や実機動作を検証した証拠ではない。
