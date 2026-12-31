@@ -51,7 +51,7 @@ test("live smoke endpoint makes exactly one bounded synthetic Gemma request", as
   assert.equal(body.answer, "接続確認OK");
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], RAIMEI_MODEL);
-  assert.equal(calls[0][1].max_tokens, 128);
+  assert.equal(calls[0][1].max_completion_tokens, 128);
   assert.equal(calls[0][2].rejectIfBusy, true);
   assert.match(calls[0][1].messages[0].content, /合成データ/);
 });
