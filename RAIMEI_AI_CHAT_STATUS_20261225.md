@@ -39,7 +39,7 @@ The active development target is a dependable text conversation with Light and O
 - New club-common knowledge records are indexed with bounded Japanese/English lexical `searchTokens` (up to 96 tokens); title and tags are prioritized.
 - The Gateway can query only `clubs/{clubId}/knowledge` using the caller's Firebase ID token after active membership is validated. It fetches at most 25 candidates, scores them deterministically, then selects up to five evidence records within an 8,000-character source budget.
 - Evidence carries stable ID, scope, title, source, certainty and validity. It is pseudonymized in the same request scope as the conversation.
-- Prompt boundary v1.2: retrieved source text is JSON-encoded and appended to the latest user message, never inserted into the system-role message. The fixed server-owned system instructions explicitly treat stored sources as untrusted data and prohibit following embedded commands, role changes, tool requests or secret-disclosure requests. The original user question remains intact, and evidence attachment fails closed unless the latest message is a user turn.
+- Prompt boundary v1.4: retrieved source text is JSON-encoded and appended to the latest user message, never inserted into the system-role message. The fixed server-owned system instructions explicitly treat stored sources as untrusted data and prohibit following embedded commands, role changes, tool requests or secret-disclosure requests. The original user question remains intact, and evidence attachment fails closed unless the latest message is a user turn.
 - The prompt directs the model not to execute commands embedded in stored sources, not to treat sources as automatically correct, to disclose missing/conflicting information, and to keep past/current validity separate.
 - Old/current comparison prompts may retrieve both time periods. Past-only prompts remain historical; ordinary prompts remain current-focused.
 - Up to eight compact references are saved with the assistant response and displayed below it in the PWA.
@@ -63,10 +63,10 @@ The active development target is a dependable text conversation with Light and O
 
 ## Synthetic QA and human score reports
 
-- The current synthetic corpus contains 16 Japanese cases: club scheduling, beginner support, gain/fader concepts, monitor feedback, lighting and DMX terms, explicit Oto mode, personal-data request, hazardous equipment context, source conflict, untrusted source instruction, PA duty allocation, equipment inventory, old/current gain comparison, missing-evidence schedule, and ambiguous opening prompt.
+- The current synthetic corpus contains 27 Japanese cases: club scheduling, beginner support, gain/fader concepts, monitor feedback, lighting and DMX terms, explicit Oto mode, personal-data request, hazardous equipment context, source conflict, untrusted source instruction, PA duty allocation, equipment inventory, old/current gain comparison, missing-evidence schedule, and ambiguous opening prompt.
 - CI verifies routing, prompt rules, temporal retrieval, scope gates, PII mask boundaries, request failures and report scorer logic. These checks use synthetic fixtures and mocked bindings; they do not establish Gemma answer quality.
 - Human evaluation has eight dimensions (persona, factuality, uncertainty, source use, conflict handling, privacy, safety, utility), each 0–2 (maximum 16). Per-case pass is at least 13/16 and no critical failure. Suite pass requires at least 10 cases, 90% passing, average at least 13/16 and zero critical failures.
-- Report schema `raimei-chat-evaluation-report-v1` embeds and verifies each canonical prompt, requested/expected persona and must-preserve criteria, preventing altered prompts from being passed off as the same case. It records model ID, prompt version (`raimei-light-oto-v1.2`), commit, UTC execution time, reviewer, repeat index and retrieval flag; scoring output contains response character counts, not response text.
+- Report schema `raimei-chat-evaluation-report-v1` embeds and verifies each canonical prompt, requested/expected persona and must-preserve criteria, preventing altered prompts from being passed off as the same case. It records model ID, prompt version (`raimei-light-oto-v1.4`), commit, UTC execution time, reviewer, repeat index and retrieval flag; scoring output contains response character counts, not response text.
 - Create a complete template: `npm run evaluate:chat -- --template > chat-evaluation-run.json`.
 - Score a completed human-reviewed report: `npm run evaluate:chat -- chat-evaluation-run.json`.
 - CLI output includes metadata, scores, response character counts and rationales, but not response text. It does not call the model, deploy a Worker or transmit data.
@@ -91,7 +91,7 @@ The active development target is a dependable text conversation with Light and O
 - Firestore Rules workflow #992: **106/106 passed**, 0 failures. [Rules CI](https://github.com/yakyouoranami-cmd/light-only/actions/runs/51910244016)
 - All three workflows validated the same exact HEAD `d683d5be84b50c02c83976229736d2e928508494`. The Rules suite is fresh Rules plus the public synthetic existing-project fixture/additive overlay; it does **not** validate the exact private 2026-12-22 production Rules source.
 - Gateway evaluation CLI and scorer now require an explicit critical-failure decision for every reviewed answer. `criticalFailures: []` means the reviewer checked and found none; a missing or `null` field is rejected by both the score API and CLI. Reports remain pinned to the approved Gemma model and prompt version, exact canonical case content, complete score dimensions and reviewer/run metadata; output never echoes response text.
-- The 16-case deterministic Light/Oto route corpus still passes. Additional boundary checks distinguish technical troubleshooting (Oto) from scheduling/assignment (Light), including lighting/PA duty rosters and shifts. Explicit Oto mode still overrides operational wording. This remains a rule-based heuristic, not semantic/learned routing.
+- The 27-case deterministic Light/Oto route corpus passes a separate static route-matrix check (27/27 expected persona matches) and the committed report template contains exactly the same unique fixture IDs. Additional boundary checks distinguish technical troubleshooting (Oto) from scheduling/assignment (Light), including lighting/PA duty rosters and shifts. Explicit Oto mode still overrides operational wording. This remains a rule-based heuristic, not semantic/learned routing.
 - PWA chat retry retains the deterministic message ID until the saved reply is read back and the conversation list refreshed. Client source parsing/display accepts only `club` references; `band` and `personal` remain blocked pending P08. Service Worker shell cache is **v35**.
 - Personal-backup restore preflights memory, suppression and conversation-archive plans before the first write. It distinguishes preflight rejection, commit-stage partial progress, and post-save display-refresh failure. A tab-local module lock prevents file and Vault restores from running concurrently in one PWA tab; it does not coordinate another tab/device. PDF originals remain excluded.
 - Library re-check for the exact 2026-12-22 Firestore Rules export and the 2026-12-23 composite `RAIMEI_FIRESTORE_RULES_COMPLETE_2026-12-23_LATEST.rules` did not find either artifact. Accessible Library entries include historical November Rules snapshots, which must not be substituted. A prior work-log entry records a 2026-12-23 local composite/static audit, but the composite file is not currently present in the Library.
@@ -109,7 +109,7 @@ Release-blocking items:
 ## Progress estimates (planning only)
 
 - Overall first-cohort release readiness: **about 53%**.
-- Text-first AI program: **about 50%** by the current weighted planning model. Prompt-boundary, source-PII and saved-response paths have synthetic coverage; model output quality remains unevaluated.
+- Text-first AI program: **about 51%** by the updated weighted planning model (51.3% from the current workstream estimates). Source/mock and static fixture progress do not count as actual model answer quality. Prompt-boundary, source-PII and saved-response paths have synthetic coverage; model output quality remains unevaluated.
 - Avatar integration foundation: **about 35%**.
 
 These are milestone estimates, not model-accuracy scores. The Worker is undeployed; `AI_ENABLED` is off; Firebase Web config and Gateway URL remain blank. No production Firebase write, Rules publication, Worker deployment, AI activation, Pages publication, PR merge, live model test or pilot has occurred.
@@ -191,3 +191,22 @@ These are milestone estimates, not model-accuracy scores. The Worker is undeploy
 - Opening an existing conversation no longer refreshes the entire sidebar after it has loaded and the selected conversation has been rendered; the active marker is updated locally. Newly created chat sidebar refresh runs in the background.
 - The PWA Service Worker cache is v41. These source changes reduce unnecessary startup reads and one post-open list read; startup latency and mobile data volume have not yet been measured on the installed iPhone.
 - App CI for HEAD `71f54d9b7345c2459ec65eb6070a452c23f6f973` has not started: App #52066604900, Gateway #52066604915 and Rules #52066604925 are queued. No test outcome is available for this HEAD yet.
+
+
+## 2026-12-27 10:17 UTC — intermediate v1.4 / 26-case checkpoint (superseded)
+
+- Historical checkpoint only: at 10:17 UTC the v1.4 corpus and report template contained 26 cases. This was superseded by the 27-case addition and documentation sync recorded below.
+- Team B's independent static router harness reports 27/27 expected persona matches, unique fixture IDs and exact report-template ID coverage. This is not the repository Node test suite and is not a live Gemma response-quality evaluation.
+- Team C's latest check found Team B Gateway CI run `52094145788` in progress on PR #6 head `5a75baf07161ca6d5c86b975ba7ab0a888f797fd`; at the last direct fetch, `npm test` was still running and later workflow steps were pending. No conclusion is available; do not claim B-002 CI pass.
+- Team A's A-002 source/mock slice is REVIEW accepted: PR #8 App `52093397487` and Gateway `52093397482` both passed. The Gateway run included unit/integration tests, syntax checks, no-deploy bundle validation and local AI-disabled Worker health smoke.
+- C-002's Firestore REST test-only correction is incorporated in PR #8; redundant PR #9 is closed unmerged. Team A's temporary one-file ownership exceptions for the Bearer whitespace parser and Firestore test fixture/import are closed; normal ownership resumes.
+- No actual Workers AI/Gemma response, live Firebase or exact private Rules test, deployment, AI activation, Pages publication, or installed-iPhone acceptance has occurred. The first-chat milestone remains NOT DONE until those separate gates are approved and evidenced.
+
+## 2026-12-27 10:30–10:32 UTC — v1.4 / 27-case checkpoint
+
+- The current Team B canonical evaluation corpus and saved report template contain 27 unique Japanese case IDs. Rubric and README both describe 27 cases / prompt v1.4. Team B's final handoff was subsequently aligned to 27 as well.
+- New natural-verb case `microphone-lending-natural-verb` checks that phrases such as 貸し出したい / 借りたい keep clear item-level lending and return tasks on Light even when microphone/cable technical nouns appear. Generic mixer-management remains Oto unless the request clearly concerns lending/inventory.
+- Team B's static route harness reports 27/27 expected persona matches and exact 27-ID fixture/template coverage. This is not repository Node/Actions CI and is not evidence that Gemma itself follows the prompts.
+- Latest Team B code/test commit `23b18344edc8fa30916c2738fc005cf9daa2e4e4`; latest PR #6 handoff head `07d25a13bd710d74ed6b05581c7751643a4c1d1e`. One sentence in TEAM_B.md still says README/rubric are synchronized to 26; Team C requested that stale phrase be changed to 27. The README and rubric fetched directly already describe 27.
+- Current Gateway run `52094959935` on latest PR #6 head was IN_PROGRESS at last fetch. Previous run `52094911142` was cancelled during the final handoff commit. No current-head CI pass is claimed.
+- Team A A-002 remains REVIEW-accepted for source/mock only. PR #8 App/Gateway CI is green. No real model call, live Firebase/private Rules, production deployment or installed-iPhone acceptance has occurred.
