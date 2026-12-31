@@ -38,7 +38,7 @@ import { listTimetableEntries } from "./timetable.js";
 import { listOwnNotifications, markNotificationCompleted, markNotificationRead } from "./notifications.js";
 import {
   listActiveClubMembers, listBands, listMyBandRequests, listPendingBandRequests,
-  reviewBandRequest, submitBandRequest, getOwnBandMembership, listBandMembers,
+  reviewBandRequest, submitBandRequest, getCurrentBandFormationWindow, getOwnBandMembership, listBandMembers,
   submitBandJoinRequest, getOwnBandJoinRequest, listPendingBandJoinRequests,
   reviewBandJoinRequest
 } from "./bands.js";
@@ -1552,7 +1552,22 @@ async function refreshPendingBandRequests() {
 async function refreshBands() {
   try {
     await loadFoundingMemberOptions();
-    const [myRequests, bands] = await Promise.all([listMyBandRequests(), listBands()]);
+    const [myRequests, bands, formationWindow] = await Promise.all([
+      listMyBandRequests(), listBands(), getCurrentBandFormationWindow()
+    ]);
+    const formationStatus = $("band-formation-window-status");
+    if (formationStatus) {
+      const labels = {
+        closed: "受付停止中",
+        year1_first_half: "1年生・前期",
+        year1_second_half: "1年生・後期",
+        year2_plus: "2年生以降"
+      };
+      formationStatus.textContent = "現在の結成申請期間: " + labels[formationWindow] +
+        (formationWindow === "closed" ? "。先生が受付期間を開くまで申請できません。" : "。期間は先生が管理画面で設定しています。");
+      const submitButton = $("band-request-form").querySelector("button[type='submit']");
+      if (submitButton) submitButton.disabled = formationWindow === "closed";
+    }
     const requestList = $("my-band-requests");
     requestList.replaceChildren();
     if (!myRequests.length) {

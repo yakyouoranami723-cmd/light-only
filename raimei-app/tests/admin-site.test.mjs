@@ -8,6 +8,8 @@ import {
   reviewRaimeiAdminJoinRequest,
   listRaimeiPendingBandRequests,
   reviewRaimeiBandRequest,
+  getRaimeiBandFormationWindow,
+  setRaimeiBandFormationWindow,
   reviewRaimeiBandJoinRequest,
   reviewRaimeiEquipmentCorrectionProposal,
   createRaimeiClubKnowledge,
@@ -293,7 +295,7 @@ test("club history cannot be appended without a title or valid source", async ()
 });
 
 test("standalone admin lists pending band formation requests using the approved schema", async () => {
-  const pending = { requestedByUid: USER_UID, name: "New band", proposedMemberUids: [USER_UID], status: "pending" };
+  const pending = { requestedByUid: USER_UID, name: "New band", proposedMemberUids: [USER_UID], formationWindow: "year1_first_half", status: "pending" };
   const { deps, calls } = makeOperationsHarness({ requestList: [{ id: "request-1", data: pending }] });
   const result = await listRaimeiPendingBandRequests(deps);
   assert.equal(result.length, 1);
@@ -302,16 +304,54 @@ test("standalone admin lists pending band formation requests using the approved 
   assert.deepEqual(calls.queries[0].constraints[0].args, ["status", "==", "pending"]);
 });
 
+
+test("formation-window admin API defaults closed and accepts only supported values", async () => {
+  const { deps, calls } = makeOperationsHarness();
+  const originalGetDoc = deps.getDoc;
+  deps.getDoc = async (ref) => {
+    if (ref.path === "system_admins/" + ADMIN_UID) return makeSnapshot({ uid: ADMIN_UID, role: "system_admin", enabled: true });
+    if (ref.path === "clubs/light-music-club") return makeSnapshot({ bandFormationWindow: "closed" });
+    return originalGetDoc(ref);
+  };
+  assert.equal(await getRaimeiBandFormationWindow(deps), "closed");
+  await setRaimeiBandFormationWindow(deps, { formationWindow: "year1_second_half" });
+  assert.equal(calls.updates.at(-1).path, "clubs/light-music-club");
+  assert.equal(calls.updates.at(-1).data.bandFormationWindow, "year1_second_half");
+  await assert.rejects(setRaimeiBandFormationWindow(deps, { formationWindow: "year3_only" }), /不正/);
+});
+
+test("band approval is blocked if the request period is no longer active", async () => {
+  const request = {
+    requestedByUid: USER_UID,
+    name: "New band",
+    description: "Description",
+    proposedMemberUids: [USER_UID],
+    formationWindow: "year1_first_half",
+    status: "pending"
+  };
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club": { clubId: "light-music-club", status: "active", bandFormationWindow: "closed" },
+      "clubs/light-music-club/band_requests/request-1": request,
+      ["clubs/light-music-club/members/" + USER_UID]: { uid: USER_UID, status: "active", displayName: "Applicant" }
+    }
+  });
+  await assert.rejects(reviewRaimeiBandRequest(deps, { requestId: "request-1", decision: "approved" }), /期間が異なります/);
+  assert.deepEqual(calls.writes, []);
+});
+
 test("band formation approval atomically creates the band with master election pending and its approved members", async () => {
   const request = {
     requestedByUid: USER_UID,
     name: "New band",
     description: "Description",
     proposedMemberUids: [USER_UID],
+    formationWindow: "year1_first_half",
     status: "pending"
   };
   const { deps, calls } = makeOperationsHarness({
     transactionDocuments: {
+      "clubs/light-music-club": { clubId: "light-music-club", status: "active", bandFormationWindow: "year1_first_half" },
       "clubs/light-music-club/band_requests/request-1": request,
       ["clubs/light-music-club/members/" + USER_UID]: { uid: USER_UID, status: "active", displayName: "Applicant" }
     }
@@ -321,6 +361,7 @@ test("band formation approval atomically creates the band with master election p
   const band = calls.writes.find((write) => write.path.endsWith("/bands/generated-band-1"));
   assert.equal(band.data.masterUid, null);
   assert.equal(band.data.masterElectionStatus, "pending_policy");
+  assert.equal(band.data.formationWindow, "year1_first_half");
   assert.equal(calls.writes.filter((write) => write.type === "set" && write.path.includes("/members/")).length, 1);
   const reviewed = calls.writes.find((write) => write.type === "update");
   assert.equal(reviewed.path, "clubs/light-music-club/band_requests/request-1");
@@ -331,10 +372,12 @@ test("band formation approval atomically creates the band with master election p
 test("band formation approval refuses unapproved proposed members without partial writes", async () => {
   const { deps, calls } = makeOperationsHarness({
     transactionDocuments: {
+      "clubs/light-music-club": { clubId: "light-music-club", status: "active", bandFormationWindow: "year1_first_half" },
       "clubs/light-music-club/band_requests/request-1": {
         requestedByUid: USER_UID,
         name: "New band",
         proposedMemberUids: [USER_UID],
+        formationWindow: "year1_first_half",
         status: "pending"
       },
       ["clubs/light-music-club/members/" + USER_UID]: { uid: USER_UID, status: "pending" }

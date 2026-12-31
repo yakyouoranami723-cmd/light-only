@@ -11,6 +11,30 @@ import { createBandKnowledgeRecord } from "./band-knowledge-schema.js";
 import { createBandEventRecord } from "./event-schema.js";
 
 const DEFAULT_CLUB_ID = "light-music-club";
+export const RAIMEI_BAND_FORMATION_WINDOWS = Object.freeze([
+  "closed", "year1_first_half", "year1_second_half", "year2_plus"
+]);
+
+export async function getRaimeiBandFormationWindow(deps) {
+  await assertRaimeiAdminSiteManager(deps);
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  const snapshot = await deps.getDoc(deps.doc(deps.db, "clubs", clubId));
+  const value = snapshot.exists() ? snapshot.data()?.bandFormationWindow : "closed";
+  return RAIMEI_BAND_FORMATION_WINDOWS.includes(value) ? value : "closed";
+}
+
+export async function setRaimeiBandFormationWindow(deps, { formationWindow } = {}) {
+  await assertRaimeiAdminSiteManager(deps);
+  if (!RAIMEI_BAND_FORMATION_WINDOWS.includes(formationWindow)) {
+    throw new Error("結成受付期間の指定が不正です。");
+  }
+  const clubId = deps.clubId || DEFAULT_CLUB_ID;
+  await deps.updateDoc(deps.doc(deps.db, "clubs", clubId), {
+    bandFormationWindow: formationWindow,
+    updatedAt: deps.serverTimestamp()
+  });
+  return formationWindow;
+}
 
 function requireManagerApis(deps) {
   for (const key of ["db", "auth", "doc", "getDoc"]) {
@@ -128,6 +152,7 @@ export async function reviewRaimeiBandRequest(deps, { requestId, decision } = {}
   }
   const clubId = deps.clubId || DEFAULT_CLUB_ID;
   const requestRef = deps.doc(deps.db, "clubs", clubId, "band_requests", requestId);
+  const clubRef = deps.doc(deps.db, "clubs", clubId);
   const bandRef = decision === "approved"
     ? deps.doc(deps.collection(deps.db, "clubs", clubId, "bands"))
     : null;
@@ -142,6 +167,12 @@ export async function reviewRaimeiBandRequest(deps, { requestId, decision } = {}
     const timestamp = deps.serverTimestamp();
 
     if (decision === "approved") {
+      const clubSnapshot = await transaction.get(clubRef);
+      const activeWindow = clubSnapshot.exists() ? clubSnapshot.data()?.bandFormationWindow : "closed";
+      if (!RAIMEI_BAND_FORMATION_WINDOWS.slice(1).includes(activeWindow) ||
+          request.formationWindow !== activeWindow) {
+        throw new Error("申請時の結成期間と現在の受付期間が異なります。期間を確認し、必要なら再申請してください。");
+      }
       const proposed = Array.isArray(request.proposedMemberUids) ? request.proposedMemberUids : [];
       if (proposed.length < 1 || proposed.length > 10 || !proposed.includes(request.requestedByUid)) {
         throw new Error("結成メンバーの申請内容が不正です。");
@@ -164,6 +195,7 @@ export async function reviewRaimeiBandRequest(deps, { requestId, decision } = {}
         createdByUid: request.requestedByUid,
         masterUid: null,
         masterElectionStatus: "pending_policy",
+        formationWindow: request.formationWindow,
         sourceRequestId: requestId,
         createdAt: timestamp,
         updatedAt: timestamp

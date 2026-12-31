@@ -14,7 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
-import { createBandRequestRecord } from "./band-schema.js";
+import { createBandRequestRecord, isBandFormationWindow } from "./band-schema.js";
 
 function currentUid() {
   requireFirebase();
@@ -49,9 +49,24 @@ export async function listActiveClubMembers() {
   return snapshot.docs.map((item) => ({ uid: item.id, ...item.data() }));
 }
 
+export async function getCurrentBandFormationWindow() {
+  currentUid();
+  const snapshot = await getDoc(doc(db, "clubs", raimeiClub.id));
+  if (!snapshot.exists()) return "closed";
+  const value = snapshot.data()?.bandFormationWindow;
+  return isBandFormationWindow(value) ? value : "closed";
+}
+
 export async function submitBandRequest(input) {
   const uid = currentUid();
-  const record = createBandRequestRecord({ uid, ...input });
+  const clubSnapshot = await getDoc(doc(db, "clubs", raimeiClub.id));
+  const formationWindow = clubSnapshot.exists()
+    ? clubSnapshot.data()?.bandFormationWindow
+    : "closed";
+  if (!isBandFormationWindow(formationWindow)) {
+    throw new Error("現在はバンド結成申請の受付期間外です。先生が受付期間を開くまでお待ちください。");
+  }
+  const record = createBandRequestRecord({ uid, ...input, formationWindow });
   const ref = await addDoc(collection(db, "clubs", raimeiClub.id, "band_requests"), {
     ...record,
     createdAt: serverTimestamp(),
@@ -89,6 +104,7 @@ export async function reviewBandRequest({ requestId, decision }) {
   }
 
   const requestRef = doc(db, "clubs", raimeiClub.id, "band_requests", requestId);
+  const clubRef = doc(db, "clubs", raimeiClub.id);
   // Allocate the document ID before the transaction so retries use the same path.
   const bandRef = decision === "approved"
     ? doc(collection(db, "clubs", raimeiClub.id, "bands"))
@@ -105,6 +121,11 @@ export async function reviewBandRequest({ requestId, decision }) {
     const now = serverTimestamp();
 
     if (decision === "approved") {
+      const clubSnapshot = await transaction.get(clubRef);
+      const activeWindow = clubSnapshot.exists() ? clubSnapshot.data()?.bandFormationWindow : "closed";
+      if (!isBandFormationWindow(activeWindow) || request.formationWindow !== activeWindow) {
+        throw new Error("申請時の結成期間と現在の受付期間が異なります。期間を確認し、必要なら再申請してください。");
+      }
       const proposed = Array.isArray(request.proposedMemberUids) ? request.proposedMemberUids : [];
       if (proposed.length < 1 || proposed.length > 10 || !proposed.includes(request.requestedByUid)) {
         throw new Error("結成メンバーの申請内容が不正です。");
@@ -128,6 +149,7 @@ export async function reviewBandRequest({ requestId, decision }) {
         createdByUid: request.requestedByUid,
         masterUid: null,
         masterElectionStatus: "pending_policy",
+        formationWindow: request.formationWindow,
         sourceRequestId: requestId,
         createdAt: now,
         updatedAt: now
