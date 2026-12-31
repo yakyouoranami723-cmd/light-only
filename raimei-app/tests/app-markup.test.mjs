@@ -62,7 +62,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v42";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v43";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -372,7 +372,7 @@ test("backup restore separates preflight rejection from commit-stage partial pro
 
 test("chat send appends the saved user message locally before requesting the Gateway", () => {
   const start = app.indexOf('$("message-form").addEventListener("submit"');
-  const end = app.indexOf('$("local-ai-probe").addEventListener', start);
+  const end = app.indexOf('$("personal-pdf-form").addEventListener', start);
   assert.ok(start >= 0 && end > start);
   const submit = app.slice(start, end);
   assert.ok(submit.includes("const conversationId = appState.activeConversationId"));
