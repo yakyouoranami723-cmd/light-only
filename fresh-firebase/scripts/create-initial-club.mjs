@@ -28,7 +28,7 @@ if (existing.exists) throw new Error('clubs/' + clubId + ' already exists. No ov
 const now = FieldValue.serverTimestamp();
 const batch = db.batch();
 batch.create(clubRef, {
-  clubId, name: clubName, status: 'active', createdByUid: adminUid,
+  clubId, name: clubName, status: 'active', bandFormationWindow: 'closed', createdByUid: adminUid,
   createdAt: now, updatedAt: now, schemaVersion: 1
 });
 await batch.commit();

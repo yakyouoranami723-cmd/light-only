@@ -67,6 +67,18 @@
     <div class="row"><button type="button" id="loadRaimeiTimetableBtn">予定一覧を更新</button><span id="raimeiTimetableMeta" class="small"></span></div>
     <div id="raimeiTimetableList" class="scroll" style="margin-top:8px"><div class="muted">読み取り専用の予定一覧です。</div></div>
 
+    <div class="section" style="margin-top:16px">バンド結成申請期間</div>
+    <p class="hint">進級だけでは自動再編しません。先生が期間を明示して開閉します。申請時と承認時に同じ期間であることを確認します。</p>
+    <div class="row">
+      <select id="raimeiBandFormationWindow" aria-label="バンド結成申請期間">
+        <option value="closed">受付停止中</option>
+        <option value="year1_first_half">1年生・前期</option>
+        <option value="year1_second_half">1年生・後期</option>
+        <option value="year2_plus">2年生以降</option>
+      </select>
+      <button type="button" id="saveRaimeiBandFormationWindowBtn">期間を保存</button>
+      <span id="raimeiBandFormationWindowMessage" class="small" role="status"></span>
+    </div>
     <div class="section" style="margin-top:16px">バンド結成申請</div>
     <div class="row"><button class="blue" type="button" id="loadRaimeiBandRequestsBtn">結成申請を更新</button><span id="raimeiBandRequestsMeta" class="small"></span></div>
     <div id="raimeiBandRequestsMessage" class="small" style="margin-top:8px" role="status" aria-live="polite"></div>
@@ -154,7 +166,8 @@ import {
   reportRaimeiBandTrouble, updateRaimeiBandTroubleStatuses,
   listRaimeiBandKnowledge, createRaimeiBandKnowledge,
   listRaimeiBandEvents, createRaimeiBandEvent,
-  listRaimeiActiveClubMembers, listRaimeiTimetableEntries
+  listRaimeiActiveClubMembers, listRaimeiTimetableEntries,
+  getRaimeiBandFormationWindow, setRaimeiBandFormationWindow
 } from "./raimei-app/src/admin-site.js";
 
 import { firebaseConfig, isFirebaseConfigured, raimeiClub } from "./raimei-app/firebase-config.js";
@@ -314,6 +327,22 @@ function raimeiAdminAction(label,decision,onClick){
   button.addEventListener("click",()=>void onClick());
   return button;
 }
+async function loadRaimeiBandFormationWindow(){
+  const select=$("raimeiBandFormationWindow");
+  try{
+    const value=await getRaimeiBandFormationWindow(raimeiAdminDependencies());
+    select.value=value;
+    setText("raimeiBandFormationWindowMessage","現在: "+select.options[select.selectedIndex].text);
+  }catch(error){select.value="closed";setText("raimeiBandFormationWindowMessage",error?.message||"期間を読み込めませんでした。");}
+}
+$("saveRaimeiBandFormationWindowBtn").addEventListener("click",async()=>{
+  const button=$("saveRaimeiBandFormationWindowBtn");button.disabled=true;
+  try{
+    await setRaimeiBandFormationWindow(raimeiAdminDependencies(),{formationWindow:$("raimeiBandFormationWindow").value});
+    setText("raimeiBandFormationWindowMessage","保存しました: "+$("raimeiBandFormationWindow").options[$("raimeiBandFormationWindow").selectedIndex].text);
+  }catch(error){setText("raimeiBandFormationWindowMessage",error?.message||"期間を保存できませんでした。");}
+  finally{button.disabled=false;}
+});
 async function loadRaimeiBandRequests(){
   const button=$("loadRaimeiBandRequestsBtn"),list=$("raimeiBandRequestsList");
   button.disabled=true;list.replaceChildren();
@@ -814,6 +843,7 @@ async function reloadAll(){
   setText("systemMessage","新Raimeiの部活管理データを読み込み中...");
   await Promise.all([
     loadRaimeiJoinRequests(),
+    loadRaimeiBandFormationWindow(),
     loadRaimeiActiveMembers(),
     loadRaimeiTimetable(),
     loadRaimeiBandRequests(),

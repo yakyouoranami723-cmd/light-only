@@ -110,7 +110,18 @@
     },
     "bandFormation": "student_request_then_teacher_approval",
     "foundingBandmaster": "pending_policy_no_voting_or_auto_election",
-    "bandJoin": "blocked_until_founding_bandmaster_policy_resolved"
+    "bandJoin": "blocked_until_founding_bandmaster_policy_resolved",
+    "bandFormationWindow": {
+      "default": "closed",
+      "allowed": [
+        "year1_first_half",
+        "year1_second_half",
+        "year2_plus"
+      ],
+      "openingAuthority": "teacher_or_system_admin",
+      "automaticGradeTransition": false,
+      "note": "The period is set manually; a grade transition alone does not trigger band recreation."
+    }
   },
   "mediaDefaults": {
     "pdfOriginalBinaryUploaded": false,

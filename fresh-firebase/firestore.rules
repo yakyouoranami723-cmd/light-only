@@ -465,7 +465,11 @@ service cloud.firestore {
       allow list: if false;
       allow create: if systemAdmin();
       allow update: if clubManager(clubId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status', 'bandFormationWindow'])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['bandFormationWindow'])
+          || request.resource.data.bandFormationWindow in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
+        );
       allow delete: if false;
 
       match /members/{memberUid} {
@@ -505,8 +509,10 @@ service cloud.firestore {
       match /band_requests/{requestId} {
         allow read: if self(resource.data.requestedByUid) || clubManager(clubId);
         allow create: if activeClubMember(clubId)
-          && request.resource.data.keys().hasOnly(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'status', 'createdAt', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'formationWindow', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['requestedByUid', 'name', 'description', 'proposedMemberUids', 'formationWindow', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.formationWindow in ['year1_first_half', 'year1_second_half', 'year2_plus']
+          && get(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.formationWindow
           && request.resource.data.requestedByUid == request.auth.uid
           && validText(request.resource.data.name, 80)
           && validText(request.resource.data.description, 1000)
@@ -528,6 +534,7 @@ service cloud.firestore {
               && request.resource.data.bandId is string
               && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId))
               && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId)).data.sourceRequestId == requestId
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/bands/$(request.resource.data.bandId)).data.formationWindow == resource.data.formationWindow
             )
           );
         allow delete: if false;
@@ -598,8 +605,8 @@ service cloud.firestore {
       match /bands/{bandId} {
         allow read: if activeClubMember(clubId) || systemAdmin();
         allow create: if clubManager(clubId)
-          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'sourceRequestId', 'createdAt', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'sourceRequestId', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'formationWindow', 'sourceRequestId', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'formationWindow', 'sourceRequestId', 'createdAt', 'updatedAt'])
           && request.resource.data.bandId == bandId
           && validText(request.resource.data.name, 80)
           && validText(request.resource.data.description, 1000)
@@ -607,6 +614,7 @@ service cloud.firestore {
           && request.resource.data.createdByUid is string
           && request.resource.data.masterUid == null
           && request.resource.data.masterElectionStatus == 'pending_policy'
+          && request.resource.data.formationWindow in ['year1_first_half', 'year1_second_half', 'year2_plus']
           && request.resource.data.sourceRequestId is string
           && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
@@ -614,7 +622,8 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.reviewedByUid == request.auth.uid
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.requestedByUid == request.resource.data.createdByUid
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.name == request.resource.data.name
-          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.description == request.resource.data.description;
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.description == request.resource.data.description
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.formationWindow == request.resource.data.formationWindow;
         // Master assignment is disabled until the club's election/appointment
         // policy is explicitly decided by the user.
         allow update: if bandManager(clubId, bandId)

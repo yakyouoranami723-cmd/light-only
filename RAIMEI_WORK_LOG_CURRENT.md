@@ -1141,3 +1141,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
   - AI Gateway / run 1218: **success**（テスト、構文検査、Wrangler dry-run、AI無効状態のlocal health smoke test）
 - 上記はコード・Emulator・ローカルWorkerの検証結果。本番Firebase Rules公開、Firebase実DB書込み、Cloudflare Workerデプロイ、Gemma実推論、Pages公開、iPhone実機受入、学校での試用を意味しない。
 - PR #4はDraft/open/unmergedのまま。旧 `light-65413` は変更・削除せず、ライメイから参照しない。
+
+## 2027-01-01 — Teacher-controlled band formation windows
+
+- Club root now stores `bandFormationWindow`, defaulting to `closed`.
+- Allowed windows: `year1_first_half`, `year1_second_half`, `year2_plus`. Manager site can open/close manually; grade transition alone does not auto-reform bands.
+- PWA displays the current window and blocks closed-period submissions. Firestore Rules independently require exact current-window match.
+- Both PWA and manager-site approval transactions recheck the active window before creating a band; new band documents preserve the window used.
+- Initial bandmaster policy remains pending; no election/voting or automatic assignment was added.

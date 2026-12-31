@@ -42,7 +42,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'system_admins/admin-uid-0001'), {
       uid: 'admin-uid-0001', role: 'system_admin', enabled: true
     });
-    await setDoc(doc(db, 'clubs/club-a'), { clubId: 'club-a', name: 'Test Club', status: 'active' });
+    await setDoc(doc(db, 'clubs/club-a'), { clubId: 'club-a', name: 'Test Club', status: 'active', bandFormationWindow: 'year1_first_half' });
     await setDoc(doc(db, 'clubs/club-a/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
     });
@@ -50,7 +50,7 @@ beforeEach(async () => {
       uid: 'teacher-uid-0001', status: 'active', role: 'teacher'
     });
     await setDoc(doc(db, 'clubs/light-music-club'), {
-      clubId: 'light-music-club', name: 'Light Music Club', status: 'active'
+      clubId: 'light-music-club', name: 'Light Music Club', status: 'active', bandFormationWindow: 'closed'
     });
     await setDoc(doc(db, 'clubs/light-music-club/members/member-uid-0001'), {
       uid: 'member-uid-0001', status: 'active', role: 'member'
@@ -786,11 +786,29 @@ test('club timetable is read-only and mirrors the teacher-managed source of trut
 });
 
 
+
+test('band requests require the exact currently-open teacher-controlled formation period', async () => {
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/band_requests/wrong-window'), {
+    requestedByUid: 'member-uid-0001', name: 'Wrong Window', description: '',
+    proposedMemberUids: ['member-uid-0001'], formationWindow: 'year1_second_half',
+    status: 'pending', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'clubs/club-a'), { bandFormationWindow: 'closed' });
+  });
+  await assertFails(setDoc(doc(memberDb, 'clubs/club-a/band_requests/closed-window'), {
+    requestedByUid: 'member-uid-0001', name: 'Closed', description: '',
+    proposedMemberUids: ['member-uid-0001'], formationWindow: 'year1_first_half',
+    status: 'pending', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
 test('a club member can request a band and a teacher can approve it atomically', async () => {
   const applicantDb = env.authenticatedContext('member-uid-0001').firestore();
   await assertSucceeds(setDoc(doc(applicantDb, 'clubs/club-a/band_requests/request-1'), {
     requestedByUid: 'member-uid-0001', name: 'Blue Echo', description: 'Test band',
-    proposedMemberUids: ['member-uid-0001'], status: 'pending',
+    proposedMemberUids: ['member-uid-0001'], formationWindow: 'year1_first_half', status: 'pending',
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
   const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
@@ -801,7 +819,7 @@ test('a club member can request a band and a teacher can approve it atomically',
   batch.set(bandRef, {
     bandId: 'band-new', name: 'Blue Echo', description: 'Test band',
     status: 'active', createdByUid: 'member-uid-0001', masterUid: null,
-    masterElectionStatus: 'pending_policy', sourceRequestId: 'request-1',
+    masterElectionStatus: 'pending_policy', formationWindow: 'year1_first_half', sourceRequestId: 'request-1',
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   });
   batch.set(memberRef, {

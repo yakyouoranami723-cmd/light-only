@@ -138,6 +138,17 @@ npm run create:club
 
 `light-music-club` は新DBで使う部活IDであり、旧Firebaseのデータ参照を意味しない。
 
+## 7-A. バンド結成申請期間
+
+新規部活の初期値は `bandFormationWindow: "closed"` です。先生またはSystem Adminが管理サイトから明示的に開閉します。
+
+- `year1_first_half`: 1年生前期
+- `year1_second_half`: 1年生後期
+- `year2_plus`: 2年生以降
+- `closed`: 受付停止
+
+申請時と承認時の両方で期間を確認します。申請後に期間が変わった場合、その申請は承認できません。進級だけでバンドを自動再編せず、2年生から3年生へ進級しても自動リセットしません。
+
 ## 8. アプリとAIの現状
 
 - アプリはiPhone向けPWA。Chromebookは開発用。
