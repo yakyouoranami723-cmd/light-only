@@ -62,7 +62,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v41";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v42";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -70,8 +70,8 @@ test("PWA shell precaches both public bootstrap configs and rotates the cache ve
 test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
   assert.ok(app.includes("appState.assistantPresentations[message.persona]"));
   assert.ok(app.includes("resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null)"));
-  assert.match(app, /loadLegacyAvatarPresentations/);
-  assert.match(app, /light_avatar_files/);
+  assert.match(app, /loadAvatarPresentations/);
+  assert.match(app, /raimei_avatar_files/);
   assert.match(app, /hasActiveClubMembership && firebaseConfigured/);
 
   assert.match(app, /assistant-avatar-slot/);
@@ -123,17 +123,11 @@ test("app keeps local vision results disconnected from conversation persistence"
   assert.ok(!appSource.includes("appendAssistantMessage"));
 });
 
-test("legacy sign-in has a separate passphrase form and does not reuse the email form", () => {
-  assert.match(html, /data-panel="legacy-login-panel"/);
-  const start = html.indexOf('<form id="legacy-login-panel"');
-  const end = html.indexOf("</form>", start);
-  assert.ok(start >= 0 && end > start);
-  const panel = html.slice(start, end);
-  assert.match(panel, /name="passphrase"/);
-  assert.match(panel, /type="password"/);
-  assert.match(panel, /name="displayName"/);
-  assert.match(panel, /Firestoreの文書IDとして再利用しません/);
-  assert.match(app, /signInLegacyAccount/);
+test("new Firebase authentication has no legacy passphrase sign-in path", () => {
+  assert.match(html, /<form id="login-panel"/);
+  assert.doesNotMatch(html, /legacy-login-panel|旧版アカウント/);
+  assert.doesNotMatch(app, /signInLegacyAccount/);
+  assert.doesNotMatch(app, /light_admins/);
 });
 
 
@@ -435,8 +429,8 @@ test("login does not wait for decorative avatar metadata or prefetch every works
   const renderEnd = appSource.indexOf("if (!firebaseConfigured)", renderStart);
   assert.ok(renderStart >= 0 && renderEnd > renderStart);
   const render = appSource.slice(renderStart, renderEnd);
-  assert.ok(render.includes("void loadLegacyAvatarPresentations("));
-  assert.ok(!render.includes("assistantPresentations = await loadLegacyAvatarPresentations"));
+  assert.ok(render.includes("void loadAvatarPresentations("));
+  assert.ok(!render.includes("assistantPresentations = await loadAvatarPresentations"));
   assert.ok(render.includes("appState.presentationLoadToken !== presentationLoadToken"));
   assert.ok(render.includes("void refreshNotifications()"));
   for (const loader of [

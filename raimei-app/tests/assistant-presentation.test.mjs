@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   ASSISTANT_PERSONA_IDS,
   resolveAssistantPresentation,
-  resolveLegacyAvatarFileMetadata,
-  loadLegacyAvatarPresentations
+  resolveAvatarFileMetadata,
+  loadAvatarPresentations
 } from "../src/assistant-presentation.js";
 
 test("Light and Oto retain stable persona IDs independent from visual assets", () => {
@@ -51,13 +51,13 @@ test("invalid or mismatched admin presentation settings fall back safely", () =>
 });
 
 
-test("existing Admin Light/Oto VRM and GLB metadata maps to stable chat persona IDs", () => {
-  const light = resolveLegacyAvatarFileMetadata("light", {
+test("new Raimei Light/Oto VRM and GLB metadata maps to stable chat persona IDs", () => {
+  const light = resolveAvatarFileMetadata("light", {
     role: "light", name: "light-final.vrm", extension: "vrm",
     mimeType: "model/gltf-binary", size: 1024 * 1024,
     chunkCount: 2, enabled: true, updatedAt: 1766650000000
   });
-  const oto = resolveLegacyAvatarFileMetadata("oto", {
+  const oto = resolveAvatarFileMetadata("oto", {
     role: "oto", name: "oto-final.glb", extension: "glb",
     mimeType: "model/gltf-binary", size: 2 * 1024 * 1024,
     chunkCount: 3, enabled: true, updatedAt: 1766650001000
@@ -70,20 +70,20 @@ test("existing Admin Light/Oto VRM and GLB metadata maps to stable chat persona 
   assert.equal(oto.avatarFormat, "glb");
 });
 
-test("legacy Admin avatar metadata rejects disabled, mismatched, unsupported and oversized files", () => {
+test("Raimei avatar metadata rejects disabled, mismatched, unsupported and oversized files", () => {
   const base = {
     role: "light", extension: "vrm", size: 1024, chunkCount: 1, enabled: true
   };
-  assert.equal(resolveLegacyAvatarFileMetadata("light", { ...base, enabled: false }), null);
-  assert.equal(resolveLegacyAvatarFileMetadata("oto", base), null);
-  assert.equal(resolveLegacyAvatarFileMetadata("light", { ...base, extension: "exe" }), null);
-  assert.equal(resolveLegacyAvatarFileMetadata("light", { ...base, size: 15 * 1024 * 1024 }), null);
-  assert.equal(resolveLegacyAvatarFileMetadata("light", { ...base, chunkCount: 0 }), null);
+  assert.equal(resolveAvatarFileMetadata("light", { ...base, enabled: false }), null);
+  assert.equal(resolveAvatarFileMetadata("oto", base), null);
+  assert.equal(resolveAvatarFileMetadata("light", { ...base, extension: "exe" }), null);
+  assert.equal(resolveAvatarFileMetadata("light", { ...base, size: 15 * 1024 * 1024 }), null);
+  assert.equal(resolveAvatarFileMetadata("light", { ...base, chunkCount: 0 }), null);
 });
 
-test("legacy Admin avatar lookup performs no reads before active club membership", async () => {
+test("Raimei avatar metadata lookup performs no reads before active club membership", async () => {
   let reads = 0;
-  const result = await loadLegacyAvatarPresentations({
+  const result = await loadAvatarPresentations({
     hasActiveClubMembership: false,
     readMetadata: async () => { reads += 1; return null; }
   });
@@ -91,9 +91,9 @@ test("legacy Admin avatar lookup performs no reads before active club membership
   assert.equal(reads, 0);
 });
 
-test("legacy Admin avatar lookup reads only two file headers and safely skips failures", async () => {
+test("Raimei avatar metadata lookup reads only two file headers and safely skips failures", async () => {
   const read = [];
-  const result = await loadLegacyAvatarPresentations({
+  const result = await loadAvatarPresentations({
     hasActiveClubMembership: true,
     readMetadata: async (role) => {
       read.push(role);
