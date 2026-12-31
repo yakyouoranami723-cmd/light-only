@@ -52,7 +52,7 @@ export function createGemmaSmokeHandler() {
           role: "user",
           content: "これは合成データによる接続確認です。「接続確認OK」と日本語で短く返してください。個人情報や外部情報は使わないでください。"
         }],
-        max_tokens: 128
+        max_completion_tokens: 128
       },
       { rejectIfBusy: true }
     );
