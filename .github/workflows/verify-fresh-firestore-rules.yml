@@ -38,6 +38,11 @@ jobs:
         working-directory: fresh-firebase
         run: npm install --no-audit --no-fund
 
+      - name: Check trusted Firebase setup scripts
+        timeout-minutes: 5
+        working-directory: fresh-firebase
+        run: npm run check:setup
+
       - name: Run fresh-project Firestore Rules Emulator tests and capture output
         timeout-minutes: 15
         working-directory: fresh-firebase

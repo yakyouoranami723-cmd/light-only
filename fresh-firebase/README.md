@@ -17,6 +17,7 @@ Requires Node.js 24 or newer.
 
 ```sh
 npm install --no-audit --no-fund
+npm run check:setup
 npm run test:emulator
 ```
 
@@ -26,6 +27,7 @@ Tests use the local/demo Firestore Emulator only. They do not write to any live 
 
 - The bootstrap script refuses the previous `light-65413` project and refuses to modify a non-empty Firestore database.
 - The initial bootstrap creates a System Admin grant only. It does not create a teacher account or teacher membership.
-- The initial club script creates the club root only. It does not promote the System Admin to teacher.
+- The initial club script creates the club root only, with band formation closed by default.
+- The System Admin can grant `teacher` / `club_admin` using `npm run grant:club-manager` after the target person creates their own Auth account. The script does not create Auth users or personal profiles; conflicts are not overwritten.
 - AI activation remains disabled by default. The approved model setting is `@cf/google/gemma-4-26b-a4b-it`; this repository does not deploy a Worker or activate live AI.
 - No Firebase Rules deployment is performed by this repository workflow.

@@ -1,6 +1,6 @@
 # ライメイ Firebase セットアップ — Clean Start
 
-更新日: 2026-12-31  
+更新日: 2027-01-01  
 対象リポジトリ: `yakyouoranami723-cmd/light-only`  
 対象ブランチ: `raimei/app-rebuild-2026-12-14`  
 対象PR: Draft #4（未マージ）
@@ -61,13 +61,14 @@ https://github.com/yakyouoranami723-cmd/light-only/blob/raimei/app-rebuild-2026-
 
 このファイルは新規DB用の完全版。既存Rulesへの追記用overlayではない。公開前には必ずProject IDが新しいライメイ専用プロジェクトであることを確認する。
 
-## 4. Rulesをローカルで検証する
+## 4. Rulesと初期化スクリプトをローカルで検証する
 
 必要環境はNode.js 24.12以上。実行するのはローカルのFirestore Emulatorだけで、実Firebaseには接続しない。
 
 ```bash
 cd fresh-firebase
 npm install --no-audit --no-fund
+npm run check:setup
 npm run test:emulator
 ```
 

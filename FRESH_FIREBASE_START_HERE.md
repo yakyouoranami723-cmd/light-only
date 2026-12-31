@@ -1,6 +1,6 @@
 # ライメイ Clean Start — 開始点
 
-最終更新: 2026-12-31  
+最終更新: 2027-01-01  
 対象: `yakyouoranami723-cmd/light-only` / `raimei/app-rebuild-2026-12-14`  
 Draft PR #4は未マージのまま。
 
@@ -23,7 +23,8 @@ Draft PR #4は未マージのまま。
 - 管理サイトから旧Light OSパネル、旧データ検索、旧バックアップ・復元を削除。
 - 管理サイトは新しいFirebase設定を参照し、System Adminまたは新DBの有効な部活管理者ロールで認証。
 - アバター保存先を新規DB専用の `raimei_avatar_config` / `raimei_avatar_files` に統一。
-- 初代System Adminを先生に自動昇格させない。
+- 初代System Adminを先生に自動昇格させない。先生のAuth UIDを確認後、Admin SDK専用スクリプトで新DBの管理membershipだけを付与する。
+- バンド結成期間は先生が手動で開閉。初期値は受付停止、1年生前期・1年生後期・2年生以降を選択。進級による自動再編なし。
 - 初代バンマス投票コレクションを採用せず、方針確定まで加入承認を止める。
 - PDF原本・抽出テキストはFirestoreへ移さない。
 - AIはGemma 4 26B A4B ITを指定済みだが、Gatewayはfail-closedで未有効化。

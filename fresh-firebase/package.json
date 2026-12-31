@@ -13,7 +13,8 @@
     "bootstrap": "node scripts/bootstrap-firestore.mjs",
     "create:club": "node scripts/create-initial-club.mjs",
     "test:setup-policy": "node --test tests/club-manager-provision-policy.test.mjs",
-    "grant:club-manager": "node scripts/grant-club-manager.mjs"
+    "grant:club-manager": "node scripts/grant-club-manager.mjs",
+    "check:setup": "node --check scripts/bootstrap-firestore.mjs && node --check scripts/create-initial-club.mjs && node --check scripts/club-manager-provision-policy.mjs && node --check scripts/grant-club-manager.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1"
