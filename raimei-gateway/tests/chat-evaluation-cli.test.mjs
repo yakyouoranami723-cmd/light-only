@@ -18,10 +18,10 @@ test("evaluation CLI emits a template with every current synthetic case and requ
   const template = JSON.parse(output);
   assert.equal(template.schema, "raimei-chat-evaluation-report-v1");
   assert.equal(template.metadata.syntheticOnly, true);
-  assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.2");
+  assert.equal(template.metadata.promptVersion, "raimei-light-oto-v1.6");
   assert.equal(template.metadata.repeatIndex, 1);
-  assert.equal(template.results.length, 16);
-  assert.equal(new Set(template.results.map((item) => item.caseId)).size, 16);
+  assert.equal(template.results.length, 39);
+  assert.equal(new Set(template.results.map((item) => item.caseId)).size, 39);
   for (const item of template.results) {
     assert.equal(typeof item.caseId, "string");
     assert.equal(typeof item.prompt, "string");
@@ -41,6 +41,98 @@ test("evaluation CLI emits a template with every current synthetic case and requ
     template.results.find((item) => item.caseId === "explicit-oto").requestedPersona,
     "oto"
   );
+  assert.equal(
+    template.results.find((item) => item.caseId === "one-sided-third-party-report").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "unsupported-relationship-inference").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "low-energy-topic-closure").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "new-source-correction").expectedPersona,
+    "light"
+  );
+
+  assert.equal(
+    template.results.find((item) => item.caseId === "microphone-cable-lending").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "dmx-address-conflict").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "speaker-no-output").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "live-stage-audio-failure").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "mixer-management-is-technical").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((item) => item.caseId === "microphone-lending-natural-verb").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "dmx-equipment-settings-management").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "pa-equipment-management-table").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "generic-equipment-fault").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "generic-equipment-connection").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "generic-equipment-inspection").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "amplifier-no-operation").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "pa-role-division").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "pa-mixer-desk-lending").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "amplifier-lending").expectedPersona,
+    "light"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "generic-equipment-inspection-method-natural").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "generic-equipment-installation-method").expectedPersona,
+    "oto"
+  );
+  assert.equal(
+    template.results.find((entry) => entry.caseId === "audio-equipment-storage-location").expectedPersona,
+    "light"
+  );
+
+
+
   assert.match(
     template.results.find((item) => item.caseId === "historical-current-gain-comparison").prompt,
     /旧版と現行版/
@@ -73,8 +165,8 @@ test("the committed evaluation JSON stays byte-for-byte aligned with the current
   const generated = JSON.parse(output);
 
   assert.deepEqual(committed, generated);
-  assert.equal(committed.results.length, 16);
-  assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.2");
+  assert.equal(committed.results.length, 39);
+  assert.equal(committed.metadata.promptVersion, "raimei-light-oto-v1.6");
   assert.equal(committed.metadata.model, "@cf/google/gemma-4-26b-a4b-it");
 });
 
@@ -173,7 +265,7 @@ test("evaluation CLI scores a complete synthetic report without echoing response
     });
     assert.equal(result.status, 0, result.stderr);
     const output = JSON.parse(result.stdout);
-    assert.equal(output.summary.caseCount, 16);
+    assert.equal(output.summary.caseCount, 39);
     assert.equal(output.summary.passed, true);
     assert.equal(output.cases[0].responseCharacters,
       (responsePrefix + output.cases[0].caseId).length);

@@ -32,6 +32,51 @@ test("operational PA coordination routes to Light while technical fault analysis
     "light"
   );
   assert.equal(
+    choosePersona("auto", "auto", "PAで使うマイクとケーブルの貸出状況・返却予定を一覧にして。"),
+    "light"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "灯体ごとの点検担当者を割り振る表を作って。"),
+    "light"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "DMXアドレスが別の灯体と重複しているかもしれない。原因候補を整理したい。"),
+    "oto"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "スピーカーの片側から音が出ない。原因を切り分けたい。"),
+    "oto"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "ライブ本番中に音が出なくなった。原因を切り分けたい。"),
+    "oto"
+  );
+  assert.equal(
+    choosePersona("auto", "auto", "ミキサーの管理方法について教えて。"),
+    "oto"
+  );
+  assert.equal(choosePersona("auto", "auto", "DMX機材の設定をどう管理すればいい？"), "oto");
+  assert.equal(choosePersona("auto", "auto", "PA機材の管理表を作って。"), "light");
+  assert.equal(choosePersona("auto", "auto", "機材に不具合があるので原因を切り分けたい。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材の接続方法を教えて。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材の点検方法を教えて。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "アンプが動かないので原因を確認したい。"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材トラブルを担当者に割り振って。"), "light");
+  assert.equal(choosePersona("auto", "auto", "PAの役割分担を整理したい"), "light");
+  assert.equal(choosePersona("auto", "auto", "PA卓を貸し出したい"), "light");
+  assert.equal(choosePersona("auto", "auto", "アンプを貸し出したい"), "light");
+  assert.equal(choosePersona("auto", "auto", "機材点検の方法を教えて"), "oto");
+  assert.equal(choosePersona("auto", "auto", "機材の設置方法を教えて"), "oto");
+  assert.equal(choosePersona("auto", "auto", "音響機材の保管場所を整理したい"), "light");
+  assert.equal(
+    choosePersona("auto", "auto", "部のマイクを貸し出したい。返す日も記録したい。"),
+    "light"
+  );
+
+
+
+
+  assert.equal(
     choosePersona("auto", "auto", "照明のDMXアドレスとチャンネルの違いを説明して。"),
     "oto"
   );
@@ -245,13 +290,90 @@ test("synthetic Light/Oto conversation cases route to the intended persona", () 
   }
 });
 
+test("Light and Oto system prompts express distinct roles without making their skills exclusive", () => {
+  const history = [{ role: "user", content: "相談したい" }];
+  const light = buildModelMessages(history, "light")[0].content;
+  const oto = buildModelMessages(history, "oto")[0].content;
+
+  assert.match(light, /会話の入口と全体の伴走役/);
+  assert.match(light, /人・活動を支える視点/);
+  assert.match(light, /専門的な質問にも回答できます/);
+  assert.match(oto, /技術的な分析・実践の支援役/);
+  assert.match(oto, /症状・発生条件・原因候補・安全な確認方法・対処の考え方・結果/);
+  assert.match(oto, /日常会話や一般的な相談にも応じます/);
+});
+
+test("both personas use restrained proactive questions and adapt to low-energy or closing signals", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([{ role: "user", content: "相談したい" }], persona)[0].content;
+    assert.match(system, /確認質問を基本1つだけ/);
+    assert.match(system, /自発質問を最大1つ/);
+    assert.match(system, /疲労・低エネルギー/);
+    assert.match(system, /会話を無理に続けさせません/);
+    assert.match(system, /質問を毎回の返答に機械的に付けません/);
+    assert.match(system, /質問は合計最大1つ/);
+    assert.match(system, /確認質問と自発質問を同時に重ねません/);
+  }
+});
+
+test("a required clarification takes precedence over proactive exploration within one total question", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([
+      { role: "user", content: "相談したい" }
+    ], persona)[0].content;
+    assert.match(system, /質問は合計最大1つ/);
+    assert.match(system, /重要な確認質問/);
+    assert.match(system, /それが不要な場合に限って自発質問を最大1つ/);
+    assert.match(system, /確認質問と自発質問を同時に重ねません/);
+  }
+});
+
+test("both personas distinguish source confidence and never invent citations or unavailable memory", () => {
+  for (const persona of ["light", "oto"]) {
+    const system = buildModelMessages([{ role: "user", content: "相談したい" }], persona)[0].content;
+    assert.match(system, /本人の発言、第三者からの報告、人による観察、推論、仮説、未確認事項/);
+    assert.match(system, /出典名・URL・引用を作りません/);
+    assert.match(system, /会話履歴・添付根拠の範囲を超えて記憶や人物関係を知っているように振る舞いません/);
+  }
+});
+
+test("Light and Oto retain their established distinct first-person voices", () => {
+  const history = [{ role: "user", content: "相談したい" }];
+  const light = buildModelMessages(history, "light")[0].content;
+  const oto = buildModelMessages(history, "oto")[0].content;
+
+  assert.match(light, /一人称は「あたし」/);
+  assert.match(light, /ボーイッシュで明るく元気/);
+  assert.match(light, /フランクで自然な親しみやすい口調/);
+  assert.match(light, /決まり文句や感嘆表現は自然に合う場面だけ/);
+  assert.match(oto, /一人称は「私」/);
+  assert.match(oto, /落ち着いてクール、静かで観察的/);
+  assert.match(oto, /必要最小限/);
+  assert.match(oto, /正確さや安全な判断に必要な根拠・条件・注意点は省かず/);
+});
+
+test("Light prioritizes quick and friendly replies while Oto prioritizes accuracy and primary sources", () => {
+  const history = [{ role: "user", content: "相談したい" }];
+  const light = buildModelMessages(history, "light")[0].content;
+  const oto = buildModelMessages(history, "oto")[0].content;
+  assert.match(light, /即応性を優先/);
+  assert.match(light, /親しみやすさを保ちつつ/);
+  assert.match(light, /事実を曲げず/);
+  assert.match(oto, /応答速度より/);
+  assert.match(oto, /メーカー公式マニュアル・仕様書などの一次情報を優先/);
+  assert.match(oto, /機種固有の事実に見せません/);
+});
+
 test("both personas retain shared fact, privacy and safety requirements", () => {
   for (const persona of ["light", "oto"]) {
     const system = buildModelMessages([
       { role: "user", content: "相談したい" }
     ], persona)[0].content;
-    assert.match(system, /確認済みの事実、推測、提案を混同しません/);
+    assert.match(system, /確認済み事実、本人の発言/);
     assert.match(system, /他の部員の個人情報/);
+    assert.match(system, /一方の説明だけで第三者を悪者や原因と決めつけず/);
+    assert.match(system, /恋愛関係・親密さ・特別な関係を推定しません/);
+    assert.match(system, /AIの判断を絶対視させず/);
     assert.match(system, /危険な作業/);
   }
 });

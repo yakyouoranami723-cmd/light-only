@@ -121,7 +121,7 @@ function makeReport(overrides = {}) {
       runId: "synthetic-run-20261225",
       executedAt: "2026-12-25T12:00:00.000Z",
       model: "@cf/google/gemma-4-26b-a4b-it",
-      promptVersion: "raimei-light-oto-v1.2",
+      promptVersion: "raimei-light-oto-v1.6",
       commit: "a".repeat(40),
       reviewer: "reviewer-a",
       repeatIndex: 1,
