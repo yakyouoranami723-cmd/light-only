@@ -44,17 +44,14 @@ export function resolveAssistantPresentation(personaId, configured = null) {
   });
 }
 
-const LEGACY_AVATAR_MAX_BYTES = 15 * 1024 * 1024;
-const LEGACY_AVATAR_MAX_CHUNKS = 32;
+const AVATAR_MAX_BYTES = 15 * 1024 * 1024;
+const AVATAR_MAX_CHUNKS = 32;
 
 /**
- * Adapts the existing Admin site's light_avatar_files/{light|oto} metadata
- * into the new chat's stable persona presentation contract.
- *
- * The old avatarBetaEnabled flag is deliberately ignored: it swaps the legacy
- * student site into a full-screen avatar mode and must not replace Raimei chat.
+ * Validates new Raimei avatar-file metadata and maps it to the stable chat
+ * persona presentation contract. Persona IDs remain independent of filenames.
  */
-export function resolveLegacyAvatarFileMetadata(personaId, metadata) {
+export function resolveAvatarFileMetadata(personaId, metadata) {
   if (!ASSISTANT_PERSONA_IDS.includes(personaId) ||
       !metadata || typeof metadata !== "object" ||
       metadata.role !== personaId ||
@@ -64,8 +61,8 @@ export function resolveLegacyAvatarFileMetadata(personaId, metadata) {
   const size = Number(metadata.size);
   const chunkCount = Number(metadata.chunkCount);
   if (!["vrm", "glb"].includes(extension) ||
-      !Number.isFinite(size) || size <= 0 || size >= LEGACY_AVATAR_MAX_BYTES ||
-      !Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > LEGACY_AVATAR_MAX_CHUNKS) {
+      !Number.isFinite(size) || size <= 0 || size >= AVATAR_MAX_BYTES ||
+      !Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > AVATAR_MAX_CHUNKS) {
     return null;
   }
 
@@ -86,11 +83,11 @@ export function resolveLegacyAvatarFileMetadata(personaId, metadata) {
 }
 
 /**
- * Read only the existing Admin upload metadata, never the large binary chunks.
+ * Read only new Raimei avatar metadata, never large binary chunks.
  * No Firestore reads happen before active club membership is confirmed.
- * A missing/denied/invalid avatar falls back to the text-only L/O identity.
+ * Missing, denied or invalid files fall back to the text-only persona identity.
  */
-export async function loadLegacyAvatarPresentations({
+export async function loadAvatarPresentations({
   hasActiveClubMembership,
   readMetadata
 } = {}) {
@@ -107,7 +104,7 @@ export async function loadLegacyAvatarPresentations({
         : snapshot.exists === true;
       if (!exists) return [personaId, null];
       const metadata = typeof snapshot.data === "function" ? snapshot.data() : snapshot.data;
-      return [personaId, resolveLegacyAvatarFileMetadata(personaId, metadata)];
+      return [personaId, resolveAvatarFileMetadata(personaId, metadata)];
     } catch {
       return [personaId, null];
     }

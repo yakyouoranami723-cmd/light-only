@@ -1,7 +1,6 @@
-// Public Firebase Web App configuration.
-// This app can use the existing light-65413 project. Keep this file empty
-// until the intended Web App config is confirmed; never put service-account
-// keys, private keys, or other server credentials here.
+// Public Firebase Web App configuration for the new Raimei-only Firebase project.
+// Keep values empty until that project and its Web App are created.
+// Never put service-account keys, private keys, or server credentials here.
 export const firebaseConfig = Object.freeze({
   apiKey: "",
   authDomain: "",

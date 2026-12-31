@@ -4,7 +4,7 @@ import { requestRaimeiChatReply } from "./chat-gateway.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import {
   resolveAssistantPresentation,
-  loadLegacyAvatarPresentations
+  loadAvatarPresentations
 } from "./assistant-presentation.js";
 import {
   ensureOwnProfile,
@@ -13,7 +13,6 @@ import {
   registerAccount,
   requestPasswordReset,
   signInAccount,
-  signInLegacyAccount,
   signOutAccount,
   submitClubJoinRequest,
   updateOwnDisplayName
@@ -1853,19 +1852,6 @@ $("login-panel").addEventListener("submit", (event) => {
   }), "ログインしました。");
 });
 
-$("legacy-login-panel").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  void runForm(form, async (data) => {
-    const user = await signInLegacyAccount({
-      passphrase: data.get("passphrase"),
-      displayName: data.get("displayName")
-    });
-    form.reset();
-    return user;
-  }, "旧アカウントでログインしました。旧データは自動移行していません。");
-});
-
 $("register-panel").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -2539,10 +2525,10 @@ async function renderSignedInUser(user) {
       // Avatar metadata is decorative, not a prerequisite for text chat.
       // Load it in the background so account/workspace startup never waits
       // for these optional reads.
-      void loadLegacyAvatarPresentations({
+      void loadAvatarPresentations({
         hasActiveClubMembership: true,
         readMetadata: async (personaId) =>
-          getDoc(doc(db, "light_avatar_files", personaId))
+          getDoc(doc(db, "raimei_avatar_files", personaId))
       }).then((presentations) => {
         if (appState.presentationLoadToken !== presentationLoadToken ||
             appState.uid !== user.uid ||

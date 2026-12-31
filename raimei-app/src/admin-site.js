@@ -12,14 +12,6 @@ import { createBandEventRecord } from "./event-schema.js";
 
 const DEFAULT_CLUB_ID = "light-music-club";
 
-export function normalizeLegacyAdministratorRole(data) {
-  if (!data || data.enabled !== true) return null;
-  if (!Object.prototype.hasOwnProperty.call(data, "role")) return "system_admin";
-  if (["system_admin", "developer"].includes(data.role)) return "system_admin";
-  if (data.role === "teacher") return "teacher";
-  return null;
-}
-
 function requireManagerApis(deps) {
   for (const key of ["db", "auth", "doc", "getDoc"]) {
     if (!deps?.[key]) throw new Error("RAIMEI_ADMIN_DEPENDENCY_MISSING:" + key);
@@ -32,23 +24,18 @@ export async function assertRaimeiAdminSiteManager(deps) {
   if (!uid) throw new Error("ログイン状態を確認できません。");
 
   const clubId = deps.clubId || DEFAULT_CLUB_ID;
-  const [adminSnapshot, memberSnapshot, legacyAdminSnapshot] = await Promise.all([
+  const [adminSnapshot, memberSnapshot] = await Promise.all([
     deps.getDoc(deps.doc(deps.db, "system_admins", uid)),
-    deps.getDoc(deps.doc(deps.db, "clubs", clubId, "members", uid)),
-    deps.getDoc(deps.doc(deps.db, "light_admins", uid))
+    deps.getDoc(deps.doc(deps.db, "clubs", clubId, "members", uid))
   ]);
 
   const admin = adminSnapshot.exists() ? adminSnapshot.data() : null;
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
-  const legacyAdmin = legacyAdminSnapshot.exists() ? legacyAdminSnapshot.data() : null;
-  const isSystemAdmin = legacyAdmin?.role !== "teacher" && admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
-  const legacyRole = normalizeLegacyAdministratorRole(legacyAdmin);
-  const hasLegacySystemAdminGrant = legacyRole === "system_admin";
-  const hasLegacyTeacherGrant = legacyRole === "teacher";
+  const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
   const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
 
-  if (!isSystemAdmin && !hasLegacySystemAdminGrant && !hasLegacyTeacherGrant && !isClubManager) {
+  if (!isSystemAdmin && !isClubManager) {
     throw new Error("新Raimeiの管理者権限がありません。System Adminまたは有効な部活管理者だけが操作できます。");
   }
   return uid;

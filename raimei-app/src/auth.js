@@ -15,8 +15,6 @@ import {
 import { auth, db, requireFirebase } from "./firebase.js";
 import { raimeiClub } from "../firebase-config.js";
 import { validateDisplayName, validateEmail, validateJoinMessage, validatePassword } from "./validation.js";
-import { createLegacyLinkedProfile, deriveLegacyAuthEmail, normalizeLegacyPassphrase } from "./legacy-auth.js";
-import { hasLegacyAdminGrant } from "./admin-compat.js";
 
 function requireSignedInUser() {
   requireFirebase();
@@ -45,42 +43,6 @@ export async function registerAccount({ email, password, displayName }) {
     updatedAt: serverTimestamp()
   });
   return credential.user;
-}
-
-export async function signInLegacyAccount({ passphrase, displayName }) {
-  requireFirebase();
-  const normalizedPassphrase = normalizeLegacyPassphrase(passphrase);
-  const email = await deriveLegacyAuthEmail(normalizedPassphrase);
-  const credential = await signInWithEmailAndPassword(auth, email, normalizedPassphrase);
-
-  try {
-    // Never use the old passphrase as a Firestore document ID or path.
-    // Only the Firebase Auth identity is reused.
-    const profileRef = doc(db, "users", credential.user.uid);
-    const profileSnapshot = await getDoc(profileRef);
-
-    if (profileSnapshot.exists()) {
-      if (profileSnapshot.data()?.uid !== credential.user.uid) {
-        throw new Error("新プロフィールのUIDが一致しません。既存データを変更せず停止しました。");
-      }
-    } else {
-      const mapped = createLegacyLinkedProfile({
-        uid: credential.user.uid,
-        displayName
-      });
-      await setDoc(profileRef, {
-        ...mapped,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    }
-    return credential.user;
-  } catch (error) {
-    if (auth.currentUser?.uid === credential.user.uid) {
-      await signOut(auth).catch(() => {});
-    }
-    throw error;
-  }
 }
 
 export async function signInAccount({ email, password }) {
@@ -172,12 +134,11 @@ export async function submitClubJoinRequest(message = "") {
 
 export async function getOwnAccountState() {
   const user = requireSignedInUser();
-  const [profileSnapshot, memberSnapshot, adminSnapshot, joinSnapshot, legacyAdmin] = await Promise.all([
+  const [profileSnapshot, memberSnapshot, adminSnapshot, joinSnapshot] = await Promise.all([
     getDoc(doc(db, "users", user.uid)),
     getDoc(doc(db, "clubs", raimeiClub.id, "members", user.uid)),
     getDoc(doc(db, "system_admins", user.uid)),
-    getDoc(doc(db, "clubs", raimeiClub.id, "join_requests", user.uid)),
-    hasLegacyAdminGrant(user.uid)
+    getDoc(doc(db, "clubs", raimeiClub.id, "join_requests", user.uid))
   ]);
 
   const membership = memberSnapshot.exists() ? memberSnapshot.data() : null;
@@ -188,7 +149,7 @@ export async function getOwnAccountState() {
     profile: profileSnapshot.exists() ? profileSnapshot.data() : null,
     membership,
     joinRequest: joinSnapshot.exists() ? joinSnapshot.data() : null,
-    isSystemAdmin: legacyAdmin || (admin?.enabled === true && admin?.role === "system_admin"),
+    isSystemAdmin: admin?.uid === user.uid && admin?.enabled === true && admin?.role === "system_admin",
     isClubManager: membership?.status === "active" && ["teacher", "club_admin"].includes(membership?.role)
   };
 }
