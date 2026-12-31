@@ -71,14 +71,6 @@ import {
   requestPersistentLocalStorage
 } from "./local-pdf-library.js";
 import { inspectPdfFile, openLocalPdfForViewing, renderPdfPageToCanvas } from "./pdf-visual.js";
-import { inspectLocalAiCapability, loadLocalAiModel, runLocalAiTest, isLocalAiModelLoaded, unloadLocalAiModel } from "./local-ai-runtime.js";
-import {
-  inspectLocalVisionCapability,
-  loadLocalVisionModel,
-  analyzePdfPageLocally,
-  unloadLocalVisionModel,
-  isLocalVisionModelLoaded
-} from "./local-vision-runtime.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("system-status");
@@ -101,10 +93,6 @@ const appState = {
   // Populated later by the Admin-managed persona-settings loader; empty means L/O fallback.
   assistantPresentations: Object.create(null),
   presentationLoadToken: 0,
-  localAiCapability: null,
-  localVisionCapability: null,
-  localAiLoading: false,
-  localVisionLoading: false
 };
 
 function setStatus(message) {
@@ -131,28 +119,6 @@ function showWorkspaceView(viewId) {
     tab.classList.toggle("active", active);
     tab.setAttribute("aria-selected", String(active));
   });
-}
-
-function setLocalVisionPageButtons(enabled) {
-  document.querySelectorAll(".pdf-vision-analyze").forEach((button) => {
-    button.disabled = !enabled;
-  });
-}
-
-function refreshLocalModelLoadControls() {
-  const otherModelBusy = appState.localAiLoading || appState.localVisionLoading;
-  const textModelBlocked = isLocalVisionModelLoaded() || isLocalAiModelLoaded() ||
-    appState.localVisionLoading || otherModelBusy;
-  const visionModelBlocked = isLocalAiModelLoaded() || isLocalVisionModelLoaded() ||
-    appState.localAiLoading || otherModelBusy;
-  const textButton = $("local-ai-load");
-  const visionButton = $("local-vision-load");
-  if (textButton) {
-    textButton.disabled = textModelBlocked || !appState.localAiCapability?.canAttemptLocalInference;
-  }
-  if (visionButton) {
-    visionButton.disabled = visionModelBlocked || !appState.localVisionCapability?.canAttemptLocalVision;
-  }
 }
 
 function setBusy(form, busy) {
@@ -661,13 +627,8 @@ async function refreshOwnPdfDocuments() {
       canvas.className = "pdf-page-canvas";
       canvas.setAttribute("aria-label", record.title + "のページ画像");
       const viewerStatus = makeElement("small", "hint", "必要なページだけを端末内で描画します。");
-      const analyzePage = makeElement("button", "pdf-vision-analyze", "このページを視覚確認");
-      analyzePage.type = "button";
-      analyzePage.disabled = !isLocalVisionModelLoaded();
-      const analysisOutput = makeElement("pre", "pdf-vision-result", "");
-      analysisOutput.hidden = true;
       toolbar.append(previous, pageLabel, next);
-      viewer.append(toolbar, canvas, viewerStatus, analyzePage, analysisOutput);
+      viewer.append(toolbar, canvas, viewerStatus);
       details.append(summary, viewer);
 
       let session = null;
@@ -683,16 +644,12 @@ async function refreshOwnPdfDocuments() {
           const rendered = await renderPdfPageToCanvas(session.pdf, pageNumber, canvas);
           currentPage = rendered.pageNumber;
           pageLabel.textContent = currentPage + " / " + rendered.pageCount;
-          analysisOutput.textContent = "";
-          analysisOutput.hidden = true;
-          analyzePage.disabled = !isLocalVisionModelLoaded();
           viewerStatus.textContent = "ページ " + currentPage + " を原本から描画 / " +
             rendered.width + " × " + rendered.height + " px。OCR・文字だけの代替表示は行いません。";
         } catch (error) {
           viewerStatus.textContent = "ページを表示できません: " + (error?.message || error);
           canvas.width = 0;
           canvas.height = 0;
-          analyzePage.disabled = true;
         } finally {
           rendering = false;
           previous.disabled = currentPage <= 1;
@@ -707,9 +664,6 @@ async function refreshOwnPdfDocuments() {
           session = null;
           canvas.width = 0;
           canvas.height = 0;
-          analysisOutput.textContent = "";
-          analysisOutput.hidden = true;
-          analyzePage.disabled = true;
         }
       });
       previous.addEventListener("click", () => {
@@ -719,42 +673,6 @@ async function refreshOwnPdfDocuments() {
         if (currentPage < record.pageCount) void drawPage(currentPage + 1);
       });
 
-      analyzePage.addEventListener("click", async () => {
-        if (!details.open || !canvas.width || !canvas.height) {
-          viewerStatus.textContent = "先にページを開いて画像を表示してください。";
-          return;
-        }
-        if (!isLocalVisionModelLoaded()) {
-          viewerStatus.textContent = "先に下の視覚モデルを読み込んでください。";
-          analyzePage.disabled = true;
-          return;
-        }
-        const confirmed = window.confirm(
-          "表示中のPDFページ画像を、端末内の視覚モデルで説明します。\\n" +
-          "ページ画像と解析結果は端末外へ送信せず、Firestoreや会話履歴にも保存しません。\\n" +
-          "細かい文字・数値の読み取りは不正確な場合があります。原本との照合が必要です。実行しますか？"
-        );
-        if (!confirmed) return;
-        analyzePage.disabled = true;
-        setLocalVisionPageButtons(false);
-        $("local-vision-unload").disabled = true;
-        analysisOutput.hidden = false;
-        analysisOutput.textContent = "端末内でページ画像を解析しています...";
-        viewerStatus.textContent = "ページ " + currentPage + " の視覚解析中...";
-        try {
-          const result = await analyzePdfPageLocally(canvas);
-          analysisOutput.textContent = result.text +
-            "\n\n---\n端末内モデルによる参考説明です。細かな文字・数値・専門的な判断は原本で確認してください。";
-          viewerStatus.textContent = "端末内視覚解析完了 / " + result.width + " × " + result.height + " px";
-        } catch (error) {
-          analysisOutput.textContent = "解析できませんでした: " + (error?.message || error);
-          viewerStatus.textContent = "解析に失敗しました。PDF原本は変更されていません。";
-        } finally {
-          setLocalVisionPageButtons(isLocalVisionModelLoaded());
-          $("local-vision-unload").disabled = !isLocalVisionModelLoaded();
-          analyzePage.disabled = !isLocalVisionModelLoaded() || !details.open;
-        }
-      });
       card.append(details);
 
       const actions = makeElement("div", "pdf-local-actions");
@@ -2039,216 +1957,6 @@ $("message-form").addEventListener("submit", async (event) => {
     setStatus("メッセージを保存できませんでした: " + (error?.message || error));
   } finally {
     button.disabled = !appState.activeConversationId;
-  }
-});
-
-$("local-ai-probe").addEventListener("click", async () => {
-  const button = $("local-ai-probe");
-  button.disabled = true;
-  $("local-ai-load").disabled = true;
-  $("local-ai-test").disabled = true;
-  $("local-ai-status").textContent = "WebGPUと端末側の条件を確認中...";
-  $("local-ai-output").textContent = "端末の対応状況を確認しています。";
-  try {
-    const capability = await inspectLocalAiCapability();
-    appState.localAiCapability = capability;
-    refreshLocalModelLoadControls();
-    const features = capability.shaderF16 ? "shader-f16対応" : "shader-f16なし（広い精度のモデルを選択）";
-    const buffer = capability.maxStorageBufferBindingSize
-      ? " / 最大GPUストレージバッファ " + (capability.maxStorageBufferBindingSize / 1024 / 1024).toFixed(0) + "MB"
-      : "";
-    const isolated = capability.crossOriginIsolated ? " / COI有効" : " / COI無効";
-    $("local-ai-status").textContent = capability.canAttemptLocalInference
-      ? "WebGPUアダプターを確認。起動を試せます。 " + features + buffer + isolated
-      : "この端末では現時点で起動できません。 " + capability.reasons.join(" ");
-    refreshLocalModelLoadControls();
-    $("local-ai-test").disabled = !isLocalAiModelLoaded();
-    $("local-ai-unload").disabled = !isLocalAiModelLoaded();
-    $("local-ai-output").textContent = capability.canAttemptLocalInference
-      ? "対応状況の確認が完了しました。モデルの読み込みは別操作です。"
-      : "WebGPU非対応またはブラウザ/端末側で利用できません。通常の会話機能には影響しません。";
-  } catch (error) {
-    $("local-ai-status").textContent = "端末確認に失敗しました: " + (error?.message || error);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-$("local-ai-load").addEventListener("click", async () => {
-  if (isLocalVisionModelLoaded() || appState.localVisionLoading || appState.localAiLoading) {
-    $("local-ai-status").textContent = "GPUメモリを節約するため、文章モデルと視覚モデルは同時に読み込めません。先に視覚モデルを解放してください。";
-    return;
-  }
-  appState.localAiLoading = true;
-  refreshLocalModelLoadControls();
-  const button = $("local-ai-load");
-  button.disabled = true;
-  $("local-ai-probe").disabled = true;
-  $("local-ai-test").disabled = true;
-  $("local-ai-progress").hidden = false;
-  $("local-ai-progress").value = 0;
-  $("local-ai-status").textContent = "モデルの準備を開始します。初回は時間がかかる場合があります。";
-  $("local-ai-output").textContent = "モデルファイルを取得・初期化しています。入力内容はまだ送信していません。";
-  try {
-    const loaded = await loadLocalAiModel((progress) => {
-      if (Number.isFinite(progress.progress)) {
-        $("local-ai-progress").value = Math.round(progress.progress * 100);
-      }
-      $("local-ai-status").textContent = progress.text || "モデルを読み込んでいます...";
-    });
-    $("local-ai-progress").value = 100;
-    $("local-ai-status").textContent = "端末内モデルの準備完了: " + loaded.modelId;
-    $("local-ai-output").textContent = "モデルはこのブラウザ内で動作します。固定の試験文だけを実行できます。";
-    $("local-ai-test").disabled = false;
-    $("local-ai-unload").disabled = false;
-  } catch (error) {
-    $("local-ai-status").textContent = "モデルを起動できませんでした: " + (error?.message || error);
-    $("local-ai-output").textContent = "通常のチャット履歴やFirebaseへの書き込みは行っていません。";
-    button.disabled = false;
-  } finally {
-    appState.localAiLoading = false;
-    refreshLocalModelLoadControls();
-    $("local-ai-probe").disabled = false;
-  }
-});
-
-$("local-ai-test").addEventListener("click", async () => {
-  const button = $("local-ai-test");
-  button.disabled = true;
-  $("local-ai-unload").disabled = true;
-  $("local-ai-status").textContent = "固定の試験文を端末内モデルへ渡しています...";
-  $("local-ai-output").textContent = "生成中...";
-  try {
-    const result = await runLocalAiTest();
-    $("local-ai-status").textContent =
-      "端末内生成完了 / " + result.elapsedMs + "ms / " + result.modelId;
-    $("local-ai-output").textContent = result.text +
-      "\n\n---\nこれはモデル動作確認用の試験出力です。正確性・安全性の評価前なので、通常チャットには接続していません。";
-  } catch (error) {
-    $("local-ai-status").textContent = "試験生成に失敗しました: " + (error?.message || error);
-    $("local-ai-output").textContent = "Firebaseへの送信や会話履歴への保存は行っていません。";
-  } finally {
-    button.disabled = false;
-    $("local-ai-unload").disabled = !isLocalAiModelLoaded();
-  }
-});
-
-$("local-ai-unload").addEventListener("click", async () => {
-  const button = $("local-ai-unload");
-  button.disabled = true;
-  $("local-ai-test").disabled = true;
-  $("local-ai-status").textContent = "端末内モデルを解放しています...";
-  try {
-    await unloadLocalAiModel();
-    refreshLocalModelLoadControls();
-    $("local-ai-status").textContent = "モデルを解放しました。GPUメモリを戻し、保存済みのモデルデータはブラウザ内キャッシュに残します。";
-    $("local-ai-output").textContent = "次回はモデルを再初期化します。キャッシュが残っていれば再ダウンロードせずに済む場合があります。";
-    $("local-ai-progress").value = 0;
-  } catch (error) {
-    $("local-ai-status").textContent = "モデルを解放できませんでした: " + (error?.message || error);
-    $("local-ai-test").disabled = !isLocalAiModelLoaded();
-    button.disabled = !isLocalAiModelLoaded();
-    refreshLocalModelLoadControls();
-  }
-});
-
-$("local-vision-probe").addEventListener("click", async () => {
-  const button = $("local-vision-probe");
-  button.disabled = true;
-  $("local-vision-load").disabled = true;
-  $("local-vision-unload").disabled = true;
-  $("local-vision-status").textContent = "WebGPUと視覚モデルの対応条件を確認中...";
-  try {
-    const capability = await inspectLocalVisionCapability();
-    appState.localVisionCapability = capability;
-    refreshLocalModelLoadControls();
-    const buffer = capability.maxStorageBufferBindingSize
-      ? " / 最大GPUストレージバッファ " +
-        (capability.maxStorageBufferBindingSize / 1024 / 1024).toFixed(0) + "MB"
-      : "";
-    $("local-vision-status").textContent = capability.canAttemptLocalVision
-      ? "WebGPU + shader-f16 を確認。視覚モデルの読み込みを試せます。" + buffer
-      : "この端末では現時点で視覚モデルを起動できません。 " + capability.reasons.join(" ");
-    refreshLocalModelLoadControls();
-    $("local-vision-unload").disabled = !isLocalVisionModelLoaded();
-    setLocalVisionPageButtons(isLocalVisionModelLoaded());
-    $("local-vision-output").textContent = capability.canAttemptLocalVision
-      ? "対応状況の確認が完了しました。モデルのダウンロードは別操作です。"
-      : "WebGPUまたは必要なGPU機能がありません。PDFの原本表示には影響しません。";
-  } catch (error) {
-    $("local-vision-status").textContent = "端末確認に失敗しました: " + (error?.message || error);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-$("local-vision-load").addEventListener("click", async () => {
-  if (isLocalAiModelLoaded() || appState.localAiLoading || appState.localVisionLoading) {
-    $("local-vision-status").textContent = "GPUメモリを節約するため、文章モデルと視覚モデルは同時に読み込めません。先に文章モデルを解放してください。";
-    return;
-  }
-  if (!appState.localVisionCapability?.canAttemptLocalVision) {
-    $("local-vision-status").textContent = "先にこの端末の対応状況を確認してください。";
-    return;
-  }
-  const confirmed = window.confirm(
-    "初回は視覚モデルの重みを約770MBダウンロードします。\\n" +
-    "ダウンロード先から取得するのはモデルデータだけです。PDFのページ画像は端末外へ送信しません。\\n" +
-    "通信量と端末の空き容量を確認してから続行してください。ダウンロードしますか？"
-  );
-  if (!confirmed) return;
-  appState.localVisionLoading = true;
-  refreshLocalModelLoadControls();
-  const button = $("local-vision-load");
-  button.disabled = true;
-  $("local-vision-probe").disabled = true;
-  $("local-vision-unload").disabled = true;
-  $("local-vision-progress").hidden = false;
-  $("local-vision-progress").value = 0;
-  setLocalVisionPageButtons(false);
-  $("local-vision-status").textContent = "視覚モデルを取得しています...";
-  $("local-vision-output").textContent = "初回ダウンロードとWebGPU初期化を行っています。PDF画像は処理していません。";
-  try {
-    const loaded = await loadLocalVisionModel((progress) => {
-      if (Number.isFinite(progress.progress)) {
-        $("local-vision-progress").value = Math.round(progress.progress);
-      }
-      $("local-vision-status").textContent = progress.text || "視覚モデルを準備しています...";
-    });
-    $("local-vision-progress").value = 100;
-    $("local-vision-status").textContent = "端末内の視覚モデルを読み込みました: " + loaded.modelId;
-    $("local-vision-output").textContent = "PDF一覧でページを開き、「このページを視覚確認」から個別に実行できます。結果は保存されません。";
-    $("local-vision-unload").disabled = false;
-    setLocalVisionPageButtons(true);
-  } catch (error) {
-    $("local-vision-status").textContent = "視覚モデルを読み込めませんでした: " + (error?.message || error);
-    $("local-vision-output").textContent = "PDF原本は端末内に残っており、外部へ送信されていません。";
-    button.disabled = false;
-    setLocalVisionPageButtons(false);
-  } finally {
-    appState.localVisionLoading = false;
-    refreshLocalModelLoadControls();
-    $("local-vision-probe").disabled = false;
-  }
-});
-
-$("local-vision-unload").addEventListener("click", async () => {
-  if (!window.confirm("視覚モデルを解放してGPUメモリを戻しますか？保存済みのモデルキャッシュは残します。")) return;
-  const button = $("local-vision-unload");
-  button.disabled = true;
-  setLocalVisionPageButtons(false);
-  $("local-vision-status").textContent = "視覚モデルを解放しています...";
-  try {
-    await unloadLocalVisionModel();
-    refreshLocalModelLoadControls();
-    $("local-vision-status").textContent = "視覚モデルを解放しました。GPUメモリを戻しました。";
-    $("local-vision-output").textContent = "モデルキャッシュはブラウザのストレージに残る場合があります。";
-    $("local-vision-progress").value = 0;
-  } catch (error) {
-    $("local-vision-status").textContent = "モデルを解放できませんでした: " + (error?.message || error);
-    $("local-vision-unload").disabled = !isLocalVisionModelLoaded();
-    setLocalVisionPageButtons(isLocalVisionModelLoaded());
-    refreshLocalModelLoadControls();
   }
 });
 

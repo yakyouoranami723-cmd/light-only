@@ -99,28 +99,11 @@ test("PWA shell cache includes every first-party app source module", async () =>
   }
 });
 
-test("local PDF vision controls are explicit and do not accept freeform prompts", () => {
-  for (const id of [
-    "local-vision-probe", "local-vision-load", "local-vision-unload",
-    "local-vision-status", "local-vision-progress", "local-vision-output"
-  ]) {
-    assert.ok(html.includes('id="' + id + '"'), "missing local vision UI element: " + id);
-  }
-  const start = html.indexOf('<section class="local-vision-lab"');
-  const end = html.indexOf('<section class="personal-backup-section"', start);
-  assert.ok(start >= 0 && end > start);
-  const panel = html.slice(start, end);
-  assert.match(panel, /約770MB/);
-  assert.match(panel, /細かい文字・数値/);
-  assert.doesNotMatch(panel, /<textarea|type="text"|type="search"/);
-});
-
-test("app keeps local vision results disconnected from conversation persistence", async () => {
-  const appSource = await readFile(path.join(here, "..", "src", "app.js"), "utf8");
-  assert.match(appSource, /analyzePdfPageLocally\(canvas\)/);
-  assert.match(appSource, /端末内視覚解析完了/);
-  assert.match(appSource, /setLocalVisionPageButtons/);
-  assert.ok(!appSource.includes("appendAssistantMessage"));
+test("the PWA keeps the local original-PDF viewer without shipping extra local AI models", () => {
+  assert.match(html, /personal-pdf-form/);
+  assert.match(html, /PDF原本そのものをこの端末/);
+  assert.doesNotMatch(html, /local-ai-lab|local-vision-lab|local-ai-probe|local-vision-probe/);
+  assert.doesNotMatch(app, /local-ai-runtime|local-vision-runtime|loadLocalAiModel|loadLocalVisionModel|analyzePdfPageLocally/);
 });
 
 test("new Firebase authentication has no legacy passphrase sign-in path", () => {
