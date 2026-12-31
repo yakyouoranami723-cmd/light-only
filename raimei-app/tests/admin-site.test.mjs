@@ -570,21 +570,22 @@ test("the standalone admin page contains the new-schema membership queue without
   const gateEnd = html.indexOf("function adminSetupHint", gateStart);
   assert.ok(gateStart >= 0 && gateEnd > gateStart, "legacy admin gate must exist");
   const adminGate = html.slice(gateStart, gateEnd);
-  assert.match(adminGate, /normalizeLegacyAdministratorRole\(snapshot\.data\(\)\s*\|\|\{\}\)/);
-  assert.doesNotMatch(adminGate, /enabled!==false/);
+  assert.match(adminGate, /system_admins/);
+  assert.match(adminGate, /clubs/);
+  assert.doesNotMatch(adminGate, /light_admins|normalizeLegacyAdministratorRole/);
   assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
 });
 
-test("the legacy admin page separates teacher club panels from developer-only legacy data tools", () => {
+test("the admin page uses the new Firebase project and exposes only fresh Raimei management panels", () => {
   const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
-  const developerPanels = [...html.matchAll(/<div class="card" data-admin-role="system_admin"/g)];
   const clubPanels = [...html.matchAll(/<div class="card" data-admin-role="club_manager"/g)];
-  assert.equal(developerPanels.length, 16);
   assert.equal(clubPanels.length, 2);
-  assert.match(html, /normalizeLegacyAdministratorRole\(snapshot\.data\(\)\s*\|\|\{\}\)/);
-  assert.match(html, /currentAdminRole==="teacher"[\s\S]*?clearRestrictedAdminState\(\)[\s\S]*?return;/);
-  assert.match(html, /required==="system_admin"[\s\S]*?!isSystemAdmin/);
-  assert.match(html, /\[hidden\]\{display:none!important;\}/);
+  assert.match(html, /firebase-config\.js/);
+  assert.match(html, /system_admins/);
+  assert.match(html, /clubs/);
+  assert.match(html, /\[data-admin-role="system_admin"\]\{display:none!important;\}/);
+  assert.doesNotMatch(html, /projectId:"light-65413"|authDomain:"light-65413\.firebaseapp\.com"|light_admins|normalizeLegacyAdministratorRole/);
+  assert.match(html, /旧Light OSデータは読み込みません/);
 });
 
 test("the standalone admin page module script is syntactically valid JavaScript", () => {

@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ライト OS 管理者 ver.mightyX</title>
+<title>ライメイ 管理サイト</title>
 <style>
 *{box-sizing:border-box}body{background:#0b0c10;color:#fff;font-family:'Helvetica Neue',Arial,sans-serif;margin:0;min-height:100vh;padding:24px}.wrap{width:94%;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.title{color:#ff7eb3;font-weight:bold;font-size:22px;letter-spacing:2px}.sub{color:#88c0d0;font-size:12px;line-height:1.5}.card{background:#161823;border:1px solid rgba(255,126,179,.4);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 0 25px rgba(255,126,179,.08)}.section{color:#88c0d0;font-size:13px;border-bottom:1px dashed #88c0d0;padding-bottom:6px;margin-bottom:12px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}.wrap{width:100%}.header{align-items:flex-start;flex-direction:column;gap:8px}}input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid rgba(255,255,255,.18);padding:10px;background:rgba(0,0,0,.35);color:#fff;outline:none}input,select{min-height:40px}textarea{width:100%;min-height:120px;resize:vertical}button{cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:linear-gradient(135deg,#ff758c,#ff7eb3);border:none}button.blue{background:linear-gradient(135deg,#4facfe,#00f2fe);border:none;color:#fff}.muted{color:#aaa;font-size:12px;line-height:1.6}.small{font-size:11px;color:#aaa;line-height:1.5}.item{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;margin-top:10px;background:rgba(255,255,255,.03)}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.item-title{color:#ff7eb3;font-weight:bold}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:10px;border:1px solid #88c0d0;color:#88c0d0;margin:3px}.danger{border-color:#bf616a;color:#bf616a}.ok{border-color:#a3be8c;color:#a3be8c}.warn{border-color:#f1c40f;color:#f1c40f}.notice{padding:10px;border-radius:10px;background:rgba(241,196,15,.09);border:1px solid #f1c40f;color:#f1c40f;font-size:12px;line-height:1.6;margin-bottom:12px}.error{color:#bf616a}.good{color:#a3be8c}.scroll{max-height:360px;overflow:auto}.thumb{width:100px;height:75px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,126,179,.3);background:#0b0c10}.stat{display:inline-block;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.03);font-size:12px}.hidden{display:none!important}.login{max-width:460px;margin:8vh auto}.login h1{color:#ff7eb3;margin:0 0 10px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.profile-grid .full{grid-column:1/-1}@media(max-width:620px){.profile-grid{grid-template-columns:1fr}.profile-grid .full{grid-column:auto}}.checkbox{display:flex;align-items:center;gap:6px;font-size:12px}.checkbox input{min-height:0}.avatar-box{padding:12px;border:1px solid rgba(255,126,179,.22);border-radius:12px;background:rgba(255,255,255,.025)}.security-good{color:#a3be8c}.security-warn{color:#f1c40f}.provider-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;word-break:break-all}
 
 .card[hidden]{display:none!important;}
+[data-admin-role="system_admin"]{display:none!important;}
 </style>
 </head>
 <body>
@@ -280,11 +281,14 @@ import {
   listRaimeiBandKnowledge, createRaimeiBandKnowledge,
   listRaimeiBandEvents, createRaimeiBandEvent,
   listRaimeiActiveClubMembers, listRaimeiTimetableEntries,
-  normalizeLegacyAdministratorRole
+  
 } from "./raimei-app/src/admin-site.js";
 
-const firebaseConfig={apiKey:"AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",authDomain:"light-65413.firebaseapp.com",projectId:"light-65413",storageBucket:"light-65413.firebasestorage.app",messagingSenderId:"116819261632",appId:"1:116819261632:web:9d9144aa125a55371d5525"};
-const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+import { firebaseConfig, isFirebaseConfigured, raimeiClub } from "./raimei-app/firebase-config.js";
+const firebaseReady = isFirebaseConfigured(firebaseConfig);
+const app = firebaseReady ? initializeApp(firebaseConfig) : null;
+const db = app ? getFirestore(app) : null;
+const auth = app ? getAuth(app) : null;
 const $=id=>document.getElementById(id),now=()=>Date.now();
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s]));
 const listTags=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20);
@@ -304,12 +308,21 @@ async function sha256Hex(value){
 }
 async function checkAdminDocument(user){
   currentAdminRole=null;
-  if(!user)return false;
+  if(!user || !firebaseReady)return false;
   try{
-    const snapshot=await getDoc(doc(db,'light_admins',user.uid));
-    if(!snapshot.exists())return false;
-    currentAdminRole=normalizeLegacyAdministratorRole(snapshot.data()||{});
-    return currentAdminRole!==null;
+    const adminSnapshot=await getDoc(doc(db,"system_admins",user.uid));
+    const admin=adminSnapshot.exists()?adminSnapshot.data():null;
+    if(admin?.uid===user.uid && admin.enabled===true && admin.role==="system_admin"){
+      currentAdminRole="system_admin";
+      return true;
+    }
+    const memberSnapshot=await getDoc(doc(db,"clubs",raimeiClub.id,"members",user.uid));
+    const member=memberSnapshot.exists()?memberSnapshot.data():null;
+    if(member?.uid===user.uid && member.status==="active" && ["teacher","club_admin"].includes(member.role)){
+      currentAdminRole="teacher";
+      return true;
+    }
+    return false;
   }catch(e){currentAdminRole=null;return false;}
 }
 function applyAdminRole(){
@@ -335,17 +348,19 @@ function clearRestrictedAdminState(){
   setText("userListMeta","");setText("bandListMeta","");setText("photoListMeta","");
 }
 function adminSetupHint(){
-  const uid=auth.currentUser?.uid||'';
-  $('bootstrapMessage').innerHTML=`このアカウントにはまだ管理者権限がありません。<br><br>Firebase Console → Firestore Database → コレクション「light_admins」→ ドキュメントIDを <code>${esc(uid)}</code> にして作成し、<code>enabled: true</code> を登録してください。<br><br>一度だけこの作業を行えば、以後は管理画面だけで運用できます。`;
+  const uid=auth?.currentUser?.uid||"";
+  $("bootstrapMessage").textContent=uid
+    ? "このUIDには管理権限がありません。最初のSystem Adminは fresh-firebase のbootstrap手順で登録してください。先生の管理権限は、System Adminが新Raimeiの部活メンバー権限として設定する必要があります。UID: "+uid
+    : "新しいRaimei Firebaseプロジェクトの設定とログイン状態を確認してください。";
 }
 async function finishAdmin(){
   if(!currentAdminRole)throw new Error("管理者ロールを確認できません。");
-  adminReady=true;applyAdminRole();hide('authScreen');hide('bootstrapScreen');show('app');
-  setText('authState','OK');
-  if(currentAdminRole==="teacher") {
-    clearRestrictedAdminState();
-    setText('systemMessage','先生用の部活運営画面です。個人記憶・個人会話・技術設定は表示しません。');
-  }
+  adminReady=true;applyAdminRole();hide("authScreen");hide("bootstrapScreen");show("app");
+  clearRestrictedAdminState();
+  setText("authState","OK");
+  setText("systemMessage",currentAdminRole==="teacher"
+    ?"先生用のRaimei部活運営画面です。個人データ・開発用設定にはアクセスしません。"
+    :"System AdminとしてRaimeiの部活運営を管理できます。旧Light OSデータは読み込みません。");
   await reloadAll();
 }
 $('adminLoginBtn').addEventListener('click',async()=>{
@@ -373,11 +388,17 @@ $('bootstrapBtn').addEventListener('click',async()=>{
 });
 $('logoutAuthBtn').addEventListener('click',async()=>{await signOut(auth);show('authScreen');hide('bootstrapScreen');hide('app');});
 $('logoutBtn').addEventListener('click',async()=>{await signOut(auth);show('authScreen');hide('app');});
-onAuthStateChanged(auth,async user=>{
-  if(!user){adminReady=false;currentAdminRole=null;clearRestrictedAdminState();show('authScreen');hide('bootstrapScreen');hide('app');return;}
-  if(await checkAdminDocument(user))await finishAdmin();
-  else{adminReady=false;currentAdminRole=null;hide('authScreen');show('bootstrapScreen');hide('app');adminSetupHint();}
-});
+if(firebaseReady){
+  onAuthStateChanged(auth,async user=>{
+    if(!user){adminReady=false;currentAdminRole=null;clearRestrictedAdminState();show("authScreen");hide("bootstrapScreen");hide("app");return;}
+    if(await checkAdminDocument(user))await finishAdmin();
+    else{adminReady=false;currentAdminRole=null;hide("authScreen");show("bootstrapScreen");hide("app");adminSetupHint();}
+  });
+}else{
+  $("adminLoginBtn").disabled=true;
+  $("adminCreateBtn").disabled=true;
+  msg("authMessage","新Raimei専用FirebaseのWebアプリ設定がありません。raimei-app/firebase-config.js を設定してください。","error");
+}
 
 
 function resetProviderForm(){$('editingProviderId').value='';$('providerType').value='gemini';$('providerLabel').value='';$('providerModel').value='gemini-3.8-flash';$('providerPriority').value='100';$('providerBaseUrl').value='';$('providerApiKey').value='';$('providerEnabled').checked=true;updateProviderTypeUI();msg('providerFormMessage','');$('saveProviderBtn').textContent='プロバイダーを保存';}
@@ -520,8 +541,8 @@ $('timelineList').addEventListener('click',async e=>{const id=e.target.closest('
 
 
 async function deleteAvatarRole(role){
-  try{const s=await getDocs(collection(db,'light_avatar_files',role,'chunks'));await Promise.all(s.docs.map(d=>deleteDoc(d.ref)));}catch(e){}
-  try{await deleteDoc(doc(db,'light_avatar_files',role));}catch(e){}
+  try{const s=await getDocs(collection(db,'raimei_avatar_files',role,'chunks'));await Promise.all(s.docs.map(d=>deleteDoc(d.ref)));}catch(e){}
+  try{await deleteDoc(doc(db,'raimei_avatar_files',role));}catch(e){}
   avatarData[role+'Name']='';
 }
 function fileToBase64(file){
@@ -537,8 +558,8 @@ async function uploadAvatar(file,role){
   const base64=await fileToBase64(file),chunkSize=700000;
   await deleteAvatarRole(role);
   const chunks=[];for(let i=0;i<base64.length;i+=chunkSize)chunks.push(base64.slice(i,i+chunkSize));
-  await Promise.all(chunks.map((data,i)=>setDoc(doc(db,'light_avatar_files',role,'chunks',String(i)),{index:i,data,createdAt:now()})));
-  await setDoc(doc(db,'light_avatar_files',role),{
+  await Promise.all(chunks.map((data,i)=>setDoc(doc(db,'raimei_avatar_files',role,'chunks',String(i)),{index:i,data,createdAt:now()})));
+  await setDoc(doc(db,'raimei_avatar_files',role),{
     role,name:file.name,extension:ext,mimeType:'model/gltf-binary',size:file.size,
     chunkCount:chunks.length,enabled:true,updatedAt:now(),updatedBy:auth.currentUser.uid
   });
@@ -547,9 +568,9 @@ async function uploadAvatar(file,role){
 }
 function refreshAvatarBadges(){const on=$('avatarBetaEnabled').checked,live=$('avatarLiveDayEnabled').checked;$('avatarBetaState').textContent=on?'ON':'OFF';$('avatarBetaState').className='tag '+(on?'ok':'');$('avatarLiveDayState').textContent=live?'ON':'OFF';$('avatarLiveDayState').className='tag '+(live?'ok':'');}
 async function loadAvatarConfig(){
-  const s=await getDoc(doc(db,'light_avatar_config','main'));
+  const s=await getDoc(doc(db,'raimei_avatar_config','main'));
   avatarData=s.exists()?{betaEnabled:false,liveDayEnabled:false,lightName:'',otoName:'',updatedAt:0,...(s.data()||{})}:{betaEnabled:false,liveDayEnabled:false,lightName:'',otoName:'',updatedAt:0};
-  try{for(const role of ['light','oto']){const a=await getDoc(doc(db,'light_avatar_files',role));if(a.exists())avatarData[role+'Name']=a.data()?.name||'';}}catch(e){}
+  try{for(const role of ['light','oto']){const a=await getDoc(doc(db,'raimei_avatar_files',role));if(a.exists())avatarData[role+'Name']=a.data()?.name||'';}}catch(e){}
   $('avatarBetaEnabled').checked=!!avatarData.betaEnabled;$('avatarLiveDayEnabled').checked=!!avatarData.liveDayEnabled;
   $('lightAvatarInfo').textContent=avatarData.lightName?`登録済み：${avatarData.lightName}`:'未登録';
   $('otoAvatarInfo').textContent=avatarData.otoName?`登録済み：${avatarData.otoName}`:'未登録';
@@ -561,16 +582,16 @@ $('saveAvatarConfigBtn').addEventListener('click',async()=>{
   try{
     const lf=$('lightAvatarFile').files?.[0]||null,of=$('otoAvatarFile').files?.[0]||null;
     if(lf)await uploadAvatar(lf,'light');if(of)await uploadAvatar(of,'oto');
-    if($('avatarBetaEnabled').checked&&! (await getDoc(doc(db,'light_avatar_files','light'))).exists())throw new Error('アバターモードをONにするにはLightアバターが必要です。');
+    if($('avatarBetaEnabled').checked&&! (await getDoc(doc(db,'raimei_avatar_files','light'))).exists())throw new Error('アバターモードをONにするにはLightアバターが必要です。');
     if(!$('avatarBetaEnabled').checked)$('avatarLiveDayEnabled').checked=false;
-    await setDoc(doc(db,'light_avatar_config','main'),{betaEnabled:$('avatarBetaEnabled').checked,liveDayEnabled:$('avatarLiveDayEnabled').checked,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});
+    await setDoc(doc(db,'raimei_avatar_config','main'),{betaEnabled:$('avatarBetaEnabled').checked,liveDayEnabled:$('avatarLiveDayEnabled').checked,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});
     $('lightAvatarFile').value='';$('otoAvatarFile').value='';await loadAvatarConfig();
     setText('avatarUploadResult','🟢 保存完了。学生サイトを再読み込みすれば反映されます。');
   }catch(e){console.error(e);setText('avatarUploadResult','🔴 '+(e.message||'保存に失敗しました。'))}finally{b.disabled=false;}
 });
 $('removeLightAvatarBtn').addEventListener('click',async()=>{
   if(!confirm('Lightアバターを削除しますか？'))return;
-  try{await deleteAvatarRole('light');await setDoc(doc(db,'light_avatar_config','main'),{betaEnabled:false,liveDayEnabled:false,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});await loadAvatarConfig();setText('avatarUploadResult','Lightを削除し、アバターモードをOFFにしました。');}catch(e){setText('avatarUploadResult',e.message||'削除に失敗しました。');}
+  try{await deleteAvatarRole('light');await setDoc(doc(db,'raimei_avatar_config','main'),{betaEnabled:false,liveDayEnabled:false,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});await loadAvatarConfig();setText('avatarUploadResult','Lightを削除し、アバターモードをOFFにしました。');}catch(e){setText('avatarUploadResult',e.message||'削除に失敗しました。');}
 });
 $('removeOtoAvatarBtn').addEventListener('click',async()=>{
   if(!confirm('Otoアバターを削除しますか？'))return;
@@ -590,9 +611,9 @@ $('saveProfileBtn').addEventListener('click',async()=>{const uid=$('editProfileU
 async function loadLegacy(uid){const s=await getDoc(doc(db,'light_memories',uid));if(!s.exists()){$('legacyView').innerHTML='<div class="muted">該当する旧記憶はありません。</div>';return;}const d=s.data()||{};$('legacyView').innerHTML=`<div class="provider-key"><strong>${esc(uid)}</strong></div><div style="margin-top:8px"><span class="tag">自己改善 ${Array.isArray(d.reflections)?d.reflections.length:0}件</span><span class="tag">事実 ${Array.isArray(d.facts)?d.facts.length:0}件</span></div><div style="margin-top:10px"><strong>反省・学習ルール</strong><div class="small" style="white-space:pre-wrap;margin-top:5px">${esc((d.reflections||[]).join('\n'))||'(なし)'}</div></div><div style="margin-top:10px"><strong>事実記憶</strong><div class="small" style="white-space:pre-wrap;margin-top:5px">${esc((d.facts||[]).join('\n'))||'(なし)'}</div></div>`;}
 $('loadLegacyBtn').addEventListener('click',async()=>{const uid=$('legacyUserId').value.trim();if(!uid)return;try{await loadLegacy(uid);}catch(e){msg('systemMessage',e.message,'error');}});
 
-async function exportBackup(){const collections=['light_bands','light_band_members','light_memory_files','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images','light_memory_candidates'];const result={version:'mightyX-prod-1',exportedAt:new Date().toISOString(),notice:'AI provider secrets, Auth accounts and admin data are intentionally excluded.',collections:{},imageChunks:[]};for(const name of collections){const ref=(name==='light_memory_files'||name==='light_images')?query(collection(db,name),where('adminVisible','==',true)):collection(db,name);const s=await getDocs(ref);result.collections[name]=[];s.forEach(d=>{const data=d.data()||{};if((name==='light_memory_files'||name==='light_images')&&data.scopeType==='personal')return;result.collections[name].push({id:d.id,data});});}if($('backupIncludePhotos').checked){for(const item of result.collections.light_images||[]){const s=await getDocs(collection(db,'light_images',item.id,'chunks'));s.forEach(d=>result.imageChunks.push({imageId:item.id,id:d.id,data:d.data()||{}}));}}const blob=new Blob([JSON.stringify(result)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`light-mightyX-prod-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setText('backupResult',`🟢 バックアップ完了 ${(blob.size/1024/1024).toFixed(2)}MB`);}
+async function exportBackup(){const collections=['light_bands','light_band_members','light_memory_files','light_history','light_history_edits','light_photo_edits','light_system','raimei_avatar_config','light_public_settings','light_images','light_memory_candidates'];const result={version:'mightyX-prod-1',exportedAt:new Date().toISOString(),notice:'AI provider secrets, Auth accounts and admin data are intentionally excluded.',collections:{},imageChunks:[]};for(const name of collections){const ref=(name==='light_memory_files'||name==='light_images')?query(collection(db,name),where('adminVisible','==',true)):collection(db,name);const s=await getDocs(ref);result.collections[name]=[];s.forEach(d=>{const data=d.data()||{};if((name==='light_memory_files'||name==='light_images')&&data.scopeType==='personal')return;result.collections[name].push({id:d.id,data});});}if($('backupIncludePhotos').checked){for(const item of result.collections.light_images||[]){const s=await getDocs(collection(db,'light_images',item.id,'chunks'));s.forEach(d=>result.imageChunks.push({imageId:item.id,id:d.id,data:d.data()||{}}));}}const blob=new Blob([JSON.stringify(result)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`light-mightyX-prod-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setText('backupResult',`🟢 バックアップ完了 ${(blob.size/1024/1024).toFixed(2)}MB`);}
 $('exportBtn').addEventListener('click',async()=>{try{setText('backupResult','バックアップ作成中...');await exportBackup();}catch(e){setText('backupResult','🔴 '+(e.message||'バックアップ失敗'));}});
-$('restoreBtn').addEventListener('click',async()=>{const f=$('restoreInput').files?.[0];if(!f)return alert('JSONを選択してください。');if(!confirm('バックアップ対象データでFirestoreを上書きします。続けますか？'))return;try{const data=JSON.parse(await f.text()),allowed=['light_users','light_bands','light_band_members','light_brains','light_memory_files','light_memories','light_memory_candidates','light_history','light_history_edits','light_photo_edits','light_system','light_avatar_config','light_public_settings','light_images'];for(const name of allowed){for(const item of data.collections?.[name]||[]){if((name==='light_memory_files'||name==='light_images')&&item.data?.scopeType==='personal')continue;await setDoc(doc(db,name,item.id),item.data||{});}}for(const ch of data.imageChunks||[]){await setDoc(doc(db,'light_images',ch.imageId,'chunks',ch.id),ch.data||{});}await reloadAll();setText('backupResult','🟢 復元が完了しました。');}catch(e){console.error(e);setText('backupResult','🔴 '+(e.message||'復元失敗'));}});
+$('restoreBtn').addEventListener('click',async()=>{const f=$('restoreInput').files?.[0];if(!f)return alert('JSONを選択してください。');if(!confirm('バックアップ対象データでFirestoreを上書きします。続けますか？'))return;try{const data=JSON.parse(await f.text()),allowed=['light_users','light_bands','light_band_members','light_brains','light_memory_files','light_memories','light_memory_candidates','light_history','light_history_edits','light_photo_edits','light_system','raimei_avatar_config','light_public_settings','light_images'];for(const name of allowed){for(const item of data.collections?.[name]||[]){if((name==='light_memory_files'||name==='light_images')&&item.data?.scopeType==='personal')continue;await setDoc(doc(db,name,item.id),item.data||{});}}for(const ch of data.imageChunks||[]){await setDoc(doc(db,'light_images',ch.imageId,'chunks',ch.id),ch.data||{});}await reloadAll();setText('backupResult','🟢 復元が完了しました。');}catch(e){console.error(e);setText('backupResult','🔴 '+(e.message||'復元失敗'));}});
 
 async function loadRaimeiActiveMembers(){
   const list=$("raimeiMembersList");list.replaceChildren();
@@ -637,7 +658,7 @@ $("loadRaimeiMembersBtn").addEventListener("click",()=>void loadRaimeiActiveMemb
 $("loadRaimeiTimetableBtn").addEventListener("click",()=>void loadRaimeiTimetable());
 
 function raimeiAdminDependencies(){
-  return {db,auth,doc,getDoc,addDoc,collection,getDocs,updateDoc,writeBatch,Timestamp,query,where,limit,orderBy,runTransaction,serverTimestamp};
+  return {db,auth,clubId:raimeiClub.id,doc,getDoc,addDoc,collection,getDocs,updateDoc,writeBatch,Timestamp,query,where,limit,orderBy,runTransaction,serverTimestamp};
 }
 function raimeiAdminNode(tag,text,className=""){
   const node=document.createElement(tag);
@@ -1140,24 +1161,27 @@ async function reviewRaimeiJoinRequestFromSite(uid,decision){
 $("loadRaimeiJoinRequestsBtn").addEventListener("click",()=>void loadRaimeiJoinRequests());
 
 async function reloadAll(){
-  if(!adminReady&&auth.currentUser){
+  if(!firebaseReady || !auth?.currentUser)return;
+  if(!adminReady){
     const ok=await checkAdminDocument(auth.currentUser);
     if(!ok)return;
     applyAdminRole();
   }
-  try{
-    if(currentAdminRole==="teacher"){
-      clearRestrictedAdminState();
-      setText('systemMessage','🟢 部活運営の管理画面を利用できます。個人データ・技術設定は読み込みません。');
-      setText('authState','OK');
-      return;
-    }
-    if(currentAdminRole!=="system_admin")return;
-    setText('systemMessage','読み込み中...');
-    await Promise.all([loadFirebaseAiSettings(),loadProviders(),loadUsers(),loadBands(),loadMemories(),loadPhotos(),loadTimeline(),loadAvatarConfig(),loadRegistrationSetting(),loadCandidates()]);
-    setText('authState','OK');
-    setText('systemMessage','🟢 開発者用管理画面は接続済みです。');
-  }catch(e){console.error(e);setText('systemMessage','🔴 '+(e.message||'読み込みに失敗しました。'));}
+  if(!currentAdminRole)return;
+  clearRestrictedAdminState();
+  setText("systemMessage","新Raimeiの部活管理データを読み込み中...");
+  await Promise.all([
+    loadRaimeiJoinRequests(),
+    loadRaimeiActiveMembers(),
+    loadRaimeiTimetable(),
+    loadRaimeiBandRequests(),
+    loadRaimeiBandOperations(),
+    loadRaimeiKnowledge(),
+    loadRaimeiAnnouncements(),
+    loadRaimeiClubHistory()
+  ]);
+  setText("authState","OK");
+  setText("systemMessage","新Raimeiの管理画面に接続しました。旧データは読み込んでいません。");
 }
 $('reloadBtn').addEventListener('click',()=>reloadAll());
 
