@@ -35,6 +35,7 @@ if (!adminAuthUser.providerData.some((provider) => provider.providerId === "pass
 const adminRef = db.doc("system_admins/" + grant.systemAdminUid);
 const clubRef = db.doc("clubs/" + grant.clubId);
 const memberRef = db.doc("clubs/" + grant.clubId + "/members/" + grant.targetUid);
+const auditRef = db.collection("clubs/" + grant.clubId + "/audit_logs").doc();
 
 const result = await db.runTransaction(async (transaction) => {
   const [adminSnapshot, clubSnapshot, memberSnapshot] = await Promise.all([
@@ -72,6 +73,13 @@ const result = await db.runTransaction(async (transaction) => {
     provisionedBy: "system_admin_grant_script",
     createdAt: timestamp,
     updatedAt: timestamp
+  });
+  transaction.create(auditRef, {
+    actorUid: grant.systemAdminUid,
+    subjectUid: grant.targetUid,
+    action: "club_manager_granted",
+    role: grant.role,
+    createdAt: timestamp
   });
   return { alreadyGranted: false };
 });

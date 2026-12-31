@@ -599,7 +599,20 @@ service cloud.firestore {
 
       match /audit_logs/{logId} {
         allow read: if systemAdmin();
-        allow write: if false;
+        // Only an active club manager can append a validated formation-window
+        // transition audit in the same atomic write as the club-root update.
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['actorUid', 'action', 'previousValue', 'nextValue', 'createdAt'])
+          && request.resource.data.keys().hasAll(['actorUid', 'action', 'previousValue', 'nextValue', 'createdAt'])
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.action == 'band_formation_window_changed'
+          && request.resource.data.previousValue in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
+          && request.resource.data.nextValue in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
+          && request.resource.data.previousValue != request.resource.data.nextValue
+          && get(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.previousValue
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.nextValue
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
       }
 
       match /bands/{bandId} {

@@ -787,6 +787,58 @@ test('club timetable is read-only and mirrors the teacher-managed source of trut
 
 
 
+
+test('band formation period changes require a manager-authored append-only audit in the same batch', async () => {
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  const clubRef = doc(teacherDb, 'clubs/club-a');
+  const auditRef = doc(teacherDb, 'clubs/club-a/audit_logs/window-1');
+
+  const missingAudit = writeBatch(teacherDb);
+  missingAudit.update(clubRef, {
+    bandFormationWindow: 'year1_second_half', updatedAt: serverTimestamp()
+  });
+  await assertFails(missingAudit.commit());
+
+  const validChange = writeBatch(teacherDb);
+  validChange.update(clubRef, {
+    bandFormationWindow: 'year1_second_half', updatedAt: serverTimestamp()
+  });
+  validChange.set(auditRef, {
+    actorUid: 'teacher-uid-0001',
+    action: 'band_formation_window_changed',
+    previousValue: 'year1_first_half',
+    nextValue: 'year1_second_half',
+    createdAt: serverTimestamp()
+  });
+  await assertSucceeds(validChange.commit());
+  await assertFails(updateDoc(auditRef, { nextValue: 'year2_plus' }));
+  await assertFails(deleteDoc(auditRef));
+
+  const forged = writeBatch(memberDb);
+  forged.update(doc(memberDb, 'clubs/club-a'), {
+    bandFormationWindow: 'year2_plus', updatedAt: serverTimestamp()
+  });
+  forged.set(doc(memberDb, 'clubs/club-a/audit_logs/forged'), {
+    actorUid: 'member-uid-0001',
+    action: 'band_formation_window_changed',
+    previousValue: 'year1_second_half',
+    nextValue: 'year2_plus',
+    createdAt: serverTimestamp()
+  });
+  await assertFails(forged.commit());
+
+  const orphan = writeBatch(teacherDb);
+  orphan.set(doc(teacherDb, 'clubs/club-a/audit_logs/orphan'), {
+    actorUid: 'teacher-uid-0001',
+    action: 'band_formation_window_changed',
+    previousValue: 'year1_second_half',
+    nextValue: 'year2_plus',
+    createdAt: serverTimestamp()
+  });
+  await assertFails(orphan.commit());
+});
+
 test('band requests require the exact currently-open teacher-controlled formation period', async () => {
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   await assertFails(setDoc(doc(memberDb, 'clubs/club-a/band_requests/wrong-window'), {
