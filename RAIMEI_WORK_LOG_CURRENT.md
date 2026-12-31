@@ -1125,6 +1125,6 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - PDF原本・本文抽出テキストはFireStoreへ保存しない前提を明文化。個人PDFはIndexedDB側の端末内保存を維持。
 - 既存Project向けRules overlay、互換テスト、既存管理者provisioningスクリプトは現行構成から削除。新規Firebase向けのRules全文とEmulatorテストだけを残す。
 - `fresh-firebase/README_SETUP_JA.md`、`FRESH_FIREBASE_START_HERE.md`、`DEPLOY_GUARDRAILS.md` を単一の新規Project手順へ書き換え。旧方針の手順が現行手順に見えないようにした。
-- 変更コミット（ブランチ上）: `2b5a3c9`（認証/role）、`3938110`（legacy modules削除/PWA cache v42）、`e13ff78`（管理サイト新Firebase接続）、`7dfc750`（Rules/schema/Bootstrap/CI clean start）、`d601a22`（管理サイト旧UI/旧データ処理削除）。続くドキュメント/古い互換ファイル削除のcommitはこの節の更新後に記録する。
+- 変更コミット（ブランチ上）: `2b5a3c9`（認証/role）、`3938110`（legacy modules削除/PWA cache v42）、`e13ff78`（管理サイト新Firebase接続）、`7dfc750`（Rules/schema/Bootstrap/CI clean start）、`d601a22`（管理サイト旧UI/旧データ処理削除）。旧Project互換Rules・provisioning・合成fixtureの削除はcommit `9760b455ffc0d2ca6d18dabba7a7f3bb65155be2`。
 - **未実施**: 新Firebase Project作成、Web設定入力、Rulesの本番公開、Bootstrap/club作成、Workerデプロイ、AI有効化、Pages公開、iPhone実機受入、学校での試用。PR #4はDraft/open/unmergedのまま。
 - **検証状態**: この節の時点では変更後HEADのGitHub Actions結果を未確認。Emulator/CIが成功するまでテスト合格とは記録しない。

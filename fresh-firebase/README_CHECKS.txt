@@ -3,6 +3,8 @@
 更新日: 2026-12-31  
 ブランチ: raimei/app-rebuild-2026-12-14 / Draft PR #4
 
+現行の作業正本: `RAIMEI_WORK_LOG_CURRENT.md`。古い `light-65413` のテスト件数や互換Rulesの結果は、Clean Startの合格根拠として流用しない。
+
 このファイルには過去の古いCI件数を引き継がない。現在のコードのテスト状態は、変更後のHEADに紐づくGitHub Actionsを確認してから追記する。
 
 ## 現行のローカル検証対象
