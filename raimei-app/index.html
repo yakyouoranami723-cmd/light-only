@@ -41,13 +41,12 @@
         })();
       </script>
       <div id="config-warning" class="warning" hidden>
-        Firebase Webアプリの設定がまだありません。既存の <code>light-65413</code> を含め、接続先を確認したうえで <code>raimei-app/firebase-config.js</code> を設定してください。
+        ライメイ専用Firebase Webアプリの設定がまだありません。新しいプロジェクトの設定値を <code>raimei-app/firebase-config.js</code> に入力してください。
       </div>
 
       <div id="auth-area" hidden>
         <nav class="tabs" aria-label="アカウント操作">
           <button type="button" class="tab active" data-panel="login-panel">ログイン</button>
-          <button type="button" class="tab" data-panel="legacy-login-panel">旧版アカウント</button>
           <button type="button" class="tab" data-panel="register-panel">新規登録</button>
           <button type="button" class="tab" data-panel="reset-panel">パスワード再設定</button>
         </nav>
@@ -56,13 +55,6 @@
           <label>メールアドレス<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
           <label>パスワード<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
           <button class="primary" type="submit">ログイン</button>
-        </form>
-
-        <form id="legacy-login-panel" class="form-panel" hidden>
-          <label>旧版の合言葉<input name="passphrase" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
-          <label>新しいプロフィールの表示名<input name="displayName" autocomplete="name" maxlength="80" required></label>
-          <p class="hint">旧版と同じFirebase Authアカウントへのログインを試みます。合言葉はFirestoreの文書IDとして再利用しません。新しい表示名だけを本人プロフィールへ登録します。記憶・バンド所属・共有データは自動移行しません。</p>
-          <button class="primary" type="submit">旧アカウントでログイン</button>
         </form>
 
         <form id="register-panel" class="form-panel" hidden>
