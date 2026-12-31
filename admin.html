@@ -8,14 +8,13 @@
 *{box-sizing:border-box}body{background:#0b0c10;color:#fff;font-family:'Helvetica Neue',Arial,sans-serif;margin:0;min-height:100vh;padding:24px}.wrap{width:94%;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.title{color:#ff7eb3;font-weight:bold;font-size:22px;letter-spacing:2px}.sub{color:#88c0d0;font-size:12px;line-height:1.5}.card{background:#161823;border:1px solid rgba(255,126,179,.4);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 0 25px rgba(255,126,179,.08)}.section{color:#88c0d0;font-size:13px;border-bottom:1px dashed #88c0d0;padding-bottom:6px;margin-bottom:12px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}.wrap{width:100%}.header{align-items:flex-start;flex-direction:column;gap:8px}}input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid rgba(255,255,255,.18);padding:10px;background:rgba(0,0,0,.35);color:#fff;outline:none}input,select{min-height:40px}textarea{width:100%;min-height:120px;resize:vertical}button{cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:linear-gradient(135deg,#ff758c,#ff7eb3);border:none}button.blue{background:linear-gradient(135deg,#4facfe,#00f2fe);border:none;color:#fff}.muted{color:#aaa;font-size:12px;line-height:1.6}.small{font-size:11px;color:#aaa;line-height:1.5}.item{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;margin-top:10px;background:rgba(255,255,255,.03)}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.item-title{color:#ff7eb3;font-weight:bold}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:10px;border:1px solid #88c0d0;color:#88c0d0;margin:3px}.danger{border-color:#bf616a;color:#bf616a}.ok{border-color:#a3be8c;color:#a3be8c}.warn{border-color:#f1c40f;color:#f1c40f}.notice{padding:10px;border-radius:10px;background:rgba(241,196,15,.09);border:1px solid #f1c40f;color:#f1c40f;font-size:12px;line-height:1.6;margin-bottom:12px}.error{color:#bf616a}.good{color:#a3be8c}.scroll{max-height:360px;overflow:auto}.thumb{width:100px;height:75px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,126,179,.3);background:#0b0c10}.stat{display:inline-block;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.03);font-size:12px}.hidden{display:none!important}.login{max-width:460px;margin:8vh auto}.login h1{color:#ff7eb3;margin:0 0 10px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.profile-grid .full{grid-column:1/-1}@media(max-width:620px){.profile-grid{grid-template-columns:1fr}.profile-grid .full{grid-column:auto}}.checkbox{display:flex;align-items:center;gap:6px;font-size:12px}.checkbox input{min-height:0}.avatar-box{padding:12px;border:1px solid rgba(255,126,179,.22);border-radius:12px;background:rgba(255,255,255,.025)}.security-good{color:#a3be8c}.security-warn{color:#f1c40f}.provider-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;word-break:break-all}
 
 .card[hidden]{display:none!important;}
-[data-admin-role="system_admin"]{display:none!important;}
 </style>
 </head>
 <body>
 <div id="authScreen" class="login">
-  <div class="card" data-admin-role="system_admin">
-    <h1>✨ ライト OS 管理者</h1>
-    <div class="muted" style="margin-bottom:15px">本番版。管理者認証後にAI・記憶・写真・部史・アバターを管理します。</div>
+  <div class="card">
+    <h1>ライメイ System Admin</h1>
+    <div class="muted" style="margin-bottom:15px">新しいRaimei Firebaseにログインし、部活運営データを管理します。</div>
     <div class="small">管理者メールアドレス</div>
     <input id="adminEmail" type="email" autocomplete="username" placeholder="admin@example.com" style="width:100%;margin-top:6px">
     <div class="small" style="margin-top:10px">パスワード</div>
@@ -26,13 +25,7 @@
 </div>
 
 <div id="bootstrapScreen" class="login hidden">
-  <div class="card" data-admin-role="system_admin">
-    <h1>🔐 管理者登録</h1>
-    <div class="notice">このFirebaseアカウントにはまだ管理者権限がありません。非課金版では、最初の1回だけFirebase Consoleで管理者UIDを登録します。</div>
-    <div id="bootstrapCode" class="notice" style="margin-top:10px">確認ボタンを押して、管理者UIDが登録済みか確認してください。</div>
-    <div class="row" style="margin-top:12px"><button id="bootstrapBtn" class="primary">管理者権限を確認</button><button id="logoutAuthBtn">ログアウト</button></div>
-    <div id="bootstrapMessage" class="small" style="margin-top:10px"></div>
-  </div>
+  
 </div>
 
 <div id="app" class="hidden">
@@ -44,55 +37,14 @@
 
   <div class="notice"><strong>重要：</strong> AI APIキーは管理画面でのみ扱い、学生サイトには渡しません。AI処理とリアルタイム音声の接続はFirebase側で行います。</div>
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🧠 AI接続設定（Firebase AI Logic / 無料優先）</div>
-    <div class="notice">新しい学生サイトは Cloud Functions と外部AI APIキーを使わず、Firebase AI Logic の Gemini Developer API を使用します。ここではモデル名だけを保存します。既存のAPIキー記録は削除されませんが、新しい学生サイトでは使用されません。</div>
-    <div class="small">通常会話モデル</div>
-    <select id="firebaseAiModel" style="width:100%;margin-top:6px">
-      <option value="gemini-3.8-flash">Gemini 3.8 Flash（通常）</option>
-      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（軽量）</option>
-    </select>
-    <div class="small" style="margin-top:7px">Liveモデルは gemini-3.1-flash-live-preview を使用します（プレビュー版）。</div>
-    <div class="row" style="margin-top:10px"><button id="saveFirebaseAiSettingsBtn" class="primary">モデル設定を保存</button><button id="reloadFirebaseAiSettingsBtn">再読み込み</button></div>
-    <div id="firebaseAiSettingsMessage" class="small" style="margin-top:8px"></div>
-  </div>
-
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🤖 旧AIプロバイダー設定（保管のみ・現行サイトでは不使用）</div>
-    <div class="notice">以前のバージョンで登録された外部APIキーやプロバイダー設定を、既存データ保護のため残しています。現在の学生サイトはこのコレクションを読みません。ここで新しいキーを追加・削除する必要はありません。</div>
-    <div class="muted">Gemini / OpenAI / Anthropic / OpenAI互換に対応。登録したキーは管理者だけが読め、学生サイトへは渡しません。上から優先して使います。</div>
-    <div class="profile-grid" style="margin-top:12px">
-      <div><div class="small">種類</div><select id="providerType" disabled style="width:100%"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openai_compatible">OpenAI互換</option></select></div>
-      <div><div class="small">表示名</div><input id="providerLabel" disabled style="width:100%" placeholder="例：Gemini メイン"></div>
-      <div><div class="small">モデル名</div><input id="providerModel" disabled style="width:100%" placeholder="使用するモデル名をそのまま入力"></div>
-      <div><div class="small">優先順位</div><input id="providerPriority" disabled type="number" min="1" max="9999" value="100" style="width:100%"></div>
-      <div id="baseUrlWrap" class="full hidden"><div class="small">OpenAI互換 Base URL（HTTPS）</div><input id="providerBaseUrl" disabled style="width:100%" placeholder="https://example.com/v1"></div>
-      <div class="full"><div class="small">APIキー（新規登録・交換時だけ入力）</div><input id="providerApiKey" disabled type="password" autocomplete="off" style="width:100%" placeholder="ここに貼り付け。保存後は再表示されません"></div>
-    </div>
-    <div class="row" style="margin-top:10px"><label class="checkbox"><input type="checkbox" id="providerEnabled" checked disabled> 有効</label><button id="saveProviderBtn" class="primary" disabled>プロバイダーを保存</button><button id="cancelProviderBtn" disabled>入力をクリア</button></div>
-    <div id="providerFormMessage" class="small" style="margin-top:8px"></div>
-    <input type="hidden" id="editingProviderId">
-    <div id="providerList" class="scroll" style="margin-top:10px"></div>
-    <div class="item"><div class="small">AI接続テスト</div><div class="row" style="margin-top:8px"><select id="testProviderId" class="grow" disabled><option value="">テスト対象を選択</option></select><button id="testProviderBtn" class="blue" disabled>🩺 接続テスト</button></div><div id="providerTestResult" class="small" style="margin-top:8px"></div></div>
-  </div>
+  
 
   
-<div class="card" data-admin-role="system_admin">
-  <div class="section">🔑 初回登録コード</div>
-  <div class="notice">非課金版ではサーバー秘密鍵が使えないため、このコードは「入部/部内登録の目印」であり、強い秘密情報ではありません。長い文字列を使うことを推奨します。</div>
-  <div class="row"><label class="checkbox"><input type="checkbox" id="registrationEnabled"> 初回登録コードを必須にする</label></div>
-  <input id="registrationCode" type="password" autocomplete="off" placeholder="例：部内だけに共有する長いコード" style="width:100%;margin-top:8px">
-  <div class="row" style="margin-top:10px"><button id="saveRegistrationBtn" class="primary">登録コード設定を保存</button><button id="clearRegistrationBtn" class="danger">コードを無効化</button></div>
-  <div id="registrationMessage" class="small" style="margin-top:8px"></div>
-</div>
 
-<div class="card" data-admin-role="system_admin">
-    <div class="section">👥 ユーザー / プロフィール / 🎸 バンド</div>
-    <div class="row"><button class="blue" id="loadUsersBtn">ユーザー一覧を更新</button><span id="userListMeta" class="small"></span></div>
-    <div id="userList" class="scroll" style="margin-top:10px"><div class="muted">読み込み中...</div></div>
-    <div class="row" style="margin-top:12px"><button class="blue" id="loadBandsBtn">バンド一覧を更新</button><span id="bandListMeta" class="small"></span></div>
-    <div id="bandList" class="scroll" style="margin-top:10px"><div class="muted">読み込み中...</div></div>
-  </div>
+  
+
+
+
 
   <div class="card" data-admin-role="club_manager" id="raimeiMembershipAdmin">
     <div class="section">🎸 Raimei 新部員申請の管理</div>
@@ -162,109 +114,31 @@
     <div id="raimeiHistoryList" class="scroll" style="margin-top:10px"></div>
   </div>
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🧠 長期記憶（脳ミソ）</div>
-    <div class="muted">ユーザーごとの長期要約と直近会話を管理します。モデルが変わってもここを共通記憶として使います。</div>
-    <div class="row" style="margin-top:10px"><input id="brainUserId" class="grow" placeholder="ユーザーの合言葉 / userKey"><button class="blue" id="loadBrainBtn">読み込む</button></div>
-    <textarea id="brainSummary" style="min-height:170px;margin-top:10px" placeholder="長期記憶"></textarea>
-    <div class="row" style="margin-top:10px"><button class="primary" id="saveBrainBtn">長期記憶を保存</button><button id="clearBrainBtn" class="danger">脳ミソを全消去</button></div>
-    <div id="brainMeta" class="small" style="margin-top:8px"></div>
-    <details style="margin-top:12px"><summary style="cursor:pointer;color:#88c0d0">直近の会話履歴</summary><div id="brainHistory" class="item" style="margin-top:8px"><div class="muted">まだ読み込んでいません。</div></div></details>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🧠 記憶ファイル / 図書館</div>
-    <div class="grid3">
-      <div><div class="small">対象</div><select id="memoryScopeType" style="width:100%"><option value="club">部活共通</option><option value="band">バンド共有</option><option value="personal">個人</option></select></div>
-      <div><div class="small">対象先</div><select id="memoryScopeTarget" style="width:100%"></select></div>
-      <div><div class="small">種類</div><select id="memoryKind" style="width:100%"><option value="text">文章</option><option value="manual">マニュアル</option><option value="history">歴史</option><option value="event">イベント</option><option value="photo">写真</option><option value="staff">スタッフ</option></select></div>
-    </div>
-    <div class="grid2" style="margin-top:10px">
-      <div><div class="small">カテゴリ</div><select id="memoryCategory" style="width:100%"><option value="personal">個人</option><option value="band">バンド</option><option value="club">軽音楽部</option><option value="live_event">ライブでの出来事</option><option value="live_staff">ライブスタッフ</option><option value="staff_shared">スタッフ共有事項</option><option value="daily">日常</option></select></div>
-      <div><div class="small">スタッフ担当</div><select id="memoryStaffRole" style="width:100%"><option value="none">なし</option><option value="pa">PA</option><option value="roady">ローディ</option><option value="promoter">プロモーター</option><option value="lighting">照明</option></select></div>
-      <div><div class="small">確度</div><select id="memoryCertainty" style="width:100%"><option value="confirmed">確認済み</option><option value="historical">過去記録</option><option value="inferred">推定</option><option value="unverified">未確認</option></select></div>
-      <div><div class="small">有効性</div><select id="memoryValidity" style="width:100%"><option value="current">現在</option><option value="historical">過去</option><option value="both">現在＋過去</option></select></div>
-    </div>
-    <div style="margin-top:10px"><div class="small">タイトル</div><input id="memoryTitle" style="width:100%" placeholder="例：2026年度 文化祭 セトリ"></div>
-    <div style="margin-top:10px"><div class="small">詳細</div><textarea id="memoryDetails" placeholder="記憶の本文"></textarea></div>
-    <div class="grid2" style="margin-top:10px">
-      <div><div class="small">起きたトラブル</div><textarea id="memoryTrouble" style="min-height:90px" placeholder="あった問題"></textarea></div>
-      <div><div class="small">対処したトラブル</div><textarea id="memoryCountermeasure" style="min-height:90px" placeholder="どう対処したか"></textarea></div>
-      <div><div class="small">イベントID / リンク</div><input id="memoryEventId" style="width:100%" placeholder="必要なら部史・ライブID"></div>
-      <div><div class="small">出典 / メモ</div><input id="memorySource" style="width:100%" placeholder="資料名 / 記録者"></div>
-    </div>
-    <div style="margin-top:10px"><div class="small">検索用タグ（カンマ区切り）</div><input id="memoryKeywords" style="width:100%" placeholder="文化祭, PA, トラブル, 2026"></div>
-    <div class="row" style="margin-top:10px"><label class="checkbox"><input type="checkbox" id="directAnswer"> 明確一致ならAIを使わず直接回答</label><label class="checkbox"><input type="checkbox" id="memoryEnabled" checked> 有効</label></div>
-    <div class="row" style="margin-top:10px"><button class="blue" id="saveMemoryBtn">記憶ファイルを保存</button><button id="clearMemoryFormBtn">入力をクリア</button></div>
-    <input type="hidden" id="editingMemoryId">
-    <div id="memoryList" class="scroll" style="margin-top:10px"></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">📷 写真ライブラリ</div>
-    <div class="grid2"><input id="photoSearch" placeholder="タイトル・タグ・担当・バンドなど" style="width:100%"><select id="photoScopeFilter" style="width:100%"><option value="all">すべて</option><option value="club">部活共通</option><option value="band">バンド共有</option><option value="personal">個人</option></select></div>
-    <div class="row" style="margin-top:10px"><button class="blue" id="loadPhotosBtn">写真一覧を更新</button><span id="photoListMeta" class="small"></span></div>
-    <div id="photoList" class="scroll" style="margin-top:10px"></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">📜 軽音楽部タイムライン / 部史</div>
-    <div class="grid3"><input id="timelineDate" type="date" style="width:100%"><input id="timelineTitle" placeholder="タイトル" style="width:100%"><input id="timelineTags" placeholder="タグ" style="width:100%"></div>
-    <textarea id="timelineDetails" style="margin-top:10px" placeholder="出来事の詳細"></textarea>
-    <div class="row" style="margin-top:10px"><button class="primary" id="saveTimelineBtn">部史に追加</button></div>
-    <div id="timelineList" class="scroll" style="margin-top:10px"></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🧠 自動記憶候補 / 承認待ち</div>
-    <div class="muted">会話から長期的に覚える価値がありそうな情報を、いったん候補として保留します。管理者が承認したものだけ正式な個人記憶になります。</div>
-    <div class="row" style="margin-top:10px"><button class="blue" id="loadCandidatesBtn">候補を更新</button><span id="candidateListMeta" class="small"></span></div>
-    <div id="candidateList" class="scroll" style="margin-top:10px"><div class="muted">まだ読み込んでいません。</div></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🤖 アバター / ベータ版（途中追加対応）</div>
-    <div class="muted">Lightは先に登録でき、Otoは後から追加できます。ファイル差し替えだけで反映できます。</div>
-    <div class="notice" style="margin-top:10px">このファイル登録場所は新Raimeiのチャットでも再利用する予定です。ただし、現在の新Raimeiはまだ3D表示に未対応なので、登録しただけでは新しいチャット画面にモデルは表示されません。上の「アバターモード ベータ版」は旧学生サイトの画面切替用です。新Raimeiのチャットを試す間はOFFのままにしてください。</div>
-    <div class="avatar-box" style="margin-top:12px"><div class="row"><label class="checkbox" style="font-weight:bold"><input type="checkbox" id="avatarBetaEnabled"> アバターモード ベータ版</label><span id="avatarBetaState" class="tag">OFF</span></div><div class="small" style="margin-top:6px">ONにすると学生サイトの再読み込み後、チャット画面の代わりにアバター会話が使用されます。</div></div>
-    <div class="avatar-box" style="margin-top:10px"><div class="row"><label class="checkbox" style="font-weight:bold"><input type="checkbox" id="avatarLiveDayEnabled"> ライブデーモードを許可</label><span id="avatarLiveDayState" class="tag">OFF</span></div><div class="small" style="margin-top:6px">「デイブレイク」でLight ⇄ Otoを切り替えるための条件です。</div></div>
-    <div class="grid2" style="margin-top:10px">
-      <div class="avatar-box"><div class="item-title">Light アバター</div><div class="small">VRM / GLB / 15MB未満（Firestore分割保存）</div><input type="file" id="lightAvatarFile" accept=".vrm,.glb,model/gltf-binary,application/octet-stream" style="width:100%;margin-top:8px"><div id="lightAvatarInfo" class="small" style="margin-top:6px">未登録</div></div>
-      <div class="avatar-box"><div class="item-title">Oto アバター</div><div class="small">後から追加可能</div><input type="file" id="otoAvatarFile" accept=".vrm,.glb,model/gltf-binary,application/octet-stream" style="width:100%;margin-top:8px"><div id="otoAvatarInfo" class="small" style="margin-top:6px">未登録</div></div>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary" id="saveAvatarConfigBtn">アバター設定を保存</button><button id="removeLightAvatarBtn" class="danger">Light削除</button><button id="removeOtoAvatarBtn" class="danger">Oto削除</button><button id="reloadAvatarConfigBtn">状態を再読み込み</button></div>
-    <div id="avatarUploadResult" class="small" style="margin-top:8px"></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">🩺 システム状態</div>
-    <div class="row"><span class="stat">認証 <strong id="authState">確認中</strong></span><span class="stat">管理者 <strong id="adminState">確認中</strong></span><span class="stat">AI <strong id="providerCountState">0</strong></span><span class="stat">ユーザー <strong id="userCountState">0</strong></span><span class="stat">バンド <strong id="bandCountState">0</strong></span><span class="stat">記憶 <strong id="memoryCountState">0</strong></span><span class="stat">写真 <strong id="photoCountState">0</strong></span></div>
-    <div id="systemMessage" class="small" style="margin-top:10px"></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">💾 バックアップ / 復元</div>
-    <div class="notice">セキュリティ上、<strong>AIプロバイダーのAPIキー・Authentication情報・管理者権限はバックアップ対象外</strong>です。写真本体は任意で含められます。</div>
-    <div class="row"><label class="checkbox"><input type="checkbox" id="backupIncludePhotos"> 写真本体を含める</label><button class="blue" id="exportBtn">JSONバックアップを作る</button><input type="file" id="restoreInput" accept="application/json"><button id="restoreBtn">復元</button></div>
-    <div id="backupResult" class="small" style="margin-top:8px"></div>
-  </div>
+  
 
-  <div class="card" data-admin-role="system_admin">
-    <div class="section">📚 従来方式の記憶を閲覧</div>
-    <div class="muted">旧バージョンの `light_memories/{旧userKey}` を確認できます。データ移行確認用です。</div>
-    <div class="row" style="margin-top:10px"><input id="legacyUserId" class="grow" value="shout" placeholder="旧合言葉 / userKey"><button class="blue" id="loadLegacyBtn">読み込む</button></div>
-    <div id="legacyView" class="item"><span class="muted">まだ読み込んでいません。</span></div>
-  </div>
+  
 </div>
 </div>
 
-<div id="profileModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:5000;display:none;align-items:center;justify-content:center;padding:20px">
-  <div class="card" data-admin-role="system_admin" style="width:min(520px,96%);max-height:90vh;overflow:auto"><div class="section">👤 ユーザープロフィール編集</div><input type="hidden" id="editProfileUserKey"><div class="small">合言葉 / userKey</div><div id="editProfileKey" class="provider-key" style="margin-top:5px"></div><div class="grid2" style="margin-top:10px"><input id="editProfileName" placeholder="名前"><input id="editProfileBirthday" placeholder="MM-DD" inputmode="numeric"><input id="editProfileBand" class="full" placeholder="現在のバンド名"></div><div class="row" style="margin-top:10px"><button id="saveProfileBtn" class="primary">保存</button><button id="closeProfileBtn">閉じる</button></div><div id="profileEditMessage" class="small" style="margin-top:8px"></div></div>
-</div>
+
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { getFirestore,doc,getDoc,setDoc,addDoc,collection,getDocs,updateDoc,deleteDoc,query,where,limit,orderBy,runTransaction,serverTimestamp,writeBatch,Timestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore,doc,getDoc,addDoc,collection,getDocs,updateDoc,query,where,limit,orderBy,runTransaction,serverTimestamp,writeBatch,Timestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { describeClubHistoryRecord } from "./raimei-app/src/club-history-schema.js";
 import {
@@ -280,8 +154,7 @@ import {
   reportRaimeiBandTrouble, updateRaimeiBandTroubleStatuses,
   listRaimeiBandKnowledge, createRaimeiBandKnowledge,
   listRaimeiBandEvents, createRaimeiBandEvent,
-  listRaimeiActiveClubMembers, listRaimeiTimetableEntries,
-  
+  listRaimeiActiveClubMembers, listRaimeiTimetableEntries
 } from "./raimei-app/src/admin-site.js";
 
 import { firebaseConfig, isFirebaseConfigured, raimeiClub } from "./raimei-app/firebase-config.js";
@@ -289,23 +162,13 @@ const firebaseReady = isFirebaseConfigured(firebaseConfig);
 const app = firebaseReady ? initializeApp(firebaseConfig) : null;
 const db = app ? getFirestore(app) : null;
 const auth = app ? getAuth(app) : null;
-const $=id=>document.getElementById(id),now=()=>Date.now();
-const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s]));
-const listTags=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20);
-let currentAdminRole=null;let providers=[],users=[],bands=[],memories=[],photos=[],timelines=[];let avatarData={betaEnabled:false,liveDayEnabled:false,lightUrl:'',otoUrl:'',lightName:'',otoName:'',updatedAt:0};let adminReady=false;
+const $=id=>document.getElementById(id);
+let currentAdminRole=null;let adminReady=false;
 
 function setText(id,v){$(id).textContent=String(v??'');}
 function msg(id,v,cls=''){const el=$(id);el.textContent=String(v||'');el.className='small '+cls;}
 function show(id){$(id).classList.remove('hidden');}
 function hide(id){$(id).classList.add('hidden');}
-function validBirthday(v){const m=String(v||'').trim().match(/^(\d{2})-(\d{2})$/);if(!m)return false;const mo=Number(m[1]),d=Number(m[2]);return mo>=1&&mo<=12&&d>=1&&d<=31;}
-function safeBandId(v){const s=String(v||'').trim().toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff_-]/g,'_');return s.slice(0,80)||'band';}
-
-async function sha256Hex(value){
-  const data=new TextEncoder().encode(String(value||''));
-  const hash=await crypto.subtle.digest('SHA-256',data);
-  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
-}
 async function checkAdminDocument(user){
   currentAdminRole=null;
   if(!user || !firebaseReady)return false;
@@ -339,14 +202,7 @@ function applyAdminRole(){
   setText("adminState",isSystemAdmin?"SYSTEM ADMIN":role==="teacher"?"TEACHER":"NO ROLE");
   setText("adminIdentity",(auth.currentUser?.email||"管理者")+" / "+(isSystemAdmin?"開発者":role==="teacher"?"先生":"未認証"));
 }
-function clearRestrictedAdminState(){
-  providers=[];users=[];bands=[];memories=[];photos=[];timelines=[];
-  for(const id of ["providerCountState","userCountState","bandCountState","memoryCountState","photoCountState"])setText(id,"—");
-  for(const id of ["providerList","userList","bandList","memoryList","photoList","timelineList","candidateList"]) {
-    const element=$(id);if(element)element.textContent="";
-  }
-  setText("userListMeta","");setText("bandListMeta","");setText("photoListMeta","");
-}
+function clearRestrictedAdminState(){}
 function adminSetupHint(){
   const uid=auth?.currentUser?.uid||"";
   $("bootstrapMessage").textContent=uid
@@ -400,220 +256,6 @@ if(firebaseReady){
   msg("authMessage","新Raimei専用FirebaseのWebアプリ設定がありません。raimei-app/firebase-config.js を設定してください。","error");
 }
 
-
-function resetProviderForm(){$('editingProviderId').value='';$('providerType').value='gemini';$('providerLabel').value='';$('providerModel').value='gemini-3.8-flash';$('providerPriority').value='100';$('providerBaseUrl').value='';$('providerApiKey').value='';$('providerEnabled').checked=true;updateProviderTypeUI();msg('providerFormMessage','');$('saveProviderBtn').textContent='プロバイダーを保存';}
-function renderProviders(){
-  setText('providerCountState',providers.filter(p=>p.apiKey).length);
-  $('providerList').innerHTML=providers.length?providers.map(p=>`<div class="item"><div class="item-title">${esc(p.label||p.type||'旧設定')}</div><div class="small">${esc(p.type||'')} / model: ${esc(p.model||'')} / 優先 ${Number(p.priority||100)}</div><div style="margin-top:5px"><span class="tag warn">保管のみ・現行サイトでは不使用</span><span class="tag">${p.apiKey?'旧キー記録あり':'キー記録なし'}</span>${p.keyHint?`<span class="tag">${esc(p.keyHint)}</span>`:''}</div></div>`).join(''):'<div class="muted">以前のAIプロバイダー記録はありません。通常会話は上の Firebase AI Logic 設定を使います。</div>';
-  $('testProviderId').innerHTML='<option value="">現在は使われていません</option>';
-  $('testProviderBtn').disabled=true;
-}
-async function loadProviders(){const s=await getDocs(collection(db,'light_ai_providers'));providers=[];s.forEach(d=>providers.push({id:d.id,...(d.data()||{})}));providers.sort((a,b)=>Number(a.priority||100)-Number(b.priority||100));renderProviders();}
-function makeProviderId(label){return `prov_${String(label||'ai').toLowerCase().replace(/[^a-z0-9_-]+/g,'_').slice(0,24)}_${Date.now().toString(36)}`;}
-async function testClientProvider(p){
-  if(!p?.apiKey)return {ok:false,status:0};
-  try{
-    const payload={system:'日本語で「OK」だけを返してください。',messages:[{role:'user',text:'接続テスト'}],maxOutputTokens:20,jsonMode:false};
-    const type=p.type,url=type==='gemini'?`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`:type==='openai'?`https://api.openai.com/v1/chat/completions`:type==='openai_compatible'?`${(p.baseUrl||'').replace(/\/+$/,'')}/chat/completions`:'https://api.anthropic.com/v1/messages';
-    let headers={'Content-Type':'application/json'},body={};
-    if(type==='gemini'){headers['x-goog-api-key']=p.apiKey;body={contents:[{role:'user',parts:[{text:'接続テスト'}]}],generationConfig:{maxOutputTokens:20}};}
-    else if(type==='openai'||type==='openai_compatible'){headers.Authorization=`Bearer ${p.apiKey}`;body={model:p.model,messages:[{role:'user',content:'接続テスト'}],max_tokens:20};}
-    else{headers['x-api-key']=p.apiKey;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';body={model:p.model,max_tokens:20,messages:[{role:'user',content:[{type:'text',text:'接続テスト'}]}]};}
-    const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)});return{ok:res.ok,status:res.status};
-  }catch(e){return{ok:false,status:0};}
-}
-$('saveProviderBtn').addEventListener('click',async()=>{
-  const b=$('saveProviderBtn');b.disabled=true;msg('providerFormMessage','保存中...');
-  try{
-    const id=$('editingProviderId').value.trim()||makeProviderId($('providerLabel').value.trim()||$('providerType').value);
-    const existing=providers.find(x=>x.id===id)||{};
-    const apiKey=$('providerApiKey').value.trim()||existing.apiKey||'';
-    if(!apiKey)throw new Error('APIキーを入力してください。');
-    const type=$('providerType').value,label=$('providerLabel').value.trim()||type,model=$('providerModel').value.trim();
-    if(!model)throw new Error('モデル名を入力してください。');
-    if(type==='openai_compatible'&&!/^https:\/\//i.test($('providerBaseUrl').value.trim()))throw new Error('OpenAI互換Base URLはHTTPSで入力してください。');
-    const data={type,label,model,baseUrl:$('providerBaseUrl').value.trim(),apiKey,enabled:$('providerEnabled').checked,priority:Number($('providerPriority').value||100),keyHint:`••••${apiKey.slice(-4)}`,updatedAt:now(),updatedBy:auth.currentUser.uid};
-    await setDoc(doc(db,'light_ai_providers',id),data,{merge:true});
-    await loadProviders();resetProviderForm();msg('providerFormMessage','🟢 保存しました。','good');
-  }catch(e){console.error(e);msg('providerFormMessage',e?.message||'保存に失敗しました。','error');}
-  finally{b.disabled=false;}
-});
-$('cancelProviderBtn').addEventListener('click',resetProviderForm);
-$('providerList').addEventListener('click',async e=>{
-  const b=e.target.closest('button[data-provider]');if(!b)return;
-  const id=b.dataset.id,p=providers.find(x=>x.id===id);if(!p)return;
-  try{
-    if(b.dataset.provider==='edit'){
-      $('editingProviderId').value=p.id;$('providerType').value=p.type;$('providerLabel').value=p.label||'';$('providerModel').value=p.model||'';$('providerPriority').value=Number(p.priority||100);$('providerBaseUrl').value=p.baseUrl||'';$('providerApiKey').value='';$('providerEnabled').checked=p.enabled!==false;$('saveProviderBtn').textContent='このプロバイダーを更新';updateProviderTypeUI();window.scrollTo({top:0,behavior:'smooth'});
-    }else if(b.dataset.provider==='test'){
-      msg('providerTestResult','接続テスト中...');const r=await testClientProvider(p);msg('providerTestResult',r.ok?`🟢 接続OK：${p.label||id}`:`🔴 接続失敗：HTTP ${r.status||0}`,r.ok?'good':'error');
-    }else if(b.dataset.provider==='delete'){
-      if(!confirm('このAIプロバイダーを削除しますか？'))return;
-      await deleteDoc(doc(db,'light_ai_providers',id));providers=providers.filter(x=>x.id!==id);renderProviders();msg('providerFormMessage','削除しました。','good');
-    }
-  }catch(err){console.error(err);msg('providerTestResult',err?.message||'操作に失敗しました。','error');}
-});
-$('testProviderBtn').addEventListener('click',async()=>{
-  const id=$('testProviderId').value;if(!id){msg('providerTestResult','テスト対象を選択してください。','error');return;}
-  const p=providers.find(x=>x.id===id);msg('providerTestResult','接続テスト中...');
-  const r=await testClientProvider(p);msg('providerTestResult',r.ok?`🟢 接続OK：${p.label||id}`:`🔴 接続失敗：HTTP ${r.status||0}`,r.ok?'good':'error');
-});
-
-
-const ADMIN_AI_MODELS=new Set(['gemini-3.8-flash','gemini-3.5-flash-lite']);
-async function loadFirebaseAiSettings(){
-  try{
-    const s=await getDoc(doc(db,'light_public_settings','ai'));
-    const d=s.exists()?s.data()||{}:{};
-    $('firebaseAiModel').value=ADMIN_AI_MODELS.has(String(d.model||''))?String(d.model):'gemini-3.8-flash';
-    msg('firebaseAiSettingsMessage',s.exists()?'設定を読み込みました。':'未設定のため通常モデルを使用します。','');
-  }catch(e){msg('firebaseAiSettingsMessage','設定を読み込めません。Firestore Rules が現行版か確認してください。','error');}
-}
-$('saveFirebaseAiSettingsBtn').addEventListener('click',async()=>{
-  const b=$('saveFirebaseAiSettingsBtn');b.disabled=true;msg('firebaseAiSettingsMessage','保存中...');
-  try{
-    if(!await checkAdminDocument(auth.currentUser))throw new Error('管理者権限を確認できません。');
-    const model=String($('firebaseAiModel').value||'');if(!ADMIN_AI_MODELS.has(model))throw new Error('許可されていないモデル名です。');
-    await setDoc(doc(db,'light_public_settings','ai'),{model,fallbackModel:model==='gemini-3.8-flash'?'gemini-3.5-flash-lite':'gemini-3.8-flash',liveModel:'gemini-3.1-flash-live-preview',updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});
-    msg('firebaseAiSettingsMessage','保存しました。学生サイトの次回AIリクエストから反映されます。','good');
-  }catch(e){msg('firebaseAiSettingsMessage',e?.message||'保存に失敗しました。','error');}
-  finally{b.disabled=false;}
-});
-$('reloadFirebaseAiSettingsBtn').addEventListener('click',loadFirebaseAiSettings);
-
-
-async function loadRegistrationSetting(){
-  try{
-    const s=await getDoc(doc(db,'light_public_settings','registration'));
-    if(s.exists()&&s.data()?.enabled===true){
-      $('registrationEnabled').checked=true;
-      $('registrationCode').value='';
-    }else{$('registrationEnabled').checked=false;$('registrationCode').value='';}
-  }catch(e){msg('registrationMessage','読み込みに失敗しました。','error');}
-}
-$('saveRegistrationBtn').addEventListener('click',async()=>{
-  try{
-    const enabled=$('registrationEnabled').checked,code=$('registrationCode').value.trim();
-    if(enabled&&!code)throw new Error('コードを入力してください。');
-    const codeHash=enabled?await sha256Hex(code):'';
-    await setDoc(doc(db,'light_public_settings','registration'),{enabled,codeHash,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});
-    $('registrationCode').value='';msg('registrationMessage','🟢 保存しました。','good');
-  }catch(e){msg('registrationMessage',e.message||'保存に失敗しました。','error');}
-});
-$('clearRegistrationBtn').addEventListener('click',async()=>{
-  try{await setDoc(doc(db,'light_public_settings','registration'),{enabled:false,codeHash:'',updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});$('registrationEnabled').checked=false;$('registrationCode').value='';msg('registrationMessage','無効化しました。','good');}
-  catch(e){msg('registrationMessage',e.message||'無効化に失敗しました。','error');}
-});
-
-async function loadUsers(){const s=await getDocs(collection(db,'light_users'));users=[];s.forEach(d=>users.push({id:d.id,...(d.data()||{})}));users.sort((a,b)=>Number(b.lastLoginAt||0)-Number(a.lastLoginAt||0));setText('userCountState',users.length);setText('userListMeta',`${users.length}人`);$('userList').innerHTML=users.length?users.map(u=>`<div class="item"><div class="item-head"><div><div class="item-title">${esc(u.name||u.displayName||u.username||u.id)}</div><div class="small">合言葉: ${esc(u.id)}</div><div class="small">誕生日: ${esc(u.birthday||'未登録')} / バンド: ${esc(u.bandName||'未所属')}</div></div><div><span class="tag ok">${Number(u.loginCount||0)}回</span></div></div><div class="row" style="margin-top:8px"><button class="blue" data-user="brain" data-id="${esc(u.id)}">脳ミソ</button><button data-user="memory" data-id="${esc(u.id)}">個人記憶</button><button data-user="edit" data-id="${esc(u.id)}">プロフィール編集</button></div></div>`).join(''):'<div class="muted">ユーザーはいません。</div>';refreshScopeTargets();}
-async function loadBands(){const s=await getDocs(collection(db,'light_bands'));bands=[];s.forEach(d=>bands.push({id:d.id,...(d.data()||{})}));bands.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ja'));setText('bandCountState',bands.length);setText('bandListMeta',`${bands.length}組`);$('bandList').innerHTML=bands.length?bands.map(b=>`<div class="item"><div class="item-head"><div><div class="item-title">${esc(b.name||b.id)}</div><div class="small">ID: ${esc(b.id)}</div></div><span class="tag ok">${users.filter(u=>u.bandId===b.id).length}人</span></div><div class="row" style="margin-top:8px"><button class="blue" data-band="memory" data-id="${esc(b.id)}">共有記憶を見る</button></div></div>`).join(''):'<div class="muted">バンドはいません。</div>';refreshScopeTargets();}
-$('loadUsersBtn').addEventListener('click',()=>loadUsers().catch(e=>msg('systemMessage',e.message,'error')));
-$('loadBandsBtn').addEventListener('click',()=>loadBands().catch(e=>msg('systemMessage',e.message,'error')));
-$('userList').addEventListener('click',async e=>{const b=e.target.closest('button[data-user]');if(!b)return;const id=b.dataset.id, u=users.find(x=>x.id===id);if(!u)return;if(b.dataset.user==='brain'){$('brainUserId').value=id;await loadBrain(id);$('brainUserId').scrollIntoView({behavior:'smooth',block:'center'});}else if(b.dataset.user==='memory'){await loadMemories();renderMemories(memories.filter(m=>m.scopeType==='personal'&&(m.scopeId===id||m.scopeId===u.authUid)));$('memoryList').scrollIntoView({behavior:'smooth',block:'center'});}else if(b.dataset.user==='edit'){openProfileModal(u);}});
-$('bandList').addEventListener('click',async e=>{const b=e.target.closest('button[data-band]');if(!b)return;if(b.dataset.band==='memory'){await loadMemories();renderMemories(memories.filter(m=>m.scopeType==='band'&&m.scopeId===b.dataset.id));$('memoryList').scrollIntoView({behavior:'smooth',block:'center'});}});
-
-async function loadBrain(uid){const s=await getDoc(doc(db,'light_brains',uid));if(!s.exists()){$('brainSummary').value='';$('brainHistory').innerHTML='<div class="muted">脳ミソはまだありません。</div>';setText('brainMeta','');return;}const d=s.data()||{};$('brainSummary').value=String(d.summary||'');const h=Array.isArray(d.recentHistory)?d.recentHistory:[];setText('brainMeta',`${d.updatedAt?new Date(d.updatedAt).toLocaleString('ja-JP'):'不明'} / ${h.length}メッセージ`);$('brainHistory').innerHTML=h.length?h.map(x=>`<div style="margin:7px 0"><strong>${x.role==='user'?'あなた':'AI'}:</strong> ${esc(Array.isArray(x.parts)?x.parts.map(p=>p.text||'').join(''):x.text||'').replace(/\n/g,'<br>')}</div>`).join(''):'<div class="muted">会話履歴なし</div>';}
-$('loadBrainBtn').addEventListener('click',async()=>{const uid=$('brainUserId').value.trim();if(!uid)return msg('brainMeta','ユーザーの合言葉を入力してください。','error');try{await loadBrain(uid);}catch(e){msg('brainMeta',e.message,'error');}});
-$('saveBrainBtn').addEventListener('click',async()=>{const uid=$('brainUserId').value.trim();if(!uid)return msg('brainMeta','ユーザーの合言葉を入力してください。','error');try{const s=await getDoc(doc(db,'light_brains',uid));const old=s.exists()?s.data()||{}:{};await setDoc(doc(db,'light_brains',uid),{summary:$('brainSummary').value.trim().slice(0,3500),recentHistory:Array.isArray(old.recentHistory)?old.recentHistory.slice(-20):[],userKey:uid,updatedAt:now(),editedBy:auth.currentUser.uid},{merge:true});await loadBrain(uid);msg('brainMeta','🟢 長期記憶を保存しました。','good');}catch(e){msg('brainMeta',e.message,'error');}});
-$('clearBrainBtn').addEventListener('click',async()=>{const uid=$('brainUserId').value.trim();if(!uid)return msg('brainMeta','ユーザーの合言葉を入力してください。','error');if(!confirm(`「${uid}」の長期記憶と直近会話を削除しますか？`))return;try{await setDoc(doc(db,'light_brains',uid),{summary:'',recentHistory:[],updatedAt:now(),editedBy:auth.currentUser.uid},{merge:true});await loadBrain(uid);msg('brainMeta','🟢 消去しました。','good');}catch(e){msg('brainMeta',e.message,'error');}});
-
-function refreshScopeTargets(){const type=$('memoryScopeType').value,sel=$('memoryScopeTarget');if(type==='club'){sel.disabled=true;sel.innerHTML='<option value="club">全部員</option>';}else if(type==='band'){sel.disabled=false;sel.innerHTML='<option value="">バンドを選択</option>'+bands.map(b=>`<option value="${esc(b.id)}">${esc(b.name||b.id)}</option>`).join('');}else{sel.disabled=false;sel.innerHTML='<option value="">ユーザーを選択</option>'+users.map(u=>`<option value="${esc(u.authUid||u.id)}">${esc(u.name||u.username||u.id)} / ${esc(u.bandName||'')} </option>`).join('');}}
-$('memoryScopeType').addEventListener('change',refreshScopeTargets);refreshScopeTargets();
-function clearMemoryForm(){$('editingMemoryId').value='';$('memoryTitle').value='';$('memoryDetails').value='';$('memoryTrouble').value='';$('memoryCountermeasure').value='';$('memoryEventId').value='';$('memorySource').value='';$('memoryKeywords').value='';$('directAnswer').checked=false;$('memoryEnabled').checked=true;$('memoryCategory').value='band';$('memoryStaffRole').value='none';$('memoryCertainty').value='confirmed';$('memoryValidity').value='current';$('memoryKind').value='text';refreshScopeTargets();$('memoryScopeType').value='band';refreshScopeTargets();$('saveMemoryBtn').textContent='記憶ファイルを保存';}
-function memoryScopeLabel(m){if(m.scopeType==='club')return '部活共通';if(m.scopeType==='band')return `バンド：${esc(bands.find(b=>b.id===m.scopeId)?.name||m.scopeId)}`;if(m.scopeType==='personal'){const u=users.find(x=>x.id===m.scopeId||x.authUid===m.scopeId);return `個人：${esc(u?.name||u?.username||m.scopeId)}`;}return esc(m.scopeType||'不明');}
-async function loadMemories(){const s=await getDocs(query(collection(db,'light_memory_files'),where('adminVisible','==',true)));memories=[];s.forEach(d=>memories.push({id:d.id,...(d.data()||{})}));memories.sort((a,b)=>Number(b.updatedAt||b.createdAt||0)-Number(a.updatedAt||a.createdAt||0));setText('memoryCountState',memories.length);renderMemories(memories);refreshScopeTargets();return memories;}
-function renderMemories(arr){$('memoryList').innerHTML=arr.length?arr.map(m=>`<div class="item"><div class="item-head"><div><div class="item-title">${esc(m.title||'無題')}</div><div class="small">${memoryScopeLabel(m)} / ${esc(m.category||'')} / ${esc(m.kind||'text')} / 担当:${esc(m.staffRole||'none')}</div><div style="margin-top:4px"><span class="tag ${m.certainty==='confirmed'?'ok':m.certainty==='unverified'?'warn':''}">${esc(m.certainty||'confirmed')}</span><span class="tag">${esc(m.validity||'current')}</span>${m.directAnswer?'<span class="tag ok">直接回答</span>':''}${m.enabled===false?'<span class="tag danger">無効</span>':''}</div></div></div><div style="white-space:pre-wrap;margin-top:8px">${esc(m.details||'')}</div>${m.trouble?`<div class="small" style="margin-top:7px">起きたトラブル：${esc(m.trouble)}</div>`:''}${m.countermeasure?`<div class="small" style="margin-top:5px">対処：${esc(m.countermeasure)}</div>`:''}${m.eventId?`<div class="small" style="margin-top:5px">eventId: ${esc(m.eventId)}</div>`:''}<div style="margin-top:6px">${(m.keywords||m.tags||[]).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div>${m.scopeType==='personal'?'<div class="small">個人記憶は管理者から直接変更・削除できません。本人確認フローを使用してください。</div>':`<div class="row" style="margin-top:8px"><button data-memory="edit" data-id="${esc(m.id)}">編集</button><button data-memory="delete" class="danger" data-id="${esc(m.id)}">削除</button></div>`}</div>`).join(''):'<div class="muted">該当する記憶ファイルはありません。</div>';}
-$('clearMemoryFormBtn').addEventListener('click',clearMemoryForm);
-$('saveMemoryBtn').addEventListener('click',async()=>{const title=$('memoryTitle').value.trim(),details=$('memoryDetails').value.trim(),type=$('memoryScopeType').value,target=type==='club'?'club':$('memoryScopeTarget').value;if(!title||!details||!target){alert('タイトル・詳細・対象を入力してください。');return;}const id=$('editingMemoryId').value.trim();const data={title,details,scopeType:type,scopeId:target,kind:$('memoryKind').value,category:$('memoryCategory').value,staffRole:$('memoryStaffRole').value,certainty:$('memoryCertainty').value,validity:$('memoryValidity').value,trouble:$('memoryTrouble').value.trim(),countermeasure:$('memoryCountermeasure').value.trim(),eventId:$('memoryEventId').value.trim(),sourceName:$('memorySource').value.trim(),keywords:listTags($('memoryKeywords').value),tags:listTags($('memoryKeywords').value),directAnswer:$('directAnswer').checked,enabled:$('memoryEnabled').checked,updatedAt:now(),updatedBy:auth.currentUser.uid};try{if(id)await updateDoc(doc(db,'light_memory_files',id),data);else{data.createdAt=now();data.createdBy=auth.currentUser.email||auth.currentUser.uid;await addDoc(collection(db,'light_memory_files'),data);}await loadMemories();clearMemoryForm();alert('記憶ファイルを保存しました。');}catch(e){console.error(e);alert(e.message||'記憶ファイル保存に失敗しました。');}});
-$('memoryList').addEventListener('click',async e=>{const b=e.target.closest('button[data-memory]');if(!b)return;const m=memories.find(x=>x.id===b.dataset.id);if(!m)return;if(b.dataset.memory==='delete'){if(!confirm('この記憶ファイルを削除しますか？'))return;await deleteDoc(doc(db,'light_memory_files',m.id));await loadMemories();return;}$('editingMemoryId').value=m.id;$('memoryScopeType').value=m.scopeType||'band';refreshScopeTargets();$('memoryScopeTarget').value=m.scopeId||'club';$('memoryKind').value=m.kind||'text';$('memoryCategory').value=m.category||'band';$('memoryStaffRole').value=m.staffRole||'none';$('memoryCertainty').value=m.certainty||'confirmed';$('memoryValidity').value=m.validity||'current';$('memoryTitle').value=m.title||'';$('memoryDetails').value=m.details||'';$('memoryTrouble').value=m.trouble||'';$('memoryCountermeasure').value=m.countermeasure||'';$('memoryEventId').value=m.eventId||'';$('memorySource').value=m.sourceName||'';$('memoryKeywords').value=(m.keywords||m.tags||[]).join(', ');$('directAnswer').checked=!!m.directAnswer;$('memoryEnabled').checked=m.enabled!==false;$('saveMemoryBtn').textContent='この記憶ファイルを更新';$('memoryTitle').scrollIntoView({behavior:'smooth',block:'center'});});
-
-async function loadPhotos(){const s=await getDocs(query(collection(db,'light_images'),where('adminVisible','==',true)));photos=[];s.forEach(d=>photos.push({id:d.id,...(d.data()||{})}));photos.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));setText('photoCountState',photos.length);renderPhotos();}
-function photoMatches(p){const scope=$('photoScopeFilter').value,q=$('photoSearch').value.trim().toLowerCase();if(scope!=='all'&&p.scopeType!==scope)return false;if(!q)return true;const hay=[p.title,p.username,p.name,p.bandName,p.category,p.staffRole,p.humanNote,p.aiObservation,p.aiSummary,p.eventTitle,p.date,...(p.tags||[])].join(' ').toLowerCase();return hay.includes(q);}
-function renderPhotos(){const arr=photos.filter(photoMatches);setText('photoListMeta',`${arr.length}件 / 全${photos.length}件`);$('photoList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div style="display:flex;gap:12px;align-items:flex-start"><img class="thumb" src="" alt="写真" data-thumb="${esc(p.id)}"><div class="grow"><div class="item-title">${esc(p.title||'写真')}</div><div class="small">${esc(p.name||p.username||'')} / ${esc(p.bandName||'')} / ${esc(p.category||'')} / ${esc(p.staffRole||'none')} / ${esc(p.date||'')}</div><div style="margin-top:6px">${(p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><div class="small" style="margin-top:6px">AI観察：${esc(p.aiObservation||'なし')}</div><div class="small" style="margin-top:5px">人間メモ：${esc(p.humanNote||'なし')}</div>${p.eventId?`<div class="small" style="margin-top:5px">eventId: ${esc(p.eventId)}</div>`:''}${p.userConfirmedPersonLabels?.length?`<div class="small" style="margin-top:5px">ユーザー確認人物：${p.userConfirmedPersonLabels.map(x=>esc(x)).join(' / ')}</div>`:''}<div class="row" style="margin-top:8px"><button data-photo="view" data-id="${esc(p.id)}">写真を見る</button>${p.scopeType==='personal'?'<button disabled>本人確認が必要</button>':`<button data-photo="delete" class="danger" data-id="${esc(p.id)}">写真を削除</button>`}</div></div></div></div>`).join(''):'<div class="muted">該当する写真がありません。</div>';for(const img of [...document.querySelectorAll('[data-thumb]')].slice(0,24)){loadPhotoDataUrl(img.dataset.thumb).then(u=>{if(u)img.src=u;}).catch(()=>{});}}
-async function loadPhotoDataUrl(imageId){const s=await getDocs(collection(db,'light_images',imageId,'chunks'));const arr=[];s.forEach(d=>arr.push({i:Number(d.data()?.index??d.id),data:String(d.data()?.data||'')}));arr.sort((a,b)=>a.i-b.i);return arr.map(x=>x.data).join('');}
-$('photoSearch').addEventListener('input',renderPhotos);$('photoScopeFilter').addEventListener('change',renderPhotos);$('loadPhotosBtn').addEventListener('click',()=>loadPhotos().catch(e=>msg('systemMessage',e.message,'error')));
-$('photoList').addEventListener('click',async e=>{const b=e.target.closest('button[data-photo]');if(!b)return;const id=b.dataset.id;if(b.dataset.photo==='view'){const url=await loadPhotoDataUrl(id);if(url)window.open(url,'_blank','noopener');else alert('写真本体を読み込めませんでした。');return;}if(!confirm('写真と写真に紐づく記憶を削除しますか？'))return;try{const s=await getDocs(collection(db,'light_images',id,'chunks'));await Promise.all(s.docs.map(d=>deleteDoc(d.ref)));await deleteDoc(doc(db,'light_images',id));const fs=await getDocs(collection(db,'light_memory_files'));await Promise.all(fs.docs.filter(d=>d.data()?.imageId===id).map(d=>deleteDoc(d.ref)));await loadPhotos();await loadMemories();}catch(err){alert(err.message||'削除に失敗しました。');}});
-
-async function loadTimeline(){const s=await getDocs(collection(db,'light_history'));timelines=[];s.forEach(d=>timelines.push({id:d.id,...(d.data()||{})}));timelines.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.createdAt||0)-Number(a.createdAt||0));renderTimeline();}
-function renderTimeline(){ $('timelineList').innerHTML=timelines.length?timelines.map(t=>`<div class="item"><div class="item-head"><div><div class="item-title">${esc(t.date||'')} ${esc(t.title||'')}</div><div class="small">${(t.tags||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></div><button class="danger" data-timeline-delete="${esc(t.id)}">削除</button></div><div style="white-space:pre-wrap;margin-top:8px">${esc(t.details||'')}</div></div>`).join(''):'<div class="muted">部史はありません。</div>';}
-$('saveTimelineBtn').addEventListener('click',async()=>{const date=$('timelineDate').value,title=$('timelineTitle').value.trim(),details=$('timelineDetails').value.trim();if(!date||!title||!details){alert('日付・タイトル・詳細を入力してください。');return;}try{await addDoc(collection(db,'light_history'),{date,title,details,tags:listTags($('timelineTags').value),bandId:'club',bandName:'軽音楽部',scopeType:'club',scopeId:'club',createdAt:now(),createdBy:auth.currentUser.email||auth.currentUser.uid,createdByName:auth.currentUser.email||'管理者',authUid:auth.currentUser.uid});$('timelineDate').value='';$('timelineTitle').value='';$('timelineDetails').value='';$('timelineTags').value='';await loadTimeline();}catch(e){alert(e.message||'部史追加に失敗しました。');}});
-$('timelineList').addEventListener('click',async e=>{const id=e.target.closest('[data-timeline-delete]')?.dataset.timelineDelete;if(!id)return;if(!confirm('この部史を削除しますか？'))return;try{await deleteDoc(doc(db,'light_history',id));await loadTimeline();}catch(err){alert(err.message||'削除に失敗しました。');}});
-
-
-async function deleteAvatarRole(role){
-  try{const s=await getDocs(collection(db,'raimei_avatar_files',role,'chunks'));await Promise.all(s.docs.map(d=>deleteDoc(d.ref)));}catch(e){}
-  try{await deleteDoc(doc(db,'raimei_avatar_files',role));}catch(e){}
-  avatarData[role+'Name']='';
-}
-function fileToBase64(file){
-  return new Promise((resolve,reject)=>{
-    const r=new FileReader();r.onload=()=>resolve(String(r.result||'').split(',')[1]||'');r.onerror=()=>reject(new Error('ファイルの読み込みに失敗しました。'));r.readAsDataURL(file);
-  });
-}
-async function uploadAvatar(file,role){
-  if(!file)return false;
-  const ext=(file.name.split('.').pop()||'').toLowerCase();
-  if(!['vrm','glb'].includes(ext))throw new Error('VRMまたはGLBを選択してください。');
-  if(file.size>15*1024*1024)throw new Error('非課金版では15MB未満のアバターファイルにしてください。');
-  const base64=await fileToBase64(file),chunkSize=700000;
-  await deleteAvatarRole(role);
-  const chunks=[];for(let i=0;i<base64.length;i+=chunkSize)chunks.push(base64.slice(i,i+chunkSize));
-  await Promise.all(chunks.map((data,i)=>setDoc(doc(db,'raimei_avatar_files',role,'chunks',String(i)),{index:i,data,createdAt:now()})));
-  await setDoc(doc(db,'raimei_avatar_files',role),{
-    role,name:file.name,extension:ext,mimeType:'model/gltf-binary',size:file.size,
-    chunkCount:chunks.length,enabled:true,updatedAt:now(),updatedBy:auth.currentUser.uid
-  });
-  avatarData[role+'Name']=file.name;
-  return true;
-}
-function refreshAvatarBadges(){const on=$('avatarBetaEnabled').checked,live=$('avatarLiveDayEnabled').checked;$('avatarBetaState').textContent=on?'ON':'OFF';$('avatarBetaState').className='tag '+(on?'ok':'');$('avatarLiveDayState').textContent=live?'ON':'OFF';$('avatarLiveDayState').className='tag '+(live?'ok':'');}
-async function loadAvatarConfig(){
-  const s=await getDoc(doc(db,'raimei_avatar_config','main'));
-  avatarData=s.exists()?{betaEnabled:false,liveDayEnabled:false,lightName:'',otoName:'',updatedAt:0,...(s.data()||{})}:{betaEnabled:false,liveDayEnabled:false,lightName:'',otoName:'',updatedAt:0};
-  try{for(const role of ['light','oto']){const a=await getDoc(doc(db,'raimei_avatar_files',role));if(a.exists())avatarData[role+'Name']=a.data()?.name||'';}}catch(e){}
-  $('avatarBetaEnabled').checked=!!avatarData.betaEnabled;$('avatarLiveDayEnabled').checked=!!avatarData.liveDayEnabled;
-  $('lightAvatarInfo').textContent=avatarData.lightName?`登録済み：${avatarData.lightName}`:'未登録';
-  $('otoAvatarInfo').textContent=avatarData.otoName?`登録済み：${avatarData.otoName}`:'未登録';
-  refreshAvatarBadges();
-}
-$('avatarBetaEnabled').addEventListener('change',refreshAvatarBadges);$('avatarLiveDayEnabled').addEventListener('change',refreshAvatarBadges);
-$('saveAvatarConfigBtn').addEventListener('click',async()=>{
-  const b=$('saveAvatarConfigBtn');b.disabled=true;setText('avatarUploadResult','保存中...');
-  try{
-    const lf=$('lightAvatarFile').files?.[0]||null,of=$('otoAvatarFile').files?.[0]||null;
-    if(lf)await uploadAvatar(lf,'light');if(of)await uploadAvatar(of,'oto');
-    if($('avatarBetaEnabled').checked&&! (await getDoc(doc(db,'raimei_avatar_files','light'))).exists())throw new Error('アバターモードをONにするにはLightアバターが必要です。');
-    if(!$('avatarBetaEnabled').checked)$('avatarLiveDayEnabled').checked=false;
-    await setDoc(doc(db,'raimei_avatar_config','main'),{betaEnabled:$('avatarBetaEnabled').checked,liveDayEnabled:$('avatarLiveDayEnabled').checked,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});
-    $('lightAvatarFile').value='';$('otoAvatarFile').value='';await loadAvatarConfig();
-    setText('avatarUploadResult','🟢 保存完了。学生サイトを再読み込みすれば反映されます。');
-  }catch(e){console.error(e);setText('avatarUploadResult','🔴 '+(e.message||'保存に失敗しました。'))}finally{b.disabled=false;}
-});
-$('removeLightAvatarBtn').addEventListener('click',async()=>{
-  if(!confirm('Lightアバターを削除しますか？'))return;
-  try{await deleteAvatarRole('light');await setDoc(doc(db,'raimei_avatar_config','main'),{betaEnabled:false,liveDayEnabled:false,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});await loadAvatarConfig();setText('avatarUploadResult','Lightを削除し、アバターモードをOFFにしました。');}catch(e){setText('avatarUploadResult',e.message||'削除に失敗しました。');}
-});
-$('removeOtoAvatarBtn').addEventListener('click',async()=>{
-  if(!confirm('Otoアバターを削除しますか？'))return;
-  try{await deleteAvatarRole('oto');await loadAvatarConfig();setText('avatarUploadResult','Otoを削除しました。');}catch(e){setText('avatarUploadResult',e.message||'削除に失敗しました。');}
-});
-$('reloadAvatarConfigBtn').addEventListener('click',()=>loadAvatarConfig().catch(e=>setText('avatarUploadResult',e.message||'読み込みに失敗しました.')));
-
-async function loadCandidates(){const s=await getDocs(collection(db,'light_memory_candidates'));const arr=[];s.forEach(d=>arr.push({id:d.id,...(d.data()||{})}));arr.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));const pending=arr.filter(x=>x.status==='pending');setText('candidateListMeta',`${pending.length}件待承認 / 全${arr.length}件`);$('candidateList').innerHTML=pending.length?pending.slice(0,80).map(c=>`<div class="item"><div class="item-head"><div><div class="item-title">${esc(c.userKey||'ユーザー')}</div><div class="small">${esc(c.bandName||'未所属')} / ${esc(c.createdAt?new Date(c.createdAt).toLocaleString('ja-JP'):'')}</div></div><span class="tag warn">承認待ち</span></div><div style="white-space:pre-wrap;margin-top:8px">${esc(c.candidateText||'')}</div><div class="row" style="margin-top:8px"><button class="primary" data-candidate="approve" data-id="${esc(c.id)}">✅ 正式記憶に採用</button><button class="danger" data-candidate="reject" data-id="${esc(c.id)}">却下</button></div></div>`).join(''):'<div class="muted">承認待ちの候補はありません。</div>';return arr;}
-async function approveCandidate(c){const ref=await addDoc(collection(db,'light_memory_files'),{title:`会話からの記憶：${String(c.candidateText||'').slice(0,60)}`,details:String(c.candidateText||'').slice(0,3000),scopeType:'personal',scopeId:c.scopeId,authUid:c.authUid,userKey:c.userKey,bandId:c.bandId||'',bandName:c.bandName||'',kind:'text',category:'personal',subcategory:'自動記憶候補',staffRole:'none',certainty:'confirmed',validity:'current',trouble:'',countermeasure:'',eventId:'',sourceName:'会話からの自動記憶候補（管理者承認）',keywords:['自動記憶','承認済み'],tags:['自動記憶','承認済み'],directAnswer:false,enabled:true,createdBy:'admin',createdAt:now(),updatedAt:now(),candidateId:c.id});await updateDoc(doc(db,'light_memory_candidates',c.id),{status:'approved',approvedAt:now(),approvedBy:auth.currentUser.uid,memoryId:ref.id});}
-$('loadCandidatesBtn').addEventListener('click',()=>loadCandidates().catch(e=>setText('systemMessage',e.message||'候補の読み込みに失敗しました。')));$('candidateList').addEventListener('click',async e=>{const b=e.target.closest('button[data-candidate]');if(!b)return;const id=b.dataset.id;try{const s=await getDoc(doc(db,'light_memory_candidates',id));if(!s.exists())return;const c={id,...(s.data()||{})};if(b.dataset.candidate==='approve'){if(!confirm('この候補を正式な個人記憶として保存しますか？'))return;await approveCandidate(c);}else{if(!confirm('この記憶候補を却下しますか？'))return;await updateDoc(doc(db,'light_memory_candidates',id),{status:'rejected',rejectedAt:now(),rejectedBy:auth.currentUser.uid});}await loadCandidates();await loadMemories();}catch(e){console.error(e);setText('systemMessage',e.message||'記憶候補の処理に失敗しました。');}});
-
-function openProfileModal(u){$('editProfileUserKey').value=u.id;$('editProfileKey').textContent=u.id;$('editProfileName').value=u.name||u.displayName||u.username||'';$('editProfileBirthday').value=u.birthday||'';$('editProfileBand').value=u.bandName||'';$('profileEditMessage').textContent='';$('profileModal').style.display='flex';}
-function closeProfileModal(){$('profileModal').style.display='none';}
-$('closeProfileBtn').addEventListener('click',closeProfileModal);
-$('saveProfileBtn').addEventListener('click',async()=>{const uid=$('editProfileUserKey').value,name=$('editProfileName').value.trim(),birthday=$('editProfileBirthday').value.trim(),bandName=$('editProfileBand').value.trim();if(!uid||!name||!validBirthday(birthday)||!bandName){setText('profileEditMessage','名前・誕生日(MM-DD)・バンド名を正しく入力してください。');return;}try{const u=users.find(x=>x.id===uid),oldBandId=String(u?.bandId||''),bandId=safeBandId(bandName);await setDoc(doc(db,'light_users',uid),{name,displayName:name,birthday,bandName,bandId,updatedAt:now(),updatedBy:auth.currentUser.uid},{merge:true});await setDoc(doc(db,'light_bands',bandId),{bandId,name:bandName,normalizedName:bandName.toLowerCase(),updatedAt:now(),createdAt:now()},{merge:true});if(u?.authUid)await setDoc(doc(db,'light_band_members',`${bandId}_${u.authUid}`),{uid:u.authUid,userKey:uid,bandId,bandName,updatedAt:now()},{merge:true});if(oldBandId&&oldBandId!==bandId&&u?.authUid)await deleteDoc(doc(db,'light_band_members',`${oldBandId}_${u.authUid}`)).catch(()=>{});closeProfileModal();await Promise.all([loadUsers(),loadBands()]);}catch(e){setText('profileEditMessage',e.message||'保存に失敗しました。');}});
-
-async function loadLegacy(uid){const s=await getDoc(doc(db,'light_memories',uid));if(!s.exists()){$('legacyView').innerHTML='<div class="muted">該当する旧記憶はありません。</div>';return;}const d=s.data()||{};$('legacyView').innerHTML=`<div class="provider-key"><strong>${esc(uid)}</strong></div><div style="margin-top:8px"><span class="tag">自己改善 ${Array.isArray(d.reflections)?d.reflections.length:0}件</span><span class="tag">事実 ${Array.isArray(d.facts)?d.facts.length:0}件</span></div><div style="margin-top:10px"><strong>反省・学習ルール</strong><div class="small" style="white-space:pre-wrap;margin-top:5px">${esc((d.reflections||[]).join('\n'))||'(なし)'}</div></div><div style="margin-top:10px"><strong>事実記憶</strong><div class="small" style="white-space:pre-wrap;margin-top:5px">${esc((d.facts||[]).join('\n'))||'(なし)'}</div></div>`;}
-$('loadLegacyBtn').addEventListener('click',async()=>{const uid=$('legacyUserId').value.trim();if(!uid)return;try{await loadLegacy(uid);}catch(e){msg('systemMessage',e.message,'error');}});
-
-async function exportBackup(){const collections=['light_bands','light_band_members','light_memory_files','light_history','light_history_edits','light_photo_edits','light_system','raimei_avatar_config','light_public_settings','light_images','light_memory_candidates'];const result={version:'mightyX-prod-1',exportedAt:new Date().toISOString(),notice:'AI provider secrets, Auth accounts and admin data are intentionally excluded.',collections:{},imageChunks:[]};for(const name of collections){const ref=(name==='light_memory_files'||name==='light_images')?query(collection(db,name),where('adminVisible','==',true)):collection(db,name);const s=await getDocs(ref);result.collections[name]=[];s.forEach(d=>{const data=d.data()||{};if((name==='light_memory_files'||name==='light_images')&&data.scopeType==='personal')return;result.collections[name].push({id:d.id,data});});}if($('backupIncludePhotos').checked){for(const item of result.collections.light_images||[]){const s=await getDocs(collection(db,'light_images',item.id,'chunks'));s.forEach(d=>result.imageChunks.push({imageId:item.id,id:d.id,data:d.data()||{}}));}}const blob=new Blob([JSON.stringify(result)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`light-mightyX-prod-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);setText('backupResult',`🟢 バックアップ完了 ${(blob.size/1024/1024).toFixed(2)}MB`);}
-$('exportBtn').addEventListener('click',async()=>{try{setText('backupResult','バックアップ作成中...');await exportBackup();}catch(e){setText('backupResult','🔴 '+(e.message||'バックアップ失敗'));}});
-$('restoreBtn').addEventListener('click',async()=>{const f=$('restoreInput').files?.[0];if(!f)return alert('JSONを選択してください。');if(!confirm('バックアップ対象データでFirestoreを上書きします。続けますか？'))return;try{const data=JSON.parse(await f.text()),allowed=['light_users','light_bands','light_band_members','light_brains','light_memory_files','light_memories','light_memory_candidates','light_history','light_history_edits','light_photo_edits','light_system','raimei_avatar_config','light_public_settings','light_images'];for(const name of allowed){for(const item of data.collections?.[name]||[]){if((name==='light_memory_files'||name==='light_images')&&item.data?.scopeType==='personal')continue;await setDoc(doc(db,name,item.id),item.data||{});}}for(const ch of data.imageChunks||[]){await setDoc(doc(db,'light_images',ch.imageId,'chunks',ch.id),ch.data||{});}await reloadAll();setText('backupResult','🟢 復元が完了しました。');}catch(e){console.error(e);setText('backupResult','🔴 '+(e.message||'復元失敗'));}});
 
 async function loadRaimeiActiveMembers(){
   const list=$("raimeiMembersList");list.replaceChildren();
@@ -1059,7 +701,7 @@ async function loadRaimeiClubHistory(){
       if(Array.isArray(record.tags)&&record.tags.length){const tags=document.createElement("small");tags.className="small";tags.textContent="タグ: "+record.tags.join(" / ");card.append(tags);}
       container.append(card);
     }
-    setText("raimeiHistoryMessage","新Raimeiの部史を読み込みました。旧Light OSのlight_historyとは別の領域です。");
+    setText("raimeiHistoryMessage","新Raimeiの部史を読み込みました。");
   }catch(error){
     console.error(error);container.replaceChildren();
     const failed=document.createElement("p");failed.className="muted";failed.textContent="部史を読み込めませんでした: "+(error?.message||error);container.append(failed);
@@ -1185,7 +827,6 @@ async function reloadAll(){
 }
 $('reloadBtn').addEventListener('click',()=>reloadAll());
 
-resetProviderForm();
 </script>
 </body>
 </html>

@@ -583,9 +583,10 @@ test("the admin page uses the new Firebase project and exposes only fresh Raimei
   assert.match(html, /firebase-config\.js/);
   assert.match(html, /system_admins/);
   assert.match(html, /clubs/);
-  assert.match(html, /\[data-admin-role="system_admin"\]\{display:none!important;\}/);
+  assert.doesNotMatch(html.split('<script type="module">')[0], /data-admin-role="system_admin"/);
   assert.doesNotMatch(html, /projectId:"light-65413"|authDomain:"light-65413\.firebaseapp\.com"|light_admins|normalizeLegacyAdministratorRole/);
   assert.match(html, /旧Light OSデータは読み込みません/);
+  assert.doesNotMatch(html, /light_admins|light_avatar_files|light_memories|light_history|light-65413/);
 });
 
 test("the standalone admin page module script is syntactically valid JavaScript", () => {
