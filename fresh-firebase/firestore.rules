@@ -54,11 +54,10 @@ service cloud.firestore {
       return value is string && value.size() <= maxLength;
     }
 
-    // Reuse the existing Admin site's avatar asset collection. Metadata and
-    // binary chunks are readable only by active club members and system admins.
-    // The legacy betaEnabled mode flag remains an old-site switch; Raimei chat
-    // reads only the per-persona file metadata and never changes chat mode.
-    match /light_avatar_config/{configId} {
+    // Raimei avatar metadata and binary chunks are stored only in this new
+    // project namespace. They are readable by active club members and admins.
+    // Chat mode and persona routing remain independent from avatar availability.
+    match /raimei_avatar_config/{configId} {
       allow get: if configId == 'main'
         && (activeClubMember('light-music-club') || systemAdmin());
       allow list: if false;
@@ -73,7 +72,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /light_avatar_files/{role} {
+    match /raimei_avatar_files/{role} {
       allow get: if role in ['light', 'oto']
         && (activeClubMember('light-music-club') || systemAdmin());
       allow list: if false;

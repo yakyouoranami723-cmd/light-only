@@ -49,10 +49,22 @@
         "events",
         "equipment",
         "troubles",
-        "bandmaster_votes",
         "troubles/{troubleId}/updates"
       ],
       "purpose": "Band collaboration, live operations, equipment and incident records"
+    },
+    "raimei_avatar_config": {
+      "documents": [
+        "main"
+      ],
+      "purpose": "New Raimei persona presentation settings; metadata only"
+    },
+    "raimei_avatar_files": {
+      "documentId": "light|oto",
+      "subcollections": [
+        "chunks"
+      ],
+      "purpose": "New Raimei avatar files split into bounded text chunks"
     }
   },
   "privacyDefaults": {
@@ -63,7 +75,6 @@
     "teacherAccessToPersonalContent": false,
     "relatedScopeEnabled": false,
     "attachmentsEnabled": false,
-    "bandmasterVotes": "voter_owner_and_club_managers",
     "personalDocuments": "owner_local_original_pdf_in_indexeddb",
     "bandDocuments": "disabled_until_visual_preserving_storage",
     "personalConversationArchives": "owner_only_read_only_archive",
@@ -80,7 +91,10 @@
     "otoMode": "explicit_override",
     "modelApiKeysInFirestore": false,
     "clientMayWriteSystemPrompts": false,
-    "paidPlanAutoUpgrade": false
+    "paidPlanAutoUpgrade": false,
+    "provider": "cloudflare-workers-ai",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "enabledByDefault": false
   },
   "operationalDefaults": {
     "sharedKnowledge": "append_only_with_provenance",
@@ -95,8 +109,8 @@
       "auditTrail": "append_only_actor_timestamp_previous_and_next_state"
     },
     "bandFormation": "student_request_then_teacher_approval",
-    "foundingBandmaster": "member_vote_then_teacher_confirmation",
-    "bandJoin": "after_founding_bandmaster_elected_then_master_or_teacher_approval"
+    "foundingBandmaster": "pending_policy_no_voting_or_auto_election",
+    "bandJoin": "blocked_until_founding_bandmaster_policy_resolved"
   },
   "mediaDefaults": {
     "pdfOriginalBinaryUploaded": false,
@@ -126,7 +140,6 @@
     "firestoreChunkCountMax": 40,
     "includedScopes": [
       "personal_memories",
-      "personal_pdf_extracted_text",
       "personal_conversation_history"
     ],
     "excludedScopes": [
@@ -135,7 +148,9 @@
       "club_memberships",
       "band_memberships",
       "club_shared_data",
-      "band_shared_data"
+      "band_shared_data",
+      "personal_pdf_extracted_text",
+      "local_pdf_originals"
     ],
     "restoreUidMustMatch": true,
     "restoredConversationStorage": "read_only_archives_not_live_ai_context",

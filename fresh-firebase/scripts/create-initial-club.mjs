@@ -1,5 +1,4 @@
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 const projectId = String(process.env.FRESH_FIREBASE_PROJECT_ID || '').trim();
@@ -16,11 +15,7 @@ if (!adminUid || !/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(clubId) || !clubName 
 }
 
 const app = initializeApp({ projectId, credential: applicationDefault() }, 'raimei-create-club-' + projectId);
-const auth = getAuth(app);
 const db = getFirestore(app);
-const authUser = await auth.getUser(adminUid);
-if (authUser.disabled) throw new Error('The initial system administrator is disabled.');
-
 const adminSnap = await db.doc('system_admins/' + adminUid).get();
 if (!adminSnap.exists || adminSnap.data()?.enabled !== true || adminSnap.data()?.role !== 'system_admin') {
   throw new Error('This UID is not an enabled system administrator in the fresh project.');
@@ -36,9 +31,5 @@ batch.create(clubRef, {
   clubId, name: clubName, status: 'active', createdByUid: adminUid,
   createdAt: now, updatedAt: now, schemaVersion: 1
 });
-batch.create(db.doc('clubs/' + clubId + '/members/' + adminUid), {
-  uid: adminUid, role: 'teacher', status: 'active', createdByUid: adminUid,
-  createdAt: now, updatedAt: now
-});
 await batch.commit();
-console.log('Created initial club ' + clubId + ' with the first administrator as teacher.');
+console.log('Created initial club ' + clubId + '. No teacher account or membership was created.');

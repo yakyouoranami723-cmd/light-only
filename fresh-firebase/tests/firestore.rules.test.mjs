@@ -1200,19 +1200,19 @@ test('personal memory v2 rejects scope escalation, false certainty, invalid prio
 });
 
 
-test('active club members can read existing Admin avatar metadata and chunks, but cannot upload or change settings', async () => {
+test('active club members can read Raimei avatar metadata and chunks, but cannot upload or change settings', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
-    await setDoc(doc(db, 'light_avatar_config/main'), {
+    await setDoc(doc(db, 'raimei_avatar_config/main'), {
       betaEnabled: false, liveDayEnabled: false, updatedAt: 1766650000000,
       updatedBy: 'admin-uid-0001'
     });
-    await setDoc(doc(db, 'light_avatar_files/light'), {
+    await setDoc(doc(db, 'raimei_avatar_files/light'), {
       role: 'light', name: 'light.vrm', extension: 'vrm',
       mimeType: 'model/gltf-binary', size: 1024, chunkCount: 1,
       enabled: true, updatedAt: 1766650000000, updatedBy: 'admin-uid-0001'
     });
-    await setDoc(doc(db, 'light_avatar_files/light/chunks/0'), {
+    await setDoc(doc(db, 'raimei_avatar_files/light/chunks/0'), {
       index: 0, data: 'AAECAw==', createdAt: 1766650000000
     });
   });
@@ -1220,17 +1220,17 @@ test('active club members can read existing Admin avatar metadata and chunks, bu
   const member = env.authenticatedContext('member-uid-0001').firestore();
   const outsider = env.authenticatedContext('outsider-uid').firestore();
   const admin = env.authenticatedContext('admin-uid-0001').firestore();
-  await assertSucceeds(getDoc(doc(member, 'light_avatar_files/light')));
-  await assertSucceeds(getDoc(doc(member, 'light_avatar_files/light/chunks/0')));
-  await assertSucceeds(getDoc(doc(member, 'light_avatar_config/main')));
-  await assertFails(getDoc(doc(outsider, 'light_avatar_files/light')));
-  await assertFails(getDoc(doc(outsider, 'light_avatar_config/main')));
-  await assertFails(setDoc(doc(member, 'light_avatar_files/oto'), {
+  await assertSucceeds(getDoc(doc(member, 'raimei_avatar_files/light')));
+  await assertSucceeds(getDoc(doc(member, 'raimei_avatar_files/light/chunks/0')));
+  await assertSucceeds(getDoc(doc(member, 'raimei_avatar_config/main')));
+  await assertFails(getDoc(doc(outsider, 'raimei_avatar_files/light')));
+  await assertFails(getDoc(doc(outsider, 'raimei_avatar_config/main')));
+  await assertFails(setDoc(doc(member, 'raimei_avatar_files/oto'), {
     role: 'oto', name: 'student.glb', extension: 'glb', mimeType: 'model/gltf-binary',
     size: 1024, chunkCount: 1, enabled: true, updatedAt: serverTimestamp(),
     updatedBy: 'member-uid-0001'
   }));
-  await assertSucceeds(setDoc(doc(admin, 'light_avatar_config/main'), {
+  await assertSucceeds(setDoc(doc(admin, 'raimei_avatar_config/main'), {
     betaEnabled: false, liveDayEnabled: false, updatedAt: 1766650001000,
     updatedBy: 'admin-uid-0001'
   }));

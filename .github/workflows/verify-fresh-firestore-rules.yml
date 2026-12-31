@@ -1,22 +1,20 @@
-name: Verify Firestore rules (fresh and existing-project compatibility)
+name: Verify Raimei fresh Firestore Rules
 
 on:
   pull_request:
     paths:
       - 'fresh-firebase/**'
-      - 'existing-project-rules/**'
       - '.github/workflows/verify-fresh-firestore-rules.yml'
   push:
     branches:
-      - 'raimei/fresh-firebase-foundation'
+      - 'raimei/app-rebuild-2026-12-14'
     paths:
       - 'fresh-firebase/**'
-      - 'existing-project-rules/**'
       - '.github/workflows/verify-fresh-firestore-rules.yml'
   workflow_dispatch:
 
 concurrency:
-  group: raimei-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: raimei-fresh-rules-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -40,7 +38,7 @@ jobs:
         working-directory: fresh-firebase
         run: npm install --no-audit --no-fund
 
-      - name: Run Firestore Rules Emulator tests and capture output
+      - name: Run fresh-project Firestore Rules Emulator tests and capture output
         timeout-minutes: 15
         working-directory: fresh-firebase
         run: |
@@ -53,30 +51,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: firestore-rules-test-log
+          name: raimei-fresh-firestore-rules-test-log
           path: ${{ runner.temp }}/firestore-rules-tests.log
           if-no-files-found: ignore
-
-      - name: Upload reusable Rules composer source
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: raimei-rules-composer-source
-          path: |
-            existing-project-rules/firestore.rules.overlay
-            existing-project-rules/compose.mjs
-
-      - name: Upload private-test harness source
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: raimei-rules-private-test-harness
-          path: |
-            fresh-firebase/package.json
-            fresh-firebase/firebase.json
-            fresh-firebase/tests/existing-project-compatibility.test.mjs
-            fresh-firebase/tests/admin-provision-policy.test.mjs
-            fresh-firebase/scripts/existing-project-provision-policy.mjs
-            fresh-firebase/scripts/provision-existing-project-admin.mjs
-            existing-project-rules/firestore.rules.overlay
-            existing-project-rules/compose.mjs

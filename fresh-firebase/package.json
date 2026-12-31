@@ -1,22 +1,17 @@
 {
-  "name": "raimei-fresh-firebase-foundation",
+  "name": "raimei-firebase-foundation-clean-start",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Historical clean Firebase foundation plus compatibility tests for the existing Raimei project.",
+  "description": "Clean-start Firebase foundation for Raimei. No legacy project, account or data migration.",
   "engines": {
     "node": ">=24.12.0"
   },
   "scripts": {
-    "test:rules": "node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/existing-project-compatibility.test.mjs tests/admin-provision-policy.test.mjs tests/private-rules-input.test.mjs",
-    "test:emulator": "firebase emulators:exec --only firestore \"npm run test:rules\"",
+    "test:rules": "node --test --test-concurrency=1 tests/firestore.rules.test.mjs",
+    "test:emulator": "firebase emulators:exec --project demo-raimei-fresh-rules --only firestore \"npm run test:rules\"",
     "bootstrap": "node scripts/bootstrap-firestore.mjs",
-    "create:club": "node scripts/create-initial-club.mjs",
-    "test:provision-policy": "node --test tests/admin-provision-policy.test.mjs",
-    "provision:existing-project": "node scripts/provision-existing-project-admin.mjs",
-    "test:existing-project": "node --test --test-concurrency=1 tests/existing-project-compatibility.test.mjs tests/admin-provision-policy.test.mjs",
-    "test:existing-project:emulator": "node scripts/run-existing-project-private-rules-emulator.mjs",
-    "test:existing-project:synthetic:emulator": "firebase emulators:exec --project demo-raimei-fresh-rules --only firestore \"npm run test:existing-project\""
+    "create:club": "node scripts/create-initial-club.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1"
