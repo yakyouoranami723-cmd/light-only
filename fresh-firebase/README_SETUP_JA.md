@@ -149,6 +149,30 @@ npm run create:club
 
 申請時と承認時の両方で期間を確認します。申請後に期間が変わった場合、その申請は承認できません。進級だけでバンドを自動再編せず、2年生から3年生へ進級しても自動リセットしません。
 
+## 7-C. 先生・部活管理者の権限付与
+
+先生本人が管理サイトでEmail/Passwordアカウントを作成し、Firebase AuthenticationでUIDを確認します。アカウントを作成しただけでは管理権限はありません。初代System AdminがUIDを確認して、次のAdmin SDKスクリプトで新Raimeiの部活管理membershipだけを追加します。
+
+```bash
+cd fresh-firebase
+gcloud auth application-default login
+
+export FRESH_FIREBASE_PROJECT_ID="新しいProject ID"
+export CONFIRM_FRESH_FIREBASE_PROJECT_ID="新しいProject ID"
+export INITIAL_SYSTEM_ADMIN_UID="初代System AdminのUID"
+export TARGET_MANAGER_UID="先生本人のAuth UID"
+export MANAGER_ROLE="teacher"
+export INITIAL_CLUB_ID="light-music-club"
+
+npm run grant:club-manager
+```
+
+- 付与可能なロールは `teacher` / `club_admin`。System Adminの権限は付与できません。
+- 実行者のSystem Admin権限、両Authアカウントの存在・有効状態・Email/Passwordプロバイダー、部活の存在を検証します。
+- 既に同じロールが有効ならno-op。別ロールや無効状態など既存membershipと衝突したら、上書きせず停止します。
+- Authアカウント、個人プロフィール、他のデータは作成・変更しません。
+- UIDは本人のログインアカウントをFirebase Consoleで確認して使い、推測しないでください。
+
 ## 8. アプリとAIの現状
 
 - アプリはiPhone向けPWA。Chromebookは開発用。

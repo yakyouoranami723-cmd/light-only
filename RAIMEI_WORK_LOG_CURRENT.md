@@ -1149,3 +1149,10 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - PWA displays the current window and blocks closed-period submissions. Firestore Rules independently require exact current-window match.
 - Both PWA and manager-site approval transactions recheck the active window before creating a band; new band documents preserve the window used.
 - Initial bandmaster policy remains pending; no election/voting or automatic assignment was added.
+
+## 2027-01-01 — Teacher membership provisioning
+
+- Added a separate Admin SDK script to grant `teacher` or `club_admin` on a new Raimei club only.
+- The script requires a matching new Project ID confirmation, an enabled System Admin grant, two existing enabled Email/Password Auth accounts, and an existing active club.
+- It never creates or changes Auth accounts or personal profiles. Same active membership is idempotent; conflicting existing membership stops without overwrite.
+- Added pure policy tests to the fresh Rules test command and updated Japanese setup instructions / admin account copy.

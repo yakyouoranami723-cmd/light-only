@@ -8,10 +8,12 @@
     "node": ">=24.12.0"
   },
   "scripts": {
-    "test:rules": "node --test --test-concurrency=1 tests/firestore.rules.test.mjs",
+    "test:rules": "node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/club-manager-provision-policy.test.mjs",
     "test:emulator": "firebase emulators:exec --project demo-raimei-fresh-rules --only firestore \"npm run test:rules\"",
     "bootstrap": "node scripts/bootstrap-firestore.mjs",
-    "create:club": "node scripts/create-initial-club.mjs"
+    "create:club": "node scripts/create-initial-club.mjs",
+    "test:setup-policy": "node --test tests/club-manager-provision-policy.test.mjs",
+    "grant:club-manager": "node scripts/grant-club-manager.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1"

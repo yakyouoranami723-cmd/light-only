@@ -219,7 +219,7 @@ function clearRestrictedAdminState(){}
 function adminSetupHint(){
   const uid=auth?.currentUser?.uid||"";
   $("bootstrapMessage").textContent=uid
-    ? "このUIDには管理権限がありません。最初のSystem Adminは fresh-firebase のbootstrap手順で登録してください。先生の管理権限は、System Adminが新Raimeiの部活メンバー権限として設定する必要があります。UID: "+uid
+    ? "このUIDには管理権限がありません。初代System Adminはfresh-firebaseのbootstrapを実行してください。先生用アカウントは本人が作成後、System AdminがUIDを確認しgrant:club-managerでteacher権限を付与します。UID: "+uid
     : "新しいRaimei Firebaseプロジェクトの設定とログイン状態を確認してください。";
 }
 async function finishAdmin(){
@@ -244,7 +244,11 @@ $('adminCreateBtn').addEventListener('click',async()=>{
   const email=$('adminEmail').value.trim(),pass=$('adminPassword').value;
   if(!email||pass.length<8){msg('authMessage','メールアドレスと8文字以上のパスワードを入力してください。','error');return;}
   const b=$('adminCreateBtn');b.disabled=true;msg('authMessage','アカウント作成中...');
-  try{const cred=await createUserWithEmailAndPassword(auth,email,pass);hide('authScreen');show('bootstrapScreen');adminSetupHint();msg('bootstrapMessage',`アカウント作成済み。Firebase ConsoleでUIDを管理者として登録してください。`);}
+  try{
+     const cred=await createUserWithEmailAndPassword(auth,email,pass);
+     hide("authScreen");show("bootstrapScreen");adminSetupHint();
+     msg("bootstrapMessage","アカウントを作成しました。管理権限はまだありません。UID: "+cred.user.uid+"。先生用の場合はこのUIDをSystem Adminへ伝え、grant:club-managerでteacher権限を付与してください。");
+   }
   catch(e){console.error(e);msg('authMessage',e?.message||'アカウント作成に失敗しました。','error');}
   finally{b.disabled=false;}
 });
