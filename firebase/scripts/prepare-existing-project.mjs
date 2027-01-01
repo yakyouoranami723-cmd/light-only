@@ -1,13 +1,19 @@
 import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-import { planExistingProjectSetup } from "./existing-project-setup-policy.mjs";
+import {
+  EXISTING_FIREBASE_PROJECT_ID,
+  planExistingProjectSetup
+} from "./existing-project-setup-policy.mjs";
 
 const projectId = String(process.env.FIREBASE_PROJECT_ID || "").trim();
 const confirmedProjectId = String(process.env.CONFIRM_FIREBASE_PROJECT_ID || "").trim();
 const operatorUid = String(process.env.EXISTING_SYSTEM_ADMIN_UID || "").trim();
 const clubName = String(process.env.RAIMEI_CLUB_NAME || "軽音楽部").trim();
 const apply = process.env.APPLY_EXISTING_PROJECT_SETUP === "APPLY_NONDESTRUCTIVE_EXISTING_PROJECT_SETUP";
+if (projectId !== EXISTING_FIREBASE_PROJECT_ID || confirmedProjectId !== EXISTING_FIREBASE_PROJECT_ID) {
+  throw new Error("既存Firebase Project ID light-65413 の二重確認に失敗しました。初期化前に停止しました。");
+}
 if (!operatorUid || operatorUid.length < 10) {
   throw new Error("EXISTING_SYSTEM_ADMIN_UIDに既存System AdminのAuth UIDを指定してください。");
 }

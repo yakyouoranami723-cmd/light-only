@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { planExistingProjectSetup } from "../scripts/existing-project-setup-policy.mjs";
 
 const base = {
@@ -43,4 +44,19 @@ test("existing documents with incompatible schema or club state stop without mod
   assert.throws(() => planExistingProjectSetup({ ...base, schema: { schemaVersion: 1, projectId: "another-project" } }), /system\/schema/);
   assert.throws(() => planExistingProjectSetup({ ...base, club: { clubId: "light-music-club", status: "inactive" } }), /状態/);
   assert.throws(() => planExistingProjectSetup({ ...base, clubName: "" }), /部活名/);
+});
+
+
+test("existing-project setup validates the exact project before initializing Firebase Admin", async () => {
+  const source = await readFile(new URL("../scripts/prepare-existing-project.mjs", import.meta.url), "utf8");
+  const projectGuard = source.indexOf("if (projectId !== EXISTING_FIREBASE_PROJECT_ID || confirmedProjectId !== EXISTING_FIREBASE_PROJECT_ID)");
+  const initialize = source.indexOf("initializeApp({ projectId, credential: applicationDefault() }");
+  assert.ok(projectGuard >= 0);
+  assert.ok(initialize > projectGuard);
+  assert.match(source, /const apply = .*APPLY_NONDESTRUCTIVE_EXISTING_PROJECT_SETUP/);
+  assert.match(source, /transaction\.create\(configRef/);
+  assert.match(source, /transaction\.create\(schemaRef/);
+  assert.match(source, /transaction\.create\(clubRef/);
+  assert.doesNotMatch(source, /transaction\.set\(/);
+  assert.doesNotMatch(source, /transaction\.delete\(/);
 });
