@@ -181,8 +181,8 @@ function setChatEnabled(enabled) {
 
 function refreshModeStatus() {
   $("chat-mode-status").textContent = appState.operationalOverride === "oto"
-    ? "Oto強制使用中（Nightfall）"
-    : "通常モード：Light / Otoを自動判断";
+    ? "ルイ強制使用中（Nightfall）"
+    : "通常モード：ルリ / ルイを自動判断";
 }
 
 function createMessageBubble(message) {
@@ -1908,7 +1908,7 @@ async function retryPendingChatReply() {
       appState.pendingReplyPersona = "auto";
     }
     if (appState.activeConversationId === conversationId) retryButton.hidden = true;
-    setStatus((result.persona === "oto" ? "Oto" : "Light") + "の返信を保存しました。");
+    setStatus((result.persona === "oto" ? "ルイ" : "ルリ") + "の返信を保存しました。");
     return true;
   } catch (error) {
     retryButton.hidden = appState.activeConversationId !== conversationId;
@@ -1948,7 +1948,7 @@ $("message-form").addEventListener("submit", async (event) => {
       appState.operationalOverride = nextMode === "oto" ? "oto" : null;
       input.value = "";
       refreshModeStatus();
-      setStatus(command === "oto" ? "Otoを強制使用します。この会話の設定に保存しました。" : "通常の自動判断に戻しました。この会話の設定に保存しました。");
+      setStatus(command === "oto" ? "ルイを固定使用します。この会話の設定に保存しました。" : "通常の自動判断に戻しました。この会話の設定に保存しました。");
     } catch (error) {
       setStatus("応答モードを保存できませんでした。設定は変更していません。 " + (error?.message || error));
     } finally {

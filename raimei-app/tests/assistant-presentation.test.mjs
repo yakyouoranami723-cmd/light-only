@@ -11,7 +11,7 @@ test("Light and Oto retain stable persona IDs independent from visual assets", (
   assert.deepEqual(ASSISTANT_PERSONA_IDS, ["light", "oto"]);
   assert.deepEqual(resolveAssistantPresentation("light"), {
     personaId: "light",
-    displayName: "Light",
+    displayName: "ルリ",
     fallbackMark: "L",
     avatar: { status: "not-configured", assetId: "", format: "", revision: 0 }
   });
@@ -45,7 +45,7 @@ test("invalid or mismatched admin presentation settings fall back safely", () =>
     avatarRevision: -1
   });
   assert.equal(view.personaId, "light");
-  assert.equal(view.displayName, "Light");
+  assert.equal(view.displayName, "ルリ");
   assert.equal(view.avatar.status, "not-configured");
   assert.equal(view.avatar.assetId, "");
 });

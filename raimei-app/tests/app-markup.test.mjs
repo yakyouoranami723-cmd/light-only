@@ -67,6 +67,18 @@ test("PWA shell precaches both public bootstrap configs and rotates the cache ve
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
 
+
+test("the public assistant names are Ruri and Rui while program IDs remain Light and Oto", async () => {
+  const presentation = await import("../src/assistant-presentation.js");
+  assert.deepEqual(presentation.ASSISTANT_PERSONA_IDS, ["light", "oto"]);
+  assert.equal(presentation.resolveAssistantPresentation("light").displayName, "ルリ");
+  assert.equal(presentation.resolveAssistantPresentation("oto").displayName, "ルイ");
+  assert.match(html, /<h3>ルリ \/ ルイ<\/h3>/);
+  assert.match(html, /通常モード：ルリ \/ ルイを自動判断/);
+  assert.match(app, /ルイ強制使用中（Nightfall）/);
+  assert.match(app, /ルリ" : "ルイ/);
+});
+
 test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
   assert.ok(app.includes("appState.assistantPresentations[message.persona]"));
   assert.ok(app.includes("resolveAssistantPresentation(message.persona, appState.assistantPresentations[message.persona] || null)"));

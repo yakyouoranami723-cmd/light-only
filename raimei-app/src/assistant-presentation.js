@@ -1,8 +1,8 @@
 export const ASSISTANT_PERSONA_IDS = Object.freeze(["light", "oto"]);
 
 const DEFAULT_PRESENTATIONS = Object.freeze({
-  light: Object.freeze({ personaId: "light", displayName: "Light", fallbackMark: "L" }),
-  oto: Object.freeze({ personaId: "oto", displayName: "Oto", fallbackMark: "O" })
+  light: Object.freeze({ personaId: "light", displayName: "ルリ", fallbackMark: "L" }),
+  oto: Object.freeze({ personaId: "oto", displayName: "ルイ", fallbackMark: "O" })
 });
 
 /**

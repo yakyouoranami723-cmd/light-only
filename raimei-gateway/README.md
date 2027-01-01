@@ -93,7 +93,7 @@ Secrets:
 4. `RATE_LIMITER` を設定し、実際の利用量に合わせた制限を確認する。Cloudflareの通常のRate Limitingは地域ごとの概算値で、厳密な全世界共通上限ではない。
 5. 実Firebaseで許可/拒否を検証し、iPhoneの実画面からの通話テストを終える。
 
-このPR内のFirestore schemaは `clubs/{clubId}/members/{uid}` と `users/{uid}/conversations/{conversationId}` を前提とする。既存の `light-65413` の現在のRules/データ構造とは未照合であり、現状のまま接続できるとは扱わない。既存のFirestore Rulesを置き換えたり、既存データを移行/削除したりしない。接続前に正本プロジェクトと互換性を確定する。
+`firebase/schema/manifest.json` と `firebase/firestore.rules` は現行PWA/Gatewayのパス・アクセス境界に合わせて再構築した単一正本であり、Firestore Rules Emulatorでは69/69件を検証している。既存Firebase project `light-65413` は維持し、旧Auth/Firestore文書の移行・削除は行わない。これはEmulator検証であって、Consoleに公開済みのRulesや既存実データとのlive互換性を証明しない。公開前に現行Rulesをrollback用に保存し、正本RulesをレビューしてからConsoleへ反映する。
 
 ## Rate Limiting binding
 Cloudflare account側で利用可能な一意の整数namespace IDを管理者が決め、次を `wrangler.toml` に追加して `RATE_LIMITER` bindingを作成する。以下は設定例であり、namespace IDは他のWorkerと衝突しない値に管理者が置き換える。
