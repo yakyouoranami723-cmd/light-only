@@ -1,27 +1,21 @@
-name: Verify Firestore Rules (fresh baseline + existing-project synthetic overlay)
-
+name: Verify Firestore Rules (single canonical existing-project rules)
 on:
   pull_request:
     paths:
-      - 'fresh-firebase/**'
-      - 'existing-project-rules/**'
-      - '.github/workflows/verify-fresh-firestore-rules.yml'
+      - 'firebase/**'
+      - '.github/workflows/verify-firestore-rules.yml'
   push:
     branches:
       - 'raimei/app-rebuild-2026-12-14'
     paths:
-      - 'fresh-firebase/**'
-      - 'existing-project-rules/**'
-      - '.github/workflows/verify-fresh-firestore-rules.yml'
+      - 'firebase/**'
+      - '.github/workflows/verify-firestore-rules.yml'
   workflow_dispatch:
-
 concurrency:
-  group: raimei-fresh-rules-${{ github.event_name }}-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: raimei-firestore-rules-${{ github.event_name }}-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
   firestore-rules:
     runs-on: ubuntu-latest
@@ -29,31 +23,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-
       - name: Install dependencies
         timeout-minutes: 10
-        working-directory: fresh-firebase
+        working-directory: firebase
         run: npm install --no-audit --no-fund
-
       - name: Check trusted Firebase setup scripts
         timeout-minutes: 5
-        working-directory: fresh-firebase
+        working-directory: firebase
         run: npm run check:setup
-
-      - name: Run fresh baseline and existing-project synthetic Rules Emulator tests
+      - name: Run canonical Firestore Rules Emulator tests
         timeout-minutes: 15
-        working-directory: fresh-firebase
+        working-directory: firebase
         run: |
           set +e
-          npx firebase-tools emulators:exec --project demo-raimei-fresh-rules --only firestore "npm run test:rules" 2>&1 | tee "$RUNNER_TEMP/firestore-rules-tests.log"
+          npx firebase-tools emulators:exec --project demo-raimei-rules --only firestore "npm run test:rules" 2>&1 | tee "$RUNNER_TEMP/firestore-rules-tests.log"
           result=${PIPESTATUS[0]}
           exit "$result"
-
       - name: Upload Firestore Rules test log
         if: always()
         uses: actions/upload-artifact@v4

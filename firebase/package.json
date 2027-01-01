@@ -1,0 +1,26 @@
+{
+  "name": "raimei-firebase-existing-project",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Canonical Firestore Rules, schema, Emulator tests, and non-destructive setup scripts for existing Firebase project light-65413.",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "test:rules": "node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/club-manager-provision-policy.test.mjs tests/bootstrap-policy.test.mjs",
+    "test:emulator": "firebase emulators:exec --project demo-raimei-rules --only firestore \"npm run test:rules\"",
+    "bootstrap:existing": "node scripts/initialize-existing-project.mjs",
+    "grant:club-manager": "node scripts/grant-club-manager.mjs",
+    "test:setup-policy": "node --test tests/club-manager-provision-policy.test.mjs tests/bootstrap-policy.test.mjs",
+    "check:setup": "node --check scripts/initialize-existing-project.mjs && node --check scripts/bootstrap-policy.mjs && node --check scripts/club-manager-provision-policy.mjs && node --check scripts/grant-club-manager.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0",
+    "firebase-tools": "^15.38.0"
+  }
+}
