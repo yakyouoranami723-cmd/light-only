@@ -1568,7 +1568,7 @@ test('band join requests are blocked until a master is elected and must use serv
   await assertFails(missingUpdatedMember.commit());
 
   const approval = writeBatch(manager);
-  approval.update(electedMasterRequest, {
+  approval.update(doc(manager, 'clubs/club-a/bands/band-elected-master/join_requests/band-join-applicant'), {
     status: 'approved',
     reviewedByUid: 'teacher-uid-0001',
     reviewedAt: serverTimestamp(),
