@@ -1331,6 +1331,9 @@ test('legacy administrator grants are self-readable only and legacy data stays i
     await setDoc(doc(db, 'light_admins/legacy-system-admin-uid'), {
       enabled: true, role: 'system_admin'
     });
+    await setDoc(doc(db, 'light_admins/legacy-roleless-uid'), {
+      enabled: true
+    });
     await setDoc(doc(db, 'light_users/old-user-key'), {
       displayName: 'Legacy data remains stored but outside Raimei access'
     });
@@ -1338,9 +1341,13 @@ test('legacy administrator grants are self-readable only and legacy data stays i
 
   const legacyTeacher = env.authenticatedContext('legacy-teacher-uid').firestore();
   const legacySystemAdmin = env.authenticatedContext('legacy-system-admin-uid').firestore();
+  const legacyRoleless = env.authenticatedContext('legacy-roleless-uid').firestore();
   const outsider = env.authenticatedContext('outsider-uid').firestore();
 
   await assertSucceeds(getDoc(doc(legacyTeacher, 'light_admins/legacy-teacher-uid')));
+  await assertSucceeds(getDoc(doc(legacyRoleless, 'light_admins/legacy-roleless-uid')));
+  await assertFails(getDoc(doc(legacyRoleless, 'clubs/light-music-club')));
+  await assertFails(getDoc(doc(legacyRoleless, 'system_admins/another-admin-uid')));
   await assertFails(getDoc(doc(outsider, 'light_admins/legacy-teacher-uid')));
   await assertFails(updateDoc(doc(legacyTeacher, 'light_admins/legacy-teacher-uid'), { role: 'system_admin' }));
   await assertFails(setDoc(doc(legacyTeacher, 'light_admins/forged-admin'), { enabled: true, role: 'system_admin' }));
@@ -1443,4 +1450,139 @@ test('join requests require an existing profile and an active club', async () =>
     userUid: applicantUid, displayName: 'Applicant', status: 'pending', message: '',
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
+});
+
+
+test('band formation requests and approvals require server timestamps and one atomic result', async () => {
+  const applicant = env.authenticatedContext('member-uid-0001').firestore();
+  const requestRef = doc(applicant, 'clubs/club-a/band_requests/request-valid');
+
+  await assertFails(setDoc(doc(applicant, 'clubs/club-a/band_requests/request-no-time'), {
+    requestedByUid: 'member-uid-0001',
+    name: 'New Band',
+    description: '',
+    proposedMemberUids: ['member-uid-0001'],
+    formationWindow: 'year1_first_half',
+    status: 'pending',
+    updatedAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(requestRef, {
+    requestedByUid: 'member-uid-0001',
+    name: 'New Band',
+    description: '',
+    proposedMemberUids: ['member-uid-0001'],
+    formationWindow: 'year1_first_half',
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+
+  const manager = env.authenticatedContext('teacher-uid-0001').firestore();
+  await assertFails(updateDoc(doc(manager, 'clubs/club-a/band_requests/request-valid'), {
+    status: 'rejected',
+    reviewedByUid: 'teacher-uid-0001',
+    updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(manager, 'clubs/club-a/band_requests/request-valid'), {
+    status: 'rejected',
+    reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test('band join requests are blocked until a master is elected and must use server timestamps', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/club-a/bands/band-pending-master'), {
+      bandId: 'band-pending-master',
+      status: 'active',
+      masterUid: null,
+      masterElectionStatus: 'pending_policy'
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-elected-master'), {
+      bandId: 'band-elected-master',
+      status: 'active',
+      masterUid: 'teacher-uid-0001',
+      masterElectionStatus: 'elected'
+    });
+    await setDoc(doc(db, 'clubs/club-a/members/band-join-applicant'), {
+      uid: 'band-join-applicant',
+      displayName: 'Join Applicant',
+      role: 'member',
+      status: 'active'
+    });
+  });
+  const applicant = env.authenticatedContext('band-join-applicant').firestore();
+  const pendingMasterRequest = doc(applicant,
+    'clubs/club-a/bands/band-pending-master/join_requests/band-join-applicant');
+  const electedMasterRequest = doc(applicant,
+    'clubs/club-a/bands/band-elected-master/join_requests/band-join-applicant');
+
+  await assertFails(setDoc(pendingMasterRequest, {
+    userUid: 'band-join-applicant',
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+
+  await assertFails(setDoc(electedMasterRequest, {
+    userUid: 'band-join-applicant',
+    status: 'pending',
+    updatedAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(electedMasterRequest, {
+    userUid: 'band-join-applicant',
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+
+  const manager = env.authenticatedContext('teacher-uid-0001').firestore();
+  const missingReviewTime = writeBatch(manager);
+  missingReviewTime.update(electedMasterRequest, {
+    status: 'rejected',
+    reviewedByUid: 'teacher-uid-0001',
+    updatedAt: serverTimestamp()
+  });
+  await assertFails(missingReviewTime.commit());
+
+  const missingUpdatedMember = writeBatch(manager);
+  missingUpdatedMember.update(electedMasterRequest, {
+    status: 'approved',
+    reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  missingUpdatedMember.set(doc(manager,
+    'clubs/club-a/bands/band-elected-master/members/band-join-applicant'), {
+    uid: 'band-join-applicant',
+    displayName: 'Join Applicant',
+    role: 'member',
+    status: 'active',
+    createdByUid: 'teacher-uid-0001',
+    createdAt: serverTimestamp()
+  });
+  await assertFails(missingUpdatedMember.commit());
+
+  const approval = writeBatch(manager);
+  approval.update(electedMasterRequest, {
+    status: 'approved',
+    reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  approval.set(doc(manager,
+    'clubs/club-a/bands/band-elected-master/members/band-join-applicant'), {
+    uid: 'band-join-applicant',
+    displayName: 'Join Applicant',
+    role: 'member',
+    status: 'active',
+    createdByUid: 'teacher-uid-0001',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(approval.commit());
 });
