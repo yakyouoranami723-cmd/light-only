@@ -1156,3 +1156,18 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - The script requires a matching new Project ID confirmation, an enabled System Admin grant, two existing enabled Email/Password Auth accounts, and an existing active club.
 - It never creates or changes Auth accounts or personal profiles. Same active membership is idempotent; conflicting existing membership stops without overwrite.
 - Added pure policy tests to the fresh Rules test command and updated Japanese setup instructions / admin account copy.
+
+
+## 2027-01-01 — Restore existing Firebase compatibility and verify deployment configuration
+
+- Reconfirmed the active policy: keep existing Firebase project `light-65413` and Spark plan; do not create a new Firebase project or migrate/delete old data.
+- Restored legacy passphrase sign-in as Firebase Auth only. It derives the existing Auth email with the old SHA-256 rule, signs into the same Firebase Auth UID, then creates only a minimal new `users/{uid}` profile if missing. It does not copy old profile/memory/band-membership data, store the passphrase, or use a passphrase as a Firestore ID.
+- Restored read-only `light_admins/{uid}` compatibility for current-user role checks. Legacy teacher remains teacher and is not elevated to System Admin. The standalone admin page now accepts existing admin accounts only; removed its dead Bootstrap screen, nonexistent DOM listeners, and new-account creation path.
+- Static audit of `admin.html` event references found zero missing element IDs after repair.
+- Restored `existing-project-rules/firestore.rules.overlay` and compatibility Emulator harness. Added current band-formation window gates, request/approved-band exact window match, and atomic append-only manager audit records. The public CI uses a synthetic fixture and does not represent the actual deployed Rules source.
+- Added existing-project compatibility README. Kept the historical new-project Firestore Rules as a quarantined legacy baseline; never deploy them to `light-65413`.
+- Gateway `wrangler.toml` now contains the existing project/club public variables, the GitHub Pages origin, AI/knowledge retrieval disabled, a 10-per-minute per-UID Rate Limiting binding, and the chat Durable Object binding. Added `raimei-gateway/README_DEPLOY_JA.md` for secrets and staged deployment. No secrets were added to GitHub.
+- CI on HEAD `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`: App PR run 53069829847 PASS; Gateway PR run 53069829873 PASS; Gateway push run 53069825215 PASS; Rules PR run 53069829834 PASS.
+- **Not verified:** current deployed Firestore Rules compatibility, Firebase live connection, Cloudflare deployment, real Gemma inference, Pages deployment, iPhone Safari/PWA acceptance, and school trial.
+- **Blocking input:** current Firebase Console-published Firestore Rules export. The only recorded 2026-12-22 source metadata is 60,907 bytes / 1,122 lines and is a stale-source guard, not the current source itself. Do not generate a pasteable full Rules replacement until exact current source has been supplied and passed the private Emulator run.
+- PR #4 remains Draft/open/unmerged; no production writes/deployments were performed.
