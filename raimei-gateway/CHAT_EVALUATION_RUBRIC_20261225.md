@@ -1,3 +1,8 @@
+> **歴史的な設計・進捗・評価資料 — 現行仕様はMasterが唯一の正本**
+> 本文は当時の作業、旧機能、評価方法の証拠として保持します。採用済みの現行製品要件は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` を参照してください。古い画面案・旧人格・旧音声実装・未確認の評価基準を現行実装と取り違えないでください。
+
+---
+
 # Raimei Chat Evaluation Rubric
 Version: 1.3
 Updated: 2026-12-25
