@@ -62,7 +62,7 @@ test("HTML links the app manifest, iOS Home Screen metadata and service worker",
 
 test("PWA shell precaches both public bootstrap configs and rotates the cache version", async () => {
   const worker = await readFile(path.join(here, "..", "sw.js"), "utf8");
-  assert.match(worker, /const CACHE_NAME = "raimei-shell-v43";/);
+  assert.match(worker, /const CACHE_NAME = "raimei-shell-v44";/);
   assert.ok(worker.includes('"./firebase-config.js"'), "Firebase bootstrap config must be available offline");
   assert.ok(worker.includes('"./gateway-config.js"'), "Gateway bootstrap config must be available offline");
 });
@@ -442,3 +442,14 @@ test("opening an existing conversation avoids a second conversation-list network
   assert.ok(app.includes("function updateActiveConversationListItem(conversationId)"));
 });
 
+
+
+test("legacy sign-in is separate from email registration and explains the no-migration boundary", () => {
+  assert.match(html, /data-panel="legacy-login-panel"/);
+  assert.match(html, /<form id="legacy-login-panel"/);
+  assert.match(html, /name="passphrase"[^>]+minlength="12"[^>]+maxlength="128"/);
+  assert.match(html, /name="displayName"/);
+  assert.match(html, /自動移行しません/);
+  assert.match(app, /signInLegacyAccount/);
+  assert.match(app, /signInLegacyAccount/);
+});
