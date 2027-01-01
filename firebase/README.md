@@ -1,3 +1,8 @@
+> **技術運用文書 — 製品仕様の正本ではありません**
+> 製品要件は `../RAIMEI_SPEC_INDEX.md` → `../RAIMEI_MASTER_SPEC.md` が唯一の正本です。このREADMEはFirebaseフォルダと実行手順を説明するもので、人格・製品範囲・教育方針を独自に定義しません。
+
+---
+
 # Raimei Firebase
 
 The **single canonical Firebase configuration** for the existing project `light-65413` (Spark).

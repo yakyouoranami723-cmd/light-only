@@ -1,3 +1,8 @@
+> **運用ガードレール — 製品仕様の正本ではありません**
+> 製品要件は `../RAIMEI_SPEC_INDEX.md` → `../RAIMEI_MASTER_SPEC.md` が唯一の正本です。この文書はFirebaseの運用・公開時の安全確認だけを定めます。ユーザーによる別途の許可なくRules公開・本番書込・Deployを行う根拠にはなりません。
+
+---
+
 # ライメイ Firebase 安全ガード
 
 1. Project IDは既存の `light-65413`。新しいProjectを作らない。
