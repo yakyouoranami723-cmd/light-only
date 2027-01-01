@@ -10,9 +10,11 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   Timestamp,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   serverTimestamp,
   updateDoc,
@@ -1305,5 +1307,128 @@ test('active club members can read Raimei avatar metadata and chunks, but cannot
   await assertSucceeds(setDoc(doc(admin, 'raimei_avatar_config/main'), {
     betaEnabled: false, liveDayEnabled: false, updatedAt: 1766650001000,
     updatedBy: 'admin-uid-0001'
+  }));
+});
+
+
+test('legacy administrator grants are self-readable only and legacy data stays inaccessible', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'light_admins/legacy-teacher-uid'), {
+      enabled: true, role: 'teacher'
+    });
+    await setDoc(doc(db, 'light_admins/legacy-system-admin-uid'), {
+      enabled: true, role: 'system_admin'
+    });
+    await setDoc(doc(db, 'light_users/old-user-key'), {
+      displayName: 'Legacy data remains stored but outside Raimei access'
+    });
+  });
+
+  const legacyTeacher = env.authenticatedContext('legacy-teacher-uid').firestore();
+  const legacySystemAdmin = env.authenticatedContext('legacy-system-admin-uid').firestore();
+  const outsider = env.authenticatedContext('outsider-uid').firestore();
+
+  await assertSucceeds(getDoc(doc(legacyTeacher, 'light_admins/legacy-teacher-uid')));
+  await assertFails(getDoc(doc(outsider, 'light_admins/legacy-teacher-uid')));
+  await assertFails(updateDoc(doc(legacyTeacher, 'light_admins/legacy-teacher-uid'), { role: 'system_admin' }));
+  await assertFails(setDoc(doc(legacyTeacher, 'light_admins/forged-admin'), { enabled: true, role: 'system_admin' }));
+  await assertFails(getDoc(doc(legacyTeacher, 'light_users/old-user-key')));
+  await assertSucceeds(getDoc(doc(legacySystemAdmin, 'system_admins/another-admin-uid')));
+  await assertFails(getDoc(doc(legacyTeacher, 'system_admins/another-admin-uid')));
+});
+
+test('legacy teachers can manage club-scoped records without receiving system-admin authority', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'light_admins/legacy-teacher-uid'), {
+      enabled: true, role: 'teacher'
+    });
+  });
+  const legacyTeacher = env.authenticatedContext('legacy-teacher-uid').firestore();
+
+  await assertSucceeds(getDoc(doc(legacyTeacher, 'clubs/club-a')));
+  await assertSucceeds(getDocs(collection(legacyTeacher, 'clubs/club-a/members')));
+  await assertSucceeds(getDocs(collection(legacyTeacher, 'clubs/club-a/bands')));
+  await assertFails(getDoc(doc(legacyTeacher, 'system_admins/another-admin-uid')));
+  await assertFails(setDoc(doc(legacyTeacher, 'system/config'), { forged: true }));
+});
+
+test('club membership is created only by atomic approval and only with the ordinary member role', async () => {
+  const applicantUid = 'join-applicant-uid-0001';
+  const managerUid = 'teacher-uid-0001';
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/' + applicantUid), {
+      uid: applicantUid, displayName: 'Applicant', schemaVersion: 1
+    });
+    await setDoc(doc(db, 'clubs/club-a/join_requests/' + applicantUid), {
+      userUid: applicantUid, displayName: 'Applicant', status: 'pending',
+      message: '', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+
+  const managerDb = env.authenticatedContext(managerUid).firestore();
+  const requestRef = doc(managerDb, 'clubs/club-a/join_requests/' + applicantUid);
+  const memberRef = doc(managerDb, 'clubs/club-a/members/' + applicantUid);
+
+  await assertFails(setDoc(doc(managerDb, 'clubs/club-a/members/arbitrary-member'), {
+    uid: 'arbitrary-member', displayName: 'Forged', role: 'teacher', status: 'active',
+    createdByUid: managerUid, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+
+  await assertFails(updateDoc(requestRef, {
+    status: 'approved', reviewedByUid: managerUid, reviewedAt: serverTimestamp(),
+    reviewNote: '', updatedAt: serverTimestamp()
+  }));
+
+  const elevatedBatch = writeBatch(managerDb);
+  elevatedBatch.update(requestRef, {
+    status: 'approved', reviewedByUid: managerUid, reviewedAt: serverTimestamp(),
+    reviewNote: '', updatedAt: serverTimestamp()
+  });
+  elevatedBatch.set(memberRef, {
+    uid: applicantUid, displayName: 'Applicant', role: 'teacher', status: 'active',
+    createdByUid: managerUid, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertFails(elevatedBatch.commit());
+
+  const approval = writeBatch(managerDb);
+  approval.update(requestRef, {
+    status: 'approved', reviewedByUid: managerUid, reviewedAt: serverTimestamp(),
+    reviewNote: '', updatedAt: serverTimestamp()
+  });
+  approval.set(memberRef, {
+    uid: applicantUid, displayName: 'Applicant', role: 'member', status: 'active',
+    createdByUid: managerUid, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(approval.commit());
+  await assertSucceeds(getDoc(memberRef));
+  await assertFails(updateDoc(memberRef, { role: 'club_admin' }));
+  await assertFails(deleteDoc(memberRef));
+});
+
+test('join requests require an existing profile and an active club', async () => {
+  const applicantUid = 'join-applicant-uid-0002';
+  const applicant = env.authenticatedContext(applicantUid).firestore();
+  const requestRef = doc(applicant, 'clubs/club-a/join_requests/' + applicantUid);
+
+  await assertFails(setDoc(requestRef, {
+    userUid: applicantUid, displayName: 'Applicant', status: 'pending', message: '',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(doc(applicant, 'users/' + applicantUid), {
+    uid: applicantUid, displayName: 'Applicant', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(requestRef, {
+    userUid: applicantUid, displayName: 'Applicant', status: 'pending', message: '',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+
+  await assertFails(setDoc(doc(applicant, 'clubs/nonexistent-club/join_requests/' + applicantUid), {
+    userUid: applicantUid, displayName: 'Applicant', status: 'pending', message: '',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
 });
