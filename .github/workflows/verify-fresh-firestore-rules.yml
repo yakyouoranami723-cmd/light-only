@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: raimei-fresh-rules-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: raimei-fresh-rules-${{ github.event_name }}-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:

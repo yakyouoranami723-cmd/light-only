@@ -5,9 +5,16 @@ on:
     paths:
       - "raimei-gateway/**"
       - ".github/workflows/verify-raimei-gateway.yml"
+  push:
+    branches:
+      - "raimei/app-rebuild-2026-12-14"
+    paths:
+      - "raimei-gateway/**"
+      - ".github/workflows/verify-raimei-gateway.yml"
+  workflow_dispatch:
 
 concurrency:
-  group: raimei-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: raimei-${{ github.event_name }}-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
