@@ -125,7 +125,7 @@ test("client history is appended after a fixed server-owned system prompt", () =
     { role: "assistant", content: "こんにちは。" }
   ], "light");
   assert.equal(messages[0].role, "system");
-  assert.match(messages[0].content, /あなたの人格はLightです/);
+  assert.match(messages[0].content, /内部人格ID Light/);
   assert.deepEqual(messages.slice(1), [
     { role: "user", content: "こんにちは" },
     { role: "assistant", content: "こんにちは。" }
