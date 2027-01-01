@@ -4,8 +4,9 @@
 
 ## 検証済みコード
 
-- Branch HEAD: `6120e5852595a79135ca34741fe14bf399ed8c80` (the latest commit after code verification changes only handoff/docs).
-- Latest code-verification HEAD: `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`
+- Branch HEAD: `095b462b79ac5c08dd071f9bc149690c40b40cb7` (final documentation-only follow-up).
+- Latest fully verified source-and-documentation HEAD: `6120e5852595a79135ca34741fe14bf399ed8c80`.
+- Runtime source HEAD: `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21` (config + security code; all three CI workflows passed on the verified follow-up HEAD).
 - App: 182/182 test PASS
 - Gateway: 167/167 test PASS、Wrangler bundle dry-run PASS、AI無効local workerd health PASS
 - Firestore Rules: 69/69 Emulator test PASS

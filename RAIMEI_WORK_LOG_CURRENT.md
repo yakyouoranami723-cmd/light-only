@@ -1259,3 +1259,11 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Latest verified code source remains `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`; App/Gateway/Rules CI all PASS there.
 - Latest branch HEAD after final documentation/PR update is `6120e5852595a79135ca34741fe14bf399ed8c80` at this point; no runtime-source changes were made after the verified code HEAD.
 - PR #4 remains Draft/open/unmerged.
+
+
+## 2027-01-01 — final handoff closeout
+
+- Final branch HEAD: `095b462b79ac5c08dd071f9bc149690c40b40cb7` (documentation only after fully verified HEAD `6120e5852595a79135ca34741fe14bf399ed8c80`).
+- The verified code/runtime source is `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`; App 182/182, Gateway 167/167, Rules 69/69 on the same post-source PR verification HEAD.
+- PR #4 remains Draft/open/unmerged. No production Rules publication, Firebase writes, Worker deploy, AI enablement, Pages deploy, or device test occurred.
+- Added `RAIMEI_HANDOFF_20270101.md` as the single concise user handoff. The afternoon overlay checkpoint is marked historical/superseded so it cannot be mistaken for current instructions.
