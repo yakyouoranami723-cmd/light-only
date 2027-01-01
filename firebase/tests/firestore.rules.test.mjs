@@ -1586,3 +1586,52 @@ test('band join requests are blocked until a master is elected and must use serv
   });
   await assertSucceeds(approval.commit());
 });
+
+
+test('active club and band membership requires both path UID and stored UID to match the caller', async () => {
+  const forgedUid = 'forged-membership-uid-0001';
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/club-a/members/' + forgedUid), {
+      uid: 'another-user-uid', status: 'active', role: 'member'
+    });
+    await setDoc(doc(db, 'clubs/club-a/bands/band-a/members/' + 'member-uid-0001'), {
+      uid: 'another-user-uid', status: 'active', role: 'master'
+    });
+  });
+  const forgedClubMember = env.authenticatedContext(forgedUid).firestore();
+  const forgedBandMember = env.authenticatedContext('member-uid-0001').firestore();
+  await assertFails(getDoc(doc(forgedClubMember, 'clubs/club-a')));
+  await assertFails(getDocs(collection(forgedClubMember, 'clubs/club-a/bands')));
+  await assertFails(getDoc(doc(forgedBandMember, 'clubs/club-a/bands/band-a/events/event-a')));
+  await assertSucceeds(getDoc(doc(forgedBandMember, 'clubs/club-a')));
+});
+
+test('first band-formation window can be opened on an existing club document without a window field', async () => {
+  const teacherUid = 'teacher-uid-0001';
+  const clubId = 'club-without-formation-window';
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/' + clubId), {
+      clubId, name: 'Existing club', status: 'active'
+    });
+    await setDoc(doc(db, 'clubs/' + clubId + '/members/' + teacherUid), {
+      uid: teacherUid, status: 'active', role: 'teacher'
+    });
+  });
+  const teacherDb = env.authenticatedContext(teacherUid).firestore();
+  const change = writeBatch(teacherDb);
+  change.update(doc(teacherDb, 'clubs/' + clubId), {
+    bandFormationWindow: 'year1_first_half',
+    bandFormationAuditId: 'initial-window',
+    updatedAt: serverTimestamp()
+  });
+  change.set(doc(teacherDb, 'clubs/' + clubId + '/audit_logs/initial-window'), {
+    actorUid: teacherUid,
+    action: 'band_formation_window_changed',
+    previousValue: 'closed',
+    nextValue: 'year1_first_half',
+    createdAt: serverTimestamp()
+  });
+  await assertSucceeds(change.commit());
+});

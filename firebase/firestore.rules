@@ -41,6 +41,7 @@ service cloud.firestore {
     function activeClubMember(clubId) {
       return signedIn()
         && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.uid == request.auth.uid
         && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.status == 'active';
     }
 
@@ -56,6 +57,7 @@ service cloud.firestore {
     function activeBandMember(clubId, bandId) {
       return activeClubMember(clubId)
         && exists(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.uid == request.auth.uid
         && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)/members/$(request.auth.uid)).data.status == 'active';
     }
 
@@ -495,6 +497,13 @@ service cloud.firestore {
       allow create: if systemAdmin();
       allow update: if clubManager(clubId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status', 'bandFormationWindow', 'bandFormationAuditId'])
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name'])
+          || (validText(request.resource.data.name, 120) && request.resource.data.name.size() > 0))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['description'])
+          || validText(request.resource.data.description, 1000))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+          || request.resource.data.status in ['active', 'archived'])
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['bandFormationWindow', 'bandFormationAuditId'])
           || (
@@ -502,10 +511,13 @@ service cloud.firestore {
             && request.resource.data.bandFormationWindow in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
             && request.resource.data.bandFormationAuditId is string
             && request.resource.data.bandFormationAuditId.size() > 0
+            && (request.resource.data.bandFormationWindow !=
+              (resource.data.keys().hasAny(['bandFormationWindow']) ? resource.data.bandFormationWindow : 'closed'))
             && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId))
             && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.actorUid == request.auth.uid
             && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.action == 'band_formation_window_changed'
-            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.previousValue == resource.data.bandFormationWindow
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.previousValue ==
+              (resource.data.keys().hasAny(['bandFormationWindow']) ? resource.data.bandFormationWindow : 'closed')
             && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.nextValue == request.resource.data.bandFormationWindow
           )
         );
@@ -697,7 +709,12 @@ service cloud.firestore {
           && request.resource.data.previousValue in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
           && request.resource.data.nextValue in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
           && request.resource.data.previousValue != request.resource.data.nextValue
-          && get(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.previousValue
+          && (
+            (get(/databases/$(database)/documents/clubs/$(clubId)).data.keys().hasAny(['bandFormationWindow'])
+              && get(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.previousValue)
+            || (!get(/databases/$(database)/documents/clubs/$(clubId)).data.keys().hasAny(['bandFormationWindow'])
+              && request.resource.data.previousValue == 'closed')
+          )
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.nextValue
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationAuditId == logId
           && request.resource.data.createdAt == request.time;
