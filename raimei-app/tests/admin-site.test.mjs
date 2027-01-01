@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import {
   assertRaimeiAdminSiteManager,
+  normalizeLegacyAdministratorRole,
   listRaimeiAdminJoinRequests,
   reviewRaimeiAdminJoinRequest,
   listRaimeiPendingBandRequests,
@@ -43,6 +44,7 @@ function makeHarness({
   uid = ADMIN_UID,
   adminDoc = { uid: ADMIN_UID, role: "system_admin", enabled: true },
   memberDoc = null,
+  legacyAdminDoc = null,
   requestDoc = { userUid: USER_UID, displayName: "申請者", message: "参加希望", status: "pending" },
   existingMemberDoc = null,
   listedRequests = [{ id: USER_UID, data: requestDoc }]
@@ -50,6 +52,7 @@ function makeHarness({
   const documents = new Map([
     ["system_admins/" + uid, adminDoc],
     ["clubs/light-music-club/members/" + uid, memberDoc],
+    ["light_admins/" + uid, legacyAdminDoc],
     ["clubs/light-music-club/join_requests/" + USER_UID, requestDoc],
     ["clubs/light-music-club/members/" + USER_UID, existingMemberDoc]
   ]);
@@ -88,6 +91,34 @@ function makeHarness({
   };
   return { deps, calls };
 }
+
+test("legacy administrator role normalization keeps teachers separate from System Admin", () => {
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true }), "system_admin");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "developer" }), "system_admin");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "system_admin" }), "system_admin");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "teacher" }), "teacher");
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: false, role: "teacher" }), null);
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "student" }), null);
+  assert.equal(normalizeLegacyAdministratorRole(null), null);
+});
+
+test("existing enabled legacy System Admin can manage Raimei without a new System Admin document", async () => {
+  const legacyAdmin = makeHarness({ adminDoc: null, legacyAdminDoc: { enabled: true, role: "system_admin" } });
+  assert.equal(await assertRaimeiAdminSiteManager(legacyAdmin.deps), ADMIN_UID);
+  const rolelessAdmin = makeHarness({ adminDoc: null, legacyAdminDoc: { enabled: true } });
+  assert.equal(await assertRaimeiAdminSiteManager(rolelessAdmin.deps), ADMIN_UID);
+});
+
+test("explicit legacy teacher is a club manager but never System Admin", async () => {
+  const teacher = makeHarness({
+    uid: TEACHER_UID,
+    adminDoc: { uid: TEACHER_UID, role: "system_admin", enabled: true },
+    memberDoc: null,
+    legacyAdminDoc: { enabled: true, role: "teacher" }
+  });
+  assert.equal(await assertRaimeiAdminSiteManager(teacher.deps), TEACHER_UID);
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "teacher" }), "teacher");
+});
 
 test("only an enabled system admin or active teacher/club_admin can use the standalone management site", async () => {
   const admin = makeHarness();

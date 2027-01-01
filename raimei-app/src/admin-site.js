@@ -9,6 +9,8 @@ import {
 import { createTroubleRecord, validateTroubleStatuses } from "./trouble-schema.js";
 import { createBandKnowledgeRecord } from "./band-knowledge-schema.js";
 import { createBandEventRecord } from "./event-schema.js";
+import { normalizeLegacyAdministratorRole } from "./legacy-admin-role.js";
+export { normalizeLegacyAdministratorRole } from "./legacy-admin-role.js";
 
 const DEFAULT_CLUB_ID = "light-music-club";
 export const RAIMEI_BAND_FORMATION_WINDOWS = Object.freeze([
@@ -72,19 +74,24 @@ export async function assertRaimeiAdminSiteManager(deps) {
   if (!uid) throw new Error("ログイン状態を確認できません。");
 
   const clubId = deps.clubId || DEFAULT_CLUB_ID;
-  const [adminSnapshot, memberSnapshot] = await Promise.all([
+  const [adminSnapshot, memberSnapshot, legacyAdminSnapshot] = await Promise.all([
     deps.getDoc(deps.doc(deps.db, "system_admins", uid)),
-    deps.getDoc(deps.doc(deps.db, "clubs", clubId, "members", uid))
+    deps.getDoc(deps.doc(deps.db, "clubs", clubId, "members", uid)),
+    deps.getDoc(deps.doc(deps.db, "light_admins", uid))
   ]);
 
   const admin = adminSnapshot.exists() ? adminSnapshot.data() : null;
   const member = memberSnapshot.exists() ? memberSnapshot.data() : null;
-  const isSystemAdmin = admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin";
+  const legacyAdmin = legacyAdminSnapshot.exists() ? legacyAdminSnapshot.data() : null;
+  const legacyRole = normalizeLegacyAdministratorRole(legacyAdmin);
+  const isSystemAdmin = legacyRole === "system_admin" ||
+    (legacyRole !== "teacher" && admin?.uid === uid && admin?.enabled === true && admin?.role === "system_admin");
+  const isLegacyTeacher = legacyRole === "teacher";
   const isClubManager = member?.uid === uid && member?.status === "active" &&
     ["teacher", "club_admin"].includes(member?.role);
 
-  if (!isSystemAdmin && !isClubManager) {
-    throw new Error("新Raimeiの管理者権限がありません。System Adminまたは有効な部活管理者だけが操作できます。");
+  if (!isSystemAdmin && !isLegacyTeacher && !isClubManager) {
+    throw new Error("新Raimeiの管理者権限がありません。有効な既存管理者または部活管理者だけが操作できます。");
   }
   return uid;
 }

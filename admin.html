@@ -186,6 +186,21 @@ async function checkAdminDocument(user){
   currentAdminRole=null;
   if(!user || !firebaseReady)return false;
   try{
+    const legacySnapshot=await getDoc(doc(db,"light_admins",user.uid));
+    const legacy=legacySnapshot.exists()?legacySnapshot.data():null;
+    const legacyRole=legacy && legacy.enabled===true
+      ? (!Object.prototype.hasOwnProperty.call(legacy,"role") || ["developer","system_admin"].includes(legacy.role)
+        ? "system_admin"
+        : legacy.role==="teacher" ? "teacher" : null)
+      : null;
+    if(legacyRole==="system_admin"){
+      currentAdminRole="system_admin";
+      return true;
+    }
+    if(legacyRole==="teacher"){
+      currentAdminRole="teacher";
+      return true;
+    }
     const adminSnapshot=await getDoc(doc(db,"system_admins",user.uid));
     const admin=adminSnapshot.exists()?adminSnapshot.data():null;
     if(admin?.uid===user.uid && admin.enabled===true && admin.role==="system_admin"){
@@ -270,7 +285,7 @@ if(firebaseReady){
 }else{
   $("adminLoginBtn").disabled=true;
   $("adminCreateBtn").disabled=true;
-  msg("authMessage","新Raimei専用FirebaseのWebアプリ設定がありません。raimei-app/firebase-config.js を設定してください。","error");
+  msg("authMessage","既存Firebase light-65413 のWebアプリ設定がありません。Rulesとの互換確認後、raimei-app/firebase-config.js を設定してください。","error");
 }
 
 
