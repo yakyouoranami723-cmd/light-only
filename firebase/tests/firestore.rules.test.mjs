@@ -1320,6 +1320,9 @@ test('legacy teacher can read only their own grant and manage club operations wi
     await setDoc(doc(db, 'light_admins/other-legacy-admin'), {
       enabled: true, role: 'system_admin'
     });
+    await setDoc(doc(db, 'clubs/club-b'), {
+      clubId: 'club-b', name: 'Separate Club', status: 'active', bandFormationWindow: 'closed'
+    });
     await setDoc(doc(db, 'clubs/club-a/audit_logs/a1'), {
       actorUid: 'admin-uid-0001', action: 'test', createdAt: Timestamp.now()
     });
@@ -1333,6 +1336,11 @@ test('legacy teacher can read only their own grant and manage club operations wi
     enabled: true, role: 'system_admin'
   }));
   await assertSucceeds(getDoc(doc(teacherDb, 'clubs/club-a')));
+  await assertFails(getDoc(doc(teacherDb, 'clubs/club-b')));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-b/announcements/out-of-scope'), {
+    title: 'Out of scope', body: 'Legacy Teacher must not manage another club', priority: 'P1',
+    createdByUid: 'legacy-teacher-uid', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
   await assertSucceeds(setDoc(doc(teacherDb, 'clubs/club-a/announcements/legacy-teacher-notice'), {
     title: 'Teacher notice', body: 'Club operation notice', priority: 'P1',
     createdByUid: 'legacy-teacher-uid', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
@@ -1463,5 +1471,40 @@ test('disabled or unknown legacy admin roles grant no new club-management privil
   await assertFails(setDoc(doc(unknownDb, 'clubs/club-a/announcements/unknown-role'), {
     title: 'No access', body: '', priority: 'P2',
     createdByUid: 'unknown-legacy-role', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
+
+test('a club manager cannot create arbitrary members, promote roles or approve without the matching atomic member grant', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'clubs/club-a/join_requests/applicant-uid-0080'), {
+      userUid: 'applicant-uid-0080', displayName: 'Applicant', status: 'pending',
+      message: 'Please approve', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+    await setDoc(doc(db, 'clubs/club-a/members/existing-member-uid'), {
+      uid: 'existing-member-uid', role: 'member', status: 'active',
+      createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+
+  const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/members/arbitrary-uid'), {
+    uid: 'arbitrary-uid', displayName: 'Arbitrary', role: 'member',
+    status: 'active', createdByUid: 'teacher-uid-0001',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(teacherDb, 'clubs/club-a/members/elevated-uid'), {
+    uid: 'elevated-uid', displayName: 'Elevated', role: 'teacher',
+    status: 'active', createdByUid: 'teacher-uid-0001',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(teacherDb, 'clubs/club-a/members/existing-member-uid'), {
+    role: 'teacher', updatedAt: serverTimestamp()
+  }));
+  await assertFails(deleteDoc(doc(teacherDb, 'clubs/club-a/members/existing-member-uid')));
+  await assertFails(updateDoc(doc(teacherDb, 'clubs/club-a/join_requests/applicant-uid-0080'), {
+    status: 'approved', reviewedByUid: 'teacher-uid-0001',
+    reviewedAt: serverTimestamp(), reviewNote: '', updatedAt: serverTimestamp()
   }));
 });

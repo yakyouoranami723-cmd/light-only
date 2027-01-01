@@ -50,9 +50,12 @@ service cloud.firestore {
     }
 
     function clubManager(clubId) {
-      return systemAdmin() || legacyTeacher() || (
-        activeClubMember(clubId)
-        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
+      return systemAdmin() || (
+        (clubId == 'light-music-club' && legacyTeacher())
+        || (
+          activeClubMember(clubId)
+          && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
+        )
       );
     }
 
@@ -526,7 +529,26 @@ service cloud.firestore {
         // Active club members can see the club directory, but not private user profiles.
         allow get: if self(memberUid) || activeClubMember(clubId) || clubManager(clubId);
         allow list: if activeClubMember(clubId) || clubManager(clubId);
-        allow create, update, delete: if clubManager(clubId);
+
+        // Client-side membership creation is only the result of an atomic
+        // pending join-request approval. The role is always "member";
+        // elevated roles are provisioned through the trusted Admin SDK path.
+        allow create: if clubManager(clubId)
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.uid == memberUid
+          && validText(request.resource.data.displayName, 80)
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdByUid == request.auth.uid
+          && exists(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid))
+          && get(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.userUid == memberUid
+          && get(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.status == 'pending'
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.reviewedByUid == request.auth.uid;
+        // Membership changes and elevated-role grants use trusted provisioning.
+        allow update, delete: if false;
       }
 
       match /join_requests/{requestUid} {
@@ -552,6 +574,20 @@ service cloud.firestore {
           && request.resource.data.userUid == resource.data.userUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
           && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedByUid == request.auth.uid
+          && validText(request.resource.data.reviewNote, 1000)
+          && (
+            request.resource.data.status == 'rejected'
+            || (
+              request.resource.data.status == 'approved'
+              && !exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid))
+              && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid))
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.uid == requestUid
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.role == 'member'
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.createdByUid == request.auth.uid
+            )
+          )
         );
         allow delete: if false;
       }
