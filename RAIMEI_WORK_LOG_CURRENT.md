@@ -1,3 +1,8 @@
+> **運用・進捗記録／製品仕様の正本ではない**
+> この文書は作業経緯・テスト・担当・次の手順を記録する補助資料です。製品仕様の判断権限はありません。作業開始時は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` を読み、機能の採否・人格・教育方針・保存範囲はMasterに従ってください。ここに古い方針や当時の状態が残っていても、現行判断へ持ち込まないでください。
+
+---
+
 # RAIMEI current work log
 
 This rolling file is the canonical quick entry point for the latest checkpoints. Each significant development milestone is appended or refreshed here. The dated archive for this session is `RAIMEI_WORK_LOG_20261223.md`.
