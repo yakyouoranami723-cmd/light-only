@@ -876,7 +876,7 @@ test('a club member can request a band and a teacher can approve it atomically',
   await assertSucceeds(setDoc(doc(applicantDb, 'clubs/club-a/band_requests/request-1'), {
     requestedByUid: 'member-uid-0001', name: 'Blue Echo', description: 'Test band',
     proposedMemberUids: ['member-uid-0001'], formationWindow: 'year1_first_half', status: 'pending',
-    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
   const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
   const bandRef = doc(teacherDb, 'clubs/club-a/bands/band-new');
@@ -887,16 +887,16 @@ test('a club member can request a band and a teacher can approve it atomically',
     bandId: 'band-new', name: 'Blue Echo', description: 'Test band',
     status: 'active', createdByUid: 'member-uid-0001', masterUid: null,
     masterElectionStatus: 'pending_policy', formationWindow: 'year1_first_half', sourceRequestId: 'request-1',
-    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   batch.set(memberRef, {
     uid: 'member-uid-0001', displayName: 'Member', role: 'member', status: 'active',
     createdByUid: 'teacher-uid-0001', sourceRequestId: 'request-1',
-    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   batch.update(requestRef, {
     status: 'approved', reviewedByUid: 'teacher-uid-0001',
-    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now(), bandId: 'band-new'
+    reviewedAt: serverTimestamp(), updatedAt: serverTimestamp(), bandId: 'band-new'
   });
   await assertSucceeds(batch.commit());
   await assertSucceeds(getDoc(doc(applicantDb, 'clubs/club-a/bands/band-new/members/member-uid-0001')));
@@ -984,18 +984,18 @@ test('a stale band join request cannot be approved while the initial master poli
   const approval = writeBatch(managerDb);
   approval.update(requestRef, {
     status: 'approved', reviewedByUid: 'teacher-uid-0001',
-    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+    reviewedAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   approval.set(memberRef, {
     uid: 'teacher-uid-0001', displayName: 'Teacher',
     role: 'member', status: 'active', createdByUid: 'teacher-uid-0001',
-    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   await assertFails(approval.commit());
 
   await assertSucceeds(updateDoc(requestRef, {
     status: 'rejected', reviewedByUid: 'teacher-uid-0001',
-    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+    reviewedAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
   const unchangedMember = await assertSucceeds(getDoc(memberRef));
   assert.equal(unchangedMember.exists(), false);
@@ -1028,17 +1028,17 @@ test('a club member can request band membership and a band authority can approve
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   await assertSucceeds(setDoc(doc(memberDb, 'clubs/club-a/bands/band-join/join_requests/member-uid-0001'), {
     userUid: 'member-uid-0001', status: 'pending',
-    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
   const teacherDb = env.authenticatedContext('teacher-uid-0001').firestore();
   const batch = writeBatch(teacherDb);
   batch.set(doc(teacherDb, 'clubs/club-a/bands/band-join/members/member-uid-0001'), {
     uid: 'member-uid-0001', displayName: 'Member', role: 'member', status: 'active',
-    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    createdByUid: 'teacher-uid-0001', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   batch.update(doc(teacherDb, 'clubs/club-a/bands/band-join/join_requests/member-uid-0001'), {
     status: 'approved', reviewedByUid: 'teacher-uid-0001',
-    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now()
+    reviewedAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   await assertSucceeds(batch.commit());
 });
@@ -1052,8 +1052,8 @@ test('a user can resubmit a rejected band join request but cannot approve it', a
   });
   const memberDb = env.authenticatedContext('member-uid-0001').firestore();
   const requestRef = doc(memberDb, 'clubs/club-a/bands/band-resubmit/join_requests/member-uid-0001');
-  await assertSucceeds(updateDoc(requestRef, { status: 'pending', updatedAt: Timestamp.now() }));
-  await assertFails(updateDoc(requestRef, { status: 'approved', updatedAt: Timestamp.now() }));
+  await assertSucceeds(updateDoc(requestRef, { status: 'pending', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(requestRef, { status: 'approved', updatedAt: serverTimestamp() }));
 });
 
 
@@ -1542,7 +1542,7 @@ test('band join requests are blocked until a master is elected and must use serv
 
   const manager = env.authenticatedContext('teacher-uid-0001').firestore();
   const missingReviewTime = writeBatch(manager);
-  missingReviewTime.update(electedMasterRequest, {
+  missingReviewTime.update(doc(manager, 'clubs/club-a/bands/band-elected-master/join_requests/band-join-applicant'), {
     status: 'rejected',
     reviewedByUid: 'teacher-uid-0001',
     updatedAt: serverTimestamp()
@@ -1550,7 +1550,7 @@ test('band join requests are blocked until a master is elected and must use serv
   await assertFails(missingReviewTime.commit());
 
   const missingUpdatedMember = writeBatch(manager);
-  missingUpdatedMember.update(electedMasterRequest, {
+  missingUpdatedMember.update(doc(manager, 'clubs/club-a/bands/band-elected-master/join_requests/band-join-applicant'), {
     status: 'approved',
     reviewedByUid: 'teacher-uid-0001',
     reviewedAt: serverTimestamp(),
