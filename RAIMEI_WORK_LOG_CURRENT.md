@@ -1305,3 +1305,15 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - No new GitHub Pages deployment, iPhone Safari/Home Screen acceptance run, school pilot or PR merge occurred.
 - P08 external provider data boundary and school/provider/underage-user requirements remain gates before live student/private data can be sent.
 - Real-time duplex voice, AI-driven memory consolidation/approval workflow and persistent AI-experience PDCA remain future implementation tracks, not completed by prompt changes.
+
+## 2027-01-01 — final handoff follow-up verification
+
+- Follow-up handoff/admin copy sync commit: `b10dbdf433bad77d20cdbca7027b615c8ab0a643`. It updates the current handoff, Master evidence, admin config-missing warning, its regression test, and the deployment guide's user-facing assistant labels.
+- Final PR workflows on this exact source/test HEAD:
+  - App PR run `53155131035`: **184/184 PASS**, `npm run check` PASS.
+  - Gateway PR run `53155131003`: **172/172 PASS**, `npm run check` PASS, Wrangler `4.177.0` bundle dry-run PASS, local workerd `/health` smoke PASS with `AI_ENABLED=false`.
+  - Firestore Rules PR run `53155131032`: **69/69 PASS**, trusted setup-script syntax checks PASS, canonical Rules Emulator PASS.
+- Current display contract remains user-visible ルリ／ルイ and stable internal IDs `light`／`oto`; Nightfall / Daybreak commands remain unchanged.
+- The admin config-missing notice no longer instructs users to wait for an obsolete Rules-compatibility step before supplying the public web-app config. It explicitly says not to paste private keys/service-account secrets into that client config.
+- PR #4 description is being synchronized to this verified source/test head and the latest user-facing handoff. PR remains Draft/open/unmerged.
+- No Firebase Rules publication, production write, Worker deployment, live Gemma inference, AI enablement, Pages deployment, iPhone acceptance or school pilot occurred.

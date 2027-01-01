@@ -9,11 +9,11 @@
 
 - Repository: `yakyouoranami723-cmd/light-only`
 - Branch: `raimei/app-rebuild-2026-12-14`
-- Latest verified source HEAD: `4365abec70bcccbb4d5ed6de6d532221c866c468`
+- Latest fully CI-verified source/test HEAD: `b10dbdf433bad77d20cdbca7027b615c8ab0a643`
 - PR #4: **Draft / open / unmerged**
-- App run [53154801119](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53154801119): **183/183 PASS**; syntax check PASS.
-- Gateway run [53154801137](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53154801137): **172/172 PASS**; syntax check PASS; Wrangler 4.177.0 bundle dry-run PASS; local workerd /health smoke PASS with AI disabled.
-- Firestore Rules run [53154801117](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53154801117): **69/69 PASS** in Firestore Emulator; trusted setup-script syntax check PASS.
+- App run [53155131035](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53155131035): **184/184 PASS**; `npm run check` PASS.
+- Gateway run [53155131003](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53155131003): **172/172 PASS**; `npm run check` PASS; Wrangler 4.177.0 bundle dry-run PASS; local workerd /health smoke PASS with AI disabled.
+- Firestore Rules run [53155131032](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53155131032): **69/69 PASS** in Firestore Emulator; trusted setup-script syntax check PASS.
 - Current app display labels: ルリ／ルイ. Stable internal IDs remain `light`／`oto`; Nightfall / Daybreak command names are unchanged.
 - Canonical Firestore Rules: `firebase/firestore.rules`. Existing Firebase project `light-65413` / Spark is retained; no existing Auth account or Firestore document was migrated or deleted.
 - Public Firebase Web App config is populated in `raimei-app/firebase-config.js`. App Check site key is still blank pending confirmation of the existing project's registration/enforcement state.
