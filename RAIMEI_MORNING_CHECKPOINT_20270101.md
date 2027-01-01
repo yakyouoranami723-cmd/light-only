@@ -1,60 +1,54 @@
-# ライメイ再開チェックポイント — 2027-01-01（Rules全面再構築後）
+# ライメイ再開チェックポイント — 2027-01-01 最終監査
 
-## 現在の確定方針
-
-- Firebaseは既存 `light-65413` を継続し、Spark無料枠を維持する。新規Projectは作成しない。
-- **Firestore Rules本文はライメイ用にゼロから再構築してよい。** 旧Rules本文を残す/合成する必要はない。唯一の正本は `firebase/firestore.rules`。
-- 既存Firestore文書・Authアカウントは削除・上書き・一括移行しない。Rules置換は保存データの削除ではなく、Client SDKからのアクセス許可を変更する。
-- 旧 `light_*` データはライメイClientから原則アクセス不可。例外は本人UIDの `light_admins/{uid}` getのみ。旧プロフィール・会話・記憶・旧バンド・旧アバターの移行は行わない。
-- 旧teacherは `light-music-club` のclub managerに限定。明示的な旧 `system_admin` / `developer`、または有効な新 `system_admins` grantだけがSystem Admin。role不明/欠落は拒否。
-- Clientは任意のteacher/club_admin membershipを作れない。一般memberの作成はpending join requestの承認と同一atomic writeのみ。teacher/club_admin/system_admin grantはAdmin SDK経路。
-- AIモデルはCloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it` 固定。AIは `AI_ENABLED=false` のまま。部活承認前のAI会話ロックも維持。
-
-## GitHubの現在地
+## 現在地
 
 - Repository: `yakyouoranami723-cmd/light-only`
 - Branch: `raimei/app-rebuild-2026-12-14`
-- 検証対象のコードHEAD: `ad3433e6d7654d4655ccf9c799a9d7c3a8213f3f`
-- PR #4: Draft / open / unmerged。merge禁止。
-- Firebaseの正本: `firebase/` のみ。旧 `fresh-firebase/` と `existing-project-rules/` は削除済み。
-- App: `raimei-app/`、Gateway: `raimei-gateway/`。Root `index.html` はPWAへ案内、`admin.html` は管理サイト。
+- Verified HEAD: `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`
+- PR #4: Draft / open / unmerged。マージ・本番デプロイは行っていない。
+- Firebase Project: 既存 `light-65413` / Spark。新Projectは作らない。
+- Firebase Rules source: `firebase/firestore.rules` のみ。Rules本文・フォルダ分類はゼロから再設計済み。
+- 旧 `fresh-firebase/` と `existing-project-rules/` は廃止。Rules/Schema/Emulator/Setup/Admin SDK scriptsは `firebase/` に統合。
 
-## 今回の変更
+## 最終コード監査で追加した修正
 
-1. 旧overlay前提を廃止し、完全なRules全文 `firebase/firestore.rules` を唯一の正本にした。
-2. `fresh-firebase/` と `existing-project-rules/` を `firebase/` に統合。Rules、schema manifest、Emulator tests、セットアップ説明、非破壊セットアップスクリプトを一か所に整理。
-3. `light_admins/{uid}` は本人のgetのみ。その他旧 `light_*` はdefault deny。
-4. 旧teacherの範囲を `light-music-club` のみへ限定。role欠落をSystem Admin扱いするテスト期待を修正し、fail-closedに統一。
-5. Club membershipは承認申請と同時のrole=member作成に限定し、Client update/deleteを拒否。単独承認、管理者roleの自己付与、任意member作成を拒否。
-6. Band formation/join request、band作成・member作成のtimestampを `request.time` に結び、承認＋結果作成をatomicに限定。初代バンマス未決定中のband joinを拒否。
-7. `firebase/schema/manifest.json` を現行実装の実パスに合わせ、`band_requests`・`equipment_proposals` 等を明記。
-8. Setup scriptは既存Project IDを二重確認し、dry-run既定・create-onlyで不足文書だけ扱う。Auth作成や旧データ移行は行わない。
+- Club membershipとband membershipのパスUID・文書内UID一致を必須化。
+- mismatchしたmembership文書を本人が読む経路を閉じた。
+- System Adminの新grantは `system_admins/{uid}` 文書内uidもAuth UIDに一致することを必須化。旧legacy roleは明示roleのみ。role欠落/不明はfail-closed。
+- Club rootはクライアントから新規作成不可。信頼されたcreate-only bootstrapスクリプトだけが作成できる。
+- 既存club rootにformation window fieldがない場合、初回状態を `closed` として監査付き初期化できるようにした。
+- 旧合言葉ログインはFirebase Authのみ。Firestoreに合言葉/ハッシュ/旧userKeyを保存せず、旧プロフィール・旧会話・旧記憶・旧バンド所属は移行しない。
+- `raimei-app/firebase-config.js` に既存production `index.html` から確認できる公開Web App設定を入力。App Check Site Keyは既存の登録/強制状況が不明なので空欄。
+- `raimei-app/gateway-config.js` のWorker URLは未デプロイのため空欄維持。Cloudflare SecretsはGitHubに保存していない。
 
-## CI / Emulator確認
-
-同一コードHEAD `ad3433e6d7654d4655ccf9c799a9d7c3a8213f3f` で全て成功。ログの件数を確認済み。
+## 最新CI（同一HEAD）
 
 | Workflow | Run | 結果 |
 |---|---:|---:|
-| App | 53110672968 | 182/182 PASS |
-| Gateway | 53110672949 | 167/167 PASS |
-| Firestore Rules | 53110672997 | 65/65 PASS |
+| App PR | 53121319408 | 182/182 PASS |
+| App push | 53121314932 | PASS |
+| Gateway PR | 53121319434 | 167/167 PASS |
+| Firestore Rules PR | 53121319409 | 69/69 PASS |
 
-Gatewayはテスト・構文検査・Wrangler bundle dry-run・AI無効のlocal workerd `/health` smokeまで成功。RulesはFirestore Emulatorを使った65件で、失敗0。
+GatewayはWrangler bundle dry-run、AI無効local workerd `/health` smokeもPASS。Rulesテストは `firebase/firestore.rules` 自体をFirestore Emulatorに読み込む。旧Rules overlayやsynthetic fixtureは使わない。
 
-このPASSはソース/テスト/Emulator/ローカルWorkerの検証。**本番Firebaseでの公開・実データ疎通・公開Worker・実Gemma推論・iPhone実機受入を意味しない。**
+## 既存Firebaseへ適用する場合
 
-## 重要な公開前注意
+1. 現行Rulesをrollback用にFirebase Consoleから別途バックアップする。新Rulesへ合成しない。
+2. `firebase/firestore.rules` 全文をConsoleのRules欄に置き換える。保存データ/Authアカウントは削除されないが、旧 `light_*` はライメイClientから原則アクセスできなくなる。例外は本人UIDの `light_admins/{uid}` getのみ。
+3. bootstrapはdry-run既定。既存の有効なSystem Adminが必要。旧teacherやroleless文書を自動昇格しない。
+4. Cloudflare SecretsをWorker Secretsとして登録。Rate Limiting namespace ID `20270101` のアカウント内未使用を確認。Workerを `AI_ENABLED=false` のままデプロイし、URLを `raimei-app/gateway-config.js` に設定。
+5. AIを有効にする前にiPhone Safariとホーム画面PWAでログイン、club join、personal memory/PDF local storage、backup vault、admin/teacher role boundary、通知一覧、band formation windowを確認。
+6. 条件が整った別段階でAIを有効化し、Gemma 4日本語会話、履歴保存、Light/Oto切替、retry、二重送信、権限外の拒否を確認する。
 
-Rulesを置き換えると旧アプリや旧画面から `light_*` へのClientアクセスも原則拒否される。データ自体を削除しないが、旧データを使うアプリが同じProjectで今後も必要かはConsole公開前に判断が必要。rollback用に現在公開中Rules全文を保存するが、それを新Rulesへ合成する必要はない。貼り付ける場合は `firebase/firestore.rules` 全文で置き換える。
+## 未完了・意図的に停止中
 
-## 未完了・実環境ゲート
+- Firebase ConsoleへのRules公開、実Firestore接続/書込み、Cloudflare Worker deploy、実Gemma推論、GitHub Pages公開、iPhone実機テストは未実施。
+- Cloudflare SecretsとWorker URLは利用者側操作が必要。
+- 初代バンマスの選出/任命方法が未決定。`masterUid=null` / `pending_policy` のまま。新規バンド加入はその決定まで停止。
+- Google Sheets timetable自動同期、通知/Push自動生成、会話からの自動記憶統合、voice/camera、avatar upload/3D renderingは別マイルストーン。現在の第1段階をそれらが完了したと偽らない。
+- 先生/学校との利用確認はユーザー本人側。
 
-- Firebase Web App config `raimei-app/firebase-config.js` とGateway URL `raimei-app/gateway-config.js` の実値入力。
-- 既存Projectのbootstrap/初期System Adminが成立するAuth UID・権限経路の確認。現行スクリプトは既存System Adminが前提。role不明/legacy teacherを自動昇格しない。
-- Cloudflare Secrets設定、Rate Limiting namespace IDの未使用確認、WorkerのAI無効状態での実公開・health確認。
-- AI有効化、実Gemma日本語会話、PWA表示、リロード後履歴、iPhone Safari/ホーム画面PWA実機受入。
-- 初代バンマス方針の決定。決定までバンド加入承認は停止。
-- Google Sheets時間割自動同期、通知の自動生成/Push、会話連動の自動記憶統合、3Dアバター表示/アップロード。
+## 安全境界
 
-学校・先生との確認はユーザー本人側。Production Rules公開、Firestore実データ書込、Worker/Pages deploy、AI有効化、PR mergeは未実施。
+Firebase本番書込、Rules公開、Cloudflare deploy、AI_ENABLED=true、Pages deploy、PR mergeは行っていない。既存Rulesはrollback用に保存するが新Rulesへ合成せず、旧データ移行・削除は行わない。

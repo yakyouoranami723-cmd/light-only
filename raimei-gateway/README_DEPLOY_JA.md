@@ -8,7 +8,7 @@
 
 次の条件が揃うまで AI_ENABLED は必ず false のままにします。
 
-- 現在Firebase Consoleで公開中のFirestore Rules原文を取得し、追記Rulesとの合成版をローカルEmulatorで検証済みであること。
+- `firebase/firestore.rules` の完全置換RulesをEmulatorで検証済みであること。Consoleの現行Rulesはrollback用にバックアップするだけで、新Rulesへ合成しない。
 - Firebaseの既存Auth UIDと新しいRaimeiプロフィール・部活所属の権限境界が確認済みであること。
 - ユーザー側で先生・学校との確認を済ませ、AI利用を有効化する判断をしたこと。
 
@@ -67,11 +67,11 @@ WorkerのURLが確定したら、公開URLだけを raimei-app/gateway-config.js
 2. 共有知識検索は別管理です。運用ルールと部活共有知識コーパスを確認するまでは RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL=false のままにします。
 3. AIが有効でも、Firebase側で未承認のユーザーはチャットを送信できないことをPWAから確認します。
 
-## 6. PWA側で必要な公開設定
+## 6. PWA側の公開設定
 
-raimei-app/firebase-config.js には、Firebase Consoleの既存Webアプリ設定にある公開Web設定値（apiKey, authDomain, projectId, appId）だけをコピーします。Service Account、秘密鍵、HMAC秘密値、Cloudflare API Tokenは絶対に入れません。
+`raimei-app/firebase-config.js` には、既存本番 `index.html` から取得した公開Web App設定（apiKey / authDomain / projectId / appId）を入力済みです。projectIdは `light-65413`。App Check Site Keyは既存プロジェクト側の登録・強制状況が未確認のため空欄のままです。
 
-App Check Site Keyは、既存プロジェクト側の登録・強制状況を確認するまで空欄のままにします。
+`raimei-app/gateway-config.js` のWorker URLだけは、実際の初回デプロイ後に得られるURLを設定します。予測したURLや仮URLを入れてはいけません。
 
 ## 7. 初回実機確認
 

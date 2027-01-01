@@ -1238,3 +1238,18 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - 既存System Admin UIDに基づく非破壊bootstrap条件の確認。既存System Adminがいない場合、既存teacherを自動昇格させず、明示的で安全な初期grant経路を別途用意する。
 - Rules Console全置換はユーザー本人のレビュー/操作前。バックアップはrollback用であり、合成対象ではない。
 - Worker live deploy・実Gemma・PWA/iPhone実機・学校試用・未実装機能は未完了。
+
+
+## 2027-01-01 — final cross-module security and setup audit
+
+- Audited the canonical `firebase/firestore.rules` against current App, Admin, Gateway and schema paths.
+- Strengthened `activeClubMember` and `activeBandMember` so stored document UID must equal authenticated path UID. Restricted self-get of member/join-request documents to matching stored identity.
+- New System Admin grants now require stored `uid` to match the document path and Auth UID; legacy roles are explicit-only and fail-closed for missing/unknown role.
+- Club roots cannot be created by Client SDK, even by System Admin; only trusted create-only Admin SDK bootstrap creates the fixed club root.
+- First formation-window opening supports existing club docs with no window field by treating missing as `closed`, with an atomic append-only audit record.
+- Added Firestore Emulator tests for mismatched membership UIDs, mismatched/missing System Admin UID, client club-root creation denial, and first-window initialization.
+- Copied the existing public Firebase Web App config from the repository production `index.html` to `raimei-app/firebase-config.js`; App Check site key remains blank because existing enforcement status is not verified. Worker URL remains blank until user-owned deploy.
+- Verified exact branch HEAD `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`: App PR 53121319408 (182/182); App push 53121314932 (success); Gateway PR 53121319434 (167/167); Firestore Rules PR 53121319409 (69/69). All successful.
+- Gateway includes Wrangler bundle dry-run and AI-disabled local workerd health smoke. Rules CI runs the single canonical `firebase/firestore.rules` in Emulator.
+- No Firebase Console Rules publication, real Firestore writes, Cloudflare Worker deploy, AI enablement, Pages deploy, iPhone acceptance or PR merge occurred.
+- Remaining user-side actions: review/publish `firebase/firestore.rules`; verify existing System Admin UID and run dry-run bootstrap; add Cloudflare Secrets and verify namespace ID; deploy Worker with AI disabled; put its actual URL in `raimei-app/gateway-config.js`; perform iPhone Safari/home-screen PWA acceptance.
