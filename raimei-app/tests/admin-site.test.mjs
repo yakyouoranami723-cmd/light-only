@@ -92,8 +92,8 @@ function makeHarness({
   return { deps, calls };
 }
 
-test("legacy administrator role normalization keeps teachers separate from System Admin", () => {
-  assert.equal(normalizeLegacyAdministratorRole({ enabled: true }), "system_admin");
+test("legacy administrator role normalization fails closed on unknown roles and keeps teachers separate", () => {
+  assert.equal(normalizeLegacyAdministratorRole({ enabled: true }), null);
   assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "developer" }), "system_admin");
   assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "system_admin" }), "system_admin");
   assert.equal(normalizeLegacyAdministratorRole({ enabled: true, role: "teacher" }), "teacher");
@@ -106,7 +106,7 @@ test("existing enabled legacy System Admin can manage Raimei without a new Syste
   const legacyAdmin = makeHarness({ adminDoc: null, legacyAdminDoc: { enabled: true, role: "system_admin" } });
   assert.equal(await assertRaimeiAdminSiteManager(legacyAdmin.deps), ADMIN_UID);
   const rolelessAdmin = makeHarness({ adminDoc: null, legacyAdminDoc: { enabled: true } });
-  assert.equal(await assertRaimeiAdminSiteManager(rolelessAdmin.deps), ADMIN_UID);
+  await assert.rejects(assertRaimeiAdminSiteManager(rolelessAdmin.deps), /管理者権限がありません/);
 });
 
 test("explicit legacy teacher is a club manager but never System Admin", async () => {
