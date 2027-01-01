@@ -1,3 +1,8 @@
+> **履歴資料・現行仕様の正本ではない**
+> この文書は当時の作業・担当・進捗の証拠です。現行の製品要件は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` を唯一の正本として参照してください。ここに残る古い要求・状態・見通しを現行判断へ持ち込まないでください。
+
+---
+
 # Team A Handoff — First real text conversation
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](../RAIMEI_MULTIROOM_PROTOCOL.md)
 Board: [RAIMEI_COORDINATION_BOARD.md](../RAIMEI_COORDINATION_BOARD.md)

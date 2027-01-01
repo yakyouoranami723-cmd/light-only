@@ -1,3 +1,8 @@
+> **履歴資料・現行仕様の正本ではない**
+> この文書は当時の作業・担当・進捗の証拠です。現行の製品要件は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` を唯一の正本として参照してください。ここに残る古い要求・状態・見通しを現行判断へ持ち込まないでください。
+
+---
+
 # RAIMEI Afternoon Handoff — 2026-12-28
 
 ## Selected task
