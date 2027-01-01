@@ -1,58 +1,50 @@
 # ライメイ再開チェックポイント — 2027-01-01
 
-## 現状の結論
+## 現在の結論
 
-既存Firebase `light-65413` / Spark継続方針に合わせ、旧Auth・旧管理者互換のコードと既存Rules向けoverlayを復旧した。App・Gateway・Rulesの最新CIはPASS。ただし現行Firebase Rules全文が取得できていないため、ユーザーがコピペできる最終Rules全文はまだ生成していない。実Firebase接続・Worker公開・実Gemma・iPhone実機は未実施。
+RulesとFirebaseのフォルダ分類は、既存Firebase `light-65413` とデータを維持したままゼロから再構築する方針へ修正した。既存Rules本文を保持する必要はなく、overlay方式も廃止。新しい完全置換候補は `firebase/firestore.rules` に一本化した。
 
-## GitHubの現在地
+## GitHub
 
 - Repository: `yakyouoranami723-cmd/light-only`
-- Branch: `raimei/app-rebuild-2026-12-14`
-- HEAD: `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`
-- PR #4: Draft / open / unmerged。merge禁止。
-- 最新CI:
-  - App PR run 53069829847: PASS
-  - App push run 53069829847相当の先行 run: AppはPRでPASS（最新pushの有無はActions一覧を再確認）
-  - Gateway PR run 53069829873: PASS
-  - Gateway push run 53069825215: PASS
-  - Rules PR run 53069829834: PASS
-- Rules PASSはsynthetic fixtureによるEmulator検証。現行公開Rulesの実互換を証明しない。
+- Integration branch: `raimei/app-rebuild-2026-12-14`
+- Task branch: `work/team-c/C-003-firestore-rules-rebuild`
+- Rules task commit: `fefc9dda4eba9691363816bb264b6ea1c9e866c4`
+- PR #10: Draft / open / unmerged — [Firestore Rules rebuild](https://github.com/yakyouoranami723-cmd/light-only/pull/10)
+- PR #4: Draft / open / unmerged。どちらもmergeしていない。
 
-## 今回復旧・修正したもの
+## Rulesとフォルダの修正
 
-1. 旧合言葉ログイン（Firebase Authのみ）とUIDベースの新プロフィール作成。合言葉や旧データをFirestoreへ保存・移行しない。
-2. 既存 `light_admins/{uid}` の読み取り専用role bridge。legacy teacherはSystem Adminに昇格しない。
-3. 管理サイトから空Bootstrap画面と新規アカウント作成を撤去。実在しないDOM ID参照をなくし、静的ID照合で欠落0件。
-4. 既存Rules additive overlayへ結成期間・期間一致承認・append-only監査ログを反映し、合成fixture Emulator testsを復活。
-5. GitHub ActionsのApp/Gateway/Rulesをpush/PRで検証し、Concurrencyをイベント別に分離。
-6. Gatewayの `wrangler.toml` に既存Project ID・club ID・GitHub Pages Origin・AI停止フラグ・Rate Limiting binding・Durable Object bindingを記述。
-7. GatewayのSecrets登録・AI無効状態の初回デプロイ確認手順を `raimei-gateway/README_DEPLOY_JA.md` に作成。
+1. App/GatewayのFirestoreパスを現行ソースから棚卸しし、単一Rulesへ集約。
+2. `light_admins/{uid}` は本人のgetだけ許可。list・他人の読取・client writeは禁止。
+3. Legacy System Admin（enabledかつrole未設定 / system_admin / developer）とLegacy Teacher（enabledかつrole=teacher）を分離。
+4. Legacy Teacherはclub manager権限のみ。System Admin扱いにはしない。
+5. 新規conversation作成とuser message作成にもactive club membership gateを追加。
+6. 承認前の個人memory・会話履歴読取・暗号化backupはowner-onlyで利用可能。
+7. 旧 `light_*` データは維持するが、新Rulesで参照を許すのは本人の `light_admins/{uid}` のみ。
+8. `fresh-firebase/` と `existing-project-rules/` を廃止し、`firebase/` にRules、schema、indexes、scripts、tests、Emulator設定を統合。
+9. 既存Project setup scriptはdry-run既定。存在する文書を変更せず、不足するroot文書だけcreate-onlyで用意する。
 
-## 最重要の未完了作業：実Rulesの取得
+## CI / Emulator
 
-2026-12-22 Console exportの記録metadataは60,907 bytes / 1,122 lines。ただし現在の公開内容は未確認。古いRulesや合成fixtureを本番に使わない。
+Commit `fefc9dda4eba9691363816bb264b6ea1c9e866c4`:
+- `npm run check`: PASS
+- Firestore Emulator: **66/66 pass / 0 fail**
+  - Rules suite 59
+  - setup policy 4
+  - manager grant policy 3
+- Run: [53096950044](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53096950044)
 
-ユーザーが渡すものは**Firebase Consoleからエクスポートした現在公開中Firestore Rules全文だけ**。秘密鍵・Service Account key・API key・ID tokenは必要ない。ファイル受領後、metadata・すべての既存 `light_*` blocks・catch-all順序を照合し、private Emulatorへ通してから完全な貼り付け用Rulesを生成する。
+CIはdemo Emulatorの結果であり、本番Firebase Rules公開や実機受入を意味しない。
 
-## 手元に設定値を入力する段階（まだ未実施）
+## 未実施・別ゲート
 
-- Firebase public Web App config: `raimei-app/firebase-config.js`（apiKey / authDomain / projectId / appIdのみ）
-- Cloudflare Secrets: `FIREBASE_SERVICE_ACCOUNT_EMAIL`, `FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY`, `PSEUDONYMIZATION_HMAC_SECRET`
-- Worker public URL: `raimei-app/gateway-config.js`
-- Rate Limit namespace ID `20270101` がCloudflare account内で未使用か確認。
-- すべてのSecretsはGitHub・PWA・チャットへ貼らない。
+- ConsoleでのRules全文置換・公開（本番公開前にrollback用の現行Rules backupは保管する）
+- create-only setupの本番dry-run / 適用
+- Firebase Web config / App Check / Gateway URLの設定
+- Cloudflare Worker公開、Gemma実推論、AI有効化
+- Pages公開、iPhone Safari / Home Screen PWA受入
+- 学校・先生との確認と試用
+- 初代バンマス方式、Google Sheets同期、通知自動配信、自動記憶統合、3Dアバター統合
 
-## 実装未完了（CI PASSと混同禁止）
-
-- 実Firebase Rules互換検証・実サービス疎通
-- 実Gemma推論の有効化と受入
-- 初代バンマスの決定方式
-- Google Sheets時間割同期
-- 通知の自動生成・Push配信
-- 会話に連動する自動記憶統合
-- 3Dアバター表示・アップロード
-- iPhone Safari / ホーム画面PWAの実機試験
-
-## 安全境界
-
-Production Rules公開、Firestore実データ書込み、Cloudflare Worker deploy、AI_ENABLED=true、GitHub Pages deploy、PR mergeは行っていない。ユーザー本人が実施する学校・先生との確認を代行したことにもしていない。
+Production Rules公開、Firestore実データ書込み、Worker deploy、AI_ENABLED=true、Pages deploy、PR mergeはいずれも行っていない。

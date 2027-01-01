@@ -1,22 +1,26 @@
 # Firestore Rules 検証記録
 
-## CI checkpoint
+## Latest canonical CI
 
-- Tested Rules commit: `6aa2e819cdc088581dc88441c52bbedb2be9d3e3`
-- GitHub Actions run: [53096073354](https://github.com/yakyouoranami-cmd/light-only/actions/runs/53096073354)
-- Firestore Rules workflow result: success
-- Total test assertions: **106 passed / 0 failed**
-- The run covered the then-current Rules suite plus historical synthetic overlay/reference policy tests. It is evidence for the checked source only, not live `light-65413`.
+- Commit: `fefc9dda4eba9691363816bb264b6ea1c9e866c4`
+- GitHub Actions: [run 53096950044](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53096950044)
+- Setup script syntax checks: **PASS**
+- Firestore Emulator: **66 passed / 0 failed**
+  - Canonical Rules tests: 59
+  - Existing-project setup policy tests: 4
+  - Club manager grant policy tests: 3
+- Emulator uses `demo-raimei-firestore-rules` and synthetic data only.
 
-## Additional assertions added after that run
+## Confirmed coverage
 
-Commit `e9290aa597d54a4700b7cb80f23235b3e79dff81` adds:
-- no list access to `light_admins`;
-- disabled / unknown legacy roles cannot manage a club;
-- pending users can create owner-only encrypted backup chunks while remaining unable to create AI chats or send messages.
+- Legacy `light_admins/{uid}` self-get only; no list, other-user read, or client write.
+- Legacy System Admin roles (role missing / `system_admin` / `developer`) and Teacher roles are separate.
+- Disabled/unknown legacy roles do not gain club manager rights.
+- Unapproved accounts cannot create AI conversations or user messages.
+- Before approval, owners can still read their conversation history and memories and create encrypted backup records/chunks.
+- Active membership allows the conversation/message path.
+- Legacy Light OS data does not confer new Raimei membership and remains unreadable by new client rules.
 
-A new CI run is required before claiming these additions passed.
+## Limitations
 
-## What CI does not establish
-
-CI does not deploy Rules or write live data, verify live project contents, run Gemma, publish Cloudflare Worker/GitHub Pages, or complete iPhone acceptance.
+This is Emulator coverage, not live Firebase connection or production Rules publication. It does not validate live documents, Cloudflare deployment, real Gemma inference, Pages deployment or iPhone acceptance.

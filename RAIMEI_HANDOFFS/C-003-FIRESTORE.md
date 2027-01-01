@@ -1,18 +1,18 @@
 # Team C Handoff — C-003 Firestore Rules rebuild
 
 TASK: C-003
-STATUS: IN_PROGRESS
+STATUS: CHECKPOINT
 OWNER: Team C / integration
-UPDATED_UTC: 2027-01-01T05:49:00Z
+UPDATED_UTC: 2027-01-01T05:56:00Z
 BRANCH: work/team-c/C-003-firestore-rules-rebuild
-BASE_SHA: ec502a3b39e4c22364d71ee392bb828d5e6d10d8
-COMMIT_SHA: e9290aa597d54a4700b7cb80f23235b3e79dff81 (Rules source checkpoint; folder migration follows)
-FILES: fresh-firebase/firestore.rules; fresh-firebase/tests/firestore.rules.test.mjs; docs/architecture/firestore-rules-rebuild-plan.md; RAIMEI_HANDOFFS/C-003-FIRESTORE.md
-RESULT: Implemented legacy role bridge, self-only legacy admin reads, active-club-membership checks for client conversation/message creation, and default-deny. Added tests for legacy role separation, disabled/unknown roles, pre-approval chat denial while personal memory and encrypted backups remain usable, and no inherited membership from old Light OS data.
-TESTS: Commit 6aa2e819cdc088581dc88441c52bbedb2be9d3e3 — GitHub Firestore Emulator CI 106/106 passed. Commit e9290aa597d54a4700b7cb80f23235b3e79dff81 adds additional assertions; its CI must be checked.
-NOT_TESTED: Live light-65413 project; actual production Rules; deploy; real Gemma; Pages; iPhone acceptance.
-NEXT: Consolidate all Firebase config, Rules, schema, setup scripts and Emulator tests into firebase/ and run the canonical-only workflow on moved paths.
-BLOCKER: none for source work.
+BASE_SHA: ec502a3b39e4c22364d61ee392bb828d5e6d10d8
+COMMIT_SHA: fefc9dda4eba9691363816bb264b6ea1c9e866c4
+FILES: firebase/**; docs/architecture/firestore-rules-rebuild-plan.md; README.md; RAIMEI_FIREBASE_STATUS.md; RAIMEI_MORNING_CHECKPOINT_20270101.md; RAIMEI_WORK_LOG_CURRENT.md; RAIMEI_COORDINATION_BOARD.md; RAIMEI_HANDOFFS/C-003-FIRESTORE.md
+RESULT: Canonical Firestore Rules and Firebase sources now live under firebase/. Rebuilt legacy role mapping, owner-only legacy grant reads, membership gates, and preserved pre-approval personal memory/history/backup access. Retired the old fresh/overlay split.
+TESTS: GitHub Actions run 53096950044 on this exact commit — npm run check PASS; Firestore Emulator 66/66 PASS (59 Rules + 4 setup policy + 3 manager grant policy).
+NOT_TESTED: Live light-65413 Rules publish, production data writes, create-only setup apply, Cloudflare Worker deploy, real Gemma, Pages publish, iPhone acceptance, school trial.
+NEXT: Complete path-by-path read/write field audit against all active app modules, add any missing negative/positive tests, verify index requirements, then prepare user-facing paste-ready Rules and exact manual publish/rollback checklist.
+BLOCKER: none for source audit; production publish remains a separate user decision.
 USER_ACTION: none.
 NEXT_READER: Team C / integrator.
 DISCOVERABILITY: Draft PR #10 — https://github.com/yakyouoranami723-cmd/light-only/pull/10

@@ -146,3 +146,11 @@ CI合格はEmulator合格のみを示す。本番ConsoleのRules公開や実機�
 - Follow-up test commit `e9290aa597d54a4700b7cb80f23235b3e79dff81` adds list-denial, disabled/unknown legacy-role denial and pre-approval encrypted backup creation. Its CI still needs confirmation.
 - Firebase source consolidation to one `firebase/` folder is underway; the fresh/overlay split will be retired from active use.
 - No live Firebase writes, Rules publication, Worker deploy, AI activation, Pages publication or merge occurred.
+
+
+## 8. Canonical folder and CI result — 2027-01-01
+
+- Consolidated the Firebase code into `firebase/` and removed the split `fresh-firebase/` + `existing-project-rules/` active paths.
+- Exact task commit: `fefc9dda4eba9691363816bb264b6ea1c9e866c4`.
+- GitHub Actions run `53096950044`: setup script syntax check PASS; canonical Firestore Emulator **66/66 pass** (59 Rules + 4 setup policy + 3 manager grant policy).
+- No live data write, Rules deployment, Worker deploy, AI activation, Pages publish or merge.
