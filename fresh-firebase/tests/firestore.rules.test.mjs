@@ -10,9 +10,11 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   Timestamp,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   serverTimestamp,
   updateDoc,
@@ -1326,6 +1328,7 @@ test('legacy teacher can read only their own grant and manage club operations wi
   const teacherDb = env.authenticatedContext('legacy-teacher-uid').firestore();
   await assertSucceeds(getDoc(doc(teacherDb, 'light_admins/legacy-teacher-uid')));
   await assertFails(getDoc(doc(teacherDb, 'light_admins/other-legacy-admin')));
+  await assertFails(getDocs(collection(teacherDb, 'light_admins')));
   await assertFails(setDoc(doc(teacherDb, 'light_admins/legacy-teacher-uid'), {
     enabled: true, role: 'system_admin'
   }));
@@ -1388,6 +1391,17 @@ test('an unapproved account keeps personal memory and history access but cannot 
   await assertFails(setDoc(doc(pendingDb, 'users/pending-uid-0001/conversations/existing/messages/blocked'), {
     role: 'user', text: 'This must be blocked before approval', createdAt: Timestamp.now()
   }));
+
+  const backupBatch = writeBatch(pendingDb);
+  backupBatch.set(doc(pendingDb, 'users/pending-uid-0001/backups/b1'), {
+    ownerUid: 'pending-uid-0001', format: 'raimei-personal-backup', version: 1,
+    cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA-256', iterations: 600000,
+    encryptedBytes: 12, chunkCount: 1, status: 'ready', createdAt: Timestamp.now()
+  });
+  backupBatch.set(doc(pendingDb, 'users/pending-uid-0001/backups/b1/chunks/000'), {
+    ownerUid: 'pending-uid-0001', index: 0, data: 'ciphertext', createdAt: Timestamp.now()
+  });
+  await assertSucceeds(backupBatch.commit());
 });
 
 test('an active club member can create a conversation and append a user message', async () => {
@@ -1423,5 +1437,31 @@ test('legacy Light OS data is not readable and does not grant new Raimei members
     ownerUid: 'legacy-only-uid', mode: 'auto', title: 'No inherited membership',
     summary: '', status: 'active', schemaVersion: 1,
     createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});
+
+
+test('disabled or unknown legacy admin roles grant no new club-management privileges', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'light_admins/disabled-legacy-admin'), {
+      enabled: false, role: 'system_admin'
+    });
+    await setDoc(doc(db, 'light_admins/unknown-legacy-role'), {
+      enabled: true, role: 'assistant_manager'
+    });
+  });
+
+  const disabledDb = env.authenticatedContext('disabled-legacy-admin').firestore();
+  const unknownDb = env.authenticatedContext('unknown-legacy-role').firestore();
+  await assertSucceeds(getDoc(doc(disabledDb, 'light_admins/disabled-legacy-admin')));
+  await assertSucceeds(getDoc(doc(unknownDb, 'light_admins/unknown-legacy-role')));
+  await assertFails(setDoc(doc(disabledDb, 'clubs/club-a/announcements/disabled-admin'), {
+    title: 'No access', body: '', priority: 'P2',
+    createdByUid: 'disabled-legacy-admin', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(unknownDb, 'clubs/club-a/announcements/unknown-role'), {
+    title: 'No access', body: '', priority: 'P2',
+    createdByUid: 'unknown-legacy-role', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
   }));
 });
