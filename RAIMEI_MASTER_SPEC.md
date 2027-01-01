@@ -144,7 +144,7 @@ Light Driveや物理AI端末、NFC/EEPROM/交換式コード等のハードウ�
 | light / Light / ライト | **ルリ（Ruri）** | 部活全体の入口・伴走役。従来のLightと同じ役割 |
 | oto / Oto / オト | **ルイ（Rui）** | 専門的な現場・技術分析役。従来のOtoと同じ役割 |
 
-旧名Light/Otoは過去の仕様・コード・DBとの対応に必要なので廃止しない。利用者に見せる名称をRuri/Ruiへ切り替える箇所はUI設計で管理し、内部IDを改名してデータ互換を壊さない。
+旧名Light/Otoは過去の仕様・コード・DBとの対応に必要なので廃止しない。現行PWAの標準表示名はルリ／ルイ。内部ID `light` / `oto` と既存会話・アバター参照値は改名せず、表示名と保存IDを分離する。Nightfall／Daybreakの運用コマンドも維持する。
 
 ## 3-2. ルリ（Light）
 
@@ -712,7 +712,10 @@ Tests must go beyond “does the AI answer” and include:
 ## 16-4. Current proof status (snapshot only)
 
 - Branch: raimei/app-rebuild-2026-12-14.
-- Snapshot at parent HEAD `46390340e50609e7d35a61dcae86e3ce26e7123b` (2027-01-01): App run `53138360307` PASS; Firestore Rules run `53138360295` PASS; Gateway run `53138360306` FAIL at `npm test`. The Gateway failure is a version-alignment defect across prompt assertions/evaluation fixtures/template, not evidence of a failed Worker build: subsequent `npm run check`, Wrangler dry-run and local workerd smoke were skipped because the test step stopped the job. Corrective commit and fresh CI are required before treating Gateway as verified.
+- Latest fully verified source HEAD `4365abec70bcccbb4d5ed6de6d532221c866c468` (2027-01-01): App PR run `53154801119` **183/183 PASS**; Gateway PR run `53154801137` **172/172 PASS**; Firestore Rules PR run `53154801117` **69/69 PASS**.
+- Gateway run includes `npm run check`, Wrangler `4.177.0` bundle dry-run, and local `workerd` `/health` smoke with `AI_ENABLED=false`; all steps passed. Rules run executes canonical `firebase/firestore.rules` in the Emulator and trusted setup-script syntax checks.
+- The earlier Gateway failure on parent `46390340...` was caused by stale v1.2 evaluation metadata/template and a mismatched prompt assertion. The corrected v1.3 fixture/CLI/template passed the complete Gateway workflow. A separate intermediate app test failed only because a newly added UI assertion had its expected string reversed; its failure log was read, the assertion fixed, and the current 183-test run passed.
+- PR #4 remains Open / Draft / unmerged. These are CI and local-runtime checks only, not a live Firebase/Cloudflare/Gemma/PWA acceptance test.
 - PR #4: Open / Draft / unmerged.
 - Not done: Firebase rules publication, Firestore production writes, Worker deployment, live Gemma inference, AI activation, GitHub Pages deployment for the new app, iPhone acceptance, school pilot.
 
@@ -928,10 +931,12 @@ This list is a traceability index, not a re-decision of each item. Original full
 - The current server-owned prompt is `raimei-light-oto-v1.3` in `raimei-gateway/src/chat-engine.js`. It now explicitly includes the founding purpose (knowledge succession and member independence), truthful/source-aware behavior, same shared Light/Ruri and Oto/Rui role pair, purposeful follow-up (normally one useful question), no repeated known questions, stopping when tired/ending, privacy/safety boundaries, and prohibition on the model autonomously changing persistent memory, shared knowledge, persona or permissions.
 - Ruri/Light has the approachable, broad club-entry and accompaniment role, with people/activity context and non-intrusive support. Rui/Oto has the calm technical diagnosis and field-knowledge transfer role. These are complementary roles, not separate per-user AI instances or exclusive capability walls.
 - Regression tests cover role-name aliases, founding mission, question/fatigue rules, app-controlled persistent changes, role responsibilities, and routing.
-- The evaluation CLI, saved template and evaluation fixtures must carry the same prompt version as the server source. They are being aligned in the current corrective change; do not use v1.2 evaluation artifacts to certify v1.3.
+- The evaluation CLI, saved JSON template and synthetic evaluation fixture now use the server-owned `RAIMEI_PROMPT_VERSION`; the checked-in template is v1.3 and the CLI/template exact-match regression passes.
+- The PWA's default assistant display names are now ルリ／ルイ, while internal persona IDs remain `light`／`oto`. Nightfall/Daybreak remain the unchanged operational commands. Regression tests protect the visible labels and stable internal IDs.
+- Exact current CI evidence is recorded in §16-4: App 183/183, Gateway 172/172, Firestore Rules Emulator 69/69 on HEAD `4365abec...`.
 - Prompt text and synthetic tests do not prove live model quality. AI remains disabled; Worker is not deployed and no real Gemma response has been evaluated.
 - Persistent AI-experience PDCA, approved memory promotion/rollback, live personal or band retrieval, and real-time full-duplex voice remain unimplemented. Real-time voice remains a retained product requirement and must be a separate acceptance track; current response generation is `stream:false`.
-- The next verification gate is fresh Gateway CI including unit tests, syntax checks, Wrangler bundle dry-run, and AI-disabled local workerd health smoke. No production deploy, AI enablement, PR merge or real-data provider transmission is authorized by this code correction.
+- The next gate is owner-operated integration: Firebase Console Rules review/publication, System Admin bootstrap dry-run, Cloudflare Secrets/namespace setup and AI-disabled Worker deployment, actual Worker URL configuration, then iPhone Safari/Home Screen PWA acceptance. Provider terms, school/teacher approval and P08 external-data boundary must be resolved before enabling AI or transmitting real private/student information. No production deploy, AI enablement, PR merge or real-data provider transmission was performed by this code correction.
 
 ---
 

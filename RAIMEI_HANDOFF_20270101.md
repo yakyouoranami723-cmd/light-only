@@ -1,36 +1,55 @@
 > **運用・進捗記録／製品仕様の正本ではない**
-> この文書は作業経緯・テスト・担当・次の手順を記録する補助資料です。製品仕様の判断権限はありません。作業開始時は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` を読み、機能の採否・人格・教育方針・保存範囲はMasterに従ってください。ここに古い方針や当時の状態が残っていても、現行判断へ持ち込まないでください。
+> 製品目的・人格・機能・未決事項は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` が唯一の正本です。この文書は最新の作業証拠とユーザー側の残作業を示します。
 
 ---
 
-# ライメイ — コード完成後のユーザー作業一覧
+# ライメイ — 最新検証結果と残作業
 
-現行ブランチのコード・Rules・セットアップコードはGitHub CI/Emulatorで検証済み。これは実サービスが稼働中という意味ではない。
+## 最新コード検証
 
-## 検証済みコード
+- Repository: `yakyouoranami723-cmd/light-only`
+- Branch: `raimei/app-rebuild-2026-12-14`
+- Latest verified source HEAD: `4365abec70bcccbb4d5ed6de6d532221c866c468`
+- PR #4: **Draft / open / unmerged**
+- App run [53154801119](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53154801119): **183/183 PASS**; syntax check PASS.
+- Gateway run [53154801137](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53154801137): **172/172 PASS**; syntax check PASS; Wrangler 4.177.0 bundle dry-run PASS; local workerd /health smoke PASS with AI disabled.
+- Firestore Rules run [53154801117](https://github.com/yakyouoranami723-cmd/light-only/actions/runs/53154801117): **69/69 PASS** in Firestore Emulator; trusted setup-script syntax check PASS.
+- Current app display labels: ルリ／ルイ. Stable internal IDs remain `light`／`oto`; Nightfall / Daybreak command names are unchanged.
+- Canonical Firestore Rules: `firebase/firestore.rules`. Existing Firebase project `light-65413` / Spark is retained; no existing Auth account or Firestore document was migrated or deleted.
+- Public Firebase Web App config is populated in `raimei-app/firebase-config.js`. App Check site key is still blank pending confirmation of the existing project's registration/enforcement state.
+- Worker URL remains blank in `raimei-app/gateway-config.js` because the Worker is not deployed.
+- `AI_ENABLED=false`; shared-club knowledge retrieval remains disabled by default.
 
-- Branch HEAD: `095b462b79ac5c08dd071f9bc149690c40b40cb7` (final documentation-only follow-up).
-- Latest fully verified source-and-documentation HEAD: `6120e5852595a79135ca34741fe14bf399ed8c80`.
-- Runtime source HEAD: `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21` (config + security code; all three CI workflows passed on the verified follow-up HEAD).
-- App: 182/182 test PASS
-- Gateway: 167/167 test PASS、Wrangler bundle dry-run PASS、AI無効local workerd health PASS
-- Firestore Rules: 69/69 Emulator test PASS
-- PR #4はDraft/open/unmerged。mainへマージしていない。
-- Firebase Rules単一正本: `firebase/firestore.rules`
-- Firebase public Web App config: `raimei-app/firebase-config.js` に入力済み
-- Worker URL: `raimei-app/gateway-config.js` は未入力（Worker未公開のため）
+These are repository CI, Firestore Emulator and local Worker-runtime results. They do **not** mean production Firebase Rules have been published, a Worker is live, Gemma has responded to a real request, or the iPhone PWA has passed acceptance.
 
-## ユーザーが操作する順番
+## ユーザー／学校管理者側で残っている操作
 
-1. **Firebase Console**: 現行Rulesをrollback用にバックアップ。`firebase/firestore.rules` を全文置換して公開する。保存データ/Authアカウントは削除しないが、旧 `light_*` のクライアントアクセスは本人 `light_admins/{uid}` get以外閉じる。
-2. **Firebase初期化**: 既存の有効なSystem Admin Auth UIDがあることを確認。`firebase/README_SETUP_JA.md` のdry-runを先に実施し、想定パスだけ不足分を作る。旧teacher/roleless管理者をSystem Adminへ昇格しない。
-3. **Cloudflare Secrets**: `raimei-gateway/README_DEPLOY_JA.md` の3 SecretsをCloudflareへ登録。値はGitHub/チャットに貼らない。Rate Limit namespace ID `20270101` の未使用を確認。
-4. **Worker**: `AI_ENABLED=false` のままdeployして `/health` がok / aiEnabled falseを返すことを確認。実URLを `raimei-app/gateway-config.js` に設定。
-5. **iPhone**: Safariとホーム画面PWAでログイン、参加申請、承認前AIロック、個人記憶/PDF、バックアップ、通知一覧、先生管理、バンド期間表示を確認。
-6. **AI有効化**: 先生/学校側の確認完了後にだけ `AI_ENABLED=true`。Gemma 4日本語応答、Light/Oto切替、履歴保存、retry、二重送信、未承認ユーザー拒否を確認。
+1. **Firestore Rulesの公開レビュー**  
+   Open [the canonical Rules source](https://github.com/yakyouoranami723-cmd/light-only/blob/raimei/app-rebuild-2026-12-14/firebase/firestore.rules) and [Firebase Console Rules](https://console.firebase.google.com/project/light-65413/firestore/databases/-default-/rules). In Console, save the currently published Rules as a rollback backup. Review the canonical file and replace the Rules body in full. Do not merge old Rules into the new source. Existing Firestore documents/Auth accounts are not deleted, but legacy `light_*` client access is closed except the narrowly scoped owner self-get of `light_admins/{uid}`. Publish only after the rule changes and access consequences are understood.
 
-## まだ完成扱いにしない機能
+2. **Existing System Adminの確認とdry-run**  
+   Follow [Firebase setup instructions](https://github.com/yakyouoranami723-cmd/light-only/blob/raimei/app-rebuild-2026-12-14/firebase/README_SETUP_JA.md). Confirm an already-authorized System Admin Auth UID without pasting it into chat or GitHub. Run the create-only bootstrap in dry-run first. Do not promote a legacy teacher or a role-less account to System Admin. If no authorized System Admin exists, stop; use the documented explicit grant path rather than inventing one.
 
-初代バンマス制度は決定待ちのため、初代master選出と新規band加入は停止中。Google Sheetsの自動同期、Push通知生成、会話からの自動記憶統合、音声/カメラ、3Dアバター表示は別マイルストーン。現在のコードにある表示・基盤を、未実装部分まで完了と見なさない。
+3. **Cloudflare SecretsとWorker初回公開**  
+   Follow [Gateway deployment instructions](https://github.com/yakyouoranami723-cmd/light-only/blob/raimei/app-rebuild-2026-12-14/raimei-gateway/README_DEPLOY_JA.md). An authorized account owner / school administrator should manage the service-account private key and HMAC secret; enter them only in Cloudflare Secrets, never into chat, GitHub, or client files. Confirm the Rate Limit namespace ID is unused. Deploy only with `AI_ENABLED=false`, then verify `/health` reports `status: "ok"` and `aiEnabled: false`.
 
-実環境へのRules公開、Bootstrap適用、Cloudflare deploy、AI enable、Pages deploy、PR mergeは実施していない。
+4. **Worker URLの設定**  
+   Copy the actual URL returned by Cloudflare into `raimei-app/gateway-config.js`. Do not guess a Workers.dev URL. Commit the public endpoint only; never copy secrets there.
+
+5. **iPhone実機確認**  
+   After Firebase Rules, bootstrap and AI-disabled Worker are ready, test Safari and the installed Home Screen PWA: login, profile, membership request/approval, AI chat lock before approval, personal memory/PDF, encrypted backup/restore, notifications, teacher admin scope and band-formation window display. Record errors and screenshots without exposing private student information.
+
+6. **AIの有効化は別判断**  
+   Do not turn on `AI_ENABLED=true` until school/teacher approval, Cloudflare/provider terms, data retention/logging, under-18 user requirements, cost/rate limits and P08 external-data boundary are reviewed. The first real model evaluation must use synthetic data. Personal chat, private teacher records and other real student information must not be sent before the boundary is explicitly approved.
+
+## 残っている開発機能（未完成）
+
+- Real-time full-duplex voice and transcript synchronization are retained requirements, but not present in the current Gateway/PWA.
+- Personal/band long-term-memory retrieval and conversation-driven memory candidate → user approval → shared promotion are not integrated into live generation.
+- Persistent AI-experience PDCA, approved self-improvement, and rollback are not implemented.
+- Google Sheets auto-sync, generated push notifications, camera/visual retrieval and 3D avatar rendering remain later tracks.
+- Initial bandmaster selection policy remains undecided. Initial master selection and new band-join approval stay blocked while `pending_policy`; no vote or automatic appointment has been assumed.
+
+## No production actions were performed
+
+No Firebase Console Rules publication, production Firestore writes, Cloudflare Worker deploy, live Gemma inference, AI enablement, GitHub Pages deployment, iPhone acceptance, school pilot or PR merge occurred in this work.

@@ -140,7 +140,14 @@ test("active members load personal memories when opening the records tab", () =>
   assert.ok(tabStart >= 0 && tabEnd > tabStart);
   assert.ok(tabHandler.includes('tab.dataset.view === "records-view"'));
   assert.ok(tabHandler.includes("refreshMemoryList()"));
-});test("Firebase setup guidance points to the maintained existing project", () => {
+});
+test("admin configuration warning describes the existing public Firebase client config without a stale Rules prerequisite", () => {
+  assert.match(admin, /既存Firebaseプロジェクトの公開Webアプリ設定を raimei-app\/firebase-config\.js で確認してください/);
+  assert.match(admin, /秘密鍵やサービスアカウント情報は入力しないでください/);
+  assert.doesNotMatch(admin, /既存Rulesの互換確認が終わってから/);
+});
+
+test("Firebase setup guidance points to the maintained existing project", () => {
   assert.match(app, /Firebase未設定。既存FirebaseプロジェクトのWebアプリ設定を確認してください。/);
   assert.doesNotMatch(app, /新規ProjectのWebアプリ設定が必要/);
 });

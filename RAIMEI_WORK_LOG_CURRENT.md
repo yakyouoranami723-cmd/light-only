@@ -1272,3 +1272,36 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - The verified code/runtime source is `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`; App 182/182, Gateway 167/167, Rules 69/69 on the same post-source PR verification HEAD.
 - PR #4 remains Draft/open/unmerged. No production Rules publication, Firebase writes, Worker deploy, AI enablement, Pages deploy, or device test occurred.
 - Added `RAIMEI_HANDOFF_20270101.md` as the single concise user handoff. The afternoon overlay checkpoint is marked historical/superseded so it cannot be mistaken for current instructions.
+
+## 2027-01-01 — prompt v1.3 / Ruri-Rui UI synchronization and full CI recheck
+
+### Starting point and defects found
+- Started from branch HEAD `46390340e50609e7d35a61dcae86e3ce26e7123b`; PR #4 remained Draft/open/unmerged.
+- Re-read current Gateway source, prompt tests, evaluation fixture, CLI tests, saved report template, Master spec, app presentation and mode UI, Firebase Rules/README, deploy guide, and handoff.
+- Gateway CI on the starting HEAD failed in `npm test`. Root causes were stale `raimei-light-oto-v1.2` strings in the evaluation report test fixture, CLI assertions and checked-in template after the server prompt was already v1.3; one prompt regression assertion expected 「次の世代に役立つ情報」 while the actual prompt says 「次の世代に役立つ経験」.
+- Master spec §14-3 / §16-4 / §22 still described v1.2 or the pre-implementation prompt gap, and §22 still said code changes were not yet allowed. That was no longer the current state.
+- App display labels still showed Light/Oto in the PWA despite the confirmed public identity mapping Light=ルリ and Oto=ルイ. Internal IDs and mode-command values must remain stable.
+
+### Changes applied
+- Updated Gateway evaluation test fixtures to import/use `RAIMEI_PROMPT_VERSION` from the server source rather than duplicating a literal version.
+- Updated the checked-in evaluation template to v1.3 and kept the existing CLI exact-match test, so future version drift will fail CI.
+- Corrected the Light/Ruri responsibility assertion to match the actual prompt wording without weakening the behavioral requirement.
+- Updated default PWA display names, home module title, chat mode status, reply-save feedback and mode feedback to ルリ／ルイ. Internal `light` / `oto` identifiers, Firestore values, routing values and Nightfall/Daybreak commands were not renamed.
+- Corrected the stale Gateway README sentence claiming current Firebase Rules/schema were not aligned: canonical `firebase/firestore.rules` and `firebase/schema/manifest.json` are already aligned in source and tested in Emulator; live Console Rules and live data compatibility remain unverified.
+- Updated this Master spec and handoff to distinguish current implemented source, CI proof, live integration proof and user-operated deployment gates.
+
+### Test / repair trace
+- Commit `aaf90a0cf99a20c1c5e348f3ef145f72c3a2f323`: evaluation/version and Master-spec corrections; all three workflows passed there (Gateway 172/172, App 182/182, Rules 69/69).
+- Intermediate UI commit `4040a488f6c0db3fec19618175a4e467701fda0f`: App test had 1 failure / 183 because a newly added display-name assertion reversed the expected ternary order. The job log was inspected; no application implementation failure was indicated.
+- Corrected the assertion in `4365abec70bcccbb4d5ed6de6d532221c866c468`. On this exact HEAD:
+  - App PR run `53154801119`: **183/183 PASS**, `npm run check` PASS.
+  - Gateway PR run `53154801137`: **172/172 PASS**, `npm run check` PASS, Wrangler `4.177.0` bundle dry-run PASS, local workerd `/health` smoke PASS with `AI_ENABLED=false`.
+  - Firestore Rules PR run `53154801117`: **69/69 PASS**, trusted setup-script syntax checks PASS, canonical `firebase/firestore.rules` Emulator suite PASS.
+- No failures or skipped tests remained in the three final job summaries.
+
+### Explicitly not verified / not done
+- These results are CI/Emulator/local-workerd evidence only. Firebase Console Rules have not been published; no production Firestore writes were made.
+- Cloudflare Worker has not been deployed; no live Workers AI/Gemma inference or model-quality evaluation was performed; `AI_ENABLED` remains false.
+- No new GitHub Pages deployment, iPhone Safari/Home Screen acceptance run, school pilot or PR merge occurred.
+- P08 external provider data boundary and school/provider/underage-user requirements remain gates before live student/private data can be sent.
+- Real-time duplex voice, AI-driven memory consolidation/approval workflow and persistent AI-experience PDCA remain future implementation tracks, not completed by prompt changes.
