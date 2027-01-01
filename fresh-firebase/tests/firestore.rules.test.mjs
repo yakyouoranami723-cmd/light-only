@@ -1307,3 +1307,121 @@ test('active club members can read Raimei avatar metadata and chunks, but cannot
     updatedBy: 'admin-uid-0001'
   }));
 });
+
+
+test('legacy teacher can read only their own grant and manage club operations without becoming system admin', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'light_admins/legacy-teacher-uid'), {
+      enabled: true, role: 'teacher'
+    });
+    await setDoc(doc(db, 'light_admins/other-legacy-admin'), {
+      enabled: true, role: 'system_admin'
+    });
+    await setDoc(doc(db, 'clubs/club-a/audit_logs/a1'), {
+      actorUid: 'admin-uid-0001', action: 'test', createdAt: Timestamp.now()
+    });
+  });
+
+  const teacherDb = env.authenticatedContext('legacy-teacher-uid').firestore();
+  await assertSucceeds(getDoc(doc(teacherDb, 'light_admins/legacy-teacher-uid')));
+  await assertFails(getDoc(doc(teacherDb, 'light_admins/other-legacy-admin')));
+  await assertFails(setDoc(doc(teacherDb, 'light_admins/legacy-teacher-uid'), {
+    enabled: true, role: 'system_admin'
+  }));
+  await assertSucceeds(getDoc(doc(teacherDb, 'clubs/club-a')));
+  await assertSucceeds(setDoc(doc(teacherDb, 'clubs/club-a/announcements/legacy-teacher-notice'), {
+    title: 'Teacher notice', body: 'Club operation notice', priority: 'P1',
+    createdByUid: 'legacy-teacher-uid', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(getDoc(doc(teacherDb, 'clubs/club-a/audit_logs/a1')));
+});
+
+test('legacy System Admin grants with a missing role or developer alias retain system-level access', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'light_admins/legacy-admin-no-role'), { enabled: true });
+    await setDoc(doc(db, 'light_admins/legacy-developer'), { enabled: true, role: 'developer' });
+    await setDoc(doc(db, 'clubs/club-a/audit_logs/a2'), {
+      actorUid: 'admin-uid-0001', action: 'test', createdAt: Timestamp.now()
+    });
+  });
+
+  const noRoleDb = env.authenticatedContext('legacy-admin-no-role').firestore();
+  const developerDb = env.authenticatedContext('legacy-developer').firestore();
+  await assertSucceeds(getDoc(doc(noRoleDb, 'clubs/club-a/audit_logs/a2')));
+  await assertSucceeds(getDoc(doc(developerDb, 'clubs/club-a/audit_logs/a2')));
+  await assertSucceeds(setDoc(doc(noRoleDb, 'clubs/legacy-admin-created-club'), {
+    clubId: 'legacy-admin-created-club', name: 'Managed by legacy System Admin'
+  }));
+});
+
+test('an unapproved account keeps personal memory and history access but cannot create AI conversations or messages', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/pending-uid-0001'), {
+      uid: 'pending-uid-0001', displayName: 'Pending', schemaVersion: 1
+    });
+    await setDoc(doc(db, 'users/pending-uid-0001/conversations/existing'), {
+      ownerUid: 'pending-uid-0001', mode: 'auto', title: 'Existing history',
+      summary: '', status: 'active', schemaVersion: 1,
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+    await setDoc(doc(db, 'users/pending-uid-0001/conversations/existing/messages/old-message'), {
+      role: 'user', text: 'Existing personal history', createdAt: Timestamp.now()
+    });
+    await setDoc(doc(db, 'users/pending-uid-0001/memories/existing-memory'), {
+      ownerUid: 'pending-uid-0001', category: 'note', details: 'Personal note',
+      source: 'User entry', certainty: 'user_stated', validity: 'current',
+      schemaVersion: 2, createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    });
+  });
+
+  const pendingDb = env.authenticatedContext('pending-uid-0001').firestore();
+  await assertSucceeds(getDoc(doc(pendingDb, 'users/pending-uid-0001/conversations/existing')));
+  await assertSucceeds(getDoc(doc(pendingDb, 'users/pending-uid-0001/memories/existing-memory')));
+  await assertFails(setDoc(doc(pendingDb, 'users/pending-uid-0001/conversations/new'), {
+    ownerUid: 'pending-uid-0001', mode: 'auto', title: 'New chat',
+    summary: '', status: 'active', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertFails(setDoc(doc(pendingDb, 'users/pending-uid-0001/conversations/existing/messages/blocked'), {
+    role: 'user', text: 'This must be blocked before approval', createdAt: Timestamp.now()
+  }));
+});
+
+test('an active club member can create a conversation and append a user message', async () => {
+  const memberDb = env.authenticatedContext('member-uid-0001').firestore();
+  await assertSucceeds(setDoc(doc(memberDb, 'users/member-uid-0001/conversations/approved-chat'), {
+    ownerUid: 'member-uid-0001', mode: 'auto', title: 'Approved chat',
+    summary: '', status: 'active', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+  await assertSucceeds(setDoc(doc(memberDb, 'users/member-uid-0001/conversations/approved-chat/messages/m1'), {
+    role: 'user', text: 'Hello after approval', createdAt: Timestamp.now()
+  }));
+});
+
+test('legacy Light OS data is not readable and does not grant new Raimei membership', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'light_users/legacy-only-uid'), { displayName: 'Legacy only' });
+    await setDoc(doc(db, 'light_band_members/legacy-only-uid'), {
+      uid: 'legacy-only-uid', bandId: 'old-band', status: 'active'
+    });
+    await setDoc(doc(db, 'light_memories/legacy-only-memory'), {
+      ownerUid: 'legacy-only-uid', details: 'Old memory'
+    });
+  });
+
+  const legacyOnlyDb = env.authenticatedContext('legacy-only-uid').firestore();
+  await assertFails(getDoc(doc(legacyOnlyDb, 'light_users/legacy-only-uid')));
+  await assertFails(getDoc(doc(legacyOnlyDb, 'light_band_members/legacy-only-uid')));
+  await assertFails(getDoc(doc(legacyOnlyDb, 'light_memories/legacy-only-memory')));
+  await assertFails(getDoc(doc(legacyOnlyDb, 'clubs/light-music-club')));
+  await assertFails(setDoc(doc(legacyOnlyDb, 'users/legacy-only-uid/conversations/new'), {
+    ownerUid: 'legacy-only-uid', mode: 'auto', title: 'No inherited membership',
+    summary: '', status: 'active', schemaVersion: 1,
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+  }));
+});

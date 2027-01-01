@@ -9,11 +9,38 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    function systemAdmin() {
+    // Legacy administrator grants are read only for authorization.
+    // Missing role, system_admin and developer map to System Admin; teacher
+    // remains a club manager and never inherits System Admin privileges.
+    function legacyAdminEnabled() {
       return signedIn()
-        && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
-        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin';
+        && exists(/databases/$(database)/documents/light_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function legacySystemAdmin() {
+      return legacyAdminEnabled()
+        && (
+          !get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.keys().hasAny(['role'])
+          || get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role in ['system_admin', 'developer']
+        );
+    }
+
+    function legacyTeacher() {
+      return legacyAdminEnabled()
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.keys().hasAny(['role'])
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role == 'teacher';
+    }
+
+    function systemAdmin() {
+      return signedIn() && (
+        (
+          exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin'
+        )
+        || legacySystemAdmin()
+      );
     }
 
     function activeClubMember(clubId) {
@@ -23,7 +50,7 @@ service cloud.firestore {
     }
 
     function clubManager(clubId) {
-      return systemAdmin() || (
+      return systemAdmin() || legacyTeacher() || (
         activeClubMember(clubId)
         && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
       );
@@ -127,6 +154,14 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Existing Light OS admin grants are consulted only for the signed-in
+    // account's own role. They are never writable from the client.
+    match /light_admins/{uid} {
+      allow get: if self(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
     // User profile: private to the account owner. Authentication email/password
     // stay in Firebase Authentication, never in this document.
     match /users/{uid} {
@@ -154,7 +189,10 @@ service cloud.firestore {
 
       match /conversations/{conversationId} {
         allow read: if self(uid);
+        // Creating a new AI conversation requires approved club membership.
+        // Existing personal history remains owner-readable before approval.
         allow create: if self(uid)
+          && activeClubMember('light-music-club')
           && request.resource.data.keys().hasOnly(['ownerUid', 'mode', 'title', 'summary', 'status', 'schemaVersion', 'createdAt', 'updatedAt'])
           && request.resource.data.ownerUid == uid
           && request.resource.data.mode in ['auto', 'oto']
@@ -172,7 +210,9 @@ service cloud.firestore {
           allow read: if self(uid);
           // Client accounts may append user messages only. Assistant messages are
           // reserved for the trusted server-side AI Gateway/Admin SDK.
+          // The client cannot append prompts to the AI Gateway before approval.
           allow create: if self(uid)
+            && activeClubMember('light-music-club')
             && exists(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId))
             && get(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId)).data.status == 'active'
             && request.resource.data.keys().hasOnly(['role', 'text', 'createdAt'])
@@ -461,7 +501,7 @@ service cloud.firestore {
     }
 
     match /clubs/{clubId} {
-      allow get: if activeClubMember(clubId) || systemAdmin();
+      allow get: if activeClubMember(clubId) || clubManager(clubId);
       allow list: if false;
       allow create: if systemAdmin();
       allow update: if clubManager(clubId)
@@ -484,7 +524,7 @@ service cloud.firestore {
 
       match /members/{memberUid} {
         // Active club members can see the club directory, but not private user profiles.
-        allow get: if self(memberUid) || activeClubMember(clubId) || systemAdmin();
+        allow get: if self(memberUid) || activeClubMember(clubId) || clubManager(clubId);
         allow list: if activeClubMember(clubId) || clubManager(clubId);
         allow create, update, delete: if clubManager(clubId);
       }
@@ -551,7 +591,7 @@ service cloud.firestore {
       }
 
       match /knowledge/{knowledgeId} {
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId);
         // Shared knowledge is append-only to preserve provenance and audit history.
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'searchTokens', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -571,7 +611,7 @@ service cloud.firestore {
       }
 
       match /announcements/{announcementId} {
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId);
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
           && request.resource.data.keys().hasAll(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -583,7 +623,7 @@ service cloud.firestore {
       }
 
       match /history/{historyId} {
-        allow get, list: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
+        allow get, list: if activeClubMember(clubId) || clubManager(clubId);
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['category', 'occurredAt', 'title', 'details', 'source', 'certainty', 'validity', 'tags', 'relatedBandId', 'createdByUid', 'createdAt'])
           && request.resource.data.keys().hasAll(['category', 'occurredAt', 'title', 'details', 'source', 'certainty', 'validity', 'tags', 'relatedBandId', 'createdByUid', 'createdAt'])
@@ -603,7 +643,7 @@ service cloud.firestore {
 
       match /timetables/{entryId} {
         // Read-only mirror. The teacher-managed Google Sheet is authoritative.
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId);
         allow create, update, delete: if false;
       }
 
@@ -627,7 +667,7 @@ service cloud.firestore {
       }
 
       match /bands/{bandId} {
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId);
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'formationWindow', 'sourceRequestId', 'createdAt', 'updatedAt'])
           && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'formationWindow', 'sourceRequestId', 'createdAt', 'updatedAt'])
@@ -963,6 +1003,11 @@ service cloud.firestore {
           }
         }
       }
+    }
+
+    // All paths not explicitly listed above are closed by default.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
