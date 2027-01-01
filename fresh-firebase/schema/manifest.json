@@ -1,116 +1,126 @@
 {
-  "schemaVersion": 1,
-  "projectFamily": "raimei-fresh",
-  "legacyMigration": false,
+  "schemaVersion": 2,
+  "projectFamily": "raimei-existing-project",
+  "firebaseProjectId": "light-65413",
+  "billingPlan": "spark",
+  "migration": {
+    "enabled": false,
+    "automaticLegacyDataImport": false,
+    "legacyDataDeletion": false,
+    "legacyDataRewrite": false
+  },
+  "identity": {
+    "primaryKey": "Firebase Authentication UID",
+    "passwordStorage": "Firebase Authentication only",
+    "legacyAuthAdapter": "may reuse existing Firebase Auth identity; never store passphrase, passphrase hash, or legacy userKey in Firestore",
+    "birthdayRequired": false
+  },
   "collections": {
-    "system": {
+    "light_admins/{uid}": {
+      "purpose": "Temporary legacy role bridge",
+      "access": "Only the authenticated user may get their own document; list/create/update/delete denied"
+    },
+    "system/{documentId}": {
       "documents": [
         "config",
         "schema",
         "bootstrap"
       ],
-      "purpose": "Non-secret app configuration, schema version, and initialization marker"
+      "purpose": "Non-secret app configuration and initialization metadata",
+      "access": "signed-in users get config; system administrators read other system docs; client writes denied"
     },
-    "system_admins": {
+    "system_admins/{uid}": {
       "documentId": "Firebase Auth UID",
-      "purpose": "System administrator grants; Admin SDK only"
+      "purpose": "Global administrator grants",
+      "access": "self get; system administrators may list; client writes denied; Admin SDK provisioning only"
     },
-    "users": {
+    "users/{uid}": {
       "documentId": "Firebase Auth UID",
-      "subcollections": [
-        "preferences",
-        "conversations",
-        "memories",
-        "notifications",
-        "conversation_archives",
-        "backups"
-      ],
-      "purpose": "Private account profile and owner-only personal data"
+      "access": "owner-only; no manager or teacher access to private profile content",
+      "subcollections": {
+        "preferences": "Owner read/write; bounded preferences schema",
+        "conversations": "Owner read/create/update metadata; client delete denied",
+        "conversations/{conversationId}/messages": "Owner read; clients append user-role messages only; Gateway/Admin SDK writes assistant messages",
+        "memories": "Owner read/create; separate provenance/scope/privacy/certainty/validity; physical delete denied",
+        "memory_suppressions": "Owner append/restore with paired state transition",
+        "memory_suppression_state": "Owner read and paired atomic pointer transitions",
+        "documents": "Disabled; personal PDF original remains local in IndexedDB",
+        "conversation_archives": "Owner read/create; imported messages immutable",
+        "conversation_archives/{archiveId}/messages": "Owner read/create during archive import; immutable",
+        "backups": "Owner read/create/delete for encrypted backups; no overwrite",
+        "backups/{backupId}/chunks": "Owner read/create/delete in the same backup lifecycle",
+        "notifications": "Owner read and update read/completion markers; only trusted server creates"
+      }
     },
-    "clubs": {
-      "documentId": "Generated immutable club ID",
-      "subcollections": [
-        "members",
-        "join_requests",
-        "knowledge",
-        "announcements",
-        "timetables",
-        "audit_logs",
-        "bands"
-      ],
-      "purpose": "Club-level operations and shared knowledge"
+    "clubs/{clubId}": {
+      "documentId": "Configured club ID; production ID is light-music-club",
+      "subcollections": {
+        "members": "Member directory; client creation only as atomic approval of that user's pending join request, role=member; client update/delete denied; trusted Admin SDK may provision manager roles",
+        "join_requests": "Self-created pending request; profile and active club required; manager decision and ordinary membership creation atomic",
+        "band_requests": "Active club member submits formation proposal; manager approves/rejects atomically with band and initial band-member records",
+        "knowledge": "Manager-created append-only shared knowledge with provenance",
+        "announcements": "Manager-created append-only announcements; source and priority distinct",
+        "history": "Manager-created append-only club history; active members read",
+        "timetables": "Read-only mirror of teacher-managed Google Sheets; Raimei writes denied",
+        "audit_logs": "Append-only manager/system audit events",
+        "bands": "Active band records; creation must match approved band request and current formation window"
+      }
     },
-    "clubs/{clubId}/bands": {
-      "documentId": "Generated immutable band ID",
-      "subcollections": [
-        "members",
-        "join_requests",
-        "knowledge",
-        "events",
-        "equipment",
-        "troubles",
-        "troubles/{troubleId}/updates"
-      ],
-      "purpose": "Band collaboration, live operations, equipment and incident records"
+    "clubs/{clubId}/bands/{bandId}": {
+      "subcollections": {
+        "members": "Active club users; member addition requires matching approved request or approved formation request; no self role escalation",
+        "join_requests": "Self-created pending request; final approval requires resolved master policy and atomic member addition",
+        "knowledge": "Band manager-created append-only knowledge",
+        "events": "Band manager-created append-only event history",
+        "equipment": "Manager-maintained records; member corrections go through proposals",
+        "equipment_proposals": "Active band member submits proposal; manager approval and matching equipment update atomic",
+        "troubles": "Active band member reports; reporter may edit own description; manager controls status fields",
+        "troubles/{troubleId}/updates": "Append-only status/investigation audit history",
+        "documents": "Disabled until a visual-preserving file-storage system is implemented"
+      }
     },
-    "raimei_avatar_config": {
+    "raimei_avatar_config/{configId}": {
       "documents": [
         "main"
       ],
-      "purpose": "New Raimei persona presentation settings; metadata only"
+      "purpose": "Raimei Light/Oto presentation flags",
+      "access": "active members/managers read; system admin write"
     },
-    "raimei_avatar_files": {
+    "raimei_avatar_files/{role}": {
       "documentId": "light|oto",
-      "subcollections": [
-        "chunks"
-      ],
-      "purpose": "New Raimei avatar files split into bounded text chunks"
+      "subcollections": {
+        "chunks": "bounded model-file chunks"
+      },
+      "purpose": "Raimei avatar assets, separate from legacy avatar collections",
+      "access": "active members/managers read; system admin write"
     }
   },
   "privacyDefaults": {
-    "personalConversation": "owner_only",
-    "personalMemory": "owner_only",
+    "personalConversations": "owner_only",
+    "personalMemories": "owner_only",
+    "managerAccessToPersonalContent": false,
     "clubKnowledge": "active_club_members_only",
     "bandKnowledge": "active_band_members_only",
-    "teacherAccessToPersonalContent": false,
-    "relatedScopeEnabled": false,
-    "attachmentsEnabled": false,
-    "personalDocuments": "owner_local_original_pdf_in_indexeddb",
-    "bandDocuments": "disabled_until_visual_preserving_storage",
-    "personalConversationArchives": "owner_only_read_only_archive",
-    "encryptedBackupVault": "owner_only_ciphertext"
-  },
-  "identity": {
-    "primaryKey": "Firebase Authentication UID",
-    "passwordStorage": "Firebase Authentication only",
-    "legacyUserKey": false,
-    "birthdayRequired": false
+    "personalPdfOriginals": "local IndexedDB only",
+    "personalPdfCloudDocuments": "disabled",
+    "bandDocuments": "disabled",
+    "conversationArchives": "owner_only_read_only",
+    "encryptedBackupVault": "owner_only_ciphertext",
+    "externalAiForwarding": "server Gateway only; disabled until deployment/approval gates pass"
   },
   "aiDefaults": {
-    "assistantMode": "auto",
-    "otoMode": "explicit_override",
-    "modelApiKeysInFirestore": false,
-    "clientMayWriteSystemPrompts": false,
-    "paidPlanAutoUpgrade": false,
     "provider": "cloudflare-workers-ai",
     "model": "@cf/google/gemma-4-26b-a4b-it",
-    "enabledByDefault": false
+    "enabledByDefault": false,
+    "apiKeysInFirestore": false,
+    "clientMayWriteAssistantMessages": false,
+    "clubApprovalRequiredForAiChat": true
   },
   "operationalDefaults": {
     "sharedKnowledge": "append_only_with_provenance",
     "announcements": "append_only_with_priority",
-    "timetable": "append_only",
-    "bandEvents": "append_only_with_source",
-    "equipment": "manager_maintained",
-    "troubleRecords": {
-      "reporterCanEditDescription": true,
-      "fieldRestorationAndInvestigation": "separate_state_axes",
-      "statusAuthority": "band_master_or_club_manager",
-      "auditTrail": "append_only_actor_timestamp_previous_and_next_state"
-    },
-    "bandFormation": "student_request_then_teacher_approval",
-    "foundingBandmaster": "pending_policy_no_voting_or_auto_election",
-    "bandJoin": "blocked_until_founding_bandmaster_policy_resolved",
+    "timetable": "read_only_mirror",
+    "bandFormation": "student_request_then_authorized_manager_approval",
     "bandFormationWindow": {
       "default": "closed",
       "allowed": [
@@ -119,22 +129,38 @@
         "year2_plus"
       ],
       "openingAuthority": "teacher_or_system_admin",
-      "automaticGradeTransition": false,
-      "note": "The period is set manually; a grade transition alone does not trigger band recreation."
+      "automaticGradeTransition": false
+    },
+    "foundingBandmaster": "pending_policy_no_vote_or_auto_election",
+    "bandJoin": "blocked_until_founding_bandmaster_policy_resolved",
+    "equipment": "manager_maintained_with_member_correction_proposals",
+    "troubleRecords": {
+      "reporterCanEditDescription": true,
+      "fieldRestorationAndInvestigation": "separate_state_axes",
+      "statusAuthority": "band_master_or_club_manager",
+      "auditTrail": "append_only"
     }
   },
+  "legacyDataPolicy": {
+    "dataAction": "preserve in place; do not migrate, rewrite, overwrite, or delete",
+    "RaimeiClientAccess": "deny by default",
+    "exception": "self-get of light_admins/{uid} only; role claims are used solely to authorize Raimei management UI",
+    "legacyCollections": [
+      "light_users",
+      "light_conversations",
+      "light_memories",
+      "light_band_members",
+      "light_bands",
+      "light_avatar_config",
+      "light_avatar_files"
+    ],
+    "note": "Publishing replacement Rules changes access, not stored documents. Admin SDK bypasses Firestore Rules and must be separately constrained."
+  },
   "mediaDefaults": {
-    "pdfOriginalBinaryUploaded": false,
-    "pdfStorage": "indexeddb_local_original_blob",
-    "pdfTextOnlySourceOfTruth": false,
-    "pdfPageRendering": "pdfjs_3_4_120_canvas_on_demand",
-    "pdfRenderedPageMaxPixels": 4200000,
-    "maxOriginalBytes": 20971520,
-    "maxPages": 100,
-    "maxLocalDocumentsPerUid": 100,
-    "bandPdfSharingEnabled": false,
-    "externalAiForwarding": false,
-    "visualAiInterpretation": "not_implemented_pending_age_compliant_provider"
+    "personalPdfOriginalBinaryUploaded": false,
+    "personalPdfStorage": "indexeddb_local_original_blob",
+    "personalPdfTextOnlySourceOfTruth": false,
+    "bandPdfSharingEnabled": false
   },
   "backupDefaults": {
     "format": "raimei-personal-backup",
@@ -143,9 +169,6 @@
     "cipher": "AES-256-GCM",
     "kdf": "PBKDF2-SHA-256",
     "kdfIterations": 600000,
-    "minimumPassphraseCharacters": 16,
-    "maximumPassphraseCharacters": 128,
-    "localFilePlaintextBytesMax": 8388608,
     "firestoreEncryptedBytesMax": 9437184,
     "firestoreChunkCharacters": 300000,
     "firestoreChunkCountMax": 40,
@@ -160,11 +183,9 @@
       "band_memberships",
       "club_shared_data",
       "band_shared_data",
-      "personal_pdf_extracted_text",
       "local_pdf_originals"
     ],
     "restoreUidMustMatch": true,
-    "restoredConversationStorage": "read_only_archives_not_live_ai_context",
     "restoreNeverOverwritesExistingRecords": true,
     "passphraseStored": false
   }
