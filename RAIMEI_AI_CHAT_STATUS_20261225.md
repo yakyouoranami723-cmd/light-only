@@ -1,3 +1,8 @@
+> **歴史資料・現行仕様ではない — 参照順の固定**
+> この文書は当時の判断・実装・進捗の証拠として保存しています。現行製品仕様の決定権はありません。読む前に `RAIMEI_SPEC_INDEX.md` と `RAIMEI_MASTER_SPEC.md` を参照してください。内容に相違がある場合はMasterを優先し、新しい本人決定があればMasterを先に更新してください。削除せず、履歴・証拠として保持します。
+
+---
+
 # Raimei — text-first AI chat status
 Updated: 2026-12-25
 Branch: `raimei/app-rebuild-2026-12-14`

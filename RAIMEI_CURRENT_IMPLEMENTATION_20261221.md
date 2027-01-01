@@ -1,3 +1,8 @@
+> **歴史資料・現行仕様ではない — 参照順の固定**
+> この文書は当時の判断・実装・進捗の証拠として保存しています。現行製品仕様の決定権はありません。読む前に `RAIMEI_SPEC_INDEX.md` と `RAIMEI_MASTER_SPEC.md` を参照してください。内容に相違がある場合はMasterを優先し、新しい本人決定があればMasterを先に更新してください。削除せず、履歴・証拠として保持します。
+
+---
+
 > **2026-12-31 更新：この文書は履歴スナップショットで、現行の作業指示ではない。**  
 > ライメイは旧 `light-65413` を使わず、新しい空のFirebaseプロジェクトから開始する方針に変更済み。旧データ移行・互換ログイン・既存Project向けRules overlayは廃止。現行手順は `FRESH_FIREBASE_START_HERE.md`、詳細は `fresh-firebase/README_SETUP_JA.md`、現在の正本は `RAIMEI_WORK_LOG_CURRENT.md` を参照。
 
