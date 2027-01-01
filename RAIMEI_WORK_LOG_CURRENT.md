@@ -1180,3 +1180,14 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Updated PR #4 title/body to describe existing Firebase approach, verified areas, non-deployed status, and incomplete feature/acceptance gates. PR remains Draft/open/unmerged.
 - Documentation/PR metadata commit: `9f0b5354ba2c65df0d971844c80d6b3173502da6`; source verification remains against parent code commit `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`.
 - Current deployed Firestore Rules export remains the single blocker for creating the complete paste-ready Rules replacement. It must be supplied as a file; no credentials or secrets are needed.
+
+
+## 2027-01-01 — latest full PR verification
+
+- Final branch HEAD: `2b9624fded2aadf69d77ab1381514380b9193f46`.
+- All three workflows completed successfully on this exact HEAD:
+  - App PR run 53070189088: PASS
+  - Gateway PR run 53070189090: PASS
+  - Firestore Rules PR run 53070189014: PASS
+- PR #4 was re-read: open / Draft / unmerged. Title/body now describe existing Firebase compatibility, synthetic Rules limitations, unfinished features and deployment gates.
+- The previous verified code commit remains `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`; subsequent commits changed only documentation/PR metadata. The exact current Console Rules export is still not present in the active file sources.
