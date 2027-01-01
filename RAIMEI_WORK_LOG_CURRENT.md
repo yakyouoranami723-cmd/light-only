@@ -1191,3 +1191,16 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
   - Firestore Rules PR run 53070189014: PASS
 - PR #4 was re-read: open / Draft / unmerged. Title/body now describe existing Firebase compatibility, synthetic Rules limitations, unfinished features and deployment gates.
 - The previous verified code commit remains `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`; subsequent commits changed only documentation/PR metadata. The exact current Console Rules export is still not present in the active file sources.
+
+
+## 2027-01-01 — User clarification: full Rules and Firebase folder rebuild is authorized
+
+- User corrected the prior mistaken assumption that the deployed Rules text must be retained or supplied as a private input. **Firestore Rules content and Firebase folder classification may be rebuilt from scratch.** The preserved objects are the existing Firebase project `light-65413`, existing Auth users/UIDs, Firestore data and Storage data; these are not to be deleted, overwritten or mass-migrated.
+- Retired the additive-overlay/private-source-composition approach. Canonical source is now `firebase/firestore.rules`; `fresh-firebase/` and `existing-project-rules/` are removed from the active task branch.
+- Added legacy role handling: the current user's own `light_admins/{uid}` record is get-only; enabled legacy System Admin roles remain System Admin; legacy Teacher is club-manager-only; disabled/unknown roles grant no manager access.
+- Added active-club-membership checks to client conversation creation and user-message creation. Owner-only personal memory, history and encrypted backup remain usable before membership approval.
+- Added create-only existing-project preparation logic. Dry-run is default; optional apply may create only missing `system/config`, `system/schema`, `clubs/light-music-club`. Existing records are not updated/deleted. No Auth account or membership is created by setup.
+- Consolidated schema, Firebase CLI config, indexes, setup code, Emulator tests and workflow under `firebase/`. Root app paths and App/Gateway folders remain unchanged.
+- Task branch: `work/team-c/C-003-firestore-rules-rebuild`; commit `fefc9dda4eba9691363816bb264b6ea1c9e866c4`; Draft PR #10. PR #4 remains untouched and unmerged.
+- GitHub Actions run `53096950044` on that exact commit: setup script checks passed; Firestore Emulator **66/66 passed, 0 failed** (59 Rules tests + 4 setup-policy + 3 manager-grant policy tests). This uses demo Emulator data and is not a live Firebase test.
+- Not performed: live Rules publication, production Firestore writes, setup script execution, Worker deploy, AI activation, Pages publish, iPhone acceptance, school trial or merge.

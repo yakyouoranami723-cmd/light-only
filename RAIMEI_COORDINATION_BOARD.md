@@ -1,11 +1,11 @@
 # RAIMEI Coordination Board
-Updated: 2026-12-27
+Updated: 2027-01-01
 Protocol: [RAIMEI_MULTIROOM_PROTOCOL.md](RAIMEI_MULTIROOM_PROTOCOL.md)
 Integration branch: `raimei/app-rebuild-2026-12-14`
 Main PR: [#4 — Draft / open / unmerged](https://github.com/yakyouoranami723-cmd/light-only/pull/4)
 
 ## Current objective
-Fastest safe path to the first real Japanese text conversation with the already-selected model on the smartphone PWA.
+Fastest safe path to the first real Japanese text conversation on the smartphone PWA, alongside the C-003 Firestore Rules rebuild.
 
 ## Active teams
 
@@ -26,7 +26,7 @@ Fastest safe path to the first real Japanese text conversation with the already-
 | C-001 | Team C | Keep task ownership/branch boundaries current; integrate reviewed task PRs into the PR #4 branch | ACTIVE | A/B checkpoints |
 | C-002 | Team C | Run the smallest necessary integrated validation and prepare exact iPhone acceptance action | READY | A-002, B-002 |
 
-## Known verified starting state
+## C-003 Rules rebuild checkpoint\n\n- Task PR #10 is Draft/open/unmerged. Canonical Rules and Firebase folder now live under `firebase/`.\n- Latest Rules CI commit `fefc9dda4eba9691363816bb264b6ea1c9e866c4`: `npm run check` PASS and Firestore Emulator 66/66 PASS.\n- Current project remains `light-65413`; no live Rules publication or data write.\n\n## Known verified starting state
 
 - PR #4 is Draft/open/unmerged. Do not merge to `main`.
 - Latest PR #4 head recorded at protocol creation: `16c6e819118ae8b41223b234d1eeba1c7b206343`.
@@ -54,4 +54,3 @@ Fastest safe path to the first real Japanese text conversation with the already-
 1. Team A: fetch current CI result for smoke commit `8482f0a5f9d773d6feca63bddc892dfae52324c8`; then complete A-001.
 2. Team B: complete B-001 from the latest integrated specification and current chat-engine source.
 3. Team C: inspect both handoffs and integrate the first independently reviewable PRs without waiting for the user to relay routine updates.
-

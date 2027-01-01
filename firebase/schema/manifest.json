@@ -1,13 +1,12 @@
 {
   "schemaVersion": 1,
-  "projectFamily": "raimei-fresh",
+  "projectFamily": "raimei-existing-firebase",
   "legacyMigration": false,
   "collections": {
     "system": {
       "documents": [
         "config",
-        "schema",
-        "bootstrap"
+        "schema"
       ],
       "purpose": "Non-secret app configuration, schema version, and initialization marker"
     },
@@ -21,9 +20,12 @@
         "preferences",
         "conversations",
         "memories",
+        "memory_suppressions",
+        "memory_suppression_state",
         "notifications",
         "conversation_archives",
-        "backups"
+        "backups",
+        "documents"
       ],
       "purpose": "Private account profile and owner-only personal data"
     },
@@ -32,8 +34,10 @@
       "subcollections": [
         "members",
         "join_requests",
+        "band_requests",
         "knowledge",
         "announcements",
+        "history",
         "timetables",
         "audit_logs",
         "bands"
@@ -48,8 +52,10 @@
         "knowledge",
         "events",
         "equipment",
+        "equipment_proposals",
         "troubles",
-        "troubles/{troubleId}/updates"
+        "troubles/{troubleId}/updates",
+        "documents"
       ],
       "purpose": "Band collaboration, live operations, equipment and incident records"
     },
@@ -65,11 +71,16 @@
         "chunks"
       ],
       "purpose": "New Raimei avatar files split into bounded text chunks"
+    },
+    "light_admins": {
+      "documentId": "Firebase Auth UID",
+      "access": "self_get_only",
+      "purpose": "Read-only role assertion for the current authenticated user; no client writes or collection listing"
     }
   },
   "privacyDefaults": {
     "personalConversation": "owner_only",
-    "personalMemory": "owner_only",
+    "personalMemory": "owner_only_before_and_after_club_approval",
     "clubKnowledge": "active_club_members_only",
     "bandKnowledge": "active_band_members_only",
     "teacherAccessToPersonalContent": false,
@@ -78,7 +89,11 @@
     "personalDocuments": "owner_local_original_pdf_in_indexeddb",
     "bandDocuments": "disabled_until_visual_preserving_storage",
     "personalConversationArchives": "owner_only_read_only_archive",
-    "encryptedBackupVault": "owner_only_ciphertext"
+    "encryptedBackupVault": "owner_only_ciphertext_before_and_after_club_approval",
+    "personalConversationCreation": "active_club_members_only",
+    "personalConversationHistory": "owner_only_even_before_club_approval",
+    "legacyTeacherAccessToPersonalContent": false,
+    "legacyTeacherRole": "club_manager_not_system_admin"
   },
   "identity": {
     "primaryKey": "Firebase Authentication UID",
@@ -94,7 +109,8 @@
     "paidPlanAutoUpgrade": false,
     "provider": "cloudflare-workers-ai",
     "model": "@cf/google/gemma-4-26b-a4b-it",
-    "enabledByDefault": false
+    "enabledByDefault": false,
+    "accessGate": "active_club_membership_required"
   },
   "operationalDefaults": {
     "sharedKnowledge": "append_only_with_provenance",
@@ -121,7 +137,10 @@
       "openingAuthority": "teacher_or_system_admin",
       "automaticGradeTransition": false,
       "note": "The period is set manually; a grade transition alone does not trigger band recreation."
-    }
+    },
+    "clubMembership": "explicit_request_and_manager_approval",
+    "legacyBandMembership": "not_a_new_club_membership",
+    "formationWindowAudit": "atomic_append_only"
   },
   "mediaDefaults": {
     "pdfOriginalBinaryUploaded": false,
@@ -167,5 +186,15 @@
     "restoredConversationStorage": "read_only_archives_not_live_ai_context",
     "restoreNeverOverwritesExistingRecords": true,
     "passphraseStored": false
+  },
+  "targetProjectId": "light-65413",
+  "legacyDataPolicy": {
+    "retainedInPlace": true,
+    "migrated": false,
+    "clientReadableLegacyPaths": [
+      "light_admins/{uid}: authenticated owner get only"
+    ],
+    "clientReadableOtherLegacyLightCollections": false,
+    "note": "Old Light OS records are retained unchanged. New Raimei membership is never inferred from legacy band records."
   }
 }
