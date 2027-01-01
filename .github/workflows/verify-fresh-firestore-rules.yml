@@ -1,9 +1,10 @@
-name: Verify Raimei fresh Firestore Rules
+name: Verify Firestore Rules (fresh baseline + existing-project synthetic overlay)
 
 on:
   pull_request:
     paths:
       - 'fresh-firebase/**'
+      - 'existing-project-rules/**'
       - '.github/workflows/verify-fresh-firestore-rules.yml'
   push:
     branches:
@@ -43,7 +44,7 @@ jobs:
         working-directory: fresh-firebase
         run: npm run check:setup
 
-      - name: Run fresh-project Firestore Rules Emulator tests and capture output
+      - name: Run fresh baseline and existing-project synthetic Rules Emulator tests
         timeout-minutes: 15
         working-directory: fresh-firebase
         run: |
@@ -56,6 +57,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: raimei-fresh-firestore-rules-test-log
+          name: raimei-firestore-rules-test-log
           path: ${{ runner.temp }}/firestore-rules-tests.log
           if-no-files-found: ignore
