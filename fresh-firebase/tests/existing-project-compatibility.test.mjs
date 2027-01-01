@@ -68,7 +68,8 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
-    await setDoc(doc(db, "light_admins/legacy-admin-uid"), { enabled: true });
+    await setDoc(doc(db, "light_admins/legacy-admin-uid"), { enabled: true, role: "developer" });
+    await setDoc(doc(db, "light_admins/roleless-admin-uid"), { enabled: true });
     await setDoc(doc(db, "light_admins/legacy-teacher-admin-uid"), { enabled: true, role: "teacher" });
     await setDoc(doc(db, "system_admins/legacy-teacher-admin-uid"), {
       uid: "legacy-teacher-admin-uid", role: "system_admin", enabled: true
@@ -191,9 +192,14 @@ test("composer retains the legacy catch-all and inserts only additive paths", ()
   assert.match(combinedRules, /function raimeiSystemAdmin\(\)/);
 });
 
-test("legacy developer grants retain system administrator access", async () => {
+test("legacy developer grants retain system administrator access only with an explicit role", async () => {
   const developer = env.authenticatedContext("legacy-developer-admin-uid").firestore();
+  const explicitAdmin = env.authenticatedContext("legacy-admin-uid").firestore();
+  const roleless = env.authenticatedContext("roleless-admin-uid").firestore();
   await assertSucceeds(getDocs(collection(developer, "system_admins")));
+  await assertSucceeds(getDocs(collection(explicitAdmin, "system_admins")));
+  await assertFails(getDocs(collection(roleless, "system_admins")));
+  await assertFails(getDocs(collection(roleless, "clubs/club-a/join_requests")));
 });
 
 test("explicit legacy teacher status overrides stale system-admin documents", async () => {
