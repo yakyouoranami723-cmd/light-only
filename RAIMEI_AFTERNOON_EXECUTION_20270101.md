@@ -1,3 +1,8 @@
+> **歴史的な作業記録・製品仕様の正本ではない**
+> 進捗・判断時点・テスト証拠を残す履歴資料です。現行の製品要件は `RAIMEI_SPEC_INDEX.md` → `RAIMEI_MASTER_SPEC.md` のみを参照してください。記載された当時の仕様・実装状態を現在の事実として扱わないでください。
+
+---
+
 # 午後実装ログ — 2027-01-01（歴史資料・現行方針は後続ログで置換）
 
 > **この文書の現在の扱い:** これは当時の作業記録であり、後続の「Firestore Rules全面再構築・Firebaseフォルダ統合」決定によって内容の一部（overlay/合成方式など）は superseded。現行の正本・手順・検証状態は `RAIMEI_HANDOFF_20270101.md`、`RAIMEI_COORDINATION_BOARD.md`、`firebase/README_SETUP_JA.md` を参照。
