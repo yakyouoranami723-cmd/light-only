@@ -1,3 +1,8 @@
+> **ローカルSmoke Test手順 — 製品仕様の正本ではありません**
+> 製品要件は `../../RAIMEI_SPEC_INDEX.md` → `../../RAIMEI_MASTER_SPEC.md` が唯一の正本です。この文書は開発時のローカル検査手順を説明します。成功は本番Worker・実Gemma・iPhone実機QAの成功を意味しません。
+
+---
+
 # Gemma 4 local smoke test
 
 This is a separate local-only configuration. It does not change the normal Gateway

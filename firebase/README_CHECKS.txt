@@ -1,3 +1,8 @@
+> **歴史的な検証スナップショット — 現行の合否状態ではありません**
+> このファイルのテスト件数・コミット・環境情報は記録時点のものです。現在の検証状態はGitHub Actionsの最新runとbranch headで確認してください。製品要件は `../RAIMEI_SPEC_INDEX.md` → `../RAIMEI_MASTER_SPEC.md` のみを参照してください。
+
+---
+
 Raimei Firebase Rules — validation record
 
 Canonical source: firebase/firestore.rules

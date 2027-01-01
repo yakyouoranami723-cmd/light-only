@@ -1,4 +1,13 @@
+> **Gateway実装説明 — 製品仕様の正本ではありません**
+> 製品目的・人格・機能・未決事項は `../RAIMEI_SPEC_INDEX.md` → `../RAIMEI_MASTER_SPEC.md` が唯一の正本です。この文書はGatewayの現行実装・技術構成を説明します。現行system prompt version: `raimei-light-oto-v1.3`。現行Gatewayはテキスト応答のみで、双方向リアルタイム音声は未実装です。
+
+---
+
 # RAIMEI AI Gateway（P1実装済み・未デプロイ）
+
+## Product identity
+
+The shared Light role is called **ルリ (Ruri)** and the shared Oto role is **ルイ (Rui)**. Internal stable IDs remain `light` and `oto`.
 
 ## 実装
 - Firebase Authentication ID tokenのRS256/JWK署名検証。
@@ -6,7 +15,7 @@
 - Firebase ID tokenの権限でFirestore REST APIを呼び、部員status=active、本人所有の会話、active状態、最新ユーザーメッセージを検証。
 - 会話履歴は本人のFirestore conversation subcollectionから最大12件/合計最大20,000文字を取得。クライアントがsystem promptや過去ログを任意に差し替える設計ではない。
 - 使用モデルはサーバー固定の `@cf/google/gemma-4-26b-a4b-it`。クライアントからモデルIDを指定できない。
-- Light/Otoのsystem promptはサーバー側で組み立てる。prompt versionは `raimei-light-oto-v1.2`。Oto固定を最優先し、担当調整・予定・在庫管理の明確な運営相談は、同じ文にDMX/PA等の技術語があってもLightへ優先ルーティングする。技術的な語・トラブル用語のみの質問はOtoへ振り分ける。広い「PA」「機材」という単語だけで運営相談を誤分類しない回帰ケースを持つ。
+- Light/Otoのsystem promptはサーバー側で組み立てる。prompt versionは `raimei-light-oto-v1.3`。Oto固定を最優先し、担当調整・予定・在庫管理の明確な運営相談は、同じ文にDMX/PA等の技術語があってもLightへ優先ルーティングする。技術的な語・トラブル用語のみの質問はOtoへ振り分ける。広い「PA」「機材」という単語だけで運営相談を誤分類しない回帰ケースを持つ。
 - 非ストリーミング、最大600 completion tokensで初期実装。Cloudflareのデータ保持方針は`store:false`のような未確認の入力オプションでは制御せず、公式のWorkers AIデータ利用条件とデプロイ時の機能選択を基準にする。
 - 返信IDを入力メッセージIDから決定し、再試行で最新メッセージが同じ入力に対する保存済みassistant返信である場合は、その返信を返して二重返信/二重推論を抑止する。別入力への返信や古い入力は受け付けない。
 - Assistant返信は、クライアントに書き込み権限を与えず、Workerのサービスアカウント資格情報からFirestoreへ作成する。
@@ -155,7 +164,7 @@ NodeテストはモックFirebase/Cloudflare bindingを使い、実AI推論・�
 
 ## 2026-12-25 prompt-boundary and privacy update
 
-- Code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; prompt version `raimei-light-oto-v1.2`.
+- Code-bearing commit: `2b6c05647bcfc55372cff628f019cc94378dc2d5`; prompt version `raimei-light-oto-v1.3`.
 - Retrieved shared-club evidence is no longer inserted into the system-role message. The server-owned system prompt contains only fixed instructions; retrieved records are JSON-encoded and attached to the latest user message as untrusted reference data. Attachment fails closed if the last message is not a user turn.
 - Commit `119a9495dcc720b4bac1b36b826383ebc7c3abc9` also re-masks assistant text returned by a Firestore create-only conflict, closing the legacy saved-response path before it reaches the API response.
 - Latest common CI HEAD `237e28e0bc572f3e05f5d0570397aee944271f31`: App **184/184** (workflow #1333), AI Gateway **124/124** (workflow #936), and Firestore Rules **106/106** (workflow #969); all zero failures. App/Gateway `npm run check` passed. App tests cover deterministic retry identity retention through post-save readback/list refresh and club-only reference filtering. Gateway tests cover evaluation CLI/template integrity, approved club-only source retrieval, and zero retrieval/model calls before membership/conversation/latest-message authorization.
