@@ -46,6 +46,7 @@ export async function setRaimeiBandFormationWindow(deps, { formationWindow } = {
     const timestamp = deps.serverTimestamp();
     transaction.update(clubRef, {
       bandFormationWindow: formationWindow,
+      bandFormationAuditId: auditRef.id,
       updatedAt: timestamp
     });
     transaction.set(auditRef, {

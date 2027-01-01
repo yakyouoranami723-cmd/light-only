@@ -802,7 +802,9 @@ test('band formation period changes require a manager-authored append-only audit
 
   const validChange = writeBatch(teacherDb);
   validChange.update(clubRef, {
-    bandFormationWindow: 'year1_second_half', updatedAt: serverTimestamp()
+    bandFormationWindow: 'year1_second_half',
+    bandFormationAuditId: 'window-1',
+    updatedAt: serverTimestamp()
   });
   validChange.set(auditRef, {
     actorUid: 'teacher-uid-0001',

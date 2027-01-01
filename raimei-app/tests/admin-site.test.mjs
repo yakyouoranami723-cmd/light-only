@@ -306,7 +306,15 @@ test("standalone admin lists pending band formation requests using the approved 
 
 
 test("formation-window admin API defaults closed and accepts only supported values", async () => {
-  const { deps, calls } = makeOperationsHarness();
+  const { deps, calls } = makeOperationsHarness({
+    transactionDocuments: {
+      "clubs/light-music-club": {
+        clubId: "light-music-club",
+        status: "active",
+        bandFormationWindow: "closed"
+      }
+    }
+  });
   const originalGetDoc = deps.getDoc;
   deps.getDoc = async (ref) => {
     if (ref.path === "system_admins/" + ADMIN_UID) return makeSnapshot({ uid: ADMIN_UID, role: "system_admin", enabled: true });
@@ -316,10 +324,12 @@ test("formation-window admin API defaults closed and accepts only supported valu
   assert.equal(await getRaimeiBandFormationWindow(deps), "closed");
   await setRaimeiBandFormationWindow(deps, { formationWindow: "year1_second_half" });
   assert.equal(calls.writes.length, 2);
+  const audit = calls.writes.find((write) => write.type === "set");
+  const auditRefId = audit.path.split("/").at(-1);
   assert.ok(calls.writes.some((write) => write.type === "update" &&
     write.path === "clubs/light-music-club" &&
-    write.data.bandFormationWindow === "year1_second_half"));
-  const audit = calls.writes.find((write) => write.type === "set");
+    write.data.bandFormationWindow === "year1_second_half" &&
+    write.data.bandFormationAuditId === auditRefId));
   assert.equal(audit.data.action, "band_formation_window_changed");
   assert.equal(audit.data.previousValue, "closed");
   assert.equal(audit.data.nextValue, "year1_second_half");

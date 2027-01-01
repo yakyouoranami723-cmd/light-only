@@ -465,10 +465,20 @@ service cloud.firestore {
       allow list: if false;
       allow create: if systemAdmin();
       allow update: if clubManager(clubId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status', 'bandFormationWindow'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status', 'bandFormationWindow', 'bandFormationAuditId'])
         && (
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['bandFormationWindow'])
-          || request.resource.data.bandFormationWindow in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['bandFormationWindow', 'bandFormationAuditId'])
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasAll(['bandFormationWindow', 'bandFormationAuditId'])
+            && request.resource.data.bandFormationWindow in ['closed', 'year1_first_half', 'year1_second_half', 'year2_plus']
+            && request.resource.data.bandFormationAuditId is string
+            && request.resource.data.bandFormationAuditId.size() > 0
+            && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId))
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.actorUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.action == 'band_formation_window_changed'
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.previousValue == resource.data.bandFormationWindow
+            && getAfter(/databases/$(database)/documents/clubs/$(clubId)/audit_logs/$(request.resource.data.bandFormationAuditId)).data.nextValue == request.resource.data.bandFormationWindow
+          )
         );
       allow delete: if false;
 
@@ -611,6 +621,7 @@ service cloud.firestore {
           && request.resource.data.previousValue != request.resource.data.nextValue
           && get(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.previousValue
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationWindow == request.resource.data.nextValue
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)).data.bandFormationAuditId == logId
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
