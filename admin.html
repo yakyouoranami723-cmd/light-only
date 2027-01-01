@@ -13,29 +13,29 @@
 <body>
 <div id="authScreen" class="login">
   <div class="card">
-    <h1>ライメイ System Admin</h1>
-    <div class="muted" style="margin-bottom:15px">新しいRaimei Firebaseにログインし、部活運営データを管理します。</div>
-    <div class="small">管理者メールアドレス</div>
-    <input id="adminEmail" type="email" autocomplete="username" placeholder="admin@example.com" style="width:100%;margin-top:6px">
+    <h1>ライメイ 管理サイト</h1>
+    <div class="muted" style="margin-bottom:15px">既存Firebaseプロジェクト light-65413 の管理権限でログインします。新規アカウント作成や権限の自動付与は行いません。</div>
+    <div id="adminConfigWarning" class="notice" hidden>Firebase Webアプリ設定が未入力です。既存Rulesの互換確認が終わってから raimei-app/firebase-config.js に公開設定値を入力してください。</div>
+    <div class="small">既存管理者のメールアドレス</div>
+    <input id="adminEmail" type="email" autocomplete="username" placeholder="管理者メールアドレス" style="width:100%;margin-top:6px">
     <div class="small" style="margin-top:10px">パスワード</div>
-    <input id="adminPassword" type="password" autocomplete="current-password" placeholder="8文字以上" style="width:100%;margin-top:6px">
-    <div class="row" style="margin-top:12px"><button id="adminLoginBtn" class="primary">ログイン</button><button id="adminCreateBtn">管理者アカウントを作る</button></div>
-    <div id="authMessage" class="small" style="margin-top:10px"></div>
+    <input id="adminPassword" type="password" autocomplete="current-password" placeholder="パスワード" style="width:100%;margin-top:6px">
+    <div class="row" style="margin-top:12px"><button id="adminLoginBtn" class="primary">ログイン</button></div>
+    <div id="authMessage" class="small" style="margin-top:10px" role="status" aria-live="polite"></div>
   </div>
-</div>
-
-<div id="bootstrapScreen" class="login hidden">
-  
 </div>
 
 <div id="app" class="hidden">
 <div class="wrap">
   <div class="header">
-    <div><div class="title">✨ ライト OS 管理者</div><div class="sub">非課金版 / Authentication + Firestore</div></div>
+    <div><div class="title">RAIMEI 管理</div><div class="sub">既存Firebase / Authentication + Firestore</div></div>
     <div class="row"><span id="adminIdentity" class="small"></span><button id="reloadBtn">🔄 更新</button><button id="logoutBtn">ログアウト</button></div>
   </div>
 
-  <div class="notice"><strong>重要：</strong> AI APIキーは管理画面でのみ扱い、学生サイトには渡しません。AI処理とリアルタイム音声の接続はFirebase側で行います。</div>
+  <div class="notice"><strong>権限分離：</strong> 既存の管理者権限を読み取り確認し、Raimeiの部活データだけを管理します。旧個人データや旧バンド所属は移行・表示しません。AIプロバイダーの秘密鍵はCloudflare Worker側で管理し、この画面には入力しません。</div>
+  <div class="small" id="adminState" role="status"></div>
+  <div class="small" id="systemMessage" role="status"></div>
+  <div class="small" id="authState" hidden></div>
 
   
 
@@ -48,7 +48,7 @@
 
   <div class="card" data-admin-role="club_manager" id="raimeiMembershipAdmin">
     <div class="section">🎸 Raimei 新部員申請の管理</div>
-    <div class="notice">新しいRaimeiの `clubs/*` データを管理します。旧ユーザー一覧・旧バンド一覧とは別のデータ領域です。System Admin権限があれば、先生用Authアカウントや個人プロフィールを作らずに申請を審査できます。</div>
+    <div class="notice">Raimeiの `clubs/*` データを管理します。旧ユーザー一覧・旧バンド一覧とは別のデータ領域です。System Admin権限があれば、先生用Authアカウントや個人プロフィールを作らずに申請を審査できます。</div>
     <div class="row" style="margin-top:10px"><button class="blue" id="loadRaimeiJoinRequestsBtn" type="button">新Raimeiの申請一覧を更新</button><span id="raimeiJoinRequestMeta" class="small"></span></div>
     <div id="raimeiJoinRequestMessage" class="small" style="margin-top:8px" role="status" aria-live="polite"></div>
     <div id="raimeiJoinRequestList" class="scroll" style="margin-top:10px"><div class="muted">「申請一覧を更新」を押すと新Raimeiの承認待ち申請を読み込みます。</div></div>
@@ -151,7 +151,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getFirestore,doc,getDoc,addDoc,collection,getDocs,updateDoc,query,where,limit,orderBy,runTransaction,serverTimestamp,writeBatch,Timestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { describeClubHistoryRecord } from "./raimei-app/src/club-history-schema.js";
 import {
   listRaimeiAdminJoinRequests, reviewRaimeiAdminJoinRequest,
@@ -178,10 +178,10 @@ const auth = app ? getAuth(app) : null;
 const $=id=>document.getElementById(id);
 let currentAdminRole=null;let adminReady=false;
 
-function setText(id,v){$(id).textContent=String(v??'');}
-function msg(id,v,cls=''){const el=$(id);el.textContent=String(v||'');el.className='small '+cls;}
-function show(id){$(id).classList.remove('hidden');}
-function hide(id){$(id).classList.add('hidden');}
+function setText(id,v){const el=$(id);if(el)el.textContent=String(v??'');}
+function msg(id,v,cls=''){const el=$(id);if(!el)return;el.textContent=String(v||'');el.className='small '+cls;}
+function show(id){const el=$(id);if(el)el.classList.remove('hidden');}
+function hide(id){const el=$(id);if(el)el.classList.add('hidden');}
 async function checkAdminDocument(user){
   currentAdminRole=null;
   if(!user || !firebaseReady)return false;
@@ -232,59 +232,37 @@ function applyAdminRole(){
 }
 function clearRestrictedAdminState(){}
 function adminSetupHint(){
-  const uid=auth?.currentUser?.uid||"";
-  $("bootstrapMessage").textContent=uid
-    ? "このUIDには管理権限がありません。初代System Adminはfresh-firebaseのbootstrapを実行してください。先生用アカウントは本人が作成後、System AdminがUIDを確認しgrant:club-managerでteacher権限を付与します。UID: "+uid
-    : "新しいRaimei Firebaseプロジェクトの設定とログイン状態を確認してください。";
+  msg("authMessage","このアカウントには有効な既存System Adminまたは部活管理者の権限がありません。権限はこの画面から作成・変更できません。既存管理者へ確認してください。","error");
 }
 async function finishAdmin(){
   if(!currentAdminRole)throw new Error("管理者ロールを確認できません。");
-  adminReady=true;applyAdminRole();hide("authScreen");hide("bootstrapScreen");show("app");
+  adminReady=true;applyAdminRole();hide("authScreen");show("app");
   clearRestrictedAdminState();
   setText("authState","OK");
   setText("systemMessage",currentAdminRole==="teacher"
     ?"先生用のRaimei部活運営画面です。個人データ・開発用設定にはアクセスしません。"
-    :"System AdminとしてRaimeiの部活運営を管理できます。旧Light OSデータは読み込みません。");
+    :"System AdminとしてRaimeiの部活運営を管理できます。旧Light OSの個人データ・バンド所属は読み込みません。");
   await reloadAll();
 }
 $('adminLoginBtn').addEventListener('click',async()=>{
   const email=$('adminEmail').value.trim(),pass=$('adminPassword').value;
   if(!email||!pass){msg('authMessage','メールアドレスとパスワードを入力してください。','error');return;}
   const b=$('adminLoginBtn');b.disabled=true;msg('authMessage','ログイン中...');
-  try{await signInWithEmailAndPassword(auth,email,pass);if(await checkAdminDocument(auth.currentUser))await finishAdmin();else{hide('authScreen');show('bootstrapScreen');adminSetupHint();}}
+  try{await signInWithEmailAndPassword(auth,email,pass);if(await checkAdminDocument(auth.currentUser))await finishAdmin();else{hide('authScreen');adminSetupHint();}}
   catch(e){console.error(e);msg('authMessage',e?.message||'ログインに失敗しました。','error');}
   finally{b.disabled=false;}
 });
-$('adminCreateBtn').addEventListener('click',async()=>{
-  const email=$('adminEmail').value.trim(),pass=$('adminPassword').value;
-  if(!email||pass.length<8){msg('authMessage','メールアドレスと8文字以上のパスワードを入力してください。','error');return;}
-  const b=$('adminCreateBtn');b.disabled=true;msg('authMessage','アカウント作成中...');
-  try{
-     const cred=await createUserWithEmailAndPassword(auth,email,pass);
-     hide("authScreen");show("bootstrapScreen");adminSetupHint();
-     msg("bootstrapMessage","アカウントを作成しました。管理権限はまだありません。UID: "+cred.user.uid+"。先生用の場合はこのUIDをSystem Adminへ伝え、grant:club-managerでteacher権限を付与してください。");
-   }
-  catch(e){console.error(e);msg('authMessage',e?.message||'アカウント作成に失敗しました。','error');}
-  finally{b.disabled=false;}
-});
-$('bootstrapBtn').addEventListener('click',async()=>{
-  const b=$('bootstrapBtn');b.disabled=true;msg('bootstrapMessage','権限を確認中...');
-  try{
-    if(await checkAdminDocument(auth.currentUser))await finishAdmin();
-    else{adminSetupHint();}
-  }finally{b.disabled=false;}
-});
-$('logoutAuthBtn').addEventListener('click',async()=>{await signOut(auth);show('authScreen');hide('bootstrapScreen');hide('app');});
 $('logoutBtn').addEventListener('click',async()=>{await signOut(auth);show('authScreen');hide('app');});
 if(firebaseReady){
   onAuthStateChanged(auth,async user=>{
-    if(!user){adminReady=false;currentAdminRole=null;clearRestrictedAdminState();show("authScreen");hide("bootstrapScreen");hide("app");return;}
-    if(await checkAdminDocument(user))await finishAdmin();
-    else{adminReady=false;currentAdminRole=null;hide("authScreen");show("bootstrapScreen");hide("app");adminSetupHint();}
+    if(!user){adminReady=false;currentAdminRole=null;clearRestrictedAdminState();show("authScreen");hide("app");return;}
+    if(await checkAdminDocument(user)){await finishAdmin();return;}
+    adminReady=false;currentAdminRole=null;hide("app");show("authScreen");adminSetupHint();
+    await signOut(auth).catch(()=>{});
   });
 }else{
   $("adminLoginBtn").disabled=true;
-  $("adminCreateBtn").disabled=true;
+  $("adminConfigWarning").hidden=false;
   msg("authMessage","既存Firebase light-65413 のWebアプリ設定がありません。Rulesとの互換確認後、raimei-app/firebase-config.js を設定してください。","error");
 }
 

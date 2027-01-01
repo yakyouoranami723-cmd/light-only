@@ -661,23 +661,32 @@ test("the standalone admin page contains the new-schema membership queue without
   const gateEnd = html.indexOf("function adminSetupHint", gateStart);
   assert.ok(gateStart >= 0 && gateEnd > gateStart, "legacy admin gate must exist");
   const adminGate = html.slice(gateStart, gateEnd);
+  assert.match(adminGate, /light_admins/);
   assert.match(adminGate, /system_admins/);
   assert.match(adminGate, /clubs/);
-  assert.doesNotMatch(adminGate, /light_admins|normalizeLegacyAdministratorRole/);
+  assert.match(adminGate, /legacyRole==="system_admin"/);
+  assert.match(adminGate, /legacyRole==="teacher"/);
+  assert.match(adminGate, /member\.status==="active"/);
   assert.match(html, /from "\.\/raimei-app\/src\/admin-site\.js"/);
 });
 
-test("the admin page uses the new Firebase project and exposes only fresh Raimei management panels", () => {
+test("the admin page uses the existing Firebase project and limits legacy access to admin grants", () => {
   const html = readFileSync(new URL("../../admin.html", import.meta.url), "utf8");
   const clubPanels = [...html.matchAll(/<div class="card" data-admin-role="club_manager"/g)];
   assert.equal(clubPanels.length, 2);
   assert.match(html, /firebase-config\.js/);
   assert.match(html, /system_admins/);
-  assert.match(html, /clubs/);
+  assert.match(html, /light-65413/);
+  assert.match(html, /light_admins/);
+  assert.match(html, /legacyRole/);
+  assert.match(html, /AIプロバイダーの秘密鍵はCloudflare Worker側/);
   assert.doesNotMatch(html.split('<script type="module">')[0], /data-admin-role="system_admin"/);
-  assert.doesNotMatch(html, /projectId:"light-65413"|authDomain:"light-65413\.firebaseapp\.com"|light_admins|normalizeLegacyAdministratorRole/);
-  assert.match(html, /旧Light OSデータは読み込みません/);
-  assert.doesNotMatch(html, /light_admins|light_avatar_files|light_memories|light_history|light-65413/);
+  assert.match(html, /旧Light OSの個人データ・バンド所属は読み込みません/);
+  assert.doesNotMatch(html, /light_users|light_avatar_files|light_memories|light_history/);
+  assert.doesNotMatch(html, /createUserWithEmailAndPassword|adminCreateBtn|grant:club-manager|fresh-firebase\/bootstrap/);
+  assert.match(html, /id="adminConfigWarning"/);
+  assert.match(html, /id="adminState"/);
+  assert.match(html, /id="systemMessage"/);
 });
 
 test("the standalone admin page module script is syntactically valid JavaScript", () => {
