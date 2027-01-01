@@ -45,9 +45,11 @@ service cloud.firestore {
     }
 
     function clubManager(clubId) {
-      return systemAdmin() || legacyTeacher() || (
-        activeClubMember(clubId)
-        && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
+      return systemAdmin() || (
+        (clubId == 'light-music-club' && legacyTeacher()) || (
+          activeClubMember(clubId)
+          && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
+        )
       );
     }
 
