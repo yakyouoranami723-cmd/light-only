@@ -481,8 +481,8 @@ test('a teacher can atomically approve a join request and create active membersh
     reviewedAt: Timestamp.now(), updatedAt: Timestamp.now(), reviewNote: ''
   });
   batch.set(doc(db, 'clubs/club-a/members/new-user-uid-0006'), {
-    uid: 'new-user-uid-0006', role: 'member', status: 'active',
-    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    uid: 'new-user-uid-0006', displayName: 'Applicant', role: 'member', status: 'active',
+    createdByUid: 'teacher-uid-0001', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   await assertSucceeds(batch.commit());
   await assertSucceeds(getDoc(doc(db, 'clubs/club-a/members/new-user-uid-0006')));
@@ -1320,10 +1320,13 @@ test('legacy teacher can read only their own grant and manage club operations wi
     await setDoc(doc(db, 'light_admins/other-legacy-admin'), {
       enabled: true, role: 'system_admin'
     });
+    await setDoc(doc(db, 'clubs/light-music-club'), {
+      clubId: 'light-music-club', name: 'Light Music Club', status: 'active', bandFormationWindow: 'closed'
+    });
     await setDoc(doc(db, 'clubs/club-b'), {
       clubId: 'club-b', name: 'Separate Club', status: 'active', bandFormationWindow: 'closed'
     });
-    await setDoc(doc(db, 'clubs/club-a/audit_logs/a1'), {
+    await setDoc(doc(db, 'clubs/light-music-club/audit_logs/a1'), {
       actorUid: 'admin-uid-0001', action: 'test', createdAt: Timestamp.now()
     });
   });
@@ -1335,17 +1338,17 @@ test('legacy teacher can read only their own grant and manage club operations wi
   await assertFails(setDoc(doc(teacherDb, 'light_admins/legacy-teacher-uid'), {
     enabled: true, role: 'system_admin'
   }));
-  await assertSucceeds(getDoc(doc(teacherDb, 'clubs/club-a')));
+  await assertSucceeds(getDoc(doc(teacherDb, 'clubs/light-music-club')));
   await assertFails(getDoc(doc(teacherDb, 'clubs/club-b')));
   await assertFails(setDoc(doc(teacherDb, 'clubs/club-b/announcements/out-of-scope'), {
     title: 'Out of scope', body: 'Legacy Teacher must not manage another club', priority: 'P1',
     createdByUid: 'legacy-teacher-uid', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
-  await assertSucceeds(setDoc(doc(teacherDb, 'clubs/club-a/announcements/legacy-teacher-notice'), {
+  await assertSucceeds(setDoc(doc(teacherDb, 'clubs/light-music-club/announcements/legacy-teacher-notice'), {
     title: 'Teacher notice', body: 'Club operation notice', priority: 'P1',
     createdByUid: 'legacy-teacher-uid', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
-  await assertFails(getDoc(doc(teacherDb, 'clubs/club-a/audit_logs/a1')));
+  await assertFails(getDoc(doc(teacherDb, 'clubs/light-music-club/audit_logs/a1')));
 });
 
 test('legacy System Admin grants with a missing role or developer alias retain system-level access', async () => {
