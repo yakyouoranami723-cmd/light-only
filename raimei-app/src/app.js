@@ -13,6 +13,7 @@ import {
   registerAccount,
   requestPasswordReset,
   signInAccount,
+  signInLegacyAccount,
   signOutAccount,
   submitClubJoinRequest,
   updateOwnDisplayName
@@ -1783,6 +1784,19 @@ $("login-panel").addEventListener("submit", (event) => {
   void runForm(form, (data) => signInAccount({
     email: data.get("email"), password: data.get("password")
   }), "ログインしました。");
+});
+
+$("legacy-login-panel").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  void runForm(form, async (data) => {
+    const user = await signInLegacyAccount({
+      passphrase: data.get("passphrase"),
+      displayName: data.get("displayName")
+    });
+    form.reset();
+    return user;
+  }, "旧アカウントでログインしました。旧データ・所属・記憶は自動移行していません。");
 });
 
 $("register-panel").addEventListener("submit", (event) => {
