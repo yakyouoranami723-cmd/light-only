@@ -1200,3 +1200,41 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 変更: `existing-project-rules/firestore.rules.overlay`、`raimei-app/src/legacy-admin-role.js`、`raimei-app/tests/legacy-admin-role.test.mjs`、`fresh-firebase/tests/existing-project-compatibility.test.mjs`。合成fixtureの既存developer testは明示roleに変更し、role-less enabled UIDのglobal admin/club manager拒否試験を追加。
 
 最終commit: `4db46dc04d4e03c5fa7e247a109e78e0ea4a07fb`。今回変更後のActions run/statusは取得できず、CIはNOT YET。現行Rules全文はLibraryから再取得できず、2026-11の古いRules候補は代用しない。実Firebase/Worker/Gemma/iPhoneは未検証。詳細は `RAIMEI_AFTERNOON_EXECUTION_20270101.md`。
+
+
+## 2027-01-01 — Firestore Rules全面再構築・Firebaseフォルダ統合
+
+### 方針訂正
+- ユーザーの許可は「既存Firebase project / Auth / Firestoreデータは維持する。一方でFirestore Rules本文とフォルダ分類はゼロから再構築してよい」。旧Rulesを保持する要件はない。
+- 以前の「現行公開Rules全文がないと完全Rulesを作れない」「overlayで既存matchを保持する」という案内は誤り。現行Rules全文はrollback用バックアップには有用だが、設計の入力条件ではない。
+- 既存Projectは `light-65413` / Spark。Rules置換は保存文書を削除しないが、Client accessを新Rulesで制御する。旧 `light_*` のデータは移行・削除せず、Raimei Clientからは本人UIDの `light_admins/{uid}` read-only getだけ例外とする。
+
+### フォルダ統合
+- `fresh-firebase/` と `existing-project-rules/` を削除し、Rules・schema・Emulator tests・セットアップ・Admin SDK scriptsを単一の `firebase/` に統合。
+- `firebase/firestore.rules` を完全置換用の唯一のRules sourceにした。overlay/compose/private-current-rules merge architectureは廃止。
+- `firebase/schema/manifest.json` を現行App/Gatewayのパスに合わせ、`band_requests`、`equipment_proposals` などの抜けを反映。
+- Root handoff/checkpoint/PR descriptionは本変更の後に同期する。
+
+### Rules監査で見つけて直した点
+- Legacy teacherは `light-music-club` のclub managerに限定。旧 `developer` / 明示 `system_admin` と分離し、role欠落/unknownはfail-closed。
+- 旧 `light_admins/{uid}` の本人getだけ許可し、書込/listを拒否。他の旧 `light_*` collectionへのRaimei Client accessは付与しない。
+- Club membershipの以前のmanager create/update/delete一括許可を廃止。承認pending requestと同じatomic writeでrole=memberだけcreateし、Client update/deleteは禁止。
+- join request createにはactive clubと本人UID profileを必要とし、approveはmember作成と同じatomic write。
+- Band formation/join申請、band document/member作成、review fieldsにserver timestampチェックを追加。初代バンマスがpending_policyの間のband join requestを拒否。
+- 追加テストはroleless legacy admin、旧データ拒否、teacher club scope、単独承認/role escalation拒否、band request timestamps、pending/elected master gate、atomic join approvalを検査。
+
+### CI履歴・最終証拠
+- 初回新テストは旧fixtureのTimestamp.nowと新しいserver-time policyの不一致でfail。Rulesを緩めず、Client実装と同じserverTimestamp()を使うようfixtureを修正。
+- その後、テストFirestore instanceをまたぐDocumentReferenceの誤り1件を修正。
+- 最終コードHEAD `ad3433e6d7654d4655ccf9c799a9d7c3a8213f3f`：
+  - App run 53110672968: **182/182 PASS**
+  - Gateway run 53110672949: **167/167 PASS**
+  - Firestore Rules Emulator run 53110672997: **65/65 PASS**
+- GatewayはWrangler dry-runとAI無効local workerd health smokeも成功。Firestore RulesはEmulatorで検証。
+- いずれも本番Firebase/Cloudflareへのデプロイや本番データ書込を行っていない。
+
+### 残り
+- Web App config / Gateway URL / Cloudflare Secrets / Rate Limiting namespace確認。
+- 既存System Admin UIDに基づく非破壊bootstrap条件の確認。既存System Adminがいない場合、既存teacherを自動昇格させず、明示的で安全な初期grant経路を別途用意する。
+- Rules Console全置換はユーザー本人のレビュー/操作前。バックアップはrollback用であり、合成対象ではない。
+- Worker live deploy・実Gemma・PWA/iPhone実機・学校試用・未実装機能は未完了。

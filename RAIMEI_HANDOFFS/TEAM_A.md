@@ -21,4 +21,4 @@ USER_ACTION: none recorded yet
 - Do not assume the local-only smoke harness is a deployed production Gateway.
 - Do not assume the smoke model identity test passed until the queued workflow result is fetched.
 - No live inference is authorized by this handoff. A real request requires the authorized account owner/provider setup and quota confirmation.
-- Keep Firebase/project selection unresolved until the latest explicit user decision is confirmed from the decision ledger or newer handoff.
+- Firebase project selection is confirmed: reuse existing `light-65413` on Spark; do not create a new Project. The public Web App config and Gateway URL remain blank until the exact existing Web App registration and deployed Worker URL are confirmed.
