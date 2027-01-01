@@ -76,7 +76,7 @@ test("the public assistant names are Ruri and Rui while program IDs remain Light
   assert.match(html, /<h3>ルリ \/ ルイ<\/h3>/);
   assert.match(html, /通常モード：ルリ \/ ルイを自動判断/);
   assert.match(app, /ルイ強制使用中（Nightfall）/);
-  assert.match(app, /ルリ" : "ルイ/);
+  assert.match(app, /\? "ルイ" : "ルリ"/);
 });
 
 test("assistant messages preserve stable persona IDs and render an avatar-ready fallback slot", () => {
