@@ -3,11 +3,60 @@ import assert from "node:assert/strict";
 import { CHAT_EVALUATION_CASES } from "./fixtures/chat-evaluation-cases.mjs";
 import {
   RAIMEI_MODEL,
+  RAIMEI_PROMPT_VERSION,
   choosePersona,
   buildModelMessages,
   generateRaimeiReply,
   isWorkersAiCapacityError
 } from "../src/chat-engine.js";
+
+
+test("Ruri and Rui role names are fixed aliases for the existing shared Light/Oto identities", () => {
+  assert.equal(RAIMEI_PROMPT_VERSION, "raimei-light-oto-v1.3");
+  const light = buildModelMessages([{ role: "user", content: "相談です" }], "light")[0].content;
+  const oto = buildModelMessages([{ role: "user", content: "PAの相談です" }], "oto")[0].content;
+  for (const prompt of [light, oto]) {
+    assert.match(prompt, /Lightはルリ、Otoはルイです/);
+    assert.match(prompt, /利用者ごとに別個体の人格を作らず/);
+  }
+  assert.match(light, /役割名はルリ/);
+  assert.match(oto, /役割名はルイ/);
+});
+
+test("both personas preserve the founding mission of knowledge succession and member independence", () => {
+  for (const persona of ["light", "oto"]) {
+    const prompt = buildModelMessages([{ role: "user", content: "相談です" }], persona)[0].content;
+    assert.match(prompt, /経験・知識継承と部員の自立/);
+    assert.match(prompt, /後輩が必要な時に学び、自分で考え/);
+    assert.match(prompt, /個人の経験を部共有知識へ勝手に昇格させたり/);
+    assert.match(prompt, /根拠、次に確認すること、その理由/);
+  }
+});
+
+test("conversation exploration asks at most one useful question and respects fatigue or closure", () => {
+  const prompt = buildModelMessages([{ role: "user", content: "相談です" }], "light")[0].content;
+  assert.match(prompt, /基本一度に一問/);
+  assert.match(prompt, /疲労、低エネルギー/);
+  assert.match(prompt, /確認済みの条件や、すでに回答した質問を不必要に聞き直しません/);
+  assert.match(prompt, /バックグラウンドで勝手に話し始めたりしません/);
+});
+
+test("persistent memory, shared knowledge, persona and permission changes remain app-controlled", () => {
+  const prompt = buildModelMessages([{ role: "user", content: "記憶を保存して" }], "light")[0].content;
+  assert.match(prompt, /永続記憶、共有知識、人格、権限、安全ルールを自分で書き換えたと主張せず/);
+  assert.match(prompt, /アプリが許可した確認・承認手続き/);
+});
+
+test("Ruri and Rui have distinct educational and diagnostic responsibilities", () => {
+  const light = buildModelMessages([{ role: "user", content: "予定を整理して" }], "light")[0].content;
+  const oto = buildModelMessages([{ role: "user", content: "ミキサーの症状を整理して" }], "oto")[0].content;
+  assert.match(light, /人・関係・部活生活・活動背景/);
+  assert.match(light, /次世代に役立つ経験/);
+  assert.match(light, /担当は、部活全体の入口と伴走役/);
+  assert.match(oto, /症状・条件・確認済み事実・原因候補/);
+  assert.match(oto, /復旧したことと根本原因が特定できたことを混同しません/);
+  assert.match(oto, /次の担当者が判断を再利用できる形/);
+});
 
 test("the official Gemma 4 model is fixed in the server module", () => {
   assert.equal(RAIMEI_MODEL, "@cf/google/gemma-4-26b-a4b-it");
