@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { validateClubManagerGrant } from "../scripts/club-manager-provision-policy.mjs";
 
 const base = {
-  projectId: "raimei-clean-2027",
-  confirmedProjectId: "raimei-clean-2027",
+  projectId: "light-65413",
+  confirmedProjectId: "light-65413",
   systemAdminUid: "system-admin-uid-0001",
   targetUid: "teacher-uid-0001"
 };
 
-test("manager grant accepts a new-project teacher role", () => {
+test("manager grant accepts the existing project and a teacher role", () => {
   assert.deepEqual(validateClubManagerGrant(base), {
-    projectId: "raimei-clean-2027",
+    projectId: "light-65413",
     systemAdminUid: "system-admin-uid-0001",
     targetUid: "teacher-uid-0001",
     role: "teacher",
@@ -19,11 +19,9 @@ test("manager grant accepts a new-project teacher role", () => {
   });
 });
 
-test("manager grant refuses the old project, mismatched confirmation and self-grant", () => {
-  assert.throws(() => validateClubManagerGrant({
-    ...base, projectId: "light-65413", confirmedProjectId: "light-65413"
-  }), /二重確認/);
-  assert.throws(() => validateClubManagerGrant({ ...base, confirmedProjectId: "other-project" }), /二重確認/);
+test("manager grant rejects project mismatch, a non-target project and self-grant", () => {
+  assert.throws(() => validateClubManagerGrant({ ...base, projectId: "another-project", confirmedProjectId: "another-project" }), /Project ID/);
+  assert.throws(() => validateClubManagerGrant({ ...base, confirmedProjectId: "another-project" }), /Project ID/);
   assert.throws(() => validateClubManagerGrant({ ...base, targetUid: base.systemAdminUid }), /UID/);
 });
 

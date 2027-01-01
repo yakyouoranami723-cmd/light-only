@@ -55,3 +55,5 @@ Fastest safe path to the first real Japanese text conversation with the already-
 2. Team B: complete B-001 from the latest integrated specification and current chat-engine source.
 3. Team C: inspect both handoffs and integrate the first independently reviewable PRs without waiting for the user to relay routine updates.
 
+
+| C-003 | Team C | Rebuild canonical Firestore Rules and consolidate Firebase folder structure | ACTIVE | Current App/Gateway path inventory |

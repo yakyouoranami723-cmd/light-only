@@ -138,3 +138,11 @@ firebase/
 - Gate 6: 完全なRules全文、folder tree、差分、テスト結果、利用者側手順を提示。
 
 CI合格はEmulator合格のみを示す。本番ConsoleのRules公開や実機受入を意味しない。
+
+## 7. Implementation checkpoint — 2027-01-01
+
+- Canonical Rules now include self-only `light_admins` get, exact legacy System Admin / Teacher role mapping, active-membership gates for client conversation creation and user messages, and a final default-deny rule.
+- CI on `6aa2e819cdc088581dc88441c52bbedb2be9d3e3` passed 106/106. This run included the current Rules tests plus historical synthetic overlay/reference policy tests.
+- Follow-up test commit `e9290aa597d54a4700b7cb80f23235b3e79dff81` adds list-denial, disabled/unknown legacy-role denial and pre-approval encrypted backup creation. Its CI still needs confirmation.
+- Firebase source consolidation to one `firebase/` folder is underway; the fresh/overlay split will be retired from active use.
+- No live Firebase writes, Rules publication, Worker deploy, AI activation, Pages publication or merge occurred.

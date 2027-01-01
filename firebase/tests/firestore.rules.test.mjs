@@ -27,7 +27,7 @@ let env;
 
 before(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'demo-raimei-fresh-rules',
+    projectId: 'demo-raimei-firestore-rules',
     firestore: { rules }
   });
 });
