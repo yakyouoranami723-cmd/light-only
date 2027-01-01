@@ -628,8 +628,8 @@ Light Driveや物理AI端末、NFC/EEPROM/交換式コード等のハードウ�
 ## 14-3. 現行モデル設定と証拠境界
 
 - Model constant: @cf/google/gemma-4-26b-a4b-it.
-- Prompt version: raimei-light-oto-v1.2.
-- Current chat context is bounded to recent messages (AI Completion Plan at 2026-12-25 says up to 12 whole messages, 20,000 raw chars; exact current branch behavior must be verified before changing).
+- Prompt version: raimei-light-oto-v1.3 (server-owned; `raimei-gateway/src/chat-engine.js`).
+- `buildModelMessages()` accepts at most 12 whole history messages and rejects more than 12; it does not slice message content after pseudonymization. The Firestore context selector has separate selection/input bounds; do not confuse those with the model-message count.
 - Current generateRaimeiReply uses stream:false, max completion 600, temperature 0.4, thinking off. Do not describe real-time output streaming as implemented.
 - AI switch is off, Worker not deployed, no live Gemma output has been evaluated.
 - Existing retrieval engine can rank a bounded context, but current live gateway source path is only the optional club knowledge route, which remains OFF. Personal, band, PDFs, archived conversations and teacher/private records are not part of live model context.
@@ -712,12 +712,7 @@ Tests must go beyond “does the AI answer” and include:
 ## 16-4. Current proof status (snapshot only)
 
 - Branch: raimei/app-rebuild-2026-12-14.
-- Last verified branch HEAD in this consolidation: 54c60b227d924ee9c8bc335866bb9bd72f320f24.
-- Code-bearing verification source: d8fb20f1773a81daf14d6c2ac515f97ca73f6c21.
-- App: 182/182 passed.
-- Gateway: 167/167 passed.
-- Firestore Rules Emulator: 69/69 passed.
-- These numbers reflect the noted CI run on the code-bearing source state; later commits in the previous handoff were documentation-only. Recheck Actions after this spec-only commit.
+- Snapshot at parent HEAD `46390340e50609e7d35a61dcae86e3ce26e7123b` (2027-01-01): App run `53138360307` PASS; Firestore Rules run `53138360295` PASS; Gateway run `53138360306` FAIL at `npm test`. The Gateway failure is a version-alignment defect across prompt assertions/evaluation fixtures/template, not evidence of a failed Worker build: subsequent `npm run check`, Wrangler dry-run and local workerd smoke were skipped because the test step stopped the job. Corrective commit and fresh CI are required before treating Gateway as verified.
 - PR #4: Open / Draft / unmerged.
 - Not done: Firebase rules publication, Firestore production writes, Worker deployment, live Gemma inference, AI activation, GitHub Pages deployment for the new app, iPhone acceptance, school pilot.
 
@@ -928,18 +923,15 @@ This list is a traceability index, not a re-decision of each item. Original full
 
 ---
 
-# 22. First code-correction target after spec approval
+# 22. Prompt implementation status and remaining gaps
 
-The most critical mismatch already observed:
-- Current raimei-gateway/src/chat-engine.js prompt only says general club-assistant, privacy, truth, and functional role separation. It omits a direct statement of the root mission: knowledge succession, member self-reliance, learning, Light/Ruri and Oto/Rui complementary approaches, and controlled improvement from experience.
-- It also lacks the historical proactive-exploration strategy (purposeful, one question, no repeated known question, stop when tired/ending) as an explicit prompt-level policy.
-- Persistent AI experience PDCA, approved memory promotion, and rollback are not implemented. Prompt guidance does not itself create stored learning records.
-- Real-time voice is absent from current code.
-- Live personal/band retrieval is absent; club knowledge flag is OFF.
-- Current model-generation call is non-streaming stream:false; do not claim real-time output streaming.
-- Current live inference is not enabled/deployed.
-
-These are not permission to change code now. **This phase completes specification consolidation first.** Subsequent code changes must map each requirement to exact file, test and evidence.
+- The current server-owned prompt is `raimei-light-oto-v1.3` in `raimei-gateway/src/chat-engine.js`. It now explicitly includes the founding purpose (knowledge succession and member independence), truthful/source-aware behavior, same shared Light/Ruri and Oto/Rui role pair, purposeful follow-up (normally one useful question), no repeated known questions, stopping when tired/ending, privacy/safety boundaries, and prohibition on the model autonomously changing persistent memory, shared knowledge, persona or permissions.
+- Ruri/Light has the approachable, broad club-entry and accompaniment role, with people/activity context and non-intrusive support. Rui/Oto has the calm technical diagnosis and field-knowledge transfer role. These are complementary roles, not separate per-user AI instances or exclusive capability walls.
+- Regression tests cover role-name aliases, founding mission, question/fatigue rules, app-controlled persistent changes, role responsibilities, and routing.
+- The evaluation CLI, saved template and evaluation fixtures must carry the same prompt version as the server source. They are being aligned in the current corrective change; do not use v1.2 evaluation artifacts to certify v1.3.
+- Prompt text and synthetic tests do not prove live model quality. AI remains disabled; Worker is not deployed and no real Gemma response has been evaluated.
+- Persistent AI-experience PDCA, approved memory promotion/rollback, live personal or band retrieval, and real-time full-duplex voice remain unimplemented. Real-time voice remains a retained product requirement and must be a separate acceptance track; current response generation is `stream:false`.
+- The next verification gate is fresh Gateway CI including unit tests, syntax checks, Wrangler bundle dry-run, and AI-disabled local workerd health smoke. No production deploy, AI enablement, PR merge or real-data provider transmission is authorized by this code correction.
 
 ---
 

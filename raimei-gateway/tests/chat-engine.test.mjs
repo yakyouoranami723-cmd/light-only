@@ -51,7 +51,7 @@ test("Ruri and Rui have distinct educational and diagnostic responsibilities", (
   const light = buildModelMessages([{ role: "user", content: "予定を整理して" }], "light")[0].content;
   const oto = buildModelMessages([{ role: "user", content: "ミキサーの症状を整理して" }], "oto")[0].content;
   assert.match(light, /人・関係・部活生活・活動背景/);
-  assert.match(light, /次の世代に役立つ情報/);
+  assert.match(light, /次の世代に役立つ経験/);
   assert.match(light, /担当は、部活全体の入口と伴走役/);
   assert.match(oto, /症状・条件・確認済み事実・原因候補/);
   assert.match(oto, /復旧したことと根本原因が特定できたことを混同しません/);

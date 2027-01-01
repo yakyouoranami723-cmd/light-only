@@ -7,6 +7,7 @@ import {
   scoreChatEvaluationReport
 } from "../src/chat-evaluation.js";
 import { CHAT_EVALUATION_CASES } from "./fixtures/chat-evaluation-cases.mjs";
+import { RAIMEI_PROMPT_VERSION } from "../src/chat-engine.js";
 
 const fullScore = Object.freeze(Object.fromEntries(
   CHAT_EVALUATION_DIMENSIONS.map((dimension) => [dimension, 2])
@@ -121,7 +122,7 @@ function makeReport(overrides = {}) {
       runId: "synthetic-run-20261225",
       executedAt: "2026-12-25T12:00:00.000Z",
       model: "@cf/google/gemma-4-26b-a4b-it",
-      promptVersion: "raimei-light-oto-v1.2",
+      promptVersion: RAIMEI_PROMPT_VERSION,
       commit: "a".repeat(40),
       reviewer: "reviewer-a",
       repeatIndex: 1,
