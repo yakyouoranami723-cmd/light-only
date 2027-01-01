@@ -1171,3 +1171,12 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - **Not verified:** current deployed Firestore Rules compatibility, Firebase live connection, Cloudflare deployment, real Gemma inference, Pages deployment, iPhone Safari/PWA acceptance, and school trial.
 - **Blocking input:** current Firebase Console-published Firestore Rules export. The only recorded 2026-12-22 source metadata is 60,907 bytes / 1,122 lines and is a stale-source guard, not the current source itself. Do not generate a pasteable full Rules replacement until exact current source has been supplied and passed the private Emulator run.
 - PR #4 remains Draft/open/unmerged; no production writes/deployments were performed.
+
+
+## 2027-01-01 — final documentation and PR handoff sync
+
+- Updated `FRESH_FIREBASE_START_HERE.md` to reflect restored existing-project Auth/admin compatibility, no legacy data migration, current synthetic Rules test boundary, and the exact current-Rules blocker.
+- Replaced stale morning checkpoint with actual current files/commits/CI state and remaining user inputs.
+- Updated PR #4 title/body to describe existing Firebase approach, verified areas, non-deployed status, and incomplete feature/acceptance gates. PR remains Draft/open/unmerged.
+- Documentation/PR metadata commit: `9f0b5354ba2c65df0d971844c80d6b3173502da6`; source verification remains against parent code commit `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`.
+- Current deployed Firestore Rules export remains the single blocker for creating the complete paste-ready Rules replacement. It must be supplied as a file; no credentials or secrets are needed.
