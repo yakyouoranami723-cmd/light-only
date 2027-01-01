@@ -5,6 +5,13 @@ on:
     paths:
       - "raimei-app/**"
       - ".github/workflows/verify-raimei-app.yml"
+  push:
+    branches:
+      - "raimei/app-rebuild-2026-12-14"
+    paths:
+      - "raimei-app/**"
+      - ".github/workflows/verify-raimei-app.yml"
+  workflow_dispatch:
 
 concurrency:
   group: raimei-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
