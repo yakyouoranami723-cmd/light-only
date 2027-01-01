@@ -604,13 +604,17 @@ service cloud.firestore {
           && request.resource.data.proposedMemberUids.size() >= 1
           && request.resource.data.proposedMemberUids.size() <= 10
           && request.resource.data.proposedMemberUids.hasAny([request.auth.uid])
-          && request.resource.data.status == 'pending';
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
         allow update: if clubManager(clubId)
           && resource.data.status == 'pending'
           && request.resource.data.requestedByUid == resource.data.requestedByUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'updatedAt', 'bandId'])
           && request.resource.data.status in ['approved', 'rejected']
           && request.resource.data.reviewedByUid == request.auth.uid
+          && request.resource.data.reviewedAt == request.time
+          && request.resource.data.updatedAt == request.time
           && (
             request.resource.data.status == 'rejected'
             || (
@@ -714,6 +718,8 @@ service cloud.firestore {
           && request.resource.data.masterElectionStatus == 'pending_policy'
           && request.resource.data.formationWindow in ['year1_first_half', 'year1_second_half', 'year2_plus']
           && request.resource.data.sourceRequestId is string
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
           && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId))
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.status == 'approved'
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/band_requests/$(request.resource.data.sourceRequestId)).data.bandId == bandId
@@ -738,7 +744,9 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid))
             && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid)).data.status == 'active'
             && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'sourceRequestId', 'createdAt', 'updatedAt'])
-            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid'])
+            && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.updatedAt == request.time
             && request.resource.data.uid == memberUid
             && validText(request.resource.data.displayName, 80)
             && request.resource.data.role == 'member'
@@ -782,8 +790,11 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid is string
             && get(/databases/$(database)/documents/clubs/$(clubId)/bands/$(bandId)).data.masterUid.size() > 0
             && request.resource.data.keys().hasOnly(['userUid', 'status', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['userUid', 'status', 'createdAt', 'updatedAt'])
             && request.resource.data.userUid == requestUid
-            && request.resource.data.status == 'pending';
+            && request.resource.data.status == 'pending'
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.updatedAt == request.time;
           allow update: if (
             self(requestUid)
             && resource.data.userUid == requestUid
@@ -791,6 +802,7 @@ service cloud.firestore {
             && request.resource.data.userUid == requestUid
             && request.resource.data.status == 'pending'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.updatedAt == request.time
           ) || (
             bandManager(clubId, bandId)
             && resource.data.status == 'pending'
@@ -798,6 +810,9 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
             && request.resource.data.status in ['approved', 'rejected']
             && request.resource.data.reviewedByUid == request.auth.uid
+            && request.resource.data.reviewedAt == request.time
+            && request.resource.data.updatedAt == request.time
+            && (!request.resource.data.keys().hasAny(['reviewNote']) || validText(request.resource.data.reviewNote, 1000))
             && (
               request.resource.data.status == 'rejected'
               || (
