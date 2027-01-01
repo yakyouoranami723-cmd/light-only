@@ -6,12 +6,25 @@ compatibility_date = "2026-12-14"
 binding = "AI"
 
 [vars]
-# Configure these in the Cloudflare dashboard; never commit credentials.
-# FIREBASE_PROJECT_ID
-# RAIMEI_CLUB_ID
-# ALLOWED_ORIGINS
-# AI_ENABLED remains "false" until the deployment gate is approved.
-# RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL remains unset/off by default; do not set true before approving the club knowledge corpus and Rules.
+# Public, non-secret configuration for the existing Firebase project.
+FIREBASE_PROJECT_ID = "light-65413"
+RAIMEI_CLUB_ID = "light-music-club"
+# GitHub Pages origin only; add a custom domain only if one is actually configured.
+ALLOWED_ORIGINS = "https://yakyouoranami723-cmd.github.io"
+# Keep model responses disabled until private Firestore Rules verification and user-side approvals are complete.
+AI_ENABLED = "false"
+RAIMEI_CLUB_KNOWLEDGE_RETRIEVAL = "false"
+
+# Cloudflare Rate Limiting binding required by the Gateway's server-side abuse guard.
+# namespace_id must be a positive integer unique to this Cloudflare account.
+# Use a different unused integer if this namespace is already in use on the account.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "20270101"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
 
 [[durable_objects.bindings]]
 name = "CHAT_REQUEST_LOCKS"
