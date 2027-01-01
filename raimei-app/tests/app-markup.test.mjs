@@ -106,11 +106,13 @@ test("the PWA keeps the local original-PDF viewer without shipping extra local A
   assert.doesNotMatch(app, /local-ai-runtime|local-vision-runtime|loadLocalAiModel|loadLocalVisionModel|analyzePdfPageLocally/);
 });
 
-test("new Firebase authentication has no legacy passphrase sign-in path", () => {
+test("existing Firebase authentication keeps email sign-in and an isolated legacy Auth bridge", () => {
   assert.match(html, /<form id="login-panel"/);
-  assert.doesNotMatch(html, /legacy-login-panel|旧版アカウント/);
-  assert.doesNotMatch(app, /signInLegacyAccount/);
-  assert.doesNotMatch(app, /light_admins/);
+  assert.match(html, /legacy-login-panel/);
+  assert.match(app, /signInLegacyAccount/);
+  assert.match(app, /signInAccount/);
+  assert.doesNotMatch(app, /doc\(db,\s*"light_users"/);
+  assert.doesNotMatch(app, /doc\(db,\s*"light_memories"/);
 });
 
 
@@ -450,6 +452,5 @@ test("legacy sign-in is separate from email registration and explains the no-mig
   assert.match(html, /name="passphrase"[^>]+minlength="12"[^>]+maxlength="128"/);
   assert.match(html, /name="displayName"/);
   assert.match(html, /自動移行しません/);
-  assert.match(app, /signInLegacyAccount/);
   assert.match(app, /signInLegacyAccount/);
 });

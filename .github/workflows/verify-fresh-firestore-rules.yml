@@ -11,6 +11,7 @@ on:
       - 'raimei/app-rebuild-2026-12-14'
     paths:
       - 'fresh-firebase/**'
+      - 'existing-project-rules/**'
       - '.github/workflows/verify-fresh-firestore-rules.yml'
   workflow_dispatch:
 
