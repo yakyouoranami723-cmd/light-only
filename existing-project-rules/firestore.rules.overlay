@@ -23,12 +23,11 @@ function raimeiSignedIn() {
     }
 
     function raimeiLegacySystemAdmin() {
-      // Keep the existing role-less legacy developer grant; explicit teacher grants are not system admins.
+      // Missing or unknown roles fail closed. Do not turn every enabled legacy
+      // admin document into a global system-admin grant.
       return raimeiLegacyAdminEnabled()
-        && (
-          !('role' in get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data)
-          || get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role in ['system_admin', 'developer']
-        );
+        && ('role' in get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data)
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role in ['system_admin', 'developer'];
     }
 
     function raimeiSystemAdmin() {
