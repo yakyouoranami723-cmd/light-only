@@ -42,6 +42,13 @@
 - 2026-11-22 統合研究開発白書と統合状況・引継ぎ。
 - 2026-11-22 消失会話からの制作進捗復元。成果物から復元した履歴であり、失われた全会話の逐語再現ではない。
 
+### 11/22横断研究・12月の制作／運用ルール
+- `00_統合状況と引継ぎ.md`: 2026-11-22時点のプロジェクト別現在地・証拠境界の履歴。
+- `00_統合研究開発白書_20261122.md/.pdf`: 五つの定期研究タスクの直近結果・鮮度警告・ZerochiとRaimeiの境界・Light/Oto試作が未採用であることを収録。
+- `Raimei_Document_Sync_Rule_v1_20261203.md` と `Raimei_Document_Sync_Rule_v1.1.6_20261211.md`: ユーザー承認済みの同一作業内資料同期、確定/候補/試作/未確認の区別、ソース・構文・単体・統合/E2E・実機・Deployの検査段階を定める。
+- `Oto_Lynx_Prototype_Research_Review_Protocol_v1.0_20261204.md`: 四足山猫Otoの試作工程。完成モデル採用とは別。
+- `Raimei_Research_Before_Prototype_Procedure_v1.0_20261205.md`: 調査先行・最小試作・独立検査・反復失敗時の根本原因分析。
+
 ### 12月以降の正誤・実装記録
 - 2026-12-10〜11 RAIMEI_WORLD仕様書v0.5〜v0.9、統合仕様v1.0〜v1.1.0、UI仕様、開発引継ぎ、Document Sync Rule群: 別プロジェクトとして分離。
 - 2026-12-22 decision ledger。
@@ -82,6 +89,9 @@ Original designs, GLBs, UV, rigging, Meshy experiments, production scripts and s
 - Binary ZIP/PNG/GLB/video artifacts were not all opened and visually re-evaluated in this spec consolidation. Their names, types and dates are inventoried where available.
 - Exact currently deployed Firestore Rules, production Firebase runtime, real Worker, real Gemma output and iPhone installed-PWA acceptance have not been verified.
 - The exact historical voice requirements were recovered from old docs/HTML and audit notes, but their complete original chat discussions are not available.
+
+- 2026-11-22白書にある定期タスク5件の最終結果は同日スナップショットであり、2027-01-01に継続中であることや全回の本文を証明しない。
+- 2026-12-04 Oto Lynxプロトコルは試作方法の履歴。正式採用された最終アバターを証明しない。
 
 ## 6. How to use historical sources
 All content outside RAIMEI_MASTER_SPEC.md is not an independent current product spec. It is chronological log, implementation evidence, test report, external technical proposal, historical specification or separate-project material. Check RAIMEI_SPEC_INDEX.md before relying on one. Never copy a historical “current state” or proposed schema into current code without checking Master and the actual branch.
