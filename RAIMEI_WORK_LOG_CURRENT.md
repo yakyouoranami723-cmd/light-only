@@ -1191,3 +1191,12 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
   - Firestore Rules PR run 53070189014: PASS
 - PR #4 was re-read: open / Draft / unmerged. Title/body now describe existing Firebase compatibility, synthetic Rules limitations, unfinished features and deployment gates.
 - The previous verified code commit remains `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`; subsequent commits changed only documentation/PR metadata. The exact current Console Rules export is still not present in the active file sources.
+
+
+## 2027-01-01 午後 — legacy admin role fail-closed修正
+
+朝のClean Start差分監査と既存Firebase互換復旧の続きを実施。復旧済みの旧Auth/管理者bridge/Rules overlayを読み戻し、legacy role bridgeに `enabled:true` かつ `role` 欄なしの全UIDをSystem Adminへ昇格する過剰権限リスクを発見。現行Rulesのrole-less対象UIDを証明できる最新原文は取得できず、古いRulesに記録されたUIDを現行値と仮定せず、role-less/unknown roleをfail-closedへ変更した。
+
+変更: `existing-project-rules/firestore.rules.overlay`、`raimei-app/src/legacy-admin-role.js`、`raimei-app/tests/legacy-admin-role.test.mjs`、`fresh-firebase/tests/existing-project-compatibility.test.mjs`。合成fixtureの既存developer testは明示roleに変更し、role-less enabled UIDのglobal admin/club manager拒否試験を追加。
+
+最終commit: `4db46dc04d4e03c5fa7e247a109e78e0ea4a07fb`。今回変更後のActions run/statusは取得できず、CIはNOT YET。現行Rules全文はLibraryから再取得できず、2026-11の古いRules候補は代用しない。実Firebase/Worker/Gemma/iPhoneは未検証。詳細は `RAIMEI_AFTERNOON_EXECUTION_20270101.md`。
