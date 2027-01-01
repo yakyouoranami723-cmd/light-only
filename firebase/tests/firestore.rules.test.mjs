@@ -1635,3 +1635,28 @@ test('first band-formation window can be opened on an existing club document wit
   });
   await assertSucceeds(change.commit());
 });
+
+
+test('a system administrator cannot create an additional club root through the client', async () => {
+  const adminDb = env.authenticatedContext('admin-uid-0001').firestore();
+  await assertFails(setDoc(doc(adminDb, 'clubs/unapproved-club'), {
+    clubId: 'unapproved-club', name: 'Unapproved Club', status: 'active',
+    bandFormationWindow: 'closed'
+  }));
+});
+
+test('system-admin grants require the stored UID to match the document path and caller', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'system_admins/mismatched-admin-uid'), {
+      uid: 'another-user-uid', role: 'system_admin', enabled: true
+    });
+    await setDoc(doc(db, 'system_admins/missing-admin-uid'), {
+      role: 'system_admin', enabled: true
+    });
+  });
+  const mismatched = env.authenticatedContext('mismatched-admin-uid').firestore();
+  const missing = env.authenticatedContext('missing-admin-uid').firestore();
+  await assertFails(getDoc(doc(mismatched, 'clubs/club-a')));
+  await assertFails(getDoc(doc(missing, 'clubs/club-a')));
+});

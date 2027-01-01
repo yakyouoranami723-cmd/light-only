@@ -32,6 +32,7 @@ service cloud.firestore {
         legacySystemAdmin() || (
           signedIn()
           && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.uid == request.auth.uid
           && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
           && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin'
         )
@@ -494,7 +495,8 @@ service cloud.firestore {
     match /clubs/{clubId} {
       allow get: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
       allow list: if false;
-      allow create: if systemAdmin();
+      // The fixed club root is created only by the trusted create-only bootstrap.
+      allow create: if false;
       allow update: if clubManager(clubId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt', 'status', 'bandFormationWindow', 'bandFormationAuditId'])
         && request.resource.data.updatedAt == request.time
@@ -524,7 +526,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /members/{memberUid} {
-        allow get: if self(memberUid) || activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
+        allow get: if (self(memberUid) && resource.data.uid == memberUid)
+          || activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
         allow list: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
 
         // The client may create only an ordinary member through atomic join approval.
@@ -551,7 +554,7 @@ service cloud.firestore {
       }
 
       match /join_requests/{requestUid} {
-        allow read: if self(requestUid) || clubManager(clubId);
+        allow read: if (self(requestUid) && resource.data.userUid == requestUid) || clubManager(clubId);
         allow create: if self(requestUid)
           && exists(/databases/$(database)/documents/clubs/$(clubId))
           && get(/databases/$(database)/documents/clubs/$(clubId)).data.status == 'active'
@@ -754,11 +757,12 @@ service cloud.firestore {
         allow delete: if false;
 
         match /members/{memberUid} {
-          allow get: if self(memberUid) || bandManager(clubId, bandId);
+          allow get: if (self(memberUid) && resource.data.uid == memberUid) || bandManager(clubId, bandId);
           allow list: if activeBandMember(clubId, bandId) || bandManager(clubId, bandId);
           allow create: if (clubManager(clubId) || bandManager(clubId, bandId))
             && bandIsActive(clubId, bandId)
             && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid))
+            && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid)).data.uid == memberUid
             && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid)).data.status == 'active'
             && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'sourceRequestId', 'createdAt', 'updatedAt'])
             && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -788,6 +792,7 @@ service cloud.firestore {
             );
           allow update: if clubManager(clubId)
             && bandIsActive(clubId, bandId)
+            && resource.data.uid == memberUid
             && request.resource.data.uid == resource.data.uid
             && request.resource.data.role == resource.data.role
             && request.resource.data.status == resource.data.status
@@ -797,7 +802,7 @@ service cloud.firestore {
         }
 
         match /join_requests/{requestUid} {
-          allow read: if self(requestUid) || bandManager(clubId, bandId);
+          allow read: if (self(requestUid) && resource.data.userUid == requestUid) || bandManager(clubId, bandId);
           allow create: if self(requestUid)
             && activeClubMember(clubId)
             && !activeBandMember(clubId, bandId)
@@ -815,6 +820,7 @@ service cloud.firestore {
           allow update: if (
             self(requestUid)
             && resource.data.userUid == requestUid
+            && request.resource.data.userUid == requestUid
             && resource.data.status == 'rejected'
             && request.resource.data.userUid == requestUid
             && request.resource.data.status == 'pending'
@@ -822,6 +828,7 @@ service cloud.firestore {
             && request.resource.data.updatedAt == request.time
           ) || (
             bandManager(clubId, bandId)
+            && resource.data.userUid == requestUid
             && resource.data.status == 'pending'
             && request.resource.data.userUid == resource.data.userUid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
