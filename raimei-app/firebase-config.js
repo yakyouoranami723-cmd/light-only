@@ -1,12 +1,11 @@
-// Public Firebase Web App configuration for the existing Raimei Firebase project.
-// Keep values empty until the existing project's current Auth/Firestore Rules and
-// the branch schema have been checked for compatibility. Do not create a new project.
-// Never put service-account keys, private keys, or server credentials here.
+// Public Firebase Web App configuration copied from the existing light-65413
+// web app in the repository's production entry point. These are public client
+// identifiers, not service-account credentials.
 export const firebaseConfig = Object.freeze({
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: "",
+  apiKey: "AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",
+  authDomain: "light-65413.firebaseapp.com",
+  projectId: "light-65413",
+  appId: "1:116819261632:web:9d9144aa125a55371d5525",
   // Public reCAPTCHA Enterprise site key.
   // Leave blank until the existing project's App Check registration and enforcement status are verified.
   appCheckSiteKey: ""
