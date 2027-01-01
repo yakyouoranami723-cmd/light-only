@@ -9,11 +9,33 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    function systemAdmin() {
+    function legacyAdminEnabled() {
       return signedIn()
-        && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
-        && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin';
+        && exists(/databases/$(database)/documents/light_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function legacyTeacher() {
+      return legacyAdminEnabled()
+        && ('role' in get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data)
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role == 'teacher';
+    }
+
+    function legacySystemAdmin() {
+      return legacyAdminEnabled()
+        && ('role' in get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data)
+        && get(/databases/$(database)/documents/light_admins/$(request.auth.uid)).data.role in ['system_admin', 'developer'];
+    }
+
+    function systemAdmin() {
+      return !legacyTeacher() && (
+        legacySystemAdmin() || (
+          signedIn()
+          && exists(/databases/$(database)/documents/system_admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.enabled == true
+          && get(/databases/$(database)/documents/system_admins/$(request.auth.uid)).data.role == 'system_admin'
+        )
+      );
     }
 
     function activeClubMember(clubId) {
@@ -23,7 +45,7 @@ service cloud.firestore {
     }
 
     function clubManager(clubId) {
-      return systemAdmin() || (
+      return systemAdmin() || legacyTeacher() || (
         activeClubMember(clubId)
         && get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role in ['teacher', 'club_admin']
       );
@@ -54,12 +76,17 @@ service cloud.firestore {
       return value is string && value.size() <= maxLength;
     }
 
-    // Raimei avatar metadata and binary chunks are stored only in this new
-    // project namespace. They are readable by active club members and admins.
-    // Chat mode and persona routing remain independent from avatar availability.
+    // The caller may read only their own old administrator grant; all other legacy paths default deny.
+    match /light_admins/{uid} {
+      allow get: if self(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Raimei avatar metadata and binary chunks use their own namespaced collections.
     match /raimei_avatar_config/{configId} {
       allow get: if configId == 'main'
-        && (activeClubMember('light-music-club') || systemAdmin());
+        && (activeClubMember('light-music-club') || clubManager('light-music-club') || systemAdmin());
       allow list: if false;
       allow create, update: if configId == 'main'
         && systemAdmin()
@@ -74,7 +101,7 @@ service cloud.firestore {
 
     match /raimei_avatar_files/{role} {
       allow get: if role in ['light', 'oto']
-        && (activeClubMember('light-music-club') || systemAdmin());
+        && (activeClubMember('light-music-club') || clubManager('light-music-club') || systemAdmin());
       allow list: if false;
       allow create, update: if role in ['light', 'oto']
         && systemAdmin()
@@ -97,7 +124,7 @@ service cloud.firestore {
 
       match /chunks/{chunkId} {
         allow read: if role in ['light', 'oto']
-          && (activeClubMember('light-music-club') || systemAdmin());
+          && (activeClubMember('light-music-club') || clubManager('light-music-club') || systemAdmin());
         allow create, update: if role in ['light', 'oto']
           && systemAdmin()
           && request.resource.data.keys().hasOnly(['index', 'data', 'createdAt'])
@@ -461,7 +488,7 @@ service cloud.firestore {
     }
 
     match /clubs/{clubId} {
-      allow get: if activeClubMember(clubId) || systemAdmin();
+      allow get: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
       allow list: if false;
       allow create: if systemAdmin();
       allow update: if clubManager(clubId)
@@ -483,21 +510,48 @@ service cloud.firestore {
       allow delete: if false;
 
       match /members/{memberUid} {
-        // Active club members can see the club directory, but not private user profiles.
-        allow get: if self(memberUid) || activeClubMember(clubId) || systemAdmin();
-        allow list: if activeClubMember(clubId) || clubManager(clubId);
-        allow create, update, delete: if clubManager(clubId);
+        allow get: if self(memberUid) || activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
+        allow list: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
+
+        // The client may create only an ordinary member through atomic join approval.
+        // Initial teacher/admin records are created only by a trusted Admin SDK procedure.
+        allow create: if clubManager(clubId)
+          && !exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(memberUid))
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+          && request.resource.data.uid == memberUid
+          && validText(request.resource.data.displayName, 80)
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && exists(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid))
+          && get(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.userUid == memberUid
+          && get(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.status == 'pending'
+          && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.reviewedByUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/join_requests/$(memberUid)).data.displayName == request.resource.data.displayName;
+        allow update, delete: if false;
       }
 
       match /join_requests/{requestUid} {
         allow read: if self(requestUid) || clubManager(clubId);
         allow create: if self(requestUid)
+          && exists(/databases/$(database)/documents/clubs/$(clubId))
+          && get(/databases/$(database)/documents/clubs/$(clubId)).data.status == 'active'
+          && exists(/databases/$(database)/documents/users/$(requestUid))
+          && get(/databases/$(database)/documents/users/$(requestUid)).data.displayName == request.resource.data.displayName
           && !activeClubMember(clubId)
           && request.resource.data.keys().hasOnly(['userUid', 'displayName', 'status', 'message', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['userUid', 'displayName', 'status', 'message', 'createdAt', 'updatedAt'])
           && request.resource.data.userUid == requestUid
           && request.resource.data.status == 'pending'
           && validText(request.resource.data.displayName, 80)
-          && validText(request.resource.data.message, 1000);
+          && validText(request.resource.data.message, 1000)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
         allow update: if (
           self(requestUid)
           && resource.data.userUid == requestUid
@@ -506,12 +560,30 @@ service cloud.firestore {
           && request.resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'message', 'updatedAt'])
           && validText(request.resource.data.message, 1000)
+          && request.resource.data.updatedAt == request.time
         ) || (
           clubManager(clubId)
           && resource.data.status == 'pending'
+          && !exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid))
           && request.resource.data.userUid == resource.data.userUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['status', 'reviewedByUid', 'reviewedAt', 'reviewNote', 'updatedAt'])
           && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedByUid == request.auth.uid
+          && request.resource.data.reviewedAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && validText(request.resource.data.reviewNote, 1000)
+          && (
+            request.resource.data.status == 'rejected'
+            || (
+              existsAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid))
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.uid == requestUid
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.displayName == resource.data.displayName
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.role == 'member'
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(requestUid)).data.createdByUid == request.auth.uid
+            )
+          )
         );
         allow delete: if false;
       }
@@ -551,7 +623,7 @@ service cloud.firestore {
       }
 
       match /knowledge/{knowledgeId} {
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
         // Shared knowledge is append-only to preserve provenance and audit history.
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'details', 'tags', 'source', 'certainty', 'validity', 'searchTokens', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -571,7 +643,7 @@ service cloud.firestore {
       }
 
       match /announcements/{announcementId} {
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
           && request.resource.data.keys().hasAll(['title', 'body', 'priority', 'createdByUid', 'createdAt', 'updatedAt'])
@@ -603,7 +675,7 @@ service cloud.firestore {
 
       match /timetables/{entryId} {
         // Read-only mirror. The teacher-managed Google Sheet is authoritative.
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
         allow create, update, delete: if false;
       }
 
@@ -627,7 +699,7 @@ service cloud.firestore {
       }
 
       match /bands/{bandId} {
-        allow read: if activeClubMember(clubId) || systemAdmin();
+        allow read: if activeClubMember(clubId) || clubManager(clubId) || systemAdmin();
         allow create: if clubManager(clubId)
           && request.resource.data.keys().hasOnly(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'formationWindow', 'sourceRequestId', 'createdAt', 'updatedAt'])
           && request.resource.data.keys().hasAll(['bandId', 'name', 'description', 'status', 'createdByUid', 'masterUid', 'masterElectionStatus', 'formationWindow', 'sourceRequestId', 'createdAt', 'updatedAt'])
