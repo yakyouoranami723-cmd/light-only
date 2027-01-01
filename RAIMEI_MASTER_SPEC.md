@@ -933,7 +933,7 @@ This list is a traceability index, not a re-decision of each item. Original full
 The most critical mismatch already observed:
 - Current raimei-gateway/src/chat-engine.js prompt only says general club-assistant, privacy, truth, and functional role separation. It omits a direct statement of the root mission: knowledge succession, member self-reliance, learning, Light/Ruri and Oto/Rui complementary approaches, and controlled improvement from experience.
 - It also lacks the historical proactive-exploration strategy (purposeful, one question, no repeated known question, stop when tired/ending) as an explicit prompt-level policy.
-- AI memory/experience PDCA is not implemented.
+- Persistent AI experience PDCA, approved memory promotion, and rollback are not implemented. Prompt guidance does not itself create stored learning records.
 - Real-time voice is absent from current code.
 - Live personal/band retrieval is absent; club knowledge flag is OFF.
 - Current model-generation call is non-streaming stream:false; do not claim real-time output streaming.
