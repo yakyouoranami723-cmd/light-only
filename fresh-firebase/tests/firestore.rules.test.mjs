@@ -450,6 +450,9 @@ test('memory suppression rejects extra personal content and preserves orphaned t
 test('a user can resubmit a rejected join request but cannot edit a pending request', async () => {
   const db = env.authenticatedContext('new-user-uid-0005').firestore();
   await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users/new-user-uid-0005'), {
+      uid: 'new-user-uid-0005', displayName: 'Applicant', schemaVersion: 1
+    });
     await setDoc(doc(context.firestore(), 'clubs/club-a/join_requests/new-user-uid-0005'), {
       userUid: 'new-user-uid-0005', displayName: 'Applicant', status: 'rejected',
       message: 'First request', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
@@ -460,7 +463,7 @@ test('a user can resubmit a rejected join request but cannot edit a pending requ
     });
   });
   await assertSucceeds(updateDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0005'), {
-    status: 'pending', message: 'Updated request', updatedAt: Timestamp.now()
+    status: 'pending', message: 'Updated request', updatedAt: serverTimestamp()
   }));
   await assertFails(updateDoc(doc(db, 'clubs/club-a/join_requests/member-uid-0001'), {
     status: 'pending', message: 'Tampered', updatedAt: Timestamp.now()
@@ -469,7 +472,11 @@ test('a user can resubmit a rejected join request but cannot edit a pending requ
 
 test('a teacher can atomically approve a join request and create active membership', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), 'clubs/club-a/join_requests/new-user-uid-0006'), {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/new-user-uid-0006'), {
+      uid: 'new-user-uid-0006', displayName: 'Applicant', schemaVersion: 1
+    });
+    await setDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0006'), {
       userUid: 'new-user-uid-0006', displayName: 'Applicant', status: 'pending',
       message: 'Please approve', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
     });
@@ -478,11 +485,11 @@ test('a teacher can atomically approve a join request and create active membersh
   const batch = writeBatch(db);
   batch.update(doc(db, 'clubs/club-a/join_requests/new-user-uid-0006'), {
     status: 'approved', reviewedByUid: 'teacher-uid-0001',
-    reviewedAt: Timestamp.now(), updatedAt: Timestamp.now(), reviewNote: ''
+    reviewedAt: serverTimestamp(), updatedAt: serverTimestamp(), reviewNote: ''
   });
   batch.set(doc(db, 'clubs/club-a/members/new-user-uid-0006'), {
-    uid: 'new-user-uid-0006', role: 'member', status: 'active',
-    createdByUid: 'teacher-uid-0001', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    uid: 'new-user-uid-0006', displayName: 'Applicant', role: 'member', status: 'active',
+    createdByUid: 'teacher-uid-0001', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   await assertSucceeds(batch.commit());
   await assertSucceeds(getDoc(doc(db, 'clubs/club-a/members/new-user-uid-0006')));
@@ -501,11 +508,15 @@ test('an ordinary club member cannot approve another member', async () => {
   }));
 });
 
-test('an unregistered user can submit a pending club join request but cannot add themselves as a member', async () => {
+test('a registered user can submit a pending club join request but cannot add themselves as a member', async () => {
   const db = env.authenticatedContext('new-user-uid-0002').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/new-user-uid-0002'), {
+    uid: 'new-user-uid-0002', displayName: 'Applicant', schemaVersion: 1,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
   await assertSucceeds(setDoc(doc(db, 'clubs/club-a/join_requests/new-user-uid-0002'), {
     userUid: 'new-user-uid-0002', displayName: 'Applicant', status: 'pending',
-    message: 'Please add me', createdAt: Timestamp.now(), updatedAt: Timestamp.now()
+    message: 'Please add me', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }));
   await assertFails(setDoc(doc(db, 'clubs/club-a/members/new-user-uid-0002'), {
     uid: 'new-user-uid-0002', role: 'club_admin', status: 'active'
@@ -1346,9 +1357,10 @@ test('legacy teachers can manage club-scoped records without receiving system-ad
   });
   const legacyTeacher = env.authenticatedContext('legacy-teacher-uid').firestore();
 
-  await assertSucceeds(getDoc(doc(legacyTeacher, 'clubs/club-a')));
-  await assertSucceeds(getDocs(collection(legacyTeacher, 'clubs/club-a/members')));
-  await assertSucceeds(getDocs(collection(legacyTeacher, 'clubs/club-a/bands')));
+  await assertSucceeds(getDoc(doc(legacyTeacher, 'clubs/light-music-club')));
+  await assertSucceeds(getDocs(collection(legacyTeacher, 'clubs/light-music-club/members')));
+  await assertSucceeds(getDocs(collection(legacyTeacher, 'clubs/light-music-club/bands')));
+  await assertFails(getDoc(doc(legacyTeacher, 'clubs/club-a')));
   await assertFails(getDoc(doc(legacyTeacher, 'system_admins/another-admin-uid')));
   await assertFails(setDoc(doc(legacyTeacher, 'system/config'), { forged: true }));
 });
