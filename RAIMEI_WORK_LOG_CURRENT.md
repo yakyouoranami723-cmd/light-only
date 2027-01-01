@@ -1253,3 +1253,9 @@ This prevents known deterministic validation failures (ID collisions, inconsiste
 - Gateway includes Wrangler bundle dry-run and AI-disabled local workerd health smoke. Rules CI runs the single canonical `firebase/firestore.rules` in Emulator.
 - No Firebase Console Rules publication, real Firestore writes, Cloudflare Worker deploy, AI enablement, Pages deploy, iPhone acceptance or PR merge occurred.
 - Remaining user-side actions: review/publish `firebase/firestore.rules`; verify existing System Admin UID and run dry-run bootstrap; add Cloudflare Secrets and verify namespace ID; deploy Worker with AI disabled; put its actual URL in `raimei-app/gateway-config.js`; perform iPhone Safari/home-screen PWA acceptance.
+
+## 2027-01-01 — final branch handoff metadata
+
+- Latest verified code source remains `d8fb20f1773a81daf14d6c2ac515f97ca73f6c21`; App/Gateway/Rules CI all PASS there.
+- Latest branch HEAD after final documentation/PR update is `6120e5852595a79135ca34741fe14bf399ed8c80` at this point; no runtime-source changes were made after the verified code HEAD.
+- PR #4 remains Draft/open/unmerged.

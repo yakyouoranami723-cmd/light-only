@@ -1,4 +1,6 @@
-# 午後実装ログ — 2027-01-01
+# 午後実装ログ — 2027-01-01（歴史資料・現行方針は後続ログで置換）
+
+> **この文書の現在の扱い:** これは当時の作業記録であり、後続の「Firestore Rules全面再構築・Firebaseフォルダ統合」決定によって内容の一部（overlay/合成方式など）は superseded。現行の正本・手順・検証状態は `RAIMEI_HANDOFF_20270101.md`、`RAIMEI_COORDINATION_BOARD.md`、`firebase/README_SETUP_JA.md` を参照。
 
 ## 優先課題
 朝指定の「Clean Start切替差分の監査と、既存Firebase `light-65413` 向け互換機能の復旧」を継続。朝の再開チェックポイント（HEAD `42f04f21ed3b794cb7cb4ac63deeaf0bf64e9c44`）で旧Auth、旧管理者role bridge、既存Rules additive overlay、synthetic Emulator suiteが復旧済みであることをGitHubから読み戻した。よって同じ復旧を重複実施せず、復旧コードの権限境界を監査した。
